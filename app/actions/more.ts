@@ -265,6 +265,15 @@ export async function updateListing(f: FormData) {
     slot_minutes: [15, 30, 45, 60, 90, 120].includes(Number(f.get('slot_minutes'))) ? Number(f.get('slot_minutes')) : 60,
     open_hour: hour('open_hour', 9),
     close_hour: hour('close_hour', 18),
+    extras: s(f, 'extras', 2000)
+      .split('\n')
+      .map((line) => {
+        const m = line.match(/^(.+?)[\s\-–:|]+\$?\s*([0-9]+(?:\.[0-9]{1,2})?)\s*$/);
+        return m ? { name: m[1].trim().slice(0, 60), price: Number(m[2]) } : null;
+      })
+      .filter(Boolean)
+      .slice(0, 12),
+    ical_import: /^https:\/\//.test(s(f, 'ical_import', 500)) ? s(f, 'ical_import', 500) : null,
   };
   if (!patch.name) delete patch.name;
   if (photo) Object.assign(patch, { photo_url: photo, photo_credit: null });
@@ -292,6 +301,45 @@ export async function updateListing(f: FormData) {
   await c.from('listings').update(patch).eq('id', id);
   revalidatePath(`/negocio/${id}`);
   redirect(`/panel?tab=negocios&ok=1`);
+}
+
+/* ---------------- Reportes y búsquedas guardadas ---------------- */
+
+export async function reportListing(f: FormData) {
+  const ref = s(f, 'ref', 100);
+  const kind = s(f, 'kind', 20) || 'listing';
+  const se = await getSession();
+  const c = must(db());
+  const reason = s(f, 'reason', 60);
+  if (!ref || !reason) return;
+  await c.from('reports').insert({ kind, ref, user_id: se?.user.id ?? null, reason, details: s(f, 'details', 800) || null });
+  await notifyAdmins(`Reporte (${reason}) en ${kind} ${ref}`, '/admin?tab=reportes');
+  redirect(kind === 'listing' ? `/negocio/${ref}?reportado=1` : `/clasificados/${ref}`);
+}
+
+export async function adminReport(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const status = s(f, 'action', 20) === 'resolve' ? 'resolved' : 'dismissed';
+  await c.from('reports').update({ status }).eq('id', id);
+  await audit(se.user.email, `report.${status}`, id);
+  revalidatePath('/admin');
+}
+
+export async function saveSearch(f: FormData) {
+  const q = s(f, 'q', 200);
+  const se = await requireSession(`/buscar?q=${encodeURIComponent(q)}`);
+  const c = must(db());
+  if (q) await c.from('saved_searches').upsert({ user_id: se.user.id, query: q }, { onConflict: 'user_id,query' });
+  redirect(`/buscar?q=${encodeURIComponent(q)}&guardada=1`);
+}
+
+export async function deleteSearch(f: FormData) {
+  const se = await requireSession('/perfil?tab=busquedas');
+  const c = must(db());
+  await c.from('saved_searches').delete().eq('id', s(f, 'id', 60)).eq('user_id', se.user.id);
+  revalidatePath('/perfil');
 }
 
 /* ---------------- Cupones ---------------- */

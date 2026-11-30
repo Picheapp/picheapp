@@ -23,6 +23,7 @@ type Props = {
     priceDay?: number | null;
     priceWeekend?: number | null;
     priceFrom?: number | null;
+    extras?: { name: string; price: number }[];
   };
   /** días ocupados (confirmados) */
   busy?: string[];
@@ -66,6 +67,9 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
   const [day, setDay] = useState(0);
   const [time, setTime] = useState('');
   const [nights, setNights] = useState(1);
+  const [picked, setPicked] = useState<number[]>([]);
+  const extras = listing.extras || [];
+  const extrasTotal = picked.reduce((n, i) => n + Number(extras[i]?.price || 0), 0);
 
   useEffect(() => {
     const d = makeDays();
@@ -91,8 +95,9 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
   }, [mode, day, days, busy]);
   useEffect(() => setNights((n) => Math.min(n, maxNights)), [maxNights]);
 
-  const estimate =
+  const base =
     mode === 'range' ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : listing.priceFrom ?? null;
+  const estimate = base || extrasTotal ? (base || 0) + extrasTotal : null;
 
   const label =
     !days[day]
@@ -180,6 +185,26 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
               <input id="coupon" name="coupon" placeholder="Opcional" maxLength={30} style={{ textTransform: 'uppercase' }} />
             </div>
           </div>
+          {extras.length > 0 && (
+            <div className="panel" style={{ gap: 8, padding: 14 }}>
+              <span style={{ fontSize: 14, fontWeight: 800 }}>Extras</span>
+              {extras.map((x, i) => (
+                <label key={i} className="row between" style={{ fontSize: 14, fontWeight: 600 }}>
+                  <span className="row gap-8">
+                    <input
+                      type="checkbox"
+                      name={`extra_${i}`}
+                      checked={picked.includes(i)}
+                      onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i] : p.filter((n) => n !== i)))}
+                      style={{ width: 18, height: 18 }}
+                    />
+                    {x.name}
+                  </span>
+                  <span>+{money(Number(x.price))}</span>
+                </label>
+              ))}
+            </div>
+          )}
           <div className="field">
             <label htmlFor="note">Nota (opcional)</label>
             <input id="note" name="note" placeholder={mode === 'slot' ? 'Servicio que necesitas…' : 'Detalles…'} maxLength={500} />
@@ -187,8 +212,8 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
           {estimate ? (
             <div className="info" style={{ fontWeight: 700 }}>
               {mode === 'range'
-                ? `Estimado: ${money(estimate)} (${nights} × ${money(listing.priceDay || 0)}${listing.priceWeekend ? `, vie/sáb ${money(listing.priceWeekend)}` : ''})`
-                : `Desde ${money(estimate)}`}
+                ? `Estimado: ${money(estimate)} (${nights} × ${money(listing.priceDay || 0)}${listing.priceWeekend ? `, vie/sáb ${money(listing.priceWeekend)}` : ''}${extrasTotal ? ` + extras ${money(extrasTotal)}` : ''})`
+                : `${base ? 'Desde' : 'Extras:'} ${money(estimate)}`}
               . Pagas directo al negocio al confirmar.
             </div>
           ) : null}

@@ -6,6 +6,8 @@ import { ListingRow } from '@/components/ListingCard';
 import { categories, searchCategories } from '@/lib/data';
 import { getListings } from '@/lib/db';
 import { TOWNS } from '@/lib/towns';
+import { getSession } from '@/lib/auth';
+import { saveSearch } from '@/app/actions/more';
 
 export const metadata = { title: 'Buscar — Pichea' };
 
@@ -44,8 +46,11 @@ function understand(q: string) {
   return { town, category, keywords };
 }
 
-export default async function Buscar({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = '' } = await searchParams;
+type SP = { q?: string; v?: string; r?: string; f?: string; o?: string; guardada?: string };
+
+export default async function Buscar({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const { q = '' } = sp;
   const query = q.trim();
   const smart = query ? understand(query) : null;
   let found = query ? await getListings({ q: query }) : [];
@@ -53,6 +58,20 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<{
     found = await getListings({ category: smart.category, town: smart.town, q: smart.keywords || undefined });
     if (found.length === 0 && smart.keywords) found = await getListings({ category: smart.category, town: smart.town });
   }
+  // Filtros adaptivos y orden
+  if (sp.v) found = found.filter((l) => l.verified);
+  if (sp.r) found = found.filter((l) => l.bookable);
+  if (sp.f) found = found.filter((l) => l.photo_url || (l.gallery && l.gallery.length));
+  if (sp.o === 'nombre') found = [...found].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  if (sp.o === 'vistos') found = [...found].sort((a, b) => (b.views || 0) - (a.views || 0));
+  if (sp.o === 'precio') found = [...found].sort((a, b) => Number(a.price_from || a.price_day || 9e9) - Number(b.price_from || b.price_day || 9e9));
+  const se = query ? await getSession() : null;
+  const link = (patch: Partial<SP>) => {
+    const p = new URLSearchParams();
+    const next = { q, v: sp.v, r: sp.r, f: sp.f, o: sp.o, ...patch };
+    for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
+    return `/buscar?${p.toString()}`;
+  };
   const cats = searchCategories(q);
   const catLabel = smart?.category ? categories.find((c) => c.slug === smart.category)?.label : null;
 
@@ -100,6 +119,46 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<{
               <CategoryChip key={c.slug} c={c} />
             ))}
           </div>
+        </section>
+      )}
+
+      {q && (
+        <section className="section">
+          <div className="hscroll" style={{ gap: 8 }}>
+            {[
+              ['v', 'Verificados'],
+              ['r', 'Con reservas'],
+              ['f', 'Con fotos'],
+            ].map(([k, label]) => {
+              const on = Boolean(sp[k as 'v' | 'r' | 'f']);
+              return (
+                <Link key={k} href={link({ [k]: on ? undefined : '1' })} className={`pill-btn${on ? ' on' : ''}`} style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  {on ? '✓ ' : ''}
+                  {label}
+                </Link>
+              );
+            })}
+            {[
+              ['', 'Relevancia'],
+              ['vistos', 'Más vistos'],
+              ['precio', 'Precio'],
+              ['nombre', 'A–Z'],
+            ].map(([k, label]) => (
+              <Link key={k || 'rel'} href={link({ o: k || undefined })} className={`pill-btn${(sp.o || '') === k ? ' on' : ''}`} style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                {label}
+              </Link>
+            ))}
+          </div>
+          {sp.guardada ? (
+            <span className="sub">✓ Búsqueda guardada en tu cuenta.</span>
+          ) : (
+            <form action={saveSearch}>
+              <input type="hidden" name="q" value={q} />
+              <button className="btn-s ghost" type="submit">
+                {se ? '☆ Guardar esta búsqueda' : '☆ Entra para guardar esta búsqueda'}
+              </button>
+            </form>
+          )}
         </section>
       )}
 

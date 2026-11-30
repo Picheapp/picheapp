@@ -25,6 +25,8 @@ export type DbListing = Listing & {
   close_hour?: number;
   price_day?: number | null;
   price_weekend?: number | null;
+  extras?: { name: string; price: number }[];
+  ical_import?: string | null;
 };
 
 type Row = {
@@ -62,10 +64,12 @@ type Row = {
   close_hour: number;
   price_day: number | null;
   price_weekend: number | null;
+  extras: { name: string; price: number }[];
+  ical_import: string | null;
 };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -103,6 +107,8 @@ export function fromRow(r: Row): DbListing {
     close_hour: r.close_hour,
     price_day: r.price_day,
     price_weekend: r.price_weekend,
+    extras: Array.isArray(r.extras) ? r.extras : [],
+    ical_import: r.ical_import,
   };
 }
 

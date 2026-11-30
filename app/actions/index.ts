@@ -6,6 +6,7 @@ import { createAdminClient, createClient, getUser, isAdmin } from '@/lib/supabas
 import { slugify } from '@/lib/db';
 import { getCategory } from '@/lib/data';
 import { addPoints, code as genCode, notify } from '@/lib/auth';
+import { importedBusyDays } from '@/lib/icalImport';
 import { addDays, fmtSlot, makeSlots, rangePrice, type BookingMode } from '@/lib/booking';
 
 const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
@@ -78,7 +79,7 @@ export async function createBooking(formData: FormData) {
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from')
+    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
@@ -112,6 +113,18 @@ export async function createBooking(formData: FormData) {
     amount = l.price_from ? Number(l.price_from) : null;
   }
 
+  // Días bloqueados por calendarios externos (Airbnb, Booking, Google)
+  if (mode !== 'slot' && l.ical_import) {
+    const ext = await importedBusyDays(l.ical_import);
+    const span = nights ? Array.from({ length: nights }, (_, i) => addDays(date, i)) : [date];
+    if (span.some((d) => ext.includes(d))) redirect(`/negocio/${listingId}?error=ocupado`);
+  }
+
+  // Extras (limpieza, equipo, decoración…)
+  const offered = (Array.isArray(l.extras) ? l.extras : []) as { name: string; price: number }[];
+  const chosen = offered.filter((_, i) => formData.get(`extra_${i}`) === 'on');
+  if (chosen.length) amount = Math.round(((amount || 0) + chosen.reduce((n, x) => n + Number(x.price || 0), 0)) * 100) / 100;
+
   // Cupón
   let coupon: string | null = str(formData, 'coupon', 30).toUpperCase() || null;
   let discount: number | null = null;
@@ -139,6 +152,7 @@ export async function createBooking(formData: FormData) {
     coupon,
     discount,
     code,
+    extras: chosen.length ? chosen : null,
     guests: Math.max(1, Math.min(50, Number(formData.get('guests') || 1))),
     note: str(formData, 'note', 500) || null,
   });

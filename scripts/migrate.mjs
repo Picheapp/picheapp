@@ -350,6 +350,33 @@ try {
   `);
   console.log('[migrate] Pichea 2.2 lista.');
 
+  // ---------- Pichea 2.3: reportes, búsquedas guardadas, extras de reserva, iCal entrante ----------
+  await sql.unsafe(`
+    alter table public.listings add column if not exists extras jsonb not null default '[]';
+    alter table public.listings add column if not exists ical_import text;
+    alter table public.bookings add column if not exists extras jsonb;
+    create table if not exists public.reports (
+      id uuid primary key default gen_random_uuid(),
+      kind text not null default 'listing',
+      ref text not null,
+      user_id uuid references auth.users(id) on delete set null,
+      reason text not null,
+      details text,
+      status text not null default 'open' check (status in ('open','resolved','dismissed')),
+      created_at timestamptz not null default now()
+    );
+    create table if not exists public.saved_searches (
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid not null references auth.users(id) on delete cascade,
+      query text not null,
+      created_at timestamptz not null default now(),
+      unique (user_id, query)
+    );
+    alter table public.reports enable row level security;
+    alter table public.saved_searches enable row level security;
+  `);
+  console.log('[migrate] Pichea 2.3 lista.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));

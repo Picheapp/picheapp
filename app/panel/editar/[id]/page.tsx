@@ -114,6 +114,18 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
                 <F name="price_weekend" label="Vie/Sáb ($)" value={l.price_weekend} />
               </div>
             </div>
+            <div className="field">
+              <label htmlFor="extras">Extras opcionales (uno por línea: nombre - precio)</label>
+              <textarea
+                id="extras"
+                name="extras"
+                rows={3}
+                maxLength={2000}
+                defaultValue={((l.extras as { name: string; price: number }[] | null) || []).map((x) => `${x.name} - ${x.price}`).join('\n')}
+                placeholder={'Limpieza - 40\nNevera con hielo - 15\nDecoración cumpleaños - 60'}
+              />
+            </div>
+            <F name="ical_import" label="Calendario externo .ics (Airbnb, Booking, Google) para bloquear fechas" value={l.ical_import} ph="https://…/calendar.ics" max={500} />
             <span className="sub">Las horas se usan para citas. Precio por noche + fin de semana se usa en alquileres (botes, autos, casas).</span>
           </div>
           <button className="cta" type="submit" style={{ height: 52, fontSize: 16 }}>

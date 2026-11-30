@@ -11,6 +11,9 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { addReview, startConversation } from '@/app/actions/more';
 import { addDays, type BookingMode } from '@/lib/booking';
 import { siteUrl } from '@/lib/stripe';
+import { importedBusyDays } from '@/lib/icalImport';
+import { reportListing } from '@/app/actions/more';
+import CompareButton from '@/components/CompareButton';
 import BusinessTabs from './BusinessTabs';
 import FavButton from './FavButton';
 
@@ -55,10 +58,10 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; resena?: string }>;
+  searchParams: Promise<{ error?: string; resena?: string; reportado?: string }>;
 }) {
   const { id } = await params;
-  const { error, resena } = await searchParams;
+  const { error, resena, reportado } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
 
@@ -82,6 +85,7 @@ export default async function BusinessPage({
         else busy.push(x.date);
       }
     }
+    if (l.bookable && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
     busy = [...new Set(busy)];
   }
   const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
@@ -225,6 +229,7 @@ export default async function BusinessPage({
             priceDay: l.price_day ? Number(l.price_day) : null,
             priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
             priceFrom: l.price_from ? Number(l.price_from) : null,
+            extras: l.extras || [],
           }}
           busy={busy}
           taken={taken}
@@ -324,6 +329,41 @@ export default async function BusinessPage({
             </button>
           </form>
         </div>
+      </div>
+
+      <div style={{ padding: '0 20px 120px', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg)' }}>
+        <CompareButton id={l.id} name={l.name} />
+        {reportado ? (
+          <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>
+            Gracias. Revisaremos este perfil.
+          </div>
+        ) : (
+          <details className="panel">
+            <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 14 }}>Reportar este perfil</summary>
+            <form action={reportListing} className="form" style={{ marginTop: 10 }}>
+              <input type="hidden" name="ref" value={l.id} />
+              <input type="hidden" name="kind" value="listing" />
+              <div className="field">
+                <select name="reason" required defaultValue="">
+                  <option value="" disabled>
+                    ¿Qué pasa?
+                  </option>
+                  <option>Información incorrecta</option>
+                  <option>Negocio cerrado</option>
+                  <option>Fraude o estafa</option>
+                  <option>Contenido ofensivo</option>
+                  <option>Otro</option>
+                </select>
+              </div>
+              <div className="field">
+                <textarea name="details" rows={2} maxLength={800} placeholder="Detalles (opcional)" />
+              </div>
+              <button className="btn-s ghost" type="submit">
+                Enviar reporte
+              </button>
+            </form>
+          </details>
+        )}
       </div>
 
       <div className="action-bar">

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string };
 
 type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; bindPopup: (h: string) => LeafletLayer };
-type LeafletMap = { setView: (c: [number, number], z: number) => void; remove: () => void };
+type Bounds = { contains: (ll: [number, number]) => boolean };
+type LeafletMap = { setView: (c: [number, number], z: number) => void; remove: () => void; getBounds: () => Bounds; on: (ev: string, fn: () => void) => void };
 type L = {
   map: (el: HTMLElement, o: Record<string, unknown>) => LeafletMap;
   tileLayer: (u: string, o: Record<string, unknown>) => LeafletLayer;
@@ -40,6 +41,9 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
   const [cat, setCat] = useState('');
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
+  const [me, setMe] = useState<[number, number] | null>(null);
+  const [radius, setRadius] = useState(10);
+  const [inView, setInView] = useState<string[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -50,6 +54,12 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
         map.current = L.map(el.current, { zoomControl: true, attributionControl: true });
         map.current.setView([18.22, -66.45], 9);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map.current);
+        const sync = () => {
+          const b = map.current?.getBounds();
+          if (b) setInView(pins.filter((p) => b.contains([p.lat, p.lng])).map((p) => p.id));
+        };
+        map.current.on('moveend', sync);
+        sync();
         setReady(true);
       })
       .catch(() => setErr(true));
@@ -74,8 +84,27 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
   }, [ready, cat, pins]);
 
   function locate() {
-    navigator.geolocation?.getCurrentPosition((pos) => map.current?.setView([pos.coords.latitude, pos.coords.longitude], 12));
+    navigator.geolocation?.getCurrentPosition((pos) => {
+      const p: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+      setMe(p);
+      map.current?.setView(p, 12);
+    });
   }
+
+  const km = (a: [number, number], b: [number, number]) => {
+    const R = 6371;
+    const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+    const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  };
+  const visible = pins.filter((p) => !cat || p.cat === cat);
+  const results = me
+    ? visible
+        .map((p) => ({ p, d: km(me, [p.lat, p.lng]) }))
+        .filter((x) => x.d <= radius)
+        .sort((a, b) => a.d - b.d)
+    : visible.filter((p) => inView.includes(p.id)).map((p) => ({ p, d: -1 }));
 
   return (
     <>
@@ -91,9 +120,37 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
       </div>
       <div ref={el} className="map-box" />
       {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
-      <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
-        📍 Cerca de mí
-      </button>
+      <div className="row gap-8">
+        <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
+          📍 Cerca de mí
+        </button>
+        {me && (
+          <select className="pill-btn" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radio" style={{ height: 46 }}>
+            {[2, 5, 10, 25, 50].map((r) => (
+              <option key={r} value={r}>
+                {r} km
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+      <div className="section-title">
+        <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : 'En esta zona del mapa'}</h2>
+        <span className="sub">{results.length}</span>
+      </div>
+      <div className="list">
+        {results.slice(0, 40).map(({ p, d }) => (
+          <a key={p.id} href={`/negocio/${encodeURIComponent(p.id)}`} className="drow">
+            <div className="top">
+              <span className="t">{p.name}</span>
+              {d >= 0 && <span className="m">{d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}</span>}
+            </div>
+            <span className="m">
+              {p.type} · {p.town}
+            </span>
+          </a>
+        ))}
+      </div>
     </>
   );
 }

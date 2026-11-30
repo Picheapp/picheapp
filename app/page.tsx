@@ -25,6 +25,7 @@ export default async function Home() {
   const listings = await getListings();
   const main = categories.filter((c) => c.section === 'principal');
   const featured = listings.filter((l) => l.featured);
+  const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
 
   return (
     <>
@@ -103,6 +104,20 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+
+      {promoted.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>⭐ Recomendados</h2>
+            <span className="sub">Patrocinado</span>
+          </div>
+          <div className="hscroll">
+            {promoted.map((l) => (
+              <ListingCard key={l.id} l={l} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <div className="section-title">

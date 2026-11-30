@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
-import { adminClaim, adminClassified, adminEvent, adminListing, adminPayment, adminReview, adminUser, importCsv } from '@/app/actions/more';
+import { adminClaim, adminClassified, adminEvent, adminListing, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
 
 export const metadata = { title: 'Administración — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -25,6 +25,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     return n || 0;
   };
 
+  const openReports = await count('reports', 'status', 'open');
   const [pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, pays] = await Promise.all([
     count('listings', 'status', 'pending'),
     count('claims', 'status', 'pending'),
@@ -37,7 +38,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   ]);
   const revenue30 = ((pays.data as { amount: number }[]) || []).reduce((n, p) => n + Number(p.amount), 0);
 
-  const queue = pendL + pendClaims + pendCls + pendEv + reported;
+  const queue = pendL + pendClaims + pendCls + pendEv + reported + openReports;
 
   return (
     <>
@@ -52,6 +53,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'clasificados', label: 'Clasificados', badge: pendCls },
           { key: 'eventos', label: 'Eventos', badge: pendEv },
           { key: 'resenas', label: 'Reseñas', badge: reported },
+          { key: 'reportes', label: 'Reportes', badge: openReports },
           { key: 'usuarios', label: 'Usuarios' },
           { key: 'reservas', label: 'Reservas' },
           { key: 'pagos', label: 'Pagos' },
@@ -65,6 +67,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'clasificados' && <Clasificados c={c} />}
       {tab === 'eventos' && <Eventos c={c} />}
       {tab === 'resenas' && <Resenas c={c} />}
+      {tab === 'reportes' && <Reportes c={c} />}
       {tab === 'usuarios' && <Usuarios c={c} q={sp.q} selfId={se.user.id} isSys={se.isSys} />}
       {tab === 'reservas' && <Reservas c={c} />}
       {tab === 'pagos' && <Pagos c={c} />}
@@ -430,6 +433,41 @@ function Importar({ ok, error }: { ok?: string; error?: string }) {
       <div className="info">
         Columnas: <b>nombre</b>, <b>categoria</b> (slug: restaurantes, playas, botes, belleza…), y opcionales tipo, pueblo, direccion, telefono, descripcion, web. Hasta 2,000 filas por archivo. Entran como “No reclamado” para que los dueños los reclamen.
       </div>
+    </Sec>
+  );
+}
+
+async function Reportes({ c }: { c: C }) {
+  const { data } = await c.from('reports').select('*').order('status', { ascending: true }).order('created_at', { ascending: false }).limit(100);
+  const rows = (data as { id: string; kind: string; ref: string; reason: string; details: string | null; status: string; created_at: string }[]) || [];
+  return (
+    <Sec title="Reportes de usuarios" last>
+      {rows.length === 0 ? (
+        <Empty>No hay reportes.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((r) => (
+            <div key={r.id} className="drow">
+              <div className="top">
+                <Link href={r.kind === 'listing' ? `/negocio/${r.ref}` : `/clasificados/${r.ref}`} className="t">
+                  {r.reason}
+                </Link>
+                <Chip status={r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'done' : 'cancelled'} label={r.status === 'open' ? 'Abierto' : r.status === 'resolved' ? 'Resuelto' : 'Descartado'} />
+              </div>
+              <span className="m">
+                {r.kind} · {r.ref} · {fdate(r.created_at)}
+              </span>
+              {r.details && <div className="info">{r.details}</div>}
+              {r.status === 'open' && (
+                <div className="acts">
+                  <ActBtn action={adminReport} fields={{ id: r.id, action: 'resolve' }} label="Resuelto" kind="green" />
+                  <ActBtn action={adminReport} fields={{ id: r.id, action: 'dismiss' }} label="Descartar" kind="ghost" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </Sec>
   );
 }

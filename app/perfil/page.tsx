@@ -7,7 +7,7 @@ import { fromRow, LISTING_COLUMNS } from '@/lib/db';
 import { tcat } from '@/lib/market';
 import { fmtSlot } from '@/lib/booking';
 import { signOut, setBookingStatus } from '@/app/actions';
-import { readNotifications, updateProfile } from '@/app/actions/more';
+import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/more';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -66,7 +66,10 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   let pays: Pay[] = [];
   let notifs: Notif[] = [];
   let unreadMsgs = 0;
+  let searches: { id: string; query: string }[] = [];
   if (c) {
+    const { data: ss } = await c.from('saved_searches').select('id,query').eq('user_id', uid).order('created_at', { ascending: false }).limit(30);
+    searches = (ss as typeof searches) || [];
     const [b, f, t, k, r, p, n, conv] = await Promise.all([
       c.from('bookings').select('id,date,status,guests,listing_id,time,nights,amount,code,listings(name)').eq('user_id', uid).order('date', { ascending: false }).limit(50),
       c.from('favorites').select('listing_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(60),
@@ -125,6 +128,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           { key: 'boletos', label: 'Boletos' },
           { key: 'tareas', label: 'Servicios' },
           { key: 'resenas', label: 'Reseñas' },
+          { key: 'busquedas', label: 'Búsquedas' },
           { key: 'pagos', label: 'Pagos' },
           { key: 'ajustes', label: 'Ajustes' },
         ]}
@@ -299,6 +303,27 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                   {r.body && <span className="m">{r.body}</span>}
                   {r.reply && <span className="m">↳ Respuesta: {r.reply}</span>}
                 </Link>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'busquedas' && (
+        <Sec title="Búsquedas guardadas" last>
+          {searches.length === 0 ? (
+            <Empty cta={{ href: '/buscar', label: 'Buscar' }}>Guarda una búsqueda para volver a ella con un toque.</Empty>
+          ) : (
+            <div className="list">
+              {searches.map((x) => (
+                <div key={x.id} className="drow">
+                  <div className="top">
+                    <Link href={`/buscar?q=${encodeURIComponent(x.query)}`} className="t">
+                      🔎 {x.query}
+                    </Link>
+                    <ActBtn action={deleteSearch} fields={{ id: x.id }} label="Quitar" kind="ghost" />
+                  </div>
+                </div>
               ))}
             </div>
           )}
