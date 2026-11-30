@@ -1,0 +1,352 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import Icon from '@/components/Icon';
+import { initials, listingImage } from '@/components/ListingCard';
+import CatIcon from '@/components/CatIcon';
+import Hit from '@/components/Hit';
+import { Stars } from '@/components/Dash';
+import { categories } from '@/lib/data';
+import { getListing } from '@/lib/db';
+import { createAdminClient } from '@/lib/supabase/server';
+import { addReview, startConversation } from '@/app/actions/more';
+import { addDays, type BookingMode } from '@/lib/booking';
+import { siteUrl } from '@/lib/stripe';
+import BusinessTabs from './BusinessTabs';
+import FavButton from './FavButton';
+
+export const revalidate = 60;
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const l = await getListing(id);
+  return {
+    title: l ? `${l.name} — ${l.type} en ${l.town} | Pichea` : 'Pichea',
+    description: l?.about?.slice(0, 155),
+  };
+}
+
+function digits(s: string | null | undefined) {
+  const d = (s || '').replace(/\D/g, '');
+  if (!d) return '';
+  return d.length === 10 ? `1${d}` : d;
+}
+
+function youtubeId(url: string | null | undefined) {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+type Review = { id: string; user_name: string | null; rating: number; body: string; reply: string | null; created_at: string; r_service: number | null; r_quality: number | null; r_price: number | null };
+
+const ERR: Record<string, string> = {
+  fecha: 'Escoge una fecha válida.',
+  reserva: 'No pudimos enviar la reserva. Intenta otra vez.',
+  sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
+  propio: 'No puedes reseñar tu propio negocio.',
+  rating: 'Escoge de 1 a 5 estrellas.',
+  hora: 'Escoge una hora disponible.',
+  ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
+  cupon: 'Ese cupón no es válido o expiró.',
+};
+
+export default async function BusinessPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; resena?: string }>;
+}) {
+  const { id } = await params;
+  const { error, resena } = await searchParams;
+  const l = await getListing(id);
+  if (!l) notFound();
+
+  const db = createAdminClient();
+  let reviews: Review[] = [];
+  let busy: string[] = [];
+  const taken: Record<string, string[]> = {};
+  if (db) {
+    const today = new Date().toISOString().slice(0, 10);
+    const [r, b] = await Promise.all([
+      db.from('reviews').select('id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
+      l.bookable
+        ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
+        : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
+    ]);
+    reviews = (r.data as Review[]) || [];
+    for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string }[]) || []) {
+      if (x.time) (taken[x.date] ||= []).push(x.time);
+      else if (x.status === 'confirmed') {
+        if (x.end_date) for (let d = x.date; d < x.end_date; d = addDays(d, 1)) busy.push(d);
+        else busy.push(x.date);
+      }
+    }
+    busy = [...new Set(busy)];
+  }
+  const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
+  const crit = (k: 'r_service' | 'r_quality' | 'r_price') => {
+    const v = reviews.map((r) => r[k]).filter((x): x is number => typeof x === 'number');
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  };
+  const criteria = [
+    ['Servicio', crit('r_service')],
+    ['Calidad', crit('r_quality')],
+    ['Precio', crit('r_price')],
+  ] as const;
+
+  const img = listingImage(l);
+  const cat = categories.find((c) => c.slug === l.category);
+  const phone = digits(l.phone);
+  const wa = digits(l.whatsapp) || phone;
+  const waText = encodeURIComponent(`Hola, te encontré en Pichea. Quisiera información sobre ${l.name}.`);
+  const yt = youtubeId(l.video_url);
+
+  return (
+    <div>
+      <Hit id={l.id} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'LocalBusiness',
+            name: l.name,
+            description: l.about,
+            url: `${siteUrl()}/negocio/${l.id}`,
+            image: img || undefined,
+            telephone: l.phone || undefined,
+            address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
+            geo: l.lat && l.lng ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined,
+            aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
+          }).replace(/</g, '\\u003c'),
+        }}
+      />
+      <div className="biz-hero" style={{ background: cat?.bg || l.bg, overflow: 'hidden' }}>
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={img} alt={l.name} className="cover" />
+        ) : (
+          <span style={{ color: cat?.fg, display: 'flex' }}>{cat ? <CatIcon name={cat.icon} size={72} /> : initials(l.name)}</span>
+        )}
+        <div className="top">
+          <Link href={`/explorar/${l.category}`} className="icon-btn light" aria-label="Volver">
+            <Icon name="back" size={20} stroke={2.2} />
+          </Link>
+          <div className="row gap-8">
+            <FavButton id={l.id} />
+          </div>
+        </div>
+      </div>
+
+      <div className="biz-sheet">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <span className="kind">
+            {l.type}
+            {l.plan && l.plan !== 'free' ? ' · ⭐ Recomendado' : ''}
+          </span>
+          <h1>{l.name}</h1>
+          {reviews.length > 0 && (
+            <a href="#resenas" className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
+              <Stars n={avg} /> {avg.toFixed(1)} · {reviews.length} reseña{reviews.length === 1 ? '' : 's'}
+            </a>
+          )}
+          {l.address && (
+            <span className="meta" style={{ fontSize: 13 }}>
+              <Icon name="pin" size={14} /> {l.address}
+            </span>
+          )}
+        </div>
+
+        <div className="stats">
+          <div className="stat" style={{ background: l.verified ? '#EAF6EF' : '#ECEFF3' }}>
+            <b style={{ color: l.verified ? '#1E6B3E' : '#4A5568' }}>{l.verified ? 'Verificado' : 'Sin verificar'}</b>
+            <span>por Pichea</span>
+          </div>
+          <div className="stat" style={{ background: '#EEF3F9' }}>
+            <b style={{ color: '#102D4B' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
+            <span>{l.owner_id ? 'en la app' : wa ? 'responde directo' : 'en Pichea'}</span>
+          </div>
+          <div className="stat" style={{ background: '#FFF4D6' }}>
+            <b style={{ color: '#8A5A00' }}>{l.bookable ? 'Reservas' : `${reviews.length} reseñas`}</b>
+            <span>{l.bookable ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
+          </div>
+        </div>
+
+        {!l.claimed && (
+          <div className="claim">
+            <b>¿Es tu negocio?</b>
+            <p>
+              Este perfil se creó con información pública y todavía no ha sido reclamado. Reclámalo gratis para subir tus
+              fotos, corregir los datos y recibir clientes, mensajes y reservas.
+            </p>
+            <Link className="cta" style={{ height: 44, fontSize: 14 }} href={`/reclamar/${l.id}`}>
+              Reclamar este negocio
+            </Link>
+          </div>
+        )}
+
+        {error && ERR[error] && (
+          <div className="info" style={{ background: '#FDE2E4', color: '#9B1C1C', fontWeight: 600 }}>
+            {ERR[error]}
+          </div>
+        )}
+
+        {l.photo_url && l.photo_credit && (
+          <span className="credit">
+            Foto: <a href={l.photo_credit} target="_blank" rel="noopener">Wikimedia Commons</a> (licencia libre). <Link href="/creditos">Créditos</Link>
+          </span>
+        )}
+
+        {l.gallery && l.gallery.length > 0 && (
+          <div className="hscroll" style={{ gap: 8 }}>
+            {l.gallery.map((g) => (
+              <a key={g} href={g} target="_blank" rel="noopener" style={{ flexShrink: 0 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={g} alt={`Foto de ${l.name}`} loading="lazy" style={{ width: 150, height: 110, objectFit: 'cover', borderRadius: 14 }} />
+              </a>
+            ))}
+          </div>
+        )}
+
+        <BusinessTabs
+          listing={{
+            id: l.id,
+            about: l.about,
+            address: l.address,
+            bg: l.bg,
+            bookable: Boolean(l.bookable),
+            hours: l.hours,
+            website: l.website,
+            mode: (l.booking_mode as BookingMode) || 'day',
+            slotMinutes: l.slot_minutes,
+            openHour: l.open_hour,
+            closeHour: l.close_hour,
+            priceDay: l.price_day ? Number(l.price_day) : null,
+            priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
+            priceFrom: l.price_from ? Number(l.price_from) : null,
+          }}
+          busy={busy}
+          taken={taken}
+        />
+
+        {yt && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Pichea TV</span>
+            <div style={{ position: 'relative', paddingTop: '56.25%', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${yt}`}
+                title={`Video de ${l.name}`}
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div id="resenas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="row between">
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Reseñas</span>
+            {reviews.length > 0 && (
+              <span className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
+                <Stars n={avg} /> {avg.toFixed(1)}
+              </span>
+            )}
+          </div>
+          {criteria.some(([, v]) => v > 0) && (
+            <div className="stats">
+              {criteria.map(([k, v]) => (
+                <div key={k} className="stat" style={{ background: '#F5F7FA' }}>
+                  <b style={{ color: '#102D4B' }}>{v ? v.toFixed(1) : '—'}</b>
+                  <span>{k}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {resena === 'ok' && (
+            <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>
+              ¡Gracias! Tu reseña se publicó y ganaste 10 puntos Pichea.
+            </div>
+          )}
+          {reviews.length === 0 && <div className="info">Todavía no hay reseñas. ¡Sé el primero!</div>}
+          {reviews.map((r) => (
+            <div key={r.id} className="info" style={{ background: '#fff', border: '1px solid #E6EAF0', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="row between">
+                <strong>{r.user_name || 'Cliente'}</strong>
+                <Stars n={r.rating} size={13} />
+              </div>
+              {r.body && <span>{r.body}</span>}
+              {r.reply && (
+                <span style={{ background: '#F5F7FA', borderRadius: 10, padding: '8px 10px', fontSize: 13 }}>
+                  <strong>Respuesta del negocio:</strong> {r.reply}
+                </span>
+              )}
+            </div>
+          ))}
+          <form action={addReview} className="panel" style={{ gap: 10 }}>
+            <input type="hidden" name="listing_id" value={l.id} />
+            <h3>Escribe tu reseña</h3>
+            <div className="rate-pick" role="radiogroup" aria-label="Estrellas">
+              {[5, 4, 3, 2, 1].map((n) => (
+                <span key={n} style={{ display: 'contents' }}>
+                  <input type="radio" id={`r${n}`} name="rating" value={n} required />
+                  <label htmlFor={`r${n}`} aria-label={`${n} estrellas`}>
+                    ★
+                  </label>
+                </span>
+              ))}
+            </div>
+            <div className="row gap-8">
+              {[
+                ['r_service', 'Servicio'],
+                ['r_quality', 'Calidad'],
+                ['r_price', 'Precio'],
+              ].map(([k, lbl]) => (
+                <div key={k} className="field" style={{ flex: 1 }}>
+                  <label htmlFor={k}>{lbl}</label>
+                  <select id={k} name={k} defaultValue="">
+                    <option value="">—</option>
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <option key={n} value={n}>
+                        {n}★
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <div className="field">
+              <textarea name="body" rows={3} maxLength={1200} placeholder="¿Cómo te fue?" />
+            </div>
+            <button className="cta navy" type="submit" style={{ height: 46, fontSize: 15 }}>
+              Publicar reseña
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div className="action-bar">
+        {l.owner_id ? (
+          <form action={startConversation} style={{ display: 'contents' }}>
+            <input type="hidden" name="kind" value="listing" />
+            <input type="hidden" name="ref" value={l.id} />
+            <button className="sq" type="submit" aria-label="Enviar mensaje" style={{ border: 0, cursor: 'pointer' }}>
+              <Icon name="chat" size={22} />
+            </button>
+          </form>
+        ) : (
+          <a className="sq" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener" aria-label="Escribir por WhatsApp">
+            <Icon name="chat" size={22} />
+          </a>
+        )}
+        <a className="sq" href={phone ? `tel:+${phone}` : '#resenas'} aria-label="Llamar">
+          <Icon name="phone" size={22} />
+        </a>
+        <a className="cta" href={l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : '#resenas'}>
+          {l.bookable ? 'Reservar ahora' : 'Contactar'}
+        </a>
+      </div>
+    </div>
+  );
+}

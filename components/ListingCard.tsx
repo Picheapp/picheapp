@@ -1,0 +1,91 @@
+import './pichea.css';
+import Link from 'next/link';
+import type { DbListing as Listing } from '@/lib/db';
+import { categories, categoryPhoto } from '@/lib/data';
+import Icon from './Icon';
+import CatIcon from './CatIcon';
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter((w) => /[A-Za-zÁÉÍÓÚÑ]/.test(w[0] || ''))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+}
+
+export function listingImage(l: Listing) {
+  return l.photo_url || categoryPhoto(l.category) || null;
+}
+
+function Media({ l, className }: { l: Listing; className: string }) {
+  const img = listingImage(l);
+  const cat = categories.find((c) => c.slug === l.category);
+  return (
+    <div className={className} style={{ background: cat?.bg || l.bg }}>
+      {img ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={img} alt="" loading="lazy" className="cover" />
+      ) : (
+        <span style={{ color: cat?.fg || '#102D4B', display: 'flex' }}>
+          <CatIcon name={cat?.icon || 'grid'} size={className === 'thumb' ? 30 : 44} />
+        </span>
+      )}
+      {cat && img && (
+        <span className="cat-badge" style={{ color: cat.fg }}>
+          <CatIcon name={cat.icon} size={14} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Status({ l }: { l: Listing }) {
+  if (l.verified) {
+    return (
+      <span className="meta verified">
+        <Icon name="check" size={12} stroke={2.6} /> Verificado
+      </span>
+    );
+  }
+  return <span className="meta">No reclamado</span>;
+}
+
+export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) {
+  return (
+    <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
+      <div style={{ position: 'relative' }}>
+        <Media l={l} className="ph" />
+        {l.featured ? <span className="badge">Destacado</span> : null}
+      </div>
+      <div className="body">
+        <span className="kind">{l.type}</span>
+        <span className="name">{l.name}</span>
+        <span className="meta">
+          <Icon name="pin" size={12} /> {l.town}
+        </span>
+        <Status l={l} />
+      </div>
+    </Link>
+  );
+}
+
+export function ListingRow({ l }: { l: Listing }) {
+  return (
+    <Link href={`/negocio/${l.id}`} className="lrow">
+      <Media l={l} className="thumb" />
+      <div className="body">
+        <span className="kind">{l.type}</span>
+        <span className="name">{l.name}</span>
+        <span className="meta">
+          <Icon name="pin" size={12} />
+          {l.address}
+        </span>
+        <Status l={l} />
+      </div>
+    </Link>
+  );
+}
+
+export { initials };

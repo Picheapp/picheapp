@@ -1,0 +1,435 @@
+import Link from 'next/link';
+import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
+import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
+import { ccat } from '@/lib/market';
+import { adminClaim, adminClassified, adminEvent, adminListing, adminPayment, adminReview, adminUser, importCsv } from '@/app/actions/more';
+
+export const metadata = { title: 'Administración — Pichea' };
+export const dynamic = 'force-dynamic';
+
+type L = { id: string; name: string; type: string; town: string; phone: string | null; about: string; status: string; featured: boolean; verified: boolean; claimed: boolean; photo_url: string | null; bg: string; plan: string; views: number; created_at: string };
+
+const since = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
+
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; ok?: string; error?: string }> }) {
+  const sp = await searchParams;
+  const tab = sp.tab || 'resumen';
+  const se = await requireAdmin();
+  const c = db();
+  if (!c) return <Empty>Base de datos no conectada.</Empty>;
+
+  const count = async (t: string, col?: string, val?: string, gte?: boolean) => {
+    let q = c.from(t).select('*', { count: 'exact', head: true });
+    if (col && val !== undefined) q = gte ? q.gte(col, val) : q.eq(col, val);
+    const { count: n } = await q;
+    return n || 0;
+  };
+
+  const [pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, pays] = await Promise.all([
+    count('listings', 'status', 'pending'),
+    count('claims', 'status', 'pending'),
+    count('classifieds', 'status', 'pending'),
+    count('events', 'status', 'pending'),
+    count('reviews', 'status', 'reported'),
+    count('profiles'),
+    count('bookings', 'created_at', since(7), true),
+    c.from('payments').select('amount,status,created_at').eq('status', 'paid').gte('created_at', since(30)),
+  ]);
+  const revenue30 = ((pays.data as { amount: number }[]) || []).reduce((n, p) => n + Number(p.amount), 0);
+
+  const queue = pendL + pendClaims + pendCls + pendEv + reported;
+
+  return (
+    <>
+      <DashHero title="Administración" subtitle={`${queue} pendiente(s) por revisar`} s={se} active="/admin" />
+      <DTabs
+        base="/admin"
+        tab={tab}
+        tabs={[
+          { key: 'resumen', label: 'Resumen' },
+          { key: 'negocios', label: 'Negocios', badge: pendL },
+          { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
+          { key: 'clasificados', label: 'Clasificados', badge: pendCls },
+          { key: 'eventos', label: 'Eventos', badge: pendEv },
+          { key: 'resenas', label: 'Reseñas', badge: reported },
+          { key: 'usuarios', label: 'Usuarios' },
+          { key: 'reservas', label: 'Reservas' },
+          { key: 'pagos', label: 'Pagos' },
+          { key: 'importar', label: 'Importar' },
+        ]}
+      />
+
+      {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
+      {tab === 'negocios' && <Negocios c={c} q={sp.q} />}
+      {tab === 'reclamos' && <Reclamos c={c} />}
+      {tab === 'clasificados' && <Clasificados c={c} />}
+      {tab === 'eventos' && <Eventos c={c} />}
+      {tab === 'resenas' && <Resenas c={c} />}
+      {tab === 'usuarios' && <Usuarios c={c} q={sp.q} selfId={se.user.id} isSys={se.isSys} />}
+      {tab === 'reservas' && <Reservas c={c} />}
+      {tab === 'pagos' && <Pagos c={c} />}
+      {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
+    </>
+  );
+}
+
+type C = NonNullable<ReturnType<typeof db>>;
+
+async function Resumen({ c, k }: { c: C; k: Record<string, number> }) {
+  const { data } = await c.from('profiles').select('created_at').gte('created_at', since(7));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() - (6 - i) * 864e5);
+    const iso = d.toISOString().slice(0, 10);
+    return { label: d.toLocaleDateString('es-PR', { weekday: 'narrow' }), value: ((data as { created_at: string }[]) || []).filter((r) => r.created_at.slice(0, 10) === iso).length };
+  });
+  return (
+    <>
+      <Sec>
+        <Kpis
+          items={[
+            { label: 'Negocios por aprobar', value: k.pendL, color: k.pendL ? '#F52235' : undefined },
+            { label: 'Reclamos', value: k.pendClaims, color: k.pendClaims ? '#F52235' : undefined },
+            { label: 'Anuncios por aprobar', value: k.pendCls },
+            { label: 'Eventos por aprobar', value: k.pendEv },
+            { label: 'Reseñas reportadas', value: k.reported },
+            { label: 'Usuarios', value: k.users },
+            { label: 'Reservas (7 días)', value: k.bookings7 },
+            { label: 'Ingresos (30 días)', value: money(k.revenue30), color: '#1E6B3E' },
+          ]}
+        />
+      </Sec>
+      <Sec title="Usuarios nuevos (7 días)" last>
+        <Bars data={days} />
+      </Sec>
+    </>
+  );
+}
+
+async function Negocios({ c, q }: { c: C; q?: string }) {
+  let query = c.from('listings').select('id,name,type,town,phone,about,status,featured,verified,claimed,photo_url,bg,plan,views,created_at');
+  if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
+  const { data } = await query.order('status', { ascending: false }).order('created_at', { ascending: false }).limit(q ? 60 : 80);
+  const all = (data as L[]) || [];
+  const pending = all.filter((l) => l.status === 'pending');
+  const rest = all.filter((l) => l.status !== 'pending');
+  const Card = ({ l }: { l: L }) => (
+    <div className="drow">
+      <div className="top">
+        <div className="row gap-12" style={{ minWidth: 0 }}>
+          <div className="thumb" style={{ width: 52, height: 52, borderRadius: 12, flexShrink: 0, background: l.photo_url ? `center/cover url(${l.photo_url})` : l.bg }} />
+          <div style={{ minWidth: 0 }}>
+            <Link href={`/negocio/${l.id}`} className="t">{l.name}</Link>
+            <div className="m">
+              {l.type} · {l.town}
+              {l.phone ? ` · ${l.phone}` : ''} · {l.views} vistas
+            </div>
+          </div>
+        </div>
+        <Chip status={l.status} />
+      </div>
+      {l.status === 'pending' && l.about && <div className="info">{l.about}</div>}
+      <div className="acts">
+        {l.status === 'pending' ? (
+          <>
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'approve' }} label="Aprobar y verificar" kind="green" />
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'reject' }} label="Rechazar" kind="ghost" />
+          </>
+        ) : (
+          <>
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'feature', value: String(!l.featured) }} label={l.featured ? 'Quitar destacado' : 'Destacar'} kind={l.featured ? 'ghost' : ''} />
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificado' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
+            <Link href={`/panel/editar/${l.id}`} className="btn-s ghost">
+              Editar
+            </Link>
+          </>
+        )}
+        <ActBtn action={adminListing} fields={{ id: l.id, action: 'delete' }} label="Borrar" kind="red" />
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <Sec>
+        <form className="inline-form" action="/admin">
+          <input type="hidden" name="tab" value="negocios" />
+          <input name="q" defaultValue={q} placeholder="Buscar negocio por nombre" aria-label="Buscar" />
+          <button className="btn-s" type="submit">
+            Buscar
+          </button>
+        </form>
+      </Sec>
+      <Sec title="Por aprobar" right={<span className="sub">{pending.length}</span>}>
+        {pending.length === 0 ? <Empty>No hay negocios esperando revisión.</Empty> : <div className="list">{pending.map((l) => <Card key={l.id} l={l} />)}</div>}
+      </Sec>
+      <Sec title={q ? 'Resultados' : 'Recientes'} last>
+        <div className="list">
+          {rest.map((l) => (
+            <Card key={l.id} l={l} />
+          ))}
+        </div>
+      </Sec>
+    </>
+  );
+}
+
+async function Reclamos({ c }: { c: C }) {
+  const { data } = await c.from('claims').select('id,listing_id,email,name,phone,proof,status,created_at,listings(name,town)').order('created_at', { ascending: false }).limit(80);
+  const rows = (data as unknown as { id: string; listing_id: string; email: string; name: string; phone: string; proof: string; status: string; created_at: string; listings: { name: string; town: string } | null }[]) || [];
+  return (
+    <Sec title="Reclamos de negocios" last>
+      {rows.length === 0 ? (
+        <Empty>No hay reclamos.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((r) => (
+            <div key={r.id} className="drow">
+              <div className="top">
+                <Link href={`/negocio/${r.listing_id}`} className="t">{r.listings?.name}</Link>
+                <Chip status={r.status} />
+              </div>
+              <span className="m">
+                {r.name} · {r.email} · {r.phone} · {fdate(r.created_at)}
+              </span>
+              {r.proof && <div className="info">{r.proof}</div>}
+              {r.status === 'pending' && (
+                <div className="acts">
+                  <ActBtn action={adminClaim} fields={{ id: r.id, action: 'approve' }} label="Aprobar (dar acceso)" kind="green" />
+                  <ActBtn action={adminClaim} fields={{ id: r.id, action: 'reject' }} label="Rechazar" kind="ghost" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Clasificados({ c }: { c: C }) {
+  const { data } = await c.from('classifieds').select('id,title,category,price,town,description,photo_url,status,boosted,created_at').order('status', { ascending: false }).order('created_at', { ascending: false }).limit(80);
+  const rows = (data as { id: string; title: string; category: string; price: number | null; town: string; description: string; photo_url: string | null; status: string; boosted: boolean; created_at: string }[]) || [];
+  return (
+    <Sec title="Clasificados" last>
+      {rows.length === 0 ? (
+        <Empty>No hay anuncios.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((r) => (
+            <div key={r.id} className="drow">
+              <div className="top">
+                <div className="row gap-12" style={{ minWidth: 0 }}>
+                  <div className="thumb" style={{ width: 52, height: 52, borderRadius: 12, flexShrink: 0, background: r.photo_url ? `center/cover url(${r.photo_url})` : ccat(r.category).bg }} />
+                  <div style={{ minWidth: 0 }}>
+                    <Link href={`/clasificados/${r.id}`} className="t">{r.title}</Link>
+                    <div className="m">
+                      {ccat(r.category).label} · {r.price ? money(r.price) : '—'} · {r.town}
+                    </div>
+                  </div>
+                </div>
+                <Chip status={r.status} />
+              </div>
+              {r.status === 'pending' && r.description && <div className="info">{r.description.slice(0, 300)}</div>}
+              <div className="acts">
+                {r.status === 'pending' && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'approve' }} label="Aprobar" kind="green" />}
+                {r.status === 'pending' && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
+                {r.status === 'approved' && !r.boosted && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'boost' }} label="Destacar" />}
+                <ActBtn action={adminClassified} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Eventos({ c }: { c: C }) {
+  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
+  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string }[]) || [];
+  return (
+    <Sec title="Eventos" last>
+      {rows.length === 0 ? (
+        <Empty>No hay eventos.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((e) => (
+            <div key={e.id} className="drow">
+              <div className="top">
+                <Link href={`/eventos/${e.id}`} className="t">{e.title}</Link>
+                <Chip status={e.status} />
+              </div>
+              <span className="m" style={{ textTransform: 'capitalize' }}>
+                {ftime(e.starts_at)} · {e.venue} {e.town} · {Number(e.price) > 0 ? money(e.price) : 'Gratis'}
+              </span>
+              {e.status === 'pending' && e.description && <div className="info">{e.description.slice(0, 300)}</div>}
+              <div className="acts">
+                {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'approve' }} label="Aprobar" kind="green" />}
+                {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
+                {e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Resenas({ c }: { c: C }) {
+  const { data } = await c.from('reviews').select('id,listing_id,user_name,rating,body,status,created_at,listings(name)').order('status', { ascending: false }).order('created_at', { ascending: false }).limit(80);
+  const rows = (data as unknown as { id: string; listing_id: string; user_name: string; rating: number; body: string; status: string; created_at: string; listings: { name: string } | null }[]) || [];
+  return (
+    <Sec title="Reseñas" last>
+      {rows.length === 0 ? (
+        <Empty>No hay reseñas.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((r) => (
+            <div key={r.id} className="drow">
+              <div className="top">
+                <span className="t">
+                  {r.user_name} → {r.listings?.name}
+                </span>
+                <Chip status={r.status} />
+              </div>
+              <Stars n={r.rating} size={13} />
+              {r.body && <span className="m">{r.body}</span>}
+              <div className="acts">
+                {r.status !== 'hidden' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'hide' }} label="Ocultar" kind="ghost" />}
+                {r.status !== 'approved' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'restore' }} label="Restaurar" kind="green" />}
+                <ActBtn action={adminReview} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Usuarios({ c, q, selfId, isSys }: { c: C; q?: string; selfId: string; isSys: boolean }) {
+  let query = c.from('profiles').select('*');
+  if (q) query = query.or(`email.ilike.%${q.replace(/[%,()]/g, ' ')}%,full_name.ilike.%${q.replace(/[%,()]/g, ' ')}%`);
+  const { data } = await query.order('created_at', { ascending: false }).limit(100);
+  const rows = (data as Profile[]) || [];
+  return (
+    <>
+      <Sec>
+        <form className="inline-form" action="/admin">
+          <input type="hidden" name="tab" value="usuarios" />
+          <input name="q" defaultValue={q} placeholder="Buscar por email o nombre" aria-label="Buscar usuario" />
+          <button className="btn-s" type="submit">
+            Buscar
+          </button>
+        </form>
+      </Sec>
+      <Sec title="Usuarios" right={isSys ? <Link href="/sistema?tab=roles">Cambiar roles</Link> : undefined} last>
+        <div className="list">
+          {rows.map((u) => (
+            <div key={u.id} className="drow">
+              <div className="top">
+                <span className="t">{u.full_name || u.email}</span>
+                <Chip status={u.banned ? 'rejected' : 'approved'} label={u.banned ? 'Suspendido' : ROLE_LABEL[u.role]} />
+              </div>
+              <span className="m">
+                {u.email} · {u.points} pts · desde {fdate(u.created_at)}
+              </span>
+              {u.id !== selfId && (u.role !== 'sysadmin' || isSys) && (
+                <div className="acts">
+                  {u.banned ? <ActBtn action={adminUser} fields={{ id: u.id, action: 'unban' }} label="Reactivar" kind="green" /> : <ActBtn action={adminUser} fields={{ id: u.id, action: 'ban' }} label="Suspender" kind="ghost" />}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </Sec>
+    </>
+  );
+}
+
+async function Reservas({ c }: { c: C }) {
+  const { data } = await c.from('bookings').select('id,date,guests,status,user_email,listing_id,listings(name)').order('created_at', { ascending: false }).limit(100);
+  const rows = (data as unknown as { id: string; date: string; guests: number; status: string; user_email: string; listing_id: string; listings: { name: string } | null }[]) || [];
+  return (
+    <Sec title="Reservas recientes" last>
+      {rows.length === 0 ? (
+        <Empty>No hay reservas.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((b) => (
+            <div key={b.id} className="drow">
+              <div className="top">
+                <Link href={`/negocio/${b.listing_id}`} className="t">{b.listings?.name}</Link>
+                <Chip status={b.status} />
+              </div>
+              <span className="m">
+                {fdate(b.date)} · {b.guests} persona(s) · {b.user_email}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Pagos({ c }: { c: C }) {
+  const { data } = await c.from('payments').select('id,kind,ref,amount,status,provider,created_at,user_id').order('created_at', { ascending: false }).limit(100);
+  const rows = (data as { id: string; kind: string; ref: string; amount: number; status: string; provider: string; created_at: string }[]) || [];
+  return (
+    <Sec title="Pagos" last>
+      <div className="info">Pagos “manual”: solicitudes sin tarjeta (ATH Móvil/efectivo). Márcalos pagados cuando recibas el dinero y se activa el plan, boleto o destacado.</div>
+      {rows.length === 0 ? (
+        <Empty>No hay pagos.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((p) => (
+            <div key={p.id} className="drow">
+              <div className="top">
+                <span className="t">{p.kind}</span>
+                <span className="price">{money(p.amount)}</span>
+              </div>
+              <span className="m">
+                {p.provider} · {p.ref} · {fdate(p.created_at)}
+              </span>
+              <div className="acts">
+                <Chip status={p.status} />
+                {p.status === 'pending' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'paid' }} label="Marcar pagado" kind="green" />}
+                {p.status === 'pending' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'failed' }} label="Anular" kind="ghost" />}
+                {p.status === 'paid' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'refunded' }} label="Marcar reembolsado" kind="ghost" />}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+function Importar({ ok, error }: { ok?: string; error?: string }) {
+  return (
+    <Sec title="Importar negocios (CSV)" last>
+      {ok && <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 700 }}>Listo: {ok} negocios importados.</div>}
+      {error && <div className="info" style={{ background: '#FDE2E4', color: '#9B1C1C', fontWeight: 700 }}>{error === 'columnas' ? 'El CSV necesita las columnas nombre y categoria.' : 'El archivo está vacío.'}</div>}
+      <form action={importCsv} className="form panel">
+        <div className="field">
+          <label htmlFor="file">Archivo CSV (Excel → Guardar como CSV)</label>
+          <input id="file" name="file" type="file" accept=".csv,text/csv,.txt" />
+        </div>
+        <div className="field">
+          <label htmlFor="csv">…o pega las filas aquí</label>
+          <textarea id="csv" name="csv" rows={6} placeholder={'nombre,categoria,pueblo,direccion,telefono,descripcion\nCafé Ejemplo,restaurantes,Ponce,Calle 1,787-000-0000,Café y desayunos'} />
+        </div>
+        <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
+          <input type="checkbox" name="publish" style={{ width: 20, height: 20 }} /> Publicar de una vez (si no, quedan por aprobar)
+        </label>
+        <button className="cta" type="submit" style={{ height: 48, fontSize: 15 }}>
+          Importar
+        </button>
+      </form>
+      <div className="info">
+        Columnas: <b>nombre</b>, <b>categoria</b> (slug: restaurantes, playas, botes, belleza…), y opcionales tipo, pueblo, direccion, telefono, descripcion, web. Hasta 2,000 filas por archivo. Entran como “No reclamado” para que los dueños los reclamen.
+      </div>
+    </Sec>
+  );
+}

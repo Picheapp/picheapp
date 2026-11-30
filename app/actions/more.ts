@@ -1,0 +1,766 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
+import { createCheckout, hasStripe } from '@/lib/stripe';
+import { applyPayment } from '@/lib/payments';
+
+function s(f: FormData, k: string, max = 500) {
+  return String(f.get(k) ?? '').trim().slice(0, max);
+}
+function num(f: FormData, k: string) {
+  const v = Number(String(f.get(k) ?? '').replace(/[^0-9.]/g, ''));
+  return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
+}
+function crit(f: FormData, k: string) {
+  const n = Number(f.get(k));
+  return n >= 1 && n <= 5 ? Math.round(n) : null;
+}
+function must<T>(v: T | null | undefined): T {
+  if (!v) redirect('/perfil?error=db');
+  return v;
+}
+
+async function uploadPhoto(f: FormData, field: string, folder: string, name: string): Promise<string | null> {
+  const file = f.get(field);
+  if (!file || typeof file !== 'object' || !('size' in file) || (file as File).size === 0) return null;
+  const fl = file as File;
+  if (fl.size > 4 * 1024 * 1024 || !fl.type.startsWith('image/')) return null;
+  const c = db();
+  if (!c) return null;
+  const ext = (fl.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${folder}/${name}-${Date.now().toString(36)}.${ext}`;
+  const { error } = await c.storage.from('listing-photos').upload(path, fl, { contentType: fl.type, upsert: true });
+  if (error) return null;
+  return c.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
+}
+
+async function geocode(q: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pr&q=${encodeURIComponent(q + ', Puerto Rico')}`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'Pichea/1.0 (pichea-app.vercel.app)' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { lat: string; lon: string }[];
+    return j[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon) } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function admins(): Promise<string[]> {
+  const c = db();
+  if (!c) return [];
+  const { data } = await c.from('profiles').select('id').in('role', ['admin', 'sysadmin']);
+  return ((data as { id: string }[]) || []).map((r) => r.id);
+}
+async function notifyAdmins(text: string, href: string) {
+  for (const id of await admins()) await notify(id, text, href);
+}
+async function ensureRole(userId: string, role: Role) {
+  const c = db();
+  if (!c) return;
+  const { data } = await c.from('profiles').select('role').eq('id', userId).maybeSingle();
+  if (data && data.role === 'user') await c.from('profiles').update({ role }).eq('id', userId);
+}
+
+/* ---------------- Cuenta ---------------- */
+
+export async function updateProfile(f: FormData) {
+  const se = await requireSession('/perfil');
+  const c = must(db());
+  await c.from('profiles').update({ full_name: s(f, 'full_name', 80) || se.name, phone: s(f, 'phone', 30) || null }).eq('id', se.user.id);
+  revalidatePath('/perfil');
+  redirect('/perfil?tab=ajustes&ok=1');
+}
+
+export async function readNotifications() {
+  const se = await requireSession('/perfil');
+  const c = must(db());
+  await c.from('notifications').update({ read: true }).eq('user_id', se.user.id).eq('read', false);
+  revalidatePath('/perfil');
+}
+
+/* ---------------- Reseñas ---------------- */
+
+export async function addReview(f: FormData) {
+  const id = s(f, 'listing_id', 100);
+  const se = await requireSession(`/negocio/${id}`);
+  const rating = Math.max(1, Math.min(5, Number(f.get('rating') || 0)));
+  if (!rating) redirect(`/negocio/${id}?error=rating#resenas`);
+  const c = must(db());
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  if (!l) redirect('/');
+  if (l.owner_id === se.user.id) redirect(`/negocio/${id}?error=propio#resenas`);
+  const { data: prev } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
+  await c
+    .from('reviews')
+    .upsert(
+      { listing_id: id, user_id: se.user.id, user_name: se.name, rating, body: s(f, 'body', 1200), status: 'approved', r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') },
+      { onConflict: 'listing_id,user_id' },
+    );
+  if (!prev) await addPoints(se.user.id, 10);
+  await notify(l.owner_id as string | null, `Nueva reseña de ${rating}★ en ${l.name}`, '/panel?tab=resenas');
+  revalidatePath(`/negocio/${id}`);
+  redirect(`/negocio/${id}?resena=ok#resenas`);
+}
+
+export async function replyReview(f: FormData) {
+  const se = await requireSession('/panel?tab=resenas');
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const { data: r } = await c.from('reviews').select('id,user_id,listing_id,listings(owner_id,name)').eq('id', id).maybeSingle();
+  const owner = (r as unknown as { listings: { owner_id: string; name: string } | null } | null)?.listings;
+  if (!r || (owner?.owner_id !== se.user.id && !se.isAdmin)) return;
+  await c.from('reviews').update({ reply: s(f, 'reply', 800) || null }).eq('id', id);
+  await notify(r.user_id as string, `${owner?.name} respondió tu reseña`, `/negocio/${r.listing_id}#resenas`);
+  revalidatePath('/panel');
+}
+
+export async function reportReview(f: FormData) {
+  const se = await requireSession('/panel?tab=resenas');
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  await c.from('reviews').update({ status: 'reported' }).eq('id', id);
+  await audit(se.user.email, 'review.report', id);
+  await notifyAdmins('Una reseña fue reportada', '/admin?tab=resenas');
+  revalidatePath('/panel');
+}
+
+/* ---------------- Reclamar negocio ---------------- */
+
+export async function submitClaim(f: FormData) {
+  const id = s(f, 'listing_id', 100);
+  const se = await requireSession(`/reclamar/${id}`);
+  const c = must(db());
+  const { data: l } = await c.from('listings').select('id,name,claimed').eq('id', id).maybeSingle();
+  if (!l) redirect('/');
+  if (l.claimed) redirect(`/negocio/${id}`);
+  await c.from('claims').insert({
+    listing_id: id,
+    user_id: se.user.id,
+    email: se.user.email,
+    name: s(f, 'name', 80) || se.name,
+    phone: s(f, 'phone', 30),
+    proof: s(f, 'proof', 800),
+  });
+  await audit(se.user.email, 'claim.submit', id);
+  await notifyAdmins(`Nuevo reclamo: ${l.name}`, '/admin?tab=reclamos');
+  redirect(`/reclamar/${id}?ok=1`);
+}
+
+export async function adminClaim(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  const { data: cl } = await c.from('claims').select('*').eq('id', id).maybeSingle();
+  if (!cl) return;
+  if (action === 'approve') {
+    await c.from('listings').update({ owner_id: cl.user_id, claimed: true, verified: true }).eq('id', cl.listing_id);
+    await c.from('claims').update({ status: 'approved' }).eq('id', id);
+    await c.from('claims').update({ status: 'rejected' }).eq('listing_id', cl.listing_id).eq('status', 'pending');
+    await ensureRole(cl.user_id, 'business');
+    await notify(cl.user_id, '¡Aprobado! Ya puedes administrar tu negocio en Pichea.', '/panel');
+  } else {
+    await c.from('claims').update({ status: 'rejected' }).eq('id', id);
+    await notify(cl.user_id, 'Tu reclamo no fue aprobado. Escríbenos para verificarlo.', `/negocio/${cl.listing_id}`);
+  }
+  await audit(se.user.email, `claim.${action}`, cl.listing_id);
+  revalidatePath('/admin');
+  revalidatePath(`/negocio/${cl.listing_id}`);
+}
+
+/* ---------------- Chat ---------------- */
+
+export async function startConversation(f: FormData) {
+  const kind = s(f, 'kind', 20);
+  const ref = s(f, 'ref', 100);
+  const se = await requireSession(kind === 'listing' ? `/negocio/${ref}` : '/mensajes');
+  const c = must(db());
+  let owner: string | null = null;
+  let subject = '';
+  if (kind === 'listing') {
+    const { data } = await c.from('listings').select('owner_id,name').eq('id', ref).maybeSingle();
+    owner = (data?.owner_id as string) || null;
+    subject = (data?.name as string) || 'Negocio';
+    if (!owner) redirect(`/negocio/${ref}?error=sinchat`);
+  } else if (kind === 'classified') {
+    const { data } = await c.from('classifieds').select('owner_id,title').eq('id', ref).maybeSingle();
+    owner = (data?.owner_id as string) || null;
+    subject = (data?.title as string) || 'Anuncio';
+  } else if (kind === 'task') {
+    const { data } = await c.from('tasks').select('user_id,title').eq('id', ref).maybeSingle();
+    owner = (data?.user_id as string) || null;
+    subject = (data?.title as string) || 'Tarea';
+  } else if (kind === 'support') {
+    owner = (await admins())[0] || null;
+    subject = 'Soporte Pichea';
+  }
+  if (!owner) redirect('/mensajes?error=destino');
+  if (owner === se.user.id) redirect('/mensajes?error=propio');
+
+  const { data: existing } = await c.from('conversations').select('id').eq('kind', kind).eq('ref', ref).eq('customer_id', se.user.id).maybeSingle();
+  let cid = existing?.id as string | undefined;
+  if (!cid) {
+    const { data: created } = await c
+      .from('conversations')
+      .insert({ kind, ref, subject, customer_id: se.user.id, owner_id: owner })
+      .select('id')
+      .single();
+    cid = created?.id as string | undefined;
+  }
+  const first = s(f, 'body', 1000);
+  if (cid && first) {
+    await c.from('messages').insert({ conversation_id: cid, sender_id: se.user.id, body: first });
+    await notify(owner, `Nuevo mensaje sobre ${subject}`, `/mensajes/${cid}`);
+  }
+  redirect(cid ? `/mensajes/${cid}` : '/mensajes');
+}
+
+export async function sendMessage(f: FormData) {
+  const id = s(f, 'conversation_id', 60);
+  const se = await requireSession(`/mensajes/${id}`);
+  const body = s(f, 'body', 2000);
+  if (!body) return;
+  const c = must(db());
+  const { data: cv } = await c.from('conversations').select('*').eq('id', id).maybeSingle();
+  if (!cv || (cv.customer_id !== se.user.id && cv.owner_id !== se.user.id)) return;
+  await c.from('messages').insert({ conversation_id: id, sender_id: se.user.id, body });
+  await c.from('conversations').update({ last_at: new Date().toISOString() }).eq('id', id);
+  const other = cv.customer_id === se.user.id ? cv.owner_id : cv.customer_id;
+  await notify(other, `${se.name}: ${body.slice(0, 60)}`, `/mensajes/${id}`);
+  revalidatePath(`/mensajes/${id}`);
+}
+
+/* ---------------- Negocios (dueño) ---------------- */
+
+export async function updateListing(f: FormData) {
+  const id = s(f, 'id', 100);
+  const se = await requireSession(`/panel/editar/${id}`);
+  const c = must(db());
+  const { data: l } = await c.from('listings').select('owner_id').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel');
+  const photo = await uploadPhoto(f, 'foto', se.user.id, id);
+  const mode = s(f, 'booking_mode', 10);
+  const hour = (k: string, d: number) => {
+    const n = Number(f.get(k));
+    return Number.isInteger(n) && n >= 0 && n <= 24 ? n : d;
+  };
+  const patch: Record<string, unknown> = {
+    name: s(f, 'name', 120),
+    about: s(f, 'about', 2000),
+    address: s(f, 'address', 200),
+    town: s(f, 'town', 80),
+    phone: s(f, 'phone', 30) || null,
+    whatsapp: s(f, 'whatsapp', 30) || null,
+    hours: s(f, 'hours', 300) || null,
+    website: s(f, 'website', 200) || null,
+    video_url: s(f, 'video_url', 300) || null,
+    price_from: num(f, 'price_from'),
+    price_day: num(f, 'price_day'),
+    price_weekend: num(f, 'price_weekend'),
+    bookable: f.get('bookable') === 'on',
+    booking_mode: ['day', 'slot', 'range'].includes(mode) ? mode : 'day',
+    slot_minutes: [15, 30, 45, 60, 90, 120].includes(Number(f.get('slot_minutes'))) ? Number(f.get('slot_minutes')) : 60,
+    open_hour: hour('open_hour', 9),
+    close_hour: hour('close_hour', 18),
+  };
+  if (!patch.name) delete patch.name;
+  if (photo) Object.assign(patch, { photo_url: photo, photo_credit: null });
+
+  // Galería: añade fotos nuevas y quita las marcadas
+  const { data: cur } = await c.from('listings').select('gallery,address,town,lat').eq('id', id).maybeSingle();
+  const remove = new Set(f.getAll('remove_photo').map(String));
+  let gallery: string[] = ((cur?.gallery as string[]) || []).filter((g) => !remove.has(g));
+  const files = f.getAll('galeria').filter((x) => typeof x === 'object' && (x as File).size > 0).slice(0, 8);
+  for (let i = 0; i < files.length && gallery.length < 12; i++) {
+    const one = new FormData();
+    one.set('g', files[i]);
+    const url = await uploadPhoto(one, 'g', se.user.id, `${id}-g${i}`);
+    if (url) gallery.push(url);
+  }
+  gallery = gallery.slice(0, 12);
+  patch.gallery = gallery;
+
+  // Ubicación exacta (OpenStreetMap) cuando cambia la dirección
+  const addr = `${patch.address || ''}, ${patch.town || ''}`;
+  if (patch.address && (addr !== `${cur?.address || ''}, ${cur?.town || ''}` || !cur?.lat)) {
+    const geo = await geocode(addr);
+    if (geo) Object.assign(patch, geo);
+  }
+  await c.from('listings').update(patch).eq('id', id);
+  revalidatePath(`/negocio/${id}`);
+  redirect(`/panel?tab=negocios&ok=1`);
+}
+
+/* ---------------- Cupones ---------------- */
+
+export async function createCoupon(f: FormData) {
+  const se = await requireSession('/panel?tab=cupones');
+  const c = must(db());
+  const listing = s(f, 'listing_id', 100);
+  const { data: l } = await c.from('listings').select('owner_id').eq('id', listing).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) return;
+  const codeTxt = s(f, 'code', 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const percent = Math.max(1, Math.min(90, Number(f.get('percent')) || 10));
+  if (!codeTxt) redirect('/panel?tab=cupones&error=codigo');
+  const exp = s(f, 'expires', 10);
+  await c.from('coupons').upsert(
+    { listing_id: listing, owner_id: se.user.id, code: codeTxt, percent, max_uses: Number(f.get('max_uses')) || null, expires: /^\d{4}-\d{2}-\d{2}$/.test(exp) ? exp : null, active: true },
+    { onConflict: 'listing_id,code' },
+  );
+  revalidatePath('/panel');
+  redirect('/panel?tab=cupones&ok=1');
+}
+
+export async function couponAction(f: FormData) {
+  const se = await requireSession('/panel?tab=cupones');
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  const { data: cp } = await c.from('coupons').select('owner_id,active').eq('id', id).maybeSingle();
+  if (!cp || (cp.owner_id !== se.user.id && !se.isAdmin)) return;
+  if (action === 'delete') await c.from('coupons').delete().eq('id', id);
+  else await c.from('coupons').update({ active: !cp.active }).eq('id', id);
+  revalidatePath('/panel');
+}
+
+/* ---------------- Importar CSV (admin) ---------------- */
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') q = false;
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',' || ch === ';' || ch === '\t') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some((x) => x)) rows.push(row);
+      row = [];
+      cell = '';
+    } else cell += ch;
+  }
+  row.push(cell.trim());
+  if (row.some((x) => x)) rows.push(row);
+  return rows;
+}
+
+export async function importCsv(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  let text = s(f, 'csv', 500000);
+  const file = f.get('file');
+  if (file && typeof file === 'object' && (file as File).size > 0) text = (await (file as File).text()).slice(0, 2_000_000);
+  const rows = parseCsv(text);
+  if (rows.length < 2) redirect('/admin?tab=importar&error=vacio');
+  const head = rows[0].map((h) => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
+  const iName = col('name', 'nombre');
+  const iCat = col('category', 'categoria');
+  if (iName < 0 || iCat < 0) redirect('/admin?tab=importar&error=columnas');
+  const iType = col('type', 'tipo');
+  const iTown = col('town', 'pueblo');
+  const iAddr = col('address', 'direccion');
+  const iPhone = col('phone', 'telefono');
+  const iAbout = col('about', 'descripcion');
+  const iWeb = col('website', 'web', 'sitio');
+  const status = f.get('publish') === 'on' ? 'approved' : 'pending';
+  const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
+  const slug = (n: string) =>
+    n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'negocio';
+  const get = (r: string[], i: number, max = 300) => (i >= 0 ? (r[i] || '').slice(0, max) : '');
+  const batch = rows.slice(1, 2001).map((r, i) => ({
+    id: `${slug(get(r, iName))}-${Math.random().toString(36).slice(2, 6)}`,
+    name: get(r, iName, 120),
+    category: get(r, iCat, 60).toLowerCase(),
+    type: get(r, iType, 80) || get(r, iCat, 80),
+    town: get(r, iTown, 80),
+    address: get(r, iAddr, 200),
+    phone: get(r, iPhone, 30) || null,
+    about: get(r, iAbout, 1500),
+    website: get(r, iWeb, 200) || null,
+    bg: BGS[i % BGS.length],
+    status,
+    claimed: false,
+    verified: false,
+  })).filter((r) => r.name && r.category);
+  let ok = 0;
+  for (let i = 0; i < batch.length; i += 200) {
+    const { error } = await c.from('listings').insert(batch.slice(i, i + 200));
+    if (!error) ok += Math.min(200, batch.length - i);
+  }
+  await audit(se.user.email, 'listings.import', `${ok} filas`);
+  revalidatePath('/');
+  redirect(`/admin?tab=importar&ok=${ok}`);
+}
+
+/* ---------------- Clasificados ---------------- */
+
+export async function createClassified(f: FormData) {
+  const se = await requireSession('/vender/nuevo');
+  const c = must(db());
+  const title = s(f, 'title', 120);
+  if (!title) redirect('/vender/nuevo?error=datos');
+  const photo = await uploadPhoto(f, 'foto', se.user.id, 'clasificado');
+  await c.from('classifieds').insert({
+    owner_id: se.user.id,
+    title,
+    category: s(f, 'category', 40) || 'articulos',
+    price: num(f, 'price'),
+    town: s(f, 'town', 80),
+    description: s(f, 'description', 3000),
+    contact_phone: s(f, 'phone', 30) || null,
+    photo_url: photo,
+  });
+  await ensureRole(se.user.id, 'seller');
+  await notifyAdmins(`Nuevo anuncio por aprobar: ${title}`, '/admin?tab=clasificados');
+  revalidatePath('/vender');
+  redirect('/vender?nuevo=1');
+}
+
+export async function classifiedAction(f: FormData) {
+  const se = await requireSession('/vender');
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  const { data: it } = await c.from('classifieds').select('owner_id,title,status').eq('id', id).maybeSingle();
+  if (!it || (it.owner_id !== se.user.id && !se.isAdmin)) return;
+  if (action === 'sold') await c.from('classifieds').update({ status: 'sold' }).eq('id', id);
+  if (action === 'relist') await c.from('classifieds').update({ status: 'pending' }).eq('id', id);
+  if (action === 'delete') await c.from('classifieds').delete().eq('id', id);
+  if (action === 'boost') {
+    const st = await getSettings();
+    const amount = Number(st.boost_price) || 5;
+    const url = await pay(se.user.id, se.user.email, 'boost', id, amount, `Destacar anuncio: ${it.title}`, '/vender');
+    if (url) redirect(url);
+    redirect('/vender?sinpago=1');
+  }
+  revalidatePath('/vender');
+  revalidatePath('/clasificados');
+}
+
+export async function adminClassified(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  const { data: it } = await c.from('classifieds').select('owner_id,title').eq('id', id).maybeSingle();
+  if (!it) return;
+  if (action === 'approve') await c.from('classifieds').update({ status: 'approved' }).eq('id', id);
+  if (action === 'reject') await c.from('classifieds').update({ status: 'rejected' }).eq('id', id);
+  if (action === 'delete') await c.from('classifieds').delete().eq('id', id);
+  if (action === 'boost') await c.from('classifieds').update({ boosted: true }).eq('id', id);
+  if (action !== 'delete') await notify(it.owner_id as string, `Tu anuncio "${it.title}": ${action === 'approve' ? 'publicado' : action === 'reject' ? 'no aprobado' : 'destacado'}`, '/vender');
+  await audit(se.user.email, `classified.${action}`, id);
+  revalidatePath('/admin');
+  revalidatePath('/clasificados');
+}
+
+/* ---------------- Tareas y cotizaciones ---------------- */
+
+export async function createTask(f: FormData) {
+  const se = await requireSession('/tareas/nueva');
+  const c = must(db());
+  const title = s(f, 'title', 120);
+  if (!title) redirect('/tareas/nueva?error=datos');
+  const d = s(f, 'when_date', 10);
+  const { data } = await c
+    .from('tasks')
+    .insert({
+      user_id: se.user.id,
+      title,
+      category: s(f, 'category', 60) || 'otros',
+      town: s(f, 'town', 80),
+      budget: num(f, 'budget'),
+      description: s(f, 'description', 3000),
+      when_date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null,
+    })
+    .select('id')
+    .single();
+  redirect(data ? `/tareas/${data.id}?nueva=1` : '/tareas');
+}
+
+export async function sendQuote(f: FormData) {
+  const id = s(f, 'task_id', 60);
+  const se = await requireSession(`/tareas/${id}`);
+  const c = must(db());
+  const amount = num(f, 'amount');
+  const { data: t } = await c.from('tasks').select('user_id,title,status').eq('id', id).maybeSingle();
+  if (!t || t.status !== 'open' || !amount) redirect(`/tareas/${id}?error=cotizacion`);
+  if (t.user_id === se.user.id) redirect(`/tareas/${id}?error=propia`);
+  await c
+    .from('quotes')
+    .upsert({ task_id: id, pro_id: se.user.id, pro_name: se.name, amount, message: s(f, 'message', 1000), status: 'pending' }, { onConflict: 'task_id,pro_id' });
+  await notify(t.user_id as string, `Nueva cotización de ${amount ? '$' + amount : ''} para "${t.title}"`, `/tareas/${id}`);
+  redirect(`/tareas/${id}?cotizado=1`);
+}
+
+export async function acceptQuote(f: FormData) {
+  const id = s(f, 'quote_id', 60);
+  const se = await requireSession('/perfil?tab=tareas');
+  const c = must(db());
+  const { data: q } = await c.from('quotes').select('id,task_id,pro_id,tasks(user_id,title)').eq('id', id).maybeSingle();
+  const task = (q as unknown as { tasks: { user_id: string; title: string } | null } | null)?.tasks;
+  if (!q || task?.user_id !== se.user.id) return;
+  await c.from('quotes').update({ status: 'rejected' }).eq('task_id', q.task_id).neq('id', id);
+  await c.from('quotes').update({ status: 'accepted' }).eq('id', id);
+  await c.from('tasks').update({ status: 'assigned' }).eq('id', q.task_id);
+  await notify(q.pro_id as string, `¡Aceptaron tu cotización para "${task?.title}"!`, `/tareas/${q.task_id}`);
+  revalidatePath(`/tareas/${q.task_id}`);
+}
+
+export async function taskAction(f: FormData) {
+  const id = s(f, 'id', 60);
+  const se = await requireSession(`/tareas/${id}`);
+  const c = must(db());
+  const action = s(f, 'action', 20);
+  const { data: t } = await c.from('tasks').select('user_id').eq('id', id).maybeSingle();
+  if (!t || (t.user_id !== se.user.id && !se.isAdmin)) return;
+  if (action === 'done') await c.from('tasks').update({ status: 'done' }).eq('id', id);
+  if (action === 'cancel') await c.from('tasks').update({ status: 'cancelled' }).eq('id', id);
+  if (action === 'delete' && se.isAdmin) await c.from('tasks').delete().eq('id', id);
+  revalidatePath(`/tareas/${id}`);
+  revalidatePath('/tareas');
+}
+
+/* ---------------- Eventos y boletos ---------------- */
+
+export async function createEvent(f: FormData) {
+  const se = await requireSession('/panel/evento');
+  const c = must(db());
+  const title = s(f, 'title', 140);
+  const when = s(f, 'starts_at', 20);
+  if (!title || !when) redirect('/panel/evento?error=datos');
+  const photo = await uploadPhoto(f, 'foto', se.user.id, 'evento');
+  await c.from('events').insert({
+    owner_id: se.user.id,
+    listing_id: s(f, 'listing_id', 100) || null,
+    title,
+    venue: s(f, 'venue', 140),
+    town: s(f, 'town', 80),
+    starts_at: new Date(`${when}:00-04:00`).toISOString(),
+    price: num(f, 'price') || 0,
+    capacity: Number(f.get('capacity')) || null,
+    description: s(f, 'description', 3000),
+    photo_url: photo,
+  });
+  await notifyAdmins(`Nuevo evento por aprobar: ${title}`, '/admin?tab=eventos');
+  redirect('/panel?tab=eventos&nuevo=1');
+}
+
+export async function adminEvent(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
+  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title').maybeSingle();
+  if (ev) await notify(ev.owner_id as string, `Tu evento "${ev.title}": ${STATUS_TEXT[status]}`, '/panel?tab=eventos');
+  await audit(se.user.email, `event.${action}`, id);
+  revalidatePath('/admin');
+  revalidatePath('/eventos');
+}
+const STATUS_TEXT: Record<string, string> = { approved: 'publicado', rejected: 'no aprobado', cancelled: 'cancelado' };
+
+export async function buyTicket(f: FormData) {
+  const id = s(f, 'event_id', 60);
+  const se = await requireSession(`/eventos/${id}`);
+  const c = must(db());
+  const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
+  const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
+  if (!ev || ev.status !== 'approved') redirect('/eventos');
+  if (ev.capacity) {
+    const { data: sold } = await c.from('tickets').select('qty').eq('event_id', id).neq('status', 'cancelled');
+    const n = ((sold as { qty: number }[]) || []).reduce((a, b) => a + b.qty, 0);
+    if (n + qty > ev.capacity) redirect(`/eventos/${id}?error=agotado`);
+  }
+  const amount = Number(ev.price) * qty;
+  const tcode = code(8);
+  const { data: t } = await c
+    .from('tickets')
+    .insert({ event_id: id, user_id: se.user.id, qty, amount, code: tcode, status: amount > 0 ? 'reserved' : 'paid' })
+    .select('id')
+    .single();
+  await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
+  if (amount > 0 && t) {
+    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title} × ${qty}`, `/eventos/${id}`);
+    if (url) redirect(url);
+  }
+  await addPoints(se.user.id, 5);
+  redirect(`/boleto/${tcode}`);
+}
+
+export async function checkinTicket(f: FormData) {
+  const se = await requireSession('/panel/checkin');
+  const c = must(db());
+  const tc = s(f, 'code', 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const { data: b } = tc.startsWith('R') ? await c.from('bookings').select('id,status,guests,checked_in,listings(owner_id)').eq('code', tc).maybeSingle() : { data: null };
+  if (b) {
+    const owner = (b as unknown as { listings: { owner_id: string } | null }).listings?.owner_id;
+    if (owner !== se.user.id && !se.isAdmin) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
+    if (b.checked_in) redirect(`/panel/checkin?r=usado&c=${tc}`);
+    if (b.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
+    await c.from('bookings').update({ checked_in: true, status: 'confirmed' }).eq('id', b.id);
+    redirect(`/panel/checkin?r=ok-reserva&c=${tc}&n=${b.guests}`);
+  }
+  const { data: t } = await c.from('tickets').select('id,status,qty,events(owner_id,title)').eq('code', tc).maybeSingle();
+  const ev = (t as unknown as { events: { owner_id: string; title: string } | null } | null)?.events;
+  if (!t || (ev?.owner_id !== se.user.id && !se.isAdmin)) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
+  if (t.status === 'used') redirect(`/panel/checkin?r=usado&c=${tc}`);
+  if (t.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
+  const unpaid = t.status === 'reserved';
+  await c.from('tickets').update({ status: 'used' }).eq('id', t.id);
+  redirect(`/panel/checkin?r=${unpaid ? 'ok-cobrar' : 'ok'}&c=${tc}&n=${t.qty}`);
+}
+
+/* ---------------- Pagos y planes ---------------- */
+
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
+  const c = db();
+  if (!c) return null;
+  const { data: p } = await c
+    .from('payments')
+    .insert({ user_id: userId, kind, ref, amount, provider: hasStripe() ? 'stripe' : 'manual' })
+    .select('id')
+    .single();
+  if (!p || !hasStripe()) return null;
+  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
+}
+
+export async function buyPlan(f: FormData) {
+  const se = await requireSession('/planes');
+  const c = must(db());
+  const id = s(f, 'listing_id', 100);
+  const plan = s(f, 'plan', 20) === 'premium' ? 'premium' : 'pro';
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/planes?error=negocio');
+  const st = await getSettings();
+  const amount = Number(plan === 'premium' ? st.plan_premium_price : st.plan_pro_price) || 0;
+  const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${plan === 'premium' ? 'Premium' : 'Pro'} (30 días) — ${l.name}`, '/planes');
+  if (url) redirect(url);
+  await notifyAdmins(`${se.name} quiere el plan ${plan} para ${l.name}`, '/admin?tab=pagos');
+  redirect('/planes?sinpago=1');
+}
+
+export async function adminPayment(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  if (action === 'paid') await applyPayment(id);
+  if (action === 'refunded' || action === 'failed') await c.from('payments').update({ status: action }).eq('id', id);
+  await audit(se.user.email, `payment.${action}`, id);
+  revalidatePath('/admin');
+}
+
+/* ---------------- Admin ---------------- */
+
+export async function adminListing(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 100);
+  const action = s(f, 'action', 20);
+  const patch: Record<string, unknown> = {};
+  if (action === 'approve') Object.assign(patch, { status: 'approved', verified: true });
+  if (action === 'reject') patch.status = 'rejected';
+  if (action === 'feature') patch.featured = f.get('value') === 'true';
+  if (action === 'verify') patch.verified = f.get('value') === 'true';
+  if (action === 'delete') {
+    await c.from('listings').delete().eq('id', id);
+  } else if (Object.keys(patch).length) {
+    const { data: l } = await c.from('listings').update(patch).eq('id', id).select('owner_id,name').maybeSingle();
+    if (l && (action === 'approve' || action === 'reject')) {
+      await notify(l.owner_id as string | null, `${l.name}: ${action === 'approve' ? 'publicado y verificado' : 'no aprobado'}`, '/panel');
+    }
+  }
+  await audit(se.user.email, `listing.${action}`, id);
+  revalidatePath('/admin');
+  revalidatePath('/');
+}
+
+export async function adminReview(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  if (action === 'delete') await c.from('reviews').delete().eq('id', id);
+  else await c.from('reviews').update({ status: action === 'hide' ? 'hidden' : 'approved' }).eq('id', id);
+  await audit(se.user.email, `review.${action}`, id);
+  revalidatePath('/admin');
+}
+
+export async function adminUser(f: FormData) {
+  const se = await requireAdmin();
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const action = s(f, 'action', 20);
+  if (id === se.user.id) return;
+  const { data: target } = await c.from('profiles').select('role').eq('id', id).maybeSingle();
+  if (target?.role === 'sysadmin' && !se.isSys) return;
+  if (action === 'ban') await c.from('profiles').update({ banned: true }).eq('id', id);
+  if (action === 'unban') await c.from('profiles').update({ banned: false }).eq('id', id);
+  await audit(se.user.email, `user.${action}`, id);
+  revalidatePath('/admin');
+  revalidatePath('/sistema');
+}
+
+/* ---------------- Sistema ---------------- */
+
+export async function setRole(f: FormData) {
+  const se = await requireSys();
+  const c = must(db());
+  const email = s(f, 'email', 120).toLowerCase();
+  const role = s(f, 'role', 20) as Role;
+  if (!['user', 'business', 'seller', 'admin', 'sysadmin'].includes(role)) return;
+  const { data: p } = await c.from('profiles').select('id').ilike('email', email).maybeSingle();
+  if (!p) redirect('/sistema?tab=roles&error=noexiste');
+  await c.from('profiles').update({ role }).eq('id', p.id);
+  await audit(se.user.email, `role.${role}`, email);
+  await notify(p.id as string, `Tu rol en Pichea ahora es: ${role}`, '/perfil');
+  redirect('/sistema?tab=roles&ok=1');
+}
+
+export async function saveSettings(f: FormData) {
+  const se = await requireSys();
+  const c = must(db());
+  const keys = [
+    'banner',
+    'plan_pro_price',
+    'plan_premium_price',
+    'boost_price',
+    'booking_deposit',
+    'commission_pct',
+    'feature_marketplace',
+    'feature_tasks',
+    'feature_events',
+    'feature_chat',
+    'feature_reviews',
+    'maintenance',
+  ];
+  const rows = keys.map((k) => ({
+    key: k,
+    value: k.startsWith('feature_') || k === 'maintenance' ? (f.get(k) === 'on' ? 'on' : 'off') : s(f, k, 300),
+  }));
+  await c.from('settings').upsert(rows);
+  await audit(se.user.email, 'settings.save');
+  revalidatePath('/', 'layout');
+  redirect('/sistema?tab=ajustes&ok=1');
+}
+
+export async function whoami() {
+  const se = await getSession();
+  return se ? { id: se.user.id, admin: se.isAdmin } : null;
+}

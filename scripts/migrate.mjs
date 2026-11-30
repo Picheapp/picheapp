@@ -1,0 +1,374 @@
+// Crea/actualiza las tablas de Pichea en Supabase durante el build de Vercel.
+// Si no hay base de datos conectada, no hace nada (la app usa datos de ejemplo).
+import postgres from 'postgres';
+import { readFileSync } from 'node:fs';
+
+const url =
+  process.env.POSTGRES_URL_NON_POOLING ||
+  process.env.POSTGRES_URL ||
+  process.env.DATABASE_URL ||
+  '';
+
+if (!url) {
+  console.log('[migrate] No hay base de datos conectada. Se usan datos de ejemplo.');
+  process.exit(0);
+}
+
+const clean = url.replace(/[?&]sslmode=[^&]*/g, '').replace(/[?&]supa=[^&]*/g, '');
+const sql = postgres(clean, { ssl: 'require', max: 1, prepare: false, connect_timeout: 20 });
+
+const seed = [
+  ['greenville-restaurant', 'Greenville Restaurant', 'Restaurante', 'restaurantes', 'Puerto Rico', 'Puerto Rico', 'Restaurante destacado en Pichea. Escribe directo para reservar mesa o pedir el menú.', '#E4F2E7', true, false],
+  ['vs-car-rental-unico', 'VS Car Rental by UNICO', 'Alquiler de autos', 'alquileres', 'Puerto Rico', 'Puerto Rico', 'Disfruta tu viaje a tu ritmo. Alquiler de Jeeps y autos para recorrer la isla.', '#E3EEF8', true, true],
+  ['ginas-johnnys-boats', 'Gina’s Johnny’s Boats', 'Alquiler de botes', 'botes', 'La Parguera', 'Carretera 304, La Parguera, Lajas', 'Salidas en bote por La Parguera. Reserva tu fecha y escribe para grupos.', '#E0F4FA', true, true],
+  ['charters', 'Charters', 'Alquiler de botes', 'botes', 'Puerto Rico', '1022 Cond. Barranquitas', 'Charters privados para grupos y celebraciones.', '#DCE7F1', false, true],
+  ['dave-and-busters-san-juan', 'Dave & Buster’s San Juan', 'Familia', 'familia', 'San Juan', '525 Ave. F.D. Roosevelt, San Juan', 'Juegos, comida y entretenimiento para toda la familia.', '#F1E8FD', true, false],
+  ['albergue-olimpico', 'Albergue Olímpico Germán Rieckehoff', 'Familia', 'familia', 'Salinas', 'PR-712 Km. 0.3, Salinas', 'Pasión, disciplina, persistencia. Actividades y facilidades deportivas para la familia.', '#FFF4D6', false, false],
+  ['fiesta-nights-party-bus', 'Fiesta Nights Party Bus', 'Party Bus', 'eventos', 'Puerto Rico', 'Puerto Rico', 'Party bus para cumpleaños, despedidas de soltera, quinceañeros y fiestas teen.', '#F1E8FD', true, true],
+  ['borinquen-home-improvements', 'Borinquen Home Improvements', 'Contratista', 'contratistas', 'Puerto Rico', 'Puerto Rico', 'Mejoras y remodelaciones para el hogar.', '#FDE8D8', true, false],
+  ['ac-electric-inc', 'AC Electric, Inc.', 'Electricista', 'electricista', 'Puerto Rico', 'Puerto Rico', 'Servicios eléctricos residenciales y comerciales.', '#FFF4D6', false, false],
+  ['unico-auto', 'ÚNICO AUTO', 'Autos', 'dealers', 'Puerto Rico', 'Puerto Rico', 'Venta de autos. Del mismo grupo que VS Car Rental by UNICO.', '#E4F2E7', true, false],
+];
+
+async function policy(table, name, ddl) {
+  const [row] = await sql`select 1 as ok from pg_policies where schemaname = ${table.split('.')[0]} and tablename = ${table.split('.')[1]} and policyname = ${name}`;
+  if (!row) await sql.unsafe(ddl);
+}
+
+try {
+  await sql.unsafe(`
+    create table if not exists public.listings (
+      id text primary key,
+      owner_id uuid references auth.users(id) on delete set null,
+      name text not null,
+      type text not null,
+      category text not null,
+      town text not null default '',
+      address text not null default '',
+      about text not null default '',
+      phone text,
+      whatsapp text,
+      photo_url text,
+      bg text not null default '#E3EEF8',
+      featured boolean not null default false,
+      bookable boolean not null default false,
+      verified boolean not null default false,
+      status text not null default 'pending' check (status in ('pending','approved','rejected')),
+      created_at timestamptz not null default now()
+    );
+    alter table public.listings add column if not exists claimed boolean not null default false;
+    alter table public.listings add column if not exists photo_credit text;
+    create index if not exists listings_category_idx on public.listings (category);
+    create index if not exists listings_owner_idx on public.listings (owner_id);
+
+    create table if not exists public.bookings (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      user_id uuid not null references auth.users(id) on delete cascade,
+      user_email text,
+      date date not null,
+      guests int not null default 1,
+      note text,
+      status text not null default 'pending' check (status in ('pending','confirmed','cancelled')),
+      created_at timestamptz not null default now()
+    );
+    create index if not exists bookings_listing_idx on public.bookings (listing_id);
+    create index if not exists bookings_user_idx on public.bookings (user_id);
+
+    alter table public.listings enable row level security;
+    alter table public.bookings enable row level security;
+
+    grant select on public.listings to anon, authenticated;
+    grant insert, delete on public.listings to authenticated;
+    grant select, insert on public.bookings to authenticated;
+  `);
+
+  await policy('public.listings', 'listings_read', `create policy listings_read on public.listings for select using (status = 'approved' or owner_id = auth.uid())`);
+  await policy('public.listings', 'listings_insert_own', `create policy listings_insert_own on public.listings for insert to authenticated with check (owner_id = auth.uid() and status = 'pending' and verified = false and featured = false)`);
+  await policy('public.listings', 'listings_delete_own', `create policy listings_delete_own on public.listings for delete to authenticated using (owner_id = auth.uid())`);
+  await policy('public.bookings', 'bookings_read', `create policy bookings_read on public.bookings for select to authenticated using (user_id = auth.uid() or exists (select 1 from public.listings l where l.id = listing_id and l.owner_id = auth.uid()))`);
+  await policy('public.bookings', 'bookings_insert_own', `create policy bookings_insert_own on public.bookings for insert to authenticated with check (user_id = auth.uid() and status = 'pending')`);
+
+  // Fotos de negocios
+  await sql`insert into storage.buckets (id, name, public) values ('listing-photos', 'listing-photos', true) on conflict (id) do nothing`;
+  await policy('storage.objects', 'listing_photos_read', `create policy listing_photos_read on storage.objects for select using (bucket_id = 'listing-photos')`);
+  await policy('storage.objects', 'listing_photos_upload', `create policy listing_photos_upload on storage.objects for insert to authenticated with check (bucket_id = 'listing-photos' and (storage.foldername(name))[1] = auth.uid()::text)`);
+
+  for (const [id, name, type, category, town, address, about, bg, featured, bookable] of seed) {
+    await sql`
+      insert into public.listings (id, name, type, category, town, address, about, bg, featured, bookable, verified, status)
+      values (${id}, ${name}, ${type}, ${category}, ${town}, ${address}, ${about}, ${bg}, ${featured}, ${bookable}, true, 'approved')
+      on conflict (id) do nothing`;
+    await sql`update public.listings set claimed = true where id = ${id}`;
+  }
+
+  await sql`update public.listings set phone = '7873663551' where id = 'fiesta-nights-party-bus' and phone is null`;
+
+  // ---------- Pichea 2.1: dashboards, marketplace, reseñas, chat, eventos, pagos ----------
+  // Todas estas tablas se leen/escriben desde el servidor (service role) después de verificar permisos.
+  await sql.unsafe(`
+    alter table public.listings add column if not exists hours text;
+    alter table public.listings add column if not exists website text;
+    alter table public.listings add column if not exists video_url text;
+    alter table public.listings add column if not exists plan text not null default 'free';
+    alter table public.listings add column if not exists plan_until timestamptz;
+    alter table public.listings add column if not exists views int not null default 0;
+    alter table public.listings add column if not exists clicks int not null default 0;
+    alter table public.listings add column if not exists price_from numeric;
+    alter table public.bookings add column if not exists amount numeric;
+    alter table public.bookings add column if not exists paid boolean not null default false;
+
+    create table if not exists public.profiles (
+      id uuid primary key references auth.users(id) on delete cascade,
+      email text,
+      full_name text,
+      phone text,
+      role text not null default 'user' check (role in ('user','business','seller','admin','sysadmin')),
+      points int not null default 0,
+      banned boolean not null default false,
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.reviews (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      user_id uuid not null references auth.users(id) on delete cascade,
+      user_name text,
+      rating int not null check (rating between 1 and 5),
+      body text not null default '',
+      reply text,
+      status text not null default 'approved' check (status in ('approved','reported','hidden')),
+      created_at timestamptz not null default now(),
+      unique (listing_id, user_id)
+    );
+    create index if not exists reviews_listing_idx on public.reviews (listing_id);
+
+    create table if not exists public.favorites (
+      user_id uuid not null references auth.users(id) on delete cascade,
+      listing_id text not null references public.listings(id) on delete cascade,
+      created_at timestamptz not null default now(),
+      primary key (user_id, listing_id)
+    );
+
+    create table if not exists public.conversations (
+      id uuid primary key default gen_random_uuid(),
+      kind text not null default 'listing',
+      ref text,
+      subject text not null default '',
+      customer_id uuid not null references auth.users(id) on delete cascade,
+      owner_id uuid not null references auth.users(id) on delete cascade,
+      last_at timestamptz not null default now(),
+      created_at timestamptz not null default now(),
+      unique (kind, ref, customer_id)
+    );
+    create table if not exists public.messages (
+      id uuid primary key default gen_random_uuid(),
+      conversation_id uuid not null references public.conversations(id) on delete cascade,
+      sender_id uuid not null references auth.users(id) on delete cascade,
+      body text not null,
+      read boolean not null default false,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists messages_conv_idx on public.messages (conversation_id, created_at);
+
+    create table if not exists public.claims (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      user_id uuid not null references auth.users(id) on delete cascade,
+      email text, name text, phone text, proof text,
+      status text not null default 'pending' check (status in ('pending','approved','rejected')),
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.classifieds (
+      id uuid primary key default gen_random_uuid(),
+      owner_id uuid not null references auth.users(id) on delete cascade,
+      title text not null,
+      category text not null,
+      price numeric,
+      town text not null default '',
+      description text not null default '',
+      photo_url text,
+      contact_phone text,
+      status text not null default 'pending' check (status in ('pending','approved','sold','rejected')),
+      boosted boolean not null default false,
+      views int not null default 0,
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.tasks (
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid not null references auth.users(id) on delete cascade,
+      title text not null,
+      category text not null,
+      town text not null default '',
+      budget numeric,
+      description text not null default '',
+      when_date date,
+      status text not null default 'open' check (status in ('open','assigned','done','cancelled')),
+      created_at timestamptz not null default now()
+    );
+    create table if not exists public.quotes (
+      id uuid primary key default gen_random_uuid(),
+      task_id uuid not null references public.tasks(id) on delete cascade,
+      pro_id uuid not null references auth.users(id) on delete cascade,
+      pro_name text,
+      amount numeric not null,
+      message text not null default '',
+      status text not null default 'pending' check (status in ('pending','accepted','rejected')),
+      created_at timestamptz not null default now(),
+      unique (task_id, pro_id)
+    );
+
+    create table if not exists public.events (
+      id uuid primary key default gen_random_uuid(),
+      owner_id uuid not null references auth.users(id) on delete cascade,
+      listing_id text references public.listings(id) on delete set null,
+      title text not null,
+      venue text not null default '',
+      town text not null default '',
+      starts_at timestamptz not null,
+      price numeric not null default 0,
+      capacity int,
+      photo_url text,
+      description text not null default '',
+      status text not null default 'pending' check (status in ('pending','approved','rejected','cancelled')),
+      created_at timestamptz not null default now()
+    );
+    create table if not exists public.tickets (
+      id uuid primary key default gen_random_uuid(),
+      event_id uuid not null references public.events(id) on delete cascade,
+      user_id uuid not null references auth.users(id) on delete cascade,
+      qty int not null default 1,
+      amount numeric not null default 0,
+      code text not null unique,
+      status text not null default 'reserved' check (status in ('reserved','paid','used','cancelled')),
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.payments (
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid references auth.users(id) on delete set null,
+      kind text not null,
+      ref text,
+      amount numeric not null,
+      currency text not null default 'usd',
+      provider text not null default 'stripe',
+      provider_ref text,
+      status text not null default 'pending' check (status in ('pending','paid','failed','refunded')),
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.notifications (
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid not null references auth.users(id) on delete cascade,
+      text text not null,
+      href text,
+      read boolean not null default false,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+
+    create table if not exists public.audit_log (
+      id bigserial primary key,
+      actor text,
+      action text not null,
+      target text,
+      created_at timestamptz not null default now()
+    );
+
+    create table if not exists public.settings (
+      key text primary key,
+      value text not null
+    );
+
+    alter table public.profiles enable row level security;
+    alter table public.reviews enable row level security;
+    alter table public.favorites enable row level security;
+    alter table public.conversations enable row level security;
+    alter table public.messages enable row level security;
+    alter table public.claims enable row level security;
+    alter table public.classifieds enable row level security;
+    alter table public.tasks enable row level security;
+    alter table public.quotes enable row level security;
+    alter table public.events enable row level security;
+    alter table public.tickets enable row level security;
+    alter table public.payments enable row level security;
+    alter table public.notifications enable row level security;
+    alter table public.audit_log enable row level security;
+    alter table public.settings enable row level security;
+
+    create or replace function public.pichea_hit(p_id text, p_kind text) returns void
+    language sql security definer set search_path = public as $$
+      update public.listings
+         set views = views + case when p_kind = 'view' then 1 else 0 end,
+             clicks = clicks + case when p_kind = 'click' then 1 else 0 end
+       where id = p_id and status = 'approved';
+    $$;
+    revoke all on function public.pichea_hit(text, text) from public;
+    grant execute on function public.pichea_hit(text, text) to anon, authenticated, service_role;
+  `);
+  console.log('[migrate] Tablas de Pichea 2.1 listas.');
+
+  // ---------- Pichea 2.2: reservas por hora/rango, cupones, galería, ubicación, calificación por criterios ----------
+  await sql.unsafe(`
+    alter table public.listings add column if not exists gallery text[] not null default '{}';
+    alter table public.listings add column if not exists lat double precision;
+    alter table public.listings add column if not exists lng double precision;
+    alter table public.listings add column if not exists booking_mode text not null default 'day';
+    alter table public.listings add column if not exists slot_minutes int not null default 60;
+    alter table public.listings add column if not exists open_hour int not null default 9;
+    alter table public.listings add column if not exists close_hour int not null default 18;
+    alter table public.listings add column if not exists price_day numeric;
+    alter table public.listings add column if not exists price_weekend numeric;
+    alter table public.bookings add column if not exists time text;
+    alter table public.bookings add column if not exists end_date date;
+    alter table public.bookings add column if not exists nights int;
+    alter table public.bookings add column if not exists code text;
+    alter table public.bookings add column if not exists coupon text;
+    alter table public.bookings add column if not exists discount numeric;
+    alter table public.bookings add column if not exists checked_in boolean not null default false;
+    create unique index if not exists bookings_code_idx on public.bookings (code) where code is not null;
+    alter table public.reviews add column if not exists r_service int;
+    alter table public.reviews add column if not exists r_quality int;
+    alter table public.reviews add column if not exists r_price int;
+
+    create table if not exists public.coupons (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      owner_id uuid not null references auth.users(id) on delete cascade,
+      code text not null,
+      percent int not null check (percent between 1 and 90),
+      max_uses int,
+      uses int not null default 0,
+      expires date,
+      active boolean not null default true,
+      created_at timestamptz not null default now(),
+      unique (listing_id, code)
+    );
+    alter table public.coupons enable row level security;
+  `);
+  console.log('[migrate] Pichea 2.2 lista.');
+
+  // Negocios reales de información pública (no reclamados)
+  const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
+  const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));
+  const fp = (f) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=900`;
+  const pg = (f) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}`;
+  for (const [i, r] of real.entries()) {
+    await sql`
+      insert into public.listings (id, name, type, category, town, address, about, bg, featured, bookable, verified, claimed, status, photo_url, photo_credit)
+      values (${r.id}, ${r.name}, ${r.type}, ${r.category}, ${r.town}, ${r.address}, ${r.about}, ${BGS[i % BGS.length]},
+              ${Boolean(r.photo) && i % 3 === 0}, false, false, false, 'approved',
+              ${r.photo ? fp(r.photo) : null}, ${r.photo ? pg(r.photo) : null})
+      on conflict (id) do nothing`;
+  }
+  console.log(`[migrate] ${real.length} negocios públicos cargados.`);
+
+  console.log('[migrate] Base de datos lista.');
+  await sql.end();
+} catch (err) {
+  console.error('[migrate] Error:', err);
+  await sql.end({ timeout: 1 }).catch(() => {});
+  process.exit(1);
+}

@@ -1,0 +1,126 @@
+import { notFound, redirect } from 'next/navigation';
+import TopBar from '@/components/TopBar';
+import { db, requireSession } from '@/lib/auth';
+import { updateListing } from '@/app/actions/more';
+import { MODE_LABEL, type BookingMode } from '@/lib/booking';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Editar negocio — Pichea' };
+
+export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const se = await requireSession(`/panel/editar/${id}`);
+  const c = db();
+  if (!c) notFound();
+  const { data: l } = await c.from('listings').select('*').eq('id', id).maybeSingle();
+  if (!l) notFound();
+  if (l.owner_id !== se.user.id && !se.isAdmin) redirect('/panel');
+  const F = ({ name, label, value, type = 'text', ph, max = 200 }: { name: string; label: string; value?: string | number | null; type?: string; ph?: string; max?: number }) => (
+    <div className="field">
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} type={type} defaultValue={value ?? ''} placeholder={ph} maxLength={max} />
+    </div>
+  );
+  return (
+    <>
+      <TopBar title="Editar negocio" back="/panel?tab=negocios" />
+      <section className="section" style={{ paddingBottom: 28 }}>
+        <form action={updateListing} className="form">
+          <input type="hidden" name="id" value={id} />
+          <F name="name" label="Nombre" value={l.name} max={120} />
+          <div className="field">
+            <label htmlFor="about">Descripción</label>
+            <textarea id="about" name="about" rows={5} maxLength={2000} defaultValue={l.about || ''} />
+          </div>
+          <div className="field">
+            <label htmlFor="foto">Foto principal {l.photo_url ? '(sube otra para cambiarla)' : ''}</label>
+            <input id="foto" name="foto" type="file" accept="image/*" />
+          </div>
+          <div className="row gap-8">
+            <div style={{ flex: 1 }}>
+              <F name="phone" label="Teléfono" value={l.phone} type="tel" max={30} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <F name="whatsapp" label="WhatsApp" value={l.whatsapp} type="tel" max={30} />
+            </div>
+          </div>
+          <F name="address" label="Dirección" value={l.address} />
+          <F name="town" label="Pueblo" value={l.town} max={80} />
+          <div className="field">
+            <label htmlFor="hours">Horario</label>
+            <textarea id="hours" name="hours" rows={3} maxLength={300} defaultValue={l.hours || ''} placeholder={'Lun–Vie 9am–6pm\nSáb 10am–4pm'} />
+          </div>
+          <F name="website" label="Sitio web o Instagram" value={l.website} ph="https://" />
+          <F name="video_url" label="Video de YouTube (sale en Pichea TV)" value={l.video_url} ph="https://youtube.com/…" max={300} />
+          <div className="field">
+            <label htmlFor="galeria">Galería (hasta 12 fotos)</label>
+            <input id="galeria" name="galeria" type="file" accept="image/*" multiple />
+          </div>
+          {(l.gallery as string[] | null)?.length ? (
+            <div className="hscroll" style={{ gap: 8 }}>
+              {(l.gallery as string[]).map((g) => (
+                <label key={g} style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g} alt="" style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 10 }} />
+                  <span>
+                    <input type="checkbox" name="remove_photo" value={g} /> Quitar
+                  </span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="panel" style={{ gap: 10 }}>
+            <h3>Reservas</h3>
+            <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
+              <input type="checkbox" name="bookable" defaultChecked={l.bookable} style={{ width: 20, height: 20 }} /> Acepta reservas en la app
+            </label>
+            <div className="field">
+              <label htmlFor="booking_mode">Tipo de reserva</label>
+              <select id="booking_mode" name="booking_mode" defaultValue={l.booking_mode || 'day'}>
+                {(Object.keys(MODE_LABEL) as BookingMode[]).map((m) => (
+                  <option key={m} value={m}>
+                    {MODE_LABEL[m]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="row gap-8">
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="open_hour">Abre (hora)</label>
+                <input id="open_hour" name="open_hour" type="number" min={0} max={23} defaultValue={l.open_hour ?? 9} />
+              </div>
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="close_hour">Cierra (hora)</label>
+                <input id="close_hour" name="close_hour" type="number" min={1} max={24} defaultValue={l.close_hour ?? 18} />
+              </div>
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="slot_minutes">Cita (min)</label>
+                <select id="slot_minutes" name="slot_minutes" defaultValue={String(l.slot_minutes ?? 60)}>
+                  {[15, 30, 45, 60, 90, 120].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <F name="price_from" label="Precio desde / por cita ($)" value={l.price_from} />
+            <div className="row gap-8">
+              <div style={{ flex: 1 }}>
+                <F name="price_day" label="Precio por noche/día ($)" value={l.price_day} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <F name="price_weekend" label="Vie/Sáb ($)" value={l.price_weekend} />
+              </div>
+            </div>
+            <span className="sub">Las horas se usan para citas. Precio por noche + fin de semana se usa en alquileres (botes, autos, casas).</span>
+          </div>
+          <button className="cta" type="submit" style={{ height: 52, fontSize: 16 }}>
+            Guardar cambios
+          </button>
+        </form>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,361 @@
+import Link from 'next/link';
+import Icon from '@/components/Icon';
+import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
+import { ListingRow } from '@/components/ListingCard';
+import { db, fdate, ftime, getSession, money, ROLE_LABEL } from '@/lib/auth';
+import { fromRow, LISTING_COLUMNS } from '@/lib/db';
+import { tcat } from '@/lib/market';
+import { fmtSlot } from '@/lib/booking';
+import { signOut, setBookingStatus } from '@/app/actions';
+import { readNotifications, updateProfile } from '@/app/actions/more';
+
+export const metadata = { title: 'Mi cuenta — Pichea' };
+export const dynamic = 'force-dynamic';
+
+type Booking = { id: string; date: string; status: string; guests: number; listing_id: string; time: string | null; nights: number | null; amount: number | null; code: string | null; listings: { name: string } | null };
+type Ticket = { id: string; code: string; qty: number; status: string; amount: number; events: { title: string; starts_at: string } | null };
+type Task = { id: string; title: string; category: string; status: string; created_at: string };
+type Review = { id: string; rating: number; body: string; reply: string | null; listing_id: string; listings: { name: string } | null };
+type Pay = { id: string; kind: string; amount: number; status: string; provider: string; created_at: string };
+type Notif = { id: string; text: string; href: string | null; read: boolean; created_at: string };
+
+export default async function Perfil({ searchParams }: { searchParams: Promise<{ tab?: string; reserva?: string; ok?: string; bloqueado?: string }> }) {
+  const sp = await searchParams;
+  const tab = sp.tab || 'resumen';
+  const se = await getSession();
+
+  if (!se) {
+    return (
+      <>
+        <header className="hero" style={{ paddingBottom: 28 }}>
+          <div className="row gap-12">
+            <span style={{ width: 60, height: 60, borderRadius: 20, background: '#102D4B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="user" size={28} />
+            </span>
+            <div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}>Bienvenido a Pichea</div>
+              <div className="loc">Entra para guardar, chatear, reservar y vender</div>
+            </div>
+          </div>
+          <div className="row gap-8">
+            <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15 }}>
+              Iniciar sesión
+            </Link>
+            <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15, background: '#102D4B' }}>
+              Crear cuenta
+            </Link>
+          </div>
+        </header>
+        <Sec last>
+          <div className="panel">
+            <h3>Instala Pichea</h3>
+            <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
+          </div>
+        </Sec>
+      </>
+    );
+  }
+
+  const c = db();
+  const uid = se.user.id;
+  let bookings: Booking[] = [];
+  let favs: ReturnType<typeof fromRow>[] = [];
+  let tickets: Ticket[] = [];
+  let tasks: Task[] = [];
+  let reviews: Review[] = [];
+  let pays: Pay[] = [];
+  let notifs: Notif[] = [];
+  let unreadMsgs = 0;
+  if (c) {
+    const [b, f, t, k, r, p, n, conv] = await Promise.all([
+      c.from('bookings').select('id,date,status,guests,listing_id,time,nights,amount,code,listings(name)').eq('user_id', uid).order('date', { ascending: false }).limit(50),
+      c.from('favorites').select('listing_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(60),
+      c.from('tickets').select('id,code,qty,status,amount,events(title,starts_at)').eq('user_id', uid).order('created_at', { ascending: false }).limit(50),
+      c.from('tasks').select('id,title,category,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50),
+      c.from('reviews').select('id,rating,body,reply,listing_id,listings(name)').eq('user_id', uid).order('created_at', { ascending: false }).limit(50),
+      c.from('payments').select('id,kind,amount,status,provider,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50),
+      c.from('notifications').select('id,text,href,read,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(60),
+      c.from('conversations').select('id').or(`customer_id.eq.${uid},owner_id.eq.${uid}`),
+    ]);
+    bookings = (b.data as unknown as Booking[]) || [];
+    tickets = (t.data as unknown as Ticket[]) || [];
+    tasks = (k.data as Task[]) || [];
+    reviews = (r.data as unknown as Review[]) || [];
+    pays = (p.data as Pay[]) || [];
+    notifs = (n.data as Notif[]) || [];
+    const favIds = ((f.data as { listing_id: string }[]) || []).map((x) => x.listing_id);
+    if (favIds.length) {
+      const { data } = await c.from('listings').select(LISTING_COLUMNS).in('id', favIds);
+      favs = ((data as unknown as Parameters<typeof fromRow>[0][]) || []).map(fromRow);
+    }
+    const convIds = ((conv.data as { id: string }[]) || []).map((x) => x.id);
+    if (convIds.length) {
+      const { count } = await c.from('messages').select('id', { count: 'exact', head: true }).in('conversation_id', convIds).neq('sender_id', uid).eq('read', false);
+      unreadMsgs = count || 0;
+    }
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = bookings.filter((b) => b.date >= today && b.status !== 'cancelled');
+  const unread = notifs.filter((n) => !n.read).length;
+
+  return (
+    <>
+      <DashHero
+        title={`Hola, ${se.name}`}
+        subtitle={`${ROLE_LABEL[se.profile.role]} · ${se.user.email}`}
+        s={se}
+        active="/perfil"
+        action={
+          <Link href="/mensajes" className="icon-btn" aria-label="Mensajes" style={{ position: 'relative' }}>
+            <Icon name="chat" size={20} />
+            {unreadMsgs > 0 && (
+              <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
+            )}
+          </Link>
+        }
+      />
+      <DTabs
+        base="/perfil"
+        tab={tab}
+        tabs={[
+          { key: 'resumen', label: 'Resumen' },
+          { key: 'notificaciones', label: 'Avisos', badge: unread },
+          { key: 'reservas', label: 'Reservas', badge: upcoming.length },
+          { key: 'favoritos', label: 'Favoritos' },
+          { key: 'boletos', label: 'Boletos' },
+          { key: 'tareas', label: 'Servicios' },
+          { key: 'resenas', label: 'Reseñas' },
+          { key: 'pagos', label: 'Pagos' },
+          { key: 'ajustes', label: 'Ajustes' },
+        ]}
+      />
+      {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
+      {sp.ok && <Notice>Cambios guardados.</Notice>}
+      {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
+
+      {tab === 'resumen' && (
+        <>
+          <Sec>
+            <div className="panel" style={{ background: 'linear-gradient(135deg,#07182B,#102D4B)', color: '#fff', border: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
+              <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
+              <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), boletos (+5) y compras ($1 = 1 pt).</span>
+            </div>
+          </Sec>
+          <Sec>
+            <Kpis
+              items={[
+                { label: 'Próximas reservas', value: upcoming.length },
+                { label: 'Favoritos', value: favs.length },
+                { label: 'Mensajes sin leer', value: unreadMsgs, color: unreadMsgs ? '#F52235' : undefined },
+                { label: 'Boletos', value: tickets.filter((t) => t.status !== 'cancelled').length },
+                { label: 'Servicios pedidos', value: tasks.length },
+                { label: 'Reseñas escritas', value: reviews.length },
+              ]}
+            />
+          </Sec>
+          <Sec title="Accesos rápidos" last>
+            <div className="panel" style={{ padding: '4px 18px' }}>
+              {[
+                ['/mensajes', 'Mensajes'],
+                ['/tareas/nueva', 'Pedir un servicio'],
+                ['/vender/nuevo', 'Vender algo'],
+                ['/eventos', 'Ver eventos'],
+                ['/mapa', 'Mapa de negocios'],
+                ['/publicar', 'Publicar mi negocio'],
+              ].map(([h, l]) => (
+                <Link key={h} href={h} className="menu-row">
+                  {l}
+                  <Icon name="chevron" size={18} />
+                </Link>
+              ))}
+            </div>
+          </Sec>
+        </>
+      )}
+
+      {tab === 'notificaciones' && (
+        <Sec title="Avisos" right={unread > 0 ? <form action={readNotifications}><button className="btn-s ghost" type="submit">Marcar leídos</button></form> : undefined} last>
+          {notifs.length === 0 ? (
+            <Empty>No tienes avisos todavía.</Empty>
+          ) : (
+            <div className="list">
+              {notifs.map((n) => (
+                <Link key={n.id} href={n.href || '/perfil'} className="drow" style={n.read ? undefined : { borderColor: '#F52235' }}>
+                  <span className="t" style={{ fontSize: 14, fontWeight: n.read ? 600 : 800 }}>{n.text}</span>
+                  <span className="m">{ftime(n.created_at)}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'reservas' && (
+        <Sec title="Mis reservas" last>
+          {bookings.length === 0 ? (
+            <Empty cta={{ href: '/explorar', label: 'Buscar negocios' }}>Todavía no tienes reservas.</Empty>
+          ) : (
+            <div className="list">
+              {bookings.map((b) => (
+                <div key={b.id} className="drow">
+                  <div className="top">
+                    <Link href={`/negocio/${b.listing_id}`} className="t">{b.listings?.name || 'Negocio'}</Link>
+                    <Chip status={b.status} />
+                  </div>
+                  <span className="m">
+                    {fdate(b.date, { weekday: 'long', day: 'numeric', month: 'long' })}
+                    {b.time ? ` · ${fmtSlot(b.time)}` : ''}
+                    {b.nights ? ` · ${b.nights} noche(s)` : ''} · {b.guests} persona(s)
+                    {b.amount ? ` · ${money(b.amount)}` : ''}
+                  </span>
+                  {b.status !== 'cancelled' && b.date >= today && (
+                    <div className="acts">
+                      {b.code && (
+                        <Link href={`/reserva/${b.code}`} className="btn-s">
+                          Ver QR
+                        </Link>
+                      )}
+                      <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'cancelled' }} label="Cancelar" kind="ghost" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'favoritos' && (
+        <Sec title="Favoritos" last>
+          {favs.length === 0 ? (
+            <Empty cta={{ href: '/explorar', label: 'Explorar' }}>Toca el corazón en un negocio para guardarlo aquí.</Empty>
+          ) : (
+            <div className="list">
+              {favs.map((l) => (
+                <ListingRow key={l.id} l={l} />
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'boletos' && (
+        <Sec title="Mis boletos" last>
+          {tickets.length === 0 ? (
+            <Empty cta={{ href: '/eventos', label: 'Ver eventos' }}>No tienes boletos todavía.</Empty>
+          ) : (
+            <div className="list">
+              {tickets.map((t) => (
+                <Link key={t.id} href={`/boleto/${t.code}`} className="drow">
+                  <div className="top">
+                    <span className="t">{t.events?.title || 'Evento'}</span>
+                    <Chip status={t.status} />
+                  </div>
+                  <span className="m">
+                    {t.events ? ftime(t.events.starts_at) : ''} · {t.qty} boleto(s) · código {t.code}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'tareas' && (
+        <Sec title="Servicios que pedí" right={<Link href="/tareas/nueva">+ Pedir</Link>} last>
+          {tasks.length === 0 ? (
+            <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Pide lo que necesites y recibe cotizaciones.</Empty>
+          ) : (
+            <div className="list">
+              {tasks.map((t) => (
+                <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
+                  <div className="top">
+                    <span className="t">{t.title}</span>
+                    <Chip status={t.status} />
+                  </div>
+                  <span className="m">
+                    {tcat(t.category)} · {fdate(t.created_at)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'resenas' && (
+        <Sec title="Mis reseñas" last>
+          {reviews.length === 0 ? (
+            <Empty>Cuando reseñes un negocio, aparecerá aquí.</Empty>
+          ) : (
+            <div className="list">
+              {reviews.map((r) => (
+                <Link key={r.id} href={`/negocio/${r.listing_id}#resenas`} className="drow">
+                  <div className="top">
+                    <span className="t">{r.listings?.name}</span>
+                    <Stars n={r.rating} size={13} />
+                  </div>
+                  {r.body && <span className="m">{r.body}</span>}
+                  {r.reply && <span className="m">↳ Respuesta: {r.reply}</span>}
+                </Link>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'pagos' && (
+        <Sec title="Pagos" last>
+          {pays.length === 0 ? (
+            <Empty>No tienes pagos.</Empty>
+          ) : (
+            <div className="list">
+              {pays.map((p) => (
+                <div key={p.id} className="drow">
+                  <div className="top">
+                    <span className="t">{p.kind.startsWith('plan:') ? `Plan ${p.kind.slice(5)}` : p.kind === 'ticket' ? 'Boletos' : p.kind === 'boost' ? 'Anuncio destacado' : p.kind}</span>
+                    <span className="price">{money(p.amount)}</span>
+                  </div>
+                  <div className="acts">
+                    <Chip status={p.status} />
+                    <span className="m">
+                      {fdate(p.created_at)} · {p.provider}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Sec>
+      )}
+
+      {tab === 'ajustes' && (
+        <Sec title="Mi información" last>
+          <form action={updateProfile} className="form panel">
+            <div className="field">
+              <label htmlFor="full_name">Nombre</label>
+              <input id="full_name" name="full_name" defaultValue={se.profile.full_name || ''} maxLength={80} />
+            </div>
+            <div className="field">
+              <label htmlFor="phone">Teléfono</label>
+              <input id="phone" name="phone" type="tel" defaultValue={se.profile.phone || ''} maxLength={30} />
+            </div>
+            <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15 }}>
+              Guardar
+            </button>
+          </form>
+          <div className="panel">
+            <h3>Instala Pichea</h3>
+            <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
+          </div>
+          <form action={signOut}>
+            <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15, width: '100%' }}>
+              Cerrar sesión
+            </button>
+          </form>
+        </Sec>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,206 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { createAdminClient, createClient, getUser, isAdmin } from '@/lib/supabase/server';
+import { slugify } from '@/lib/db';
+import { getCategory } from '@/lib/data';
+import { addPoints, code as genCode, notify } from '@/lib/auth';
+import { addDays, fmtSlot, makeSlots, rangePrice, type BookingMode } from '@/lib/booking';
+
+const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
+
+function str(f: FormData, k: string, max = 500) {
+  return String(f.get(k) ?? '').trim().slice(0, max);
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  if (supabase) await supabase.auth.signOut();
+  redirect('/perfil');
+}
+
+export async function createListing(formData: FormData) {
+  const supabase = await createClient();
+  const user = await getUser();
+  if (!supabase || !user) redirect('/entrar?next=/publicar');
+
+  const name = str(formData, 'nombre', 120);
+  const category = str(formData, 'categoria', 60);
+  const cat = getCategory(category);
+  if (!name || !cat) redirect('/publicar?error=datos');
+
+  const id = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  let photo_url: string | null = null;
+  const file = formData.get('foto');
+  if (file && typeof file === 'object' && 'size' in file && file.size > 0) {
+    const f = file as File;
+    if (f.size > 4 * 1024 * 1024 || !f.type.startsWith('image/')) redirect('/publicar?error=foto');
+    const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = `${user.id}/${id}.${ext}`;
+    const { error: upErr } = await supabase.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: true });
+    if (!upErr) photo_url = supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
+  }
+
+  const { error } = await supabase.from('listings').insert({
+    id,
+    owner_id: user.id,
+    name,
+    type: cat.label,
+    category: cat.slug,
+    town: str(formData, 'pueblo', 80),
+    address: str(formData, 'direccion', 200),
+    about: str(formData, 'detalles', 1500),
+    phone: str(formData, 'telefono', 30) || null,
+    whatsapp: str(formData, 'whatsapp', 30) || null,
+    bookable: formData.get('reservas') === 'on',
+    claimed: true,
+    photo_url,
+    bg: BGS[Math.floor(Math.random() * BGS.length)],
+  });
+  if (error) {
+    console.error('createListing', error);
+    redirect('/publicar?error=guardar');
+  }
+  revalidatePath('/panel');
+  redirect('/panel?nuevo=1');
+}
+
+export async function createBooking(formData: FormData) {
+  const listingId = str(formData, 'listing_id', 80);
+  const date = str(formData, 'date', 10);
+  const supabase = await createClient();
+  const user = await getUser();
+  const admin = createAdminClient();
+  if (!supabase || !user || !admin) redirect(`/entrar?next=/negocio/${listingId}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) redirect(`/negocio/${listingId}?error=fecha`);
+
+  const { data: l } = await admin
+    .from('listings')
+    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from')
+    .eq('id', listingId)
+    .maybeSingle();
+  if (!l) redirect('/');
+  const mode = (l.booking_mode as BookingMode) || 'day';
+
+  let time: string | null = null;
+  let nights: number | null = null;
+  let end_date: string | null = null;
+  let amount: number | null = null;
+
+  if (mode === 'slot') {
+    time = str(formData, 'time', 5);
+    if (!makeSlots(l.open_hour, l.close_hour, l.slot_minutes).includes(time)) redirect(`/negocio/${listingId}?error=hora`);
+    const { data: taken } = await admin.from('bookings').select('id').eq('listing_id', listingId).eq('date', date).eq('time', time).neq('status', 'cancelled').limit(1);
+    if (taken && taken.length) redirect(`/negocio/${listingId}?error=ocupado`);
+    amount = l.price_from ? Number(l.price_from) : null;
+  } else if (mode === 'range') {
+    nights = Math.max(1, Math.min(30, Number(formData.get('nights') || 1)));
+    end_date = addDays(date, nights);
+    const { data: clash } = await admin
+      .from('bookings')
+      .select('id')
+      .eq('listing_id', listingId)
+      .eq('status', 'confirmed')
+      .lt('date', end_date)
+      .or(`end_date.gt.${date},and(end_date.is.null,date.gte.${date})`)
+      .limit(1);
+    if (clash && clash.length) redirect(`/negocio/${listingId}?error=ocupado`);
+    amount = rangePrice(date, nights, l.price_day ? Number(l.price_day) : null, l.price_weekend ? Number(l.price_weekend) : null);
+  } else {
+    amount = l.price_from ? Number(l.price_from) : null;
+  }
+
+  // Cupón
+  let coupon: string | null = str(formData, 'coupon', 30).toUpperCase() || null;
+  let discount: number | null = null;
+  if (coupon) {
+    const today = new Date().toISOString().slice(0, 10);
+    const { data: cp } = await admin.from('coupons').select('*').eq('listing_id', listingId).eq('code', coupon).eq('active', true).maybeSingle();
+    if (!cp || (cp.expires && cp.expires < today) || (cp.max_uses && cp.uses >= cp.max_uses)) redirect(`/negocio/${listingId}?error=cupon`);
+    if (amount) {
+      discount = Math.round(amount * cp.percent) / 100;
+      amount = Math.round((amount - discount) * 100) / 100;
+    }
+    await admin.from('coupons').update({ uses: cp.uses + 1 }).eq('id', cp.id);
+  } else coupon = null;
+
+  const code = `R${genCode(7)}`;
+  const { error } = await supabase.from('bookings').insert({
+    listing_id: listingId,
+    user_id: user.id,
+    user_email: user.email ?? null,
+    date,
+    time,
+    nights,
+    end_date,
+    amount,
+    coupon,
+    discount,
+    code,
+    guests: Math.max(1, Math.min(50, Number(formData.get('guests') || 1))),
+    note: str(formData, 'note', 500) || null,
+  });
+  if (error) {
+    console.error('createBooking', error);
+    redirect(`/negocio/${listingId}?error=reserva`);
+  }
+  const when = time ? `${date} ${fmtSlot(time)}` : nights ? `${date} (${nights} noche${nights > 1 ? 's' : ''})` : date;
+  await notify(l.owner_id as string | null, `Nueva reserva: ${when} en ${l.name}`, '/panel?tab=reservas');
+  revalidatePath('/perfil');
+  redirect('/perfil?tab=reservas&reserva=ok');
+}
+
+export async function setBookingStatus(formData: FormData) {
+  const id = str(formData, 'id', 60);
+  const status = str(formData, 'status', 20);
+  if (!['confirmed', 'cancelled'].includes(status)) return;
+  const user = await getUser();
+  const admin = createAdminClient();
+  if (!user || !admin) redirect('/entrar?next=/panel');
+
+  // Solo el dueño del negocio (o el cliente cancelando la suya) puede cambiarla.
+  const { data: b } = await admin.from('bookings').select('id,user_id,listing_id,listings(owner_id)').eq('id', id).maybeSingle();
+  if (!b) return;
+  const owner = (b as unknown as { listings: { owner_id: string | null } | null }).listings?.owner_id;
+  const isOwner = owner === user.id;
+  const isCustomerCancel = b.user_id === user.id && status === 'cancelled';
+  if (!isOwner && !isCustomerCancel && !isAdmin(user.email)) return;
+
+  await admin.from('bookings').update({ status }).eq('id', id);
+  if (isOwner && b.user_id !== user.id) {
+    await notify(b.user_id as string, status === 'confirmed' ? '¡Tu reserva fue confirmada!' : 'Tu reserva fue cancelada por el negocio.', '/perfil?tab=reservas');
+    if (status === 'confirmed') await addPoints(b.user_id as string, 20);
+  }
+  revalidatePath('/panel');
+  revalidatePath('/perfil');
+}
+
+export async function adminUpdateListing(formData: FormData) {
+  const user = await getUser();
+  if (!user || !isAdmin(user.email)) redirect('/perfil');
+  const admin = createAdminClient();
+  if (!admin) return;
+
+  const id = str(formData, 'id', 80);
+  const action = str(formData, 'action', 20);
+  const patch: Record<string, unknown> = {};
+  if (action === 'approve') Object.assign(patch, { status: 'approved', verified: true });
+  if (action === 'reject') Object.assign(patch, { status: 'rejected' });
+  if (action === 'feature') patch.featured = formData.get('value') === 'true';
+  if (action === 'verify') patch.verified = formData.get('value') === 'true';
+  if (Object.keys(patch).length === 0) return;
+
+  await admin.from('listings').update(patch).eq('id', id);
+  revalidatePath('/admin');
+  revalidatePath('/');
+}
+
+export async function deleteMyListing(formData: FormData) {
+  const supabase = await createClient();
+  const user = await getUser();
+  if (!supabase || !user) redirect('/entrar?next=/panel');
+  await supabase.from('listings').delete().eq('id', str(formData, 'id', 80)).eq('owner_id', user.id);
+  revalidatePath('/panel');
+}

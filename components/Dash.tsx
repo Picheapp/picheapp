@@ -1,0 +1,248 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import Icon from './Icon';
+import type { Session } from '@/lib/auth';
+import './dash.css';
+
+export const STATUS_CHIP: Record<string, { label: string; bg: string; fg: string }> = {
+  pending: { label: 'Pendiente', bg: '#FFF4D6', fg: '#8A5A00' },
+  approved: { label: 'Aprobado', bg: '#EAF6EF', fg: '#1E6B3E' },
+  confirmed: { label: 'Confirmada', bg: '#EAF6EF', fg: '#1E6B3E' },
+  rejected: { label: 'Rechazado', bg: '#FDE2E4', fg: '#9B1C1C' },
+  cancelled: { label: 'Cancelado', bg: '#ECEFF3', fg: '#4A5568' },
+  sold: { label: 'Vendido', bg: '#E3EEF8', fg: '#102D4B' },
+  open: { label: 'Abierta', bg: '#E0F4FA', fg: '#0F6E8C' },
+  assigned: { label: 'Asignada', bg: '#F1E8FD', fg: '#6B21A8' },
+  done: { label: 'Completada', bg: '#EAF6EF', fg: '#1E6B3E' },
+  accepted: { label: 'Aceptada', bg: '#EAF6EF', fg: '#1E6B3E' },
+  reserved: { label: 'Reservado', bg: '#FFF4D6', fg: '#8A5A00' },
+  paid: { label: 'Pagado', bg: '#EAF6EF', fg: '#1E6B3E' },
+  used: { label: 'Usado', bg: '#ECEFF3', fg: '#4A5568' },
+  failed: { label: 'Falló', bg: '#FDE2E4', fg: '#9B1C1C' },
+  refunded: { label: 'Reembolsado', bg: '#ECEFF3', fg: '#4A5568' },
+  reported: { label: 'Reportada', bg: '#FDE2E4', fg: '#9B1C1C' },
+  hidden: { label: 'Oculta', bg: '#ECEFF3', fg: '#4A5568' },
+};
+
+export function Chip({ status, label }: { status: string; label?: string }) {
+  const s = STATUS_CHIP[status] || { label: status, bg: '#ECEFF3', fg: '#4A5568' };
+  return (
+    <span className="chip" style={{ background: s.bg, color: s.fg }}>
+      {label || s.label}
+    </span>
+  );
+}
+
+/** Accesos entre los paneles según el rol del usuario. */
+export function RoleChips({ s, active }: { s: Session; active: string }) {
+  const items = [
+    { href: '/perfil', label: 'Mi cuenta', show: true },
+    { href: '/panel', label: 'Mi negocio', show: true },
+    { href: '/vender', label: 'Vendedor', show: true },
+    { href: '/admin', label: 'Admin', show: s.isAdmin },
+    { href: '/sistema', label: 'Sistema', show: s.isSys },
+  ];
+  return (
+    <div className="role-chips">
+      {items
+        .filter((i) => i.show)
+        .map((i) => (
+          <Link key={i.href} href={i.href} className={active === i.href ? 'on' : ''}>
+            {i.label}
+          </Link>
+        ))}
+    </div>
+  );
+}
+
+export function DashHero({
+  title,
+  subtitle,
+  s,
+  active,
+  action,
+  back,
+}: {
+  title: string;
+  subtitle?: string;
+  s?: Session;
+  active?: string;
+  action?: ReactNode;
+  back?: string;
+}) {
+  return (
+    <header className="dash-hero">
+      <div className="row between">
+        <div className="row gap-12" style={{ minWidth: 0 }}>
+          {back && (
+            <Link href={back} className="icon-btn" aria-label="Volver">
+              <Icon name="back" size={20} stroke={2.2} />
+            </Link>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <h1>{title}</h1>
+            {subtitle && <p>{subtitle}</p>}
+          </div>
+        </div>
+        {action}
+      </div>
+      {s && active && <RoleChips s={s} active={active} />}
+    </header>
+  );
+}
+
+export function DTabs({ base, tabs, tab }: { base: string; tabs: { key: string; label: string; badge?: number }[]; tab: string }) {
+  return (
+    <nav className="dtabs" aria-label="Secciones">
+      {tabs.map((t) => (
+        <Link key={t.key} href={`${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false}>
+          {t.label}
+          {t.badge ? <em>{t.badge}</em> : null}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Kpis({ items }: { items: { label: string; value: ReactNode; hint?: string; color?: string }[] }) {
+  return (
+    <div className="kpis">
+      {items.map((k) => (
+        <div key={k.label} className="kpi">
+          <b style={k.color ? { color: k.color } : undefined}>{k.value}</b>
+          <span>{k.label}</span>
+          {k.hint && <small style={{ color: 'var(--muted)' }}>{k.hint}</small>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Bars({ data }: { data: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <div className="panel" style={{ paddingBottom: 30 }}>
+      <div className="bars">
+        {data.map((d) => (
+          <div key={d.label} style={{ height: `${(d.value / max) * 100}%` }} title={`${d.label}: ${d.value}`}>
+            <span>{d.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Sec({ title, right, children, last }: { title?: string; right?: ReactNode; children: ReactNode; last?: boolean }) {
+  return (
+    <section className="section" style={last ? { paddingBottom: 28 } : undefined}>
+      {title && (
+        <div className="section-title">
+          <h2>{title}</h2>
+          {right}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ children, cta }: { children: ReactNode; cta?: { href: string; label: string } }) {
+  return (
+    <div className="panel">
+      <p>{children}</p>
+      {cta && (
+        <Link href={cta.href} className="cta" style={{ height: 46, fontSize: 15 }}>
+          {cta.label}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function Notice({ kind = 'ok', children }: { kind?: 'ok' | 'err'; children: ReactNode }) {
+  return (
+    <section className="section">
+      <div
+        className="info"
+        style={kind === 'ok' ? { background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 } : { background: '#FDE2E4', color: '#9B1C1C', fontWeight: 600 }}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function Stars({ n, size = 15 }: { n: number; size?: number }) {
+  const r = Math.round(n);
+  return (
+    <span className="stars" style={{ fontSize: size }} aria-label={`${n.toFixed(1)} de 5`}>
+      {'★★★★★'.slice(0, r)}
+      <span style={{ color: '#d5dce6' }}>{'★★★★★'.slice(r)}</span>
+    </span>
+  );
+}
+
+/** Botón dentro de un form de server action con campos ocultos. */
+export function ActBtn({
+  action,
+  fields,
+  label,
+  kind = '',
+}: {
+  action: (f: FormData) => Promise<void>;
+  fields: Record<string, string>;
+  label: string;
+  kind?: '' | 'red' | 'ghost' | 'green';
+}) {
+  return (
+    <form action={action}>
+      {Object.entries(fields).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
+      <button className={`btn-s ${kind}`} type="submit">
+        {label}
+      </button>
+    </form>
+  );
+}
+
+export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: string[]; month?: Date }) {
+  const base = month || new Date();
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m + 1, 0).getDate();
+  const today = new Date();
+  const iso = (d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const cells: ReactNode[] = [];
+  for (let i = 0; i < first; i++) cells.push(<div key={`b${i}`} className="d blank" />);
+  for (let d = 1; d <= days; d++) {
+    const k = iso(d);
+    const cls = busy.includes(k) ? 'x' : pending?.includes(k) ? 'p' : '';
+    const isToday = today.getFullYear() === y && today.getMonth() === m && today.getDate() === d;
+    cells.push(
+      <div key={k} className={`d ${cls}${isToday ? ' today' : ''}`}>
+        {d}
+      </div>,
+    );
+  }
+  return (
+    <div className="panel">
+      <div className="row between">
+        <h3 style={{ textTransform: 'capitalize' }}>{base.toLocaleDateString('es-PR', { month: 'long', year: 'numeric' })}</h3>
+        <span className="sub">
+          <span style={{ color: '#9B1C1C' }}>■</span> ocupado {pending && <><span style={{ color: '#8A5A00' }}>■</span> pendiente</>}
+        </span>
+      </div>
+      <div className="cal">
+        {['D', 'L', 'M', 'M', 'J', 'V', 'S'].map((h, i) => (
+          <div key={i} className="h">
+            {h}
+          </div>
+        ))}
+        {cells}
+      </div>
+    </div>
+  );
+}
