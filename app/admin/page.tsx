@@ -61,6 +61,17 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         ]}
       />
 
+      {tab === 'resumen' && (
+        <section className="section">
+          <Link href="/admin/buscador" className="addbar">
+            <span>
+              <b>Buscador de negocios</b>
+              <small>Busca negocios por pueblo y categoría y guárdalos como pendientes</small>
+            </span>
+            <span className="addbtn">Abrir</span>
+          </Link>
+        </section>
+      )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
       {tab === 'negocios' && <Negocios c={c} q={sp.q} />}
       {tab === 'reclamos' && <Reclamos c={c} />}

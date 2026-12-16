@@ -2,10 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import BottomNav from '@/components/BottomNav';
+import DeskFooter from '@/components/DeskFooter';
+import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
 import ThemeToggle from '@/components/ThemeToggle';
 import '@/components/dash.css';
 import './globals.css';
+import '@/components/desktop.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
@@ -37,9 +40,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: "try{if(localStorage.getItem('pichea:theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}",
           }}
         />
+        {/* Modo app: la versión móvil siempre, aunque la pantalla sea grande (app instalada, App Store o ?app=1). ?app=0 vuelve a la versión de computadora. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var p=new URLSearchParams(location.search).get('app');if(p==='1')localStorage.setItem('pichea:app','1');if(p==='0')localStorage.removeItem('pichea:app');if(p!=='0'&&(p==='1'||localStorage.getItem('pichea:app')==='1'||matchMedia('(display-mode: standalone)').matches||navigator.standalone||/PicheaApp/i.test(navigator.userAgent)))document.documentElement.classList.add('app-mode')}catch(e){}",
+          }}
+        />
       </head>
       <body>
         <ThemeToggle />
+        <DeskHeader />
         <div className="desk-bg">
           <aside className="desk-side">
             <div className="logo">
@@ -54,6 +65,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <a className="pill" href="/publicar">
               Publica tu negocio
             </a>
+            <a className="to-desk" href="/?app=0">
+              Ver la versión de computadora
+            </a>
           </aside>
           <div className="app">
             <main className="app-content">
@@ -63,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <BottomNav />
           </div>
         </div>
+        <DeskFooter />
       </body>
     </html>
   );
