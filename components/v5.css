@@ -103,3 +103,11 @@ html.dark .store-item, html.dark .invoice { background: #141414; color: #f2f2f2;
   html:not(.app-mode) .dtabs.side a.on { background: #2b2b2b; color: #fff; box-shadow: inset 3px 0 0 var(--red); }
   html.dark:not(.app-mode) .dtabs.side { background: #141414; border: 1px solid #2a2a2a; }
 }
+
+/* --- Home: más aire a la izquierda en los carruseles y cuadritos --- */
+.hscroll { scroll-padding-inline: 24px; padding-left: 24px; padding-right: 24px; }
+.section { padding-left: 24px; padding-right: 24px; }
+.hscroll { margin-left: -24px; margin-right: -24px; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .section { padding-left: 0; padding-right: 0; }
+}
