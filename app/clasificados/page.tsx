@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import CatIcon from '@/components/CatIcon';
 import { Empty, Sec } from '@/components/Dash';
 import Off from '@/components/Off';
 import { featureOn, db, money } from '@/lib/auth';
@@ -62,7 +63,7 @@ export default async function Clasificados({ searchParams }: { searchParams: Pro
               return (
                 <Link key={it.id} href={`/clasificados/${it.id}`} className="ccard">
                   <div className="ph" style={it.photo_url ? { backgroundImage: `url(${it.photo_url})` } : { background: k.bg, color: k.fg }}>
-                    {!it.photo_url && k.ab}
+                    {!it.photo_url && <CatIcon name={k.ic} size={34} />}
                   </div>
                   <div className="bd">
                     {it.boosted && <span style={{ color: '#F52235', fontWeight: 800, fontSize: 11 }}>DESTACADO</span>}

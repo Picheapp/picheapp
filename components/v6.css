@@ -1,0 +1,108 @@
+/* =========================================================================
+   v6 — Arreglos de la versión de computadora + banner en cada página.
+   Todo lo de computadora va dentro de @media (min-width: 1024px) y
+   html:not(.app-mode): el teléfono y la app instalada no cambian.
+   ========================================================================= */
+
+/* ---------- Banner de cada página (teléfono y computadora) ---------- */
+.page-banner { position: relative; display: block; margin: 12px 16px 0; height: 112px; border-radius: 20px; overflow: hidden; background: #000; color: #fff; isolation: isolate; }
+.page-banner .pb-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; opacity: 0; transition: opacity .6s ease; pointer-events: none; color: #fff; }
+.page-banner .pb-slide.on { opacity: 1; pointer-events: auto; }
+.page-banner .pb-slide img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.page-banner .pb-slide::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.6) 55%, rgba(0, 0, 0, 0.15) 100%); }
+.page-banner .pb-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.page-banner .pb-kicker { align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #fff; background: var(--red); padding: 2px 7px; border-radius: 6px; }
+.page-banner .pb-kicker.ad { background: rgba(255, 255, 255, 0.2); }
+.page-banner .pb-title { font-size: 17px; font-weight: 900; line-height: 1.15; letter-spacing: -0.2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.page-banner .pb-sub { display: none; font-size: 14px; color: #d6d6d6; }
+.page-banner .pb-btn { flex: none; height: 38px; padding: 0 14px; border-radius: 12px; background: var(--red); color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; white-space: nowrap; box-shadow: 0 6px 16px rgba(245, 34, 53, 0.35); }
+.page-banner .pb-dots { position: absolute; left: 16px; bottom: 8px; display: flex; gap: 5px; z-index: 2; }
+.page-banner .pb-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.45); }
+.page-banner .pb-dots i.on { width: 16px; background: #fff; }
+.page-banner .pb-own { position: absolute; right: 12px; bottom: 7px; z-index: 2; font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.75); text-decoration: underline; }
+
+/* Market: íconos de verdad en vez de letras */
+.hub a i svg, .cat-icon svg { display: block; }
+
+/* /negocios: el botón no se estira */
+.biz-hero .cta { flex: none; align-self: flex-start; min-width: 200px; padding: 0 24px; }
+
+@media (min-width: 1024px) {
+  html:not(.app-mode) { --desk-w: 1280px; }
+
+  /* ---- Barra de arriba: que quepa completa, sin moverse de lado ---- */
+  html:not(.app-mode), html:not(.app-mode) body { overflow-x: clip; }
+  html:not(.app-mode) .dhead-in { max-width: var(--desk-w); padding: 0 28px; gap: 14px; }
+  html:not(.app-mode) .dhead .logo { margin-right: 0; }
+  html:not(.app-mode) .dhead .logo-word { font-size: 20px; }
+  html:not(.app-mode) .dhead-nav { flex-shrink: 1; min-width: 0; gap: 2px; padding: 4px; }
+  html:not(.app-mode) .dhead-nav a { padding: 9px 11px; font-size: 14px; white-space: nowrap; }
+  html:not(.app-mode) .dhead-search { flex: 1 1 140px; min-width: 0; max-width: 300px; height: 42px; margin-left: auto; }
+  html:not(.app-mode) .dhead-actions { flex-shrink: 0; gap: 6px; }
+  html:not(.app-mode) .dhead-ic { width: 42px; height: 42px; }
+  html:not(.app-mode) .dhead-cta { height: 42px; padding: 0 16px; margin-left: 2px; }
+
+  /* ---- Contenido ---- */
+  html:not(.app-mode) .app { padding: 0 28px 48px; }
+
+  /* Banner de página en computadora */
+  html:not(.app-mode) .page-banner { margin: 24px 0 0; height: 150px; border-radius: 24px; }
+  html:not(.app-mode) .page-banner .pb-slide { padding: 24px 36px; }
+  html:not(.app-mode) .page-banner .pb-title { font-size: 26px; letter-spacing: -0.5px; -webkit-line-clamp: 1; }
+  html:not(.app-mode) .page-banner .pb-sub { display: block; }
+  html:not(.app-mode) .page-banner .pb-btn { height: 46px; padding: 0 22px; font-size: 15px; border-radius: 14px; }
+  html:not(.app-mode) .page-banner .pb-dots { left: 36px; bottom: 12px; }
+  html:not(.app-mode) .page-banner .pb-own { right: 20px; bottom: 10px; font-size: 11px; }
+  html:not(.app-mode) .page-banner + * .hero:first-child,
+  html:not(.app-mode) .page-banner ~ .hero,
+  html:not(.app-mode) .page-banner ~ header.hero { margin-top: 20px; }
+
+  /* Market y paneles: 3 columnas parejas en vez de 4 con huecos */
+  html:not(.app-mode) .hub { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html:not(.app-mode) .hub a { flex-direction: row; align-items: center; gap: 16px; padding: 20px 22px; }
+  html:not(.app-mode) .hub a i { flex: none; width: 52px; height: 52px; }
+  html:not(.app-mode) .hub a b { font-size: 16px; display: block; }
+  html:not(.app-mode) .hub a > b + span { display: block; }
+  html:not(.app-mode) .hub a { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 16px; row-gap: 2px; }
+  html:not(.app-mode) .hub a i { grid-row: 1 / 3; }
+  html:not(.app-mode) .hub a b { align-self: end; }
+  html:not(.app-mode) .hub a span { align-self: start; font-size: 13px; }
+
+  /* Clasificados del Market: fila pareja */
+  html:not(.app-mode) .hscroll:has(> .cat-chip) { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); justify-items: center; gap: 18px 12px; }
+
+  /* /negocios: encabezado del tamaño de su contenido */
+  html:not(.app-mode) .biz-hero:has(.biz-kicker) { height: auto; min-height: 0; padding: 48px 56px; align-items: flex-start; justify-content: flex-start; gap: 12px; }
+  html:not(.app-mode) .biz-hero:has(.biz-kicker) h1 { font-size: 40px; letter-spacing: -1px; }
+  html:not(.app-mode) .biz-hero:has(.biz-kicker) p { font-size: 17px; max-width: 620px; }
+  html:not(.app-mode) .biz-hero:has(.biz-kicker) .cta { height: 52px; margin-top: 8px; }
+  html:not(.app-mode) .biz-perks { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  html:not(.app-mode) .biz-perks > div { padding: 20px; gap: 6px; border: 0; box-shadow: var(--shadow-1); border-radius: 20px; }
+  html:not(.app-mode) .biz-perks span { font-size: 26px; }
+  html:not(.app-mode) .biz-perks b { font-size: 16px; }
+  html:not(.app-mode) .biz-perks small { font-size: 13px; }
+
+  /* Formularios de entrar: centrados, no pegados a la izquierda */
+  html:not(.app-mode) .section:has(> .section-title + form),
+  html:not(.app-mode) .section:has(.auth-form) { max-width: 720px; }
+
+  /* Servicios (tareas): tarjetas en 2 columnas */
+  html:not(.app-mode) .list:has(> .drow) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html:not(.app-mode) .dhead-in { padding: 0 20px; gap: 10px; }
+  html:not(.app-mode) .dhead .logo-word { display: none; }
+  html:not(.app-mode) .dhead-nav a { padding: 8px 8px; font-size: 13px; }
+  html:not(.app-mode) .dhead-search { flex: 1 1 110px; padding: 0 10px; }
+  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(2),
+  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(3) { display: none; }
+  html:not(.app-mode) .biz-perks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(2) { display: none; }
+  html:not(.app-mode) .dhead-search { max-width: 220px; }
+}
+
+html.dark .page-banner { background: #111; }
