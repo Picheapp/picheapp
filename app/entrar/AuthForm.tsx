@@ -5,10 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 
-export default function AuthForm({ adminMode = false }: { adminMode?: boolean }) {
+export default function AuthForm({ adminMode = false, next: nextProp }: { adminMode?: boolean; next?: string }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get('next') || '/perfil';
+  const next = nextProp || params.get('next') || '/perfil';
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
@@ -155,7 +155,7 @@ export default function AuthForm({ adminMode = false }: { adminMode?: boolean })
         {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'reset' ? 'Enviar enlace' : 'Crear mi cuenta'}
       </button>
       {mode === 'reset' && (
-        <button type="button" onClick={() => { setMode('login'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#102D4B', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+        <button type="button" onClick={() => { setMode('login'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#2b2b2b', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
           ← Volver a entrar
         </button>
       )}

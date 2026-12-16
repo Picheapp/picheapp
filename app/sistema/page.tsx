@@ -127,7 +127,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
                 <div key={a.email} className="drow">
                   <div className="top">
                     <span className="t">{a.email}</span>
-                    <span className="chip" style={{ background: '#E3EEF8', color: '#102D4B' }}>
+                    <span className="chip" style={{ background: '#E3EEF8', color: '#2b2b2b' }}>
                       {ROLE_LABEL[a.role]}
                     </span>
                   </div>

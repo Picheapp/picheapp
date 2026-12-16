@@ -257,3 +257,144 @@ export async function adAction(f: FormData) {
   revalidatePath('/panel/anuncios');
   revalidatePath('/');
 }
+
+/* ---------------- Mi página: servicios, videos/reels, Google, redes, historias ---------------- */
+
+const cleanUrl = (v: string) => (/^https:\/\/[^\s]+$/.test(v) ? v.slice(0, 300) : null);
+
+export async function savePageContent(f: FormData) {
+  const listing = s(f, 'listing_id', 100);
+  await guard(listing, '/panel/pagina');
+  const c = must(db());
+  let services: { name: string; price: number | null; duration?: string; description?: string }[] = [];
+  try {
+    const raw = JSON.parse(String(f.get('services') || '[]')) as { name?: string; price?: string | number; duration?: string; description?: string }[];
+    services = raw
+      .filter((x) => x && String(x.name || '').trim())
+      .slice(0, 40)
+      .map((x) => {
+        const p = Number(String(x.price ?? '').replace(/[^0-9.]/g, ''));
+        return {
+          name: String(x.name).trim().slice(0, 80),
+          price: String(x.price ?? '').trim() === '' || !Number.isFinite(p) ? null : Math.round(p * 100) / 100,
+          duration: String(x.duration || '').trim().slice(0, 30) || undefined,
+          description: String(x.description || '').trim().slice(0, 300) || undefined,
+        };
+      });
+  } catch {
+    /* se ignora un JSON roto */
+  }
+  const videos = s(f, 'videos', 3000)
+    .split(/\s+/)
+    .map(cleanUrl)
+    .filter((x): x is string => Boolean(x))
+    .slice(0, 12);
+  const handle = (k: string) => s(f, k, 200).replace(/^@/, '') || null;
+  await c
+    .from('listings')
+    .update({ services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
+    .eq('id', listing);
+  revalidatePath(`/negocio/${listing}`);
+  redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&ok=1`);
+}
+
+export async function addStory(f: FormData) {
+  const listing = s(f, 'listing_id', 100);
+  const se = await guard(listing, '/panel/pagina');
+  const c = must(db());
+  const fl = f.get('archivo');
+  let url: string | null = null;
+  let kind = 'image';
+  if (fl && typeof fl === 'object' && (fl as File).size > 0) {
+    const file = fl as File;
+    if (file.type.startsWith('video/') && file.size <= 25 * 1024 * 1024) {
+      const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      const path = `${se.user.id}/historia-${Date.now().toString(36)}.${ext}`;
+      const { error } = await c.storage.from('listing-photos').upload(path, file, { contentType: file.type, upsert: true });
+      if (!error) {
+        url = c.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
+        kind = 'video';
+      }
+    } else url = await upload(fl, se.user.id, 'historia');
+  }
+  if (!url) redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&error=archivo`);
+  await c.from('stories').insert({ listing_id: listing, url, kind, caption: s(f, 'caption', 140) || null });
+  revalidatePath(`/negocio/${listing}`);
+  revalidatePath('/');
+  redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&ok=historia`);
+}
+
+export async function deleteStory(f: FormData) {
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const { data: st } = await c.from('stories').select('listing_id').eq('id', id).maybeSingle();
+  if (!st) return;
+  await guard(st.listing_id as string, '/panel/pagina');
+  await c.from('stories').delete().eq('id', id);
+  revalidatePath('/panel/pagina');
+  revalidatePath(`/negocio/${st.listing_id}`);
+}
+
+/* ---------------- Facturas ---------------- */
+
+export async function saveInvoice(f: FormData) {
+  const listing = s(f, 'listing_id', 100);
+  const se = await guard(listing, '/panel/facturas');
+  const c = must(db());
+  const client = s(f, 'client_name', 120);
+  let items: { name: string; qty: number; price: number }[] = [];
+  try {
+    items = (JSON.parse(String(f.get('items') || '[]')) as { name?: string; qty?: number | string; price?: number | string }[])
+      .filter((x) => x && String(x.name || '').trim())
+      .slice(0, 50)
+      .map((x) => ({
+        name: String(x.name).trim().slice(0, 140),
+        qty: Math.max(0.01, Math.min(10000, Number(x.qty) || 1)),
+        price: Math.round((Number(String(x.price ?? 0).replace(/[^0-9.-]/g, '')) || 0) * 100) / 100,
+      }));
+  } catch {
+    items = [];
+  }
+  if (!client || !items.length) redirect('/panel/facturas?error=datos');
+  const taxPct = Math.max(0, Math.min(30, Number(f.get('tax_pct')) || 0));
+  const subtotal = Math.round(items.reduce((n, x) => n + x.qty * x.price, 0) * 100) / 100;
+  const tax = Math.round(subtotal * taxPct) / 100;
+  const total = Math.round((subtotal + tax) * 100) / 100;
+  const { data: last } = await c.from('invoices').select('number').eq('listing_id', listing).order('number', { ascending: false }).limit(1).maybeSingle();
+  const number = ((last?.number as number) || 1000) + 1;
+  const fc = `F${code(9)}`;
+  const due = s(f, 'due', 10);
+  const status = s(f, 'status', 10) === 'draft' ? 'draft' : 'sent';
+  await c.from('invoices').insert({
+    code: fc,
+    number,
+    listing_id: listing,
+    created_by: se.user.id,
+    client_name: client,
+    client_email: s(f, 'client_email', 120) || null,
+    client_phone: s(f, 'client_phone', 30) || null,
+    items,
+    tax_pct: taxPct,
+    subtotal,
+    tax,
+    total,
+    notes: s(f, 'notes', 1000) || null,
+    due: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+    status,
+  });
+  revalidatePath('/panel/facturas');
+  redirect(`/panel/facturas?ok=${fc}`);
+}
+
+export async function invoiceStatus(f: FormData) {
+  const c = must(db());
+  const id = s(f, 'id', 60);
+  const status = s(f, 'status', 10);
+  if (!['sent', 'paid', 'void'].includes(status)) return;
+  const { data: inv } = await c.from('invoices').select('listing_id').eq('id', id).maybeSingle();
+  if (!inv) return;
+  await guard(inv.listing_id as string, '/panel/facturas');
+  await c.from('invoices').update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null }).eq('id', id);
+  revalidatePath('/panel/facturas');
+  revalidatePath('/panel/ventas');
+}

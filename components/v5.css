@@ -1,24 +1,26 @@
 /* ===== Pichea 2.5: header del home negro, sidebar de dashboards, tienda, factura ===== */
 
-/* --- Home: zona de arriba negra con logo y buscador --- */
-.home-top { background: #000 !important; color: #fff; box-shadow: none; }
-.home-top .logo-word, .home-top h1 { color: #fff !important; }
-.home-top .home-lead { color: #a3a3a3; }
-.home-top .round-btn { background: #1f1f1f; color: #fff; border-color: #2e2e2e; box-shadow: none; }
-.home-top .search-v3 { background: #fff; border-color: #fff; color: #555; }
-.home-top .search-v3 input { color: #141414; }
-.home-top .search-filter { background: #000; color: #fff; border-color: #000; }
-html.dark .home-top .search-v3 { background: #1c1c1c; border-color: #2e2e2e; color: #a3a3a3; }
-html.dark .home-top .search-v3 input { color: #f2f2f2; }
-html.dark .home-top .search-filter { background: #2b2b2b; }
+/* --- Home: solo una franja negra arriba (logo y botones); el resto blanco --- */
+.home-top { background: #fff; box-shadow: 0 1px 0 var(--line); padding-left: 24px; padding-right: 24px; }
+.home-top > .home-brand {
+  background: #000;
+  margin: calc(-14px - env(safe-area-inset-top)) -24px 4px;
+  padding: calc(14px + env(safe-area-inset-top)) 24px 14px;
+  border-radius: 0 0 22px 22px;
+}
+.home-top > .home-brand .logo-word { color: #fff !important; }
+.home-top > .home-brand .round-btn { background: #1f1f1f; color: #fff; border-color: #2e2e2e; box-shadow: none; }
+.home-top h1 { color: #141414; }
+.home-top .home-lead { color: #666; }
+.home-top .ai-pill { background: #f4f4f5; color: #141414; border-color: var(--line); }
+html.dark .home-top { background: #000; box-shadow: none; }
+html.dark .home-top h1 { color: #f2f2f2; }
+html.dark .home-top .ai-pill { background: #1f1f1f; color: #fff; border-color: #2e2e2e; }
 @media (min-width: 1024px) {
-  html:not(.app-mode) .home-top {
-    background:
-      radial-gradient(circle at 92% 0%, rgba(245, 34, 53, 0.22) 0, transparent 42%),
-      radial-gradient(circle at 10% 120%, rgba(255, 255, 255, 0.06) 0, transparent 45%),
-      #000 !important;
-  }
-  html:not(.app-mode) .home-top > .home-brand { display: flex; }
+  /* En computadora la barra negra de arriba ya es la franja: el inicio queda blanco */
+  html:not(.app-mode) .home-top > .home-brand { display: none; }
+  html:not(.app-mode) .home-top { background: #fff !important; }
+  html.dark:not(.app-mode) .home-top { background: #141414 !important; }
 }
 
 /* --- Dark mode: negro y grises --- */
@@ -116,3 +118,35 @@ html.dark .store-item, html.dark .invoice { background: #141414; color: #f2f2f2;
 .ai-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #1f1f1f; color: #fff; font-weight: 700; font-size: 13px; border: 1px solid #333; }
 .ai-pill.light { background: #fff; color: #141414; border-color: var(--line); }
 html.dark .ai-pill.light { background: #141414; color: #f2f2f2; border-color: #2a2a2a; }
+
+/* --- Historias --- */
+.stories { padding-top: 2px; }
+.story-dot { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; width: 72px; }
+.story-dot > span { width: 66px; height: 66px; border-radius: 999px; background: #000 center/cover; color: #fff; display: grid; place-items: center; font-size: 18px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--red); }
+.story-dot small { font-size: 11px; font-weight: 700; color: var(--text); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.dark .story-dot > span { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--red); }
+.story-view { position: fixed; inset: 0; z-index: 200; background: #000; display: flex; align-items: center; justify-content: center; }
+.story-view img, .story-view video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.story-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 40px; height: 40px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.15); color: #fff; font-size: 24px; z-index: 2; }
+.story-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.8)); color: #fff; display: flex; flex-direction: column; gap: 4px; }
+.story-cap a { color: #fff; }
+
+/* --- Servicios --- */
+.svc { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.svc:last-child { border-bottom: 0; }
+.svc .sub { font-size: 13px; color: var(--muted); }
+.social-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.social-row a { height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: var(--text); }
+html.dark .social-row a { background: #141414; border-color: #2a2a2a; }
+
+/* --- Pichea para negocios --- */
+.biz-hero { background: #000; color: #fff; padding: 28px 24px 30px; display: flex; flex-direction: column; gap: 10px; border-radius: 0 0 26px 26px; }
+.biz-hero h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; letter-spacing: -0.6px; }
+.biz-hero p { margin: 0; color: #bdbdbd; font-size: 15px; line-height: 1.45; }
+.biz-kicker { color: var(--red); font-weight: 800; font-size: 12px; letter-spacing: 1px; }
+.biz-perks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.biz-perks > div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.biz-perks span { font-size: 22px; }
+.biz-perks small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+html.dark .biz-perks > div { background: #141414; border-color: #2a2a2a; }
+@media (min-width: 1024px) { html:not(.app-mode) .biz-hero { margin-top: 28px; border-radius: 28px; padding: 48px; } }

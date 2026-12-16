@@ -30,6 +30,12 @@ export type DbListing = Listing & {
   week_hours?: unknown;
   limit_to_hours?: boolean;
   features?: string[];
+  services?: Service[];
+  videos?: string[];
+  google_url?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  tiktok?: string | null;
 };
 
 type Row = {
@@ -72,10 +78,18 @@ type Row = {
   week_hours: unknown;
   limit_to_hours: boolean;
   features: string[];
+  services: Service[];
+  videos: string[];
+  google_url: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  tiktok: string | null;
 };
 
+export type Service = { name: string; price: number | null; duration?: string; description?: string };
+
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -118,6 +132,12 @@ export function fromRow(r: Row): DbListing {
     week_hours: r.week_hours ?? null,
     limit_to_hours: Boolean(r.limit_to_hours),
     features: r.features || [],
+    services: Array.isArray(r.services) ? r.services : [],
+    videos: r.videos || [],
+    google_url: r.google_url ?? null,
+    instagram: r.instagram ?? null,
+    facebook: r.facebook ?? null,
+    tiktok: r.tiktok ?? null,
   };
 }
 

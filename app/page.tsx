@@ -7,6 +7,8 @@ import { categories } from '@/lib/data';
 import { getListings } from '@/lib/db';
 import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
+import Stories, { type StoryItem } from '@/components/Stories';
+import { createAdminClient } from '@/lib/supabase/server';
 
 export const revalidate = 60;
 
@@ -27,6 +29,15 @@ const POPULAR_SLUGS = ['restaurantes', 'playas', 'atracciones', 'vida-nocturna',
 
 export default async function Home() {
   const [listings, ads] = await Promise.all([getListings(), activeAds('home')]);
+  let stories: StoryItem[] = [];
+  const adb = createAdminClient();
+  if (adb) {
+    const { data } = await adb.from('stories').select('id,url,kind,caption,listing_id,listings(name,photo_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(30);
+    const seen = new Set<string>();
+    stories = ((data as unknown as (StoryItem & { listings: { name: string; photo_url: string | null } | null })[]) || [])
+      .map((x) => ({ id: x.id, url: x.url, kind: x.kind, caption: x.caption, listing_id: x.listing_id, name: x.listings?.name, logo: x.listings?.photo_url }))
+      .filter((x) => (seen.has(x.listing_id) ? false : (seen.add(x.listing_id), true)));
+  }
   const main = categories.filter((c) => c.section === 'principal');
   const POPULAR = POPULAR_SLUGS.map((slug) => categories.find((c) => c.slug === slug)).filter((c): c is (typeof categories)[number] => Boolean(c));
   const featured = listings.filter((l) => l.featured);
@@ -66,6 +77,12 @@ export default async function Home() {
           ✨ Pregúntale a Pichea AI
         </Link>
       </header>
+
+      {stories.length > 0 && (
+        <section className="section">
+          <Stories items={stories} showNames />
+        </section>
+      )}
 
       {ads.length > 0 && (
         <section className="section">

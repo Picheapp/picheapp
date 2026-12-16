@@ -275,7 +275,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
             </div>
           ) : null}
           {listing.website && (
-            <a className="info" href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="noopener" style={{ fontWeight: 700, color: '#102D4B' }}>
+            <a className="info" href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="noopener" style={{ fontWeight: 700, color: '#2b2b2b' }}>
               Sitio web ↗
             </a>
           )}

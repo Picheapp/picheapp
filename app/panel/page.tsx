@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
 import { deleteMyListing, setBookingStatus } from '@/app/actions';
 import { couponAction, createCoupon, replyReview, reportReview } from '@/app/actions/more';
@@ -91,21 +91,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       <DTabs
         base="/panel"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'reservas', label: 'Reservas', badge: pending.length },
-          { key: 'negocios', label: 'Negocios' },
-          { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
-          { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
-          { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
-          { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
-          { key: 'resenas', label: 'Reseñas', badge: noReply },
-          { key: 'mensajes', label: 'Mensajes' },
-          { key: 'eventos', label: 'Eventos' },
-          { key: 'cupones', label: 'Cupones' },
-          { key: 'billetera', label: 'Billetera' },
-          { key: 'plan', label: 'Plan' },
-        ]}
+        tabs={PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }))}
       />
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}

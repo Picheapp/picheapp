@@ -29,7 +29,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       <>
         <header className="hero" style={{ paddingBottom: 28 }}>
           <div className="row gap-12">
-            <span style={{ width: 60, height: 60, borderRadius: 20, background: '#102D4B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 60, height: 60, borderRadius: 20, background: '#2b2b2b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="user" size={28} />
             </span>
             <div>
@@ -41,10 +41,13 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15 }}>
               Iniciar sesión
             </Link>
-            <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15, background: '#102D4B' }}>
+            <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15, background: '#000' }}>
               Crear cuenta
             </Link>
           </div>
+          <Link href="/negocios" className="cta" style={{ height: 44, fontSize: 14, background: '#2b2b2b' }}>
+            🏪 Soy dueño de negocio
+          </Link>
         </header>
         <Sec last>
           <div className="panel">
@@ -140,7 +143,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       {tab === 'resumen' && (
         <>
           <Sec>
-            <div className="panel" style={{ background: 'linear-gradient(135deg,#07182B,#102D4B)', color: '#fff', border: 0 }}>
+            <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
               <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
               <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), boletos (+5) y compras ($1 = 1 pt).</span>

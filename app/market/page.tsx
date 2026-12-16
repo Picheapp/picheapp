@@ -11,7 +11,7 @@ const HUB = [
   { href: '/eventos', title: 'Eventos', text: 'Boletos con código QR', ab: 'TIX', bg: '#F1E8FD', fg: '#6B21A8' },
   { href: '/mapa', title: 'Mapa', text: 'Negocios cerca de ti', ab: 'MAP', bg: '#FFF4D6', fg: '#8A5A00' },
   { href: '/tv', title: 'Pichea TV', text: 'Videos de negocios y lugares', ab: 'TV', bg: '#FDE8D8', fg: '#9A3412' },
-  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ab: 'PRO', bg: '#E3EEF8', fg: '#102D4B' },
+  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ab: 'PRO', bg: '#E3EEF8', fg: '#2b2b2b' },
 ];
 
 export default function Market() {

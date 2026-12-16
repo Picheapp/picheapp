@@ -124,7 +124,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
       sub: `${h.l.type} · ${h.l.town}`,
       lat: h.coords![0],
       lng: h.coords![1],
-      color: categories.find((c) => c.slug === h.l.category)?.fg || '#102D4B',
+      color: categories.find((c) => c.slug === h.l.category)?.fg || '#2b2b2b',
     }));
   const chip = (key: keyof FilterParams, label: string, value = '1') => {
     const on = sp[key] === value;

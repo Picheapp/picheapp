@@ -67,7 +67,7 @@ export default async function Tareas({ searchParams }: { searchParams: Promise<{
                   {tcat(t.category)} · {t.town || 'Puerto Rico'}
                   {t.when_date ? ` · para ${fdate(t.when_date)}` : ''}
                 </span>
-                <span className="m" style={{ fontWeight: 700, color: '#102D4B' }}>
+                <span className="m" style={{ fontWeight: 700, color: '#2b2b2b' }}>
                   {t.budget ? `Presupuesto ${money(t.budget)}` : 'Presupuesto abierto'} · {counts[t.id] || 0} cotizaciones
                 </span>
               </Link>

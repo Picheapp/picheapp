@@ -12,9 +12,87 @@ type Item = { name: string; price: number; qty: number };
 export default async function Factura({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = await params;
   const code = raw.toUpperCase();
-  const se = await requireSession(`/factura/${code}`);
   const c = db();
   if (!c) notFound();
+
+  // Facturas del creador de facturas: se abren con el enlace (código secreto), sin cuenta.
+  if (code.startsWith('F')) {
+    const { data: f } = await c.from('invoices').select('*,listings(name,address,phone,photo_url)').eq('code', code).maybeSingle();
+    if (!f || f.status === 'draft') notFound();
+    const L = (f as unknown as { listings: { name: string; address: string; phone: string | null; photo_url: string | null } | null }).listings;
+    const its = (f.items as Item[]) || [];
+    return (
+      <main className="invoice">
+        <header className="row between" style={{ alignItems: 'flex-start' }}>
+          <div className="row gap-12">
+            {L?.photo_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={L.photo_url} alt="" width={56} height={56} style={{ borderRadius: 12, objectFit: 'cover' }} />
+            )}
+            <div>
+              <b style={{ fontSize: 22 }}>{L?.name}</b>
+              <div className="sub">{L?.address}</div>
+              {L?.phone && <div className="sub">{L.phone}</div>}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <b>FACTURA #{f.number as number}</b>
+            <div className="sub">{fdate(f.created_at as string, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+            {f.due && <div className="sub">Vence: {fdate(f.due as string, { day: 'numeric', month: 'long', year: 'numeric' })}</div>}
+            <div style={{ marginTop: 6, fontWeight: 800, color: f.status === 'paid' ? '#1E6B3E' : f.status === 'void' ? '#a11' : '#F52235' }}>
+              {f.status === 'paid' ? 'PAGADA' : f.status === 'void' ? 'ANULADA' : 'PENDIENTE DE PAGO'}
+            </div>
+          </div>
+        </header>
+        <p className="sub">
+          Para: <b>{f.client_name as string}</b>
+          {f.client_email ? ` · ${f.client_email}` : ''}
+          {f.client_phone ? ` · ${f.client_phone}` : ''}
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Descripción</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {its.map((it, i) => (
+              <tr key={i}>
+                <td>{it.name}</td>
+                <td>{it.qty}</td>
+                <td>{money(it.price)}</td>
+                <td>{money(it.price * it.qty)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={3} style={{ fontWeight: 600, fontSize: 14 }}>Subtotal</td>
+              <td style={{ fontWeight: 600, fontSize: 14 }}>{money(f.subtotal as number)}</td>
+            </tr>
+            {Number(f.tax) > 0 && (
+              <tr>
+                <td colSpan={3} style={{ fontWeight: 600, fontSize: 14 }}>IVU ({Number(f.tax_pct)}%)</td>
+                <td style={{ fontWeight: 600, fontSize: 14 }}>{money(f.tax as number)}</td>
+              </tr>
+            )}
+            <tr>
+              <td colSpan={3}>Total</td>
+              <td>{money(f.total as number)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        {f.notes && <p style={{ whiteSpace: 'pre-wrap' }}>{f.notes as string}</p>}
+        <p className="sub">Factura creada con Pichea · picheapp.com</p>
+        <PrintButton />
+      </main>
+    );
+  }
+
+  const se = await requireSession(`/factura/${code}`);
 
   let seller = '';
   let sellerAddr = '';

@@ -52,6 +52,9 @@ export default function DeskHeader() {
           <Link href="/perfil" className="dhead-ic" aria-label="Mi perfil" title="Mi perfil">
             <Icon name="user" size={20} />
           </Link>
+          <Link href="/negocios" className="dhead-ic" aria-label="Para negocios" title="Para negocios" style={{ width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 700 }}>
+            Negocios
+          </Link>
           <Link href="/publicar" className="dhead-cta">
             <Icon name="plus" size={18} stroke={2.4} /> Publicar
           </Link>

@@ -10,7 +10,7 @@ export const STATUS_CHIP: Record<string, { label: string; bg: string; fg: string
   confirmed: { label: 'Confirmada', bg: '#EAF6EF', fg: '#1E6B3E' },
   rejected: { label: 'Rechazado', bg: '#FDE2E4', fg: '#9B1C1C' },
   cancelled: { label: 'Cancelado', bg: '#ECEFF3', fg: '#4A5568' },
-  sold: { label: 'Vendido', bg: '#E3EEF8', fg: '#102D4B' },
+  sold: { label: 'Vendido', bg: '#E3EEF8', fg: '#2b2b2b' },
   open: { label: 'Abierta', bg: '#E0F4FA', fg: '#0F6E8C' },
   assigned: { label: 'Asignada', bg: '#F1E8FD', fg: '#6B21A8' },
   done: { label: 'Completada', bg: '#EAF6EF', fg: '#1E6B3E' },
@@ -252,18 +252,21 @@ export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: s
 }
 
 /** Pestañas del panel de negocio (compartidas con las páginas Tienda, Recursos, Equipo, Anuncios). */
-export const PANEL_TABS = [
+export const PANEL_TABS: { key: string; label: string; href?: string; badge?: number }[] = [
   { key: 'resumen', label: 'Resumen' },
+  { key: 'ventas', label: 'Ventas', href: '/panel/ventas' },
   { key: 'reservas', label: 'Reservas' },
   { key: 'negocios', label: 'Negocios' },
+  { key: 'pagina', label: 'Mi página', href: '/panel/pagina' },
+  { key: 'facturas', label: 'Facturas', href: '/panel/facturas' },
   { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
+  { key: 'cupones', label: 'Cupones' },
   { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
   { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
   { key: 'resenas', label: 'Reseñas' },
   { key: 'mensajes', label: 'Mensajes' },
   { key: 'eventos', label: 'Eventos' },
-  { key: 'cupones', label: 'Cupones' },
   { key: 'billetera', label: 'Billetera' },
   { key: 'plan', label: 'Plan' },
 ];

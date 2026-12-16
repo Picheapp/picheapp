@@ -16,7 +16,7 @@ export default async function Mapa() {
     if (!t) continue;
     const [lat, lng] = exact || jitter(l.id, t);
     const cat = categories.find((c) => c.slug === l.category);
-    pins.push({ id: l.id, name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#102D4B' });
+    pins.push({ id: l.id, name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#2b2b2b' });
   }
   const cats = categories.filter((c) => pins.some((p) => p.cat === c.slug)).map((c) => ({ slug: c.slug, label: c.label }));
   return (

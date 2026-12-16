@@ -22,6 +22,9 @@ import BusinessTabs from './BusinessTabs';
 import FavButton from './FavButton';
 import Store from './Store';
 import AiSummary from './AiSummary';
+import Stories, { type StoryItem } from '@/components/Stories';
+import VideoEmbeds from '@/components/VideoEmbed';
+import { money } from '@/lib/auth';
 
 export const revalidate = 60;
 
@@ -85,6 +88,7 @@ export default async function BusinessPage({
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
   let resources: { id: string; name: string; kind: string }[] = [];
+  let stories: StoryItem[] = [];
   let products: { id: string; name: string; price: number; stock: number | null; photo_url: string | null; description: string }[] = [];
   if (db) {
     const [rs, pr] = await Promise.all([
@@ -92,6 +96,8 @@ export default async function BusinessPage({
       db.from('products').select('id,name,price,stock,photo_url,description').eq('listing_id', id).eq('active', true).order('created_at'),
     ]);
     resources = (rs.data as typeof resources) || [];
+    const { data: sts } = await db.from('stories').select('id,url,kind,caption,listing_id').eq('listing_id', id).gt('expires_at', new Date().toISOString()).order('created_at');
+    stories = (sts as StoryItem[]) || [];
     products = (pr.data as typeof products) || [];
   }
   if (db) {
@@ -259,7 +265,7 @@ export default async function BusinessPage({
             <span>por Pichea</span>
           </div>
           <div className="stat" style={{ background: '#EEF3F9' }}>
-            <b style={{ color: '#102D4B' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
+            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
             <span>{l.owner_id ? 'en la app' : wa ? 'responde directo' : 'en Pichea'}</span>
           </div>
           <div className="stat" style={{ background: '#FFF4D6' }}>
@@ -342,6 +348,62 @@ export default async function BusinessPage({
           taken={taken}
         />
 
+        {stories.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Historias</span>
+            <Stories items={stories.map((x) => ({ ...x, name: l.name, logo: l.photo_url }))} />
+          </div>
+        )}
+
+        {(l.services ?? []).length > 0 && (
+          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
+            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
+              {(l.services ?? []).map((sv, i) => (
+                <div key={i} className="svc">
+                  <div style={{ minWidth: 0 }}>
+                    <b>{sv.name}</b>
+                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
+                  </div>
+                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(l.videos ?? []).length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Videos y reels</span>
+            <VideoEmbeds urls={l.videos ?? []} />
+          </div>
+        )}
+
+        {(l.google_url || l.instagram || l.facebook || l.tiktok) && (
+          <div className="social-row">
+            {l.google_url && (
+              <a href={l.google_url} target="_blank" rel="noopener">
+                ⭐ Reseñas en Google
+              </a>
+            )}
+            {l.instagram && (
+              <a href={`https://instagram.com/${l.instagram}`} target="_blank" rel="noopener">
+                Instagram
+              </a>
+            )}
+            {l.facebook && (
+              <a href={`https://facebook.com/${l.facebook}`} target="_blank" rel="noopener">
+                Facebook
+              </a>
+            )}
+            {l.tiktok && (
+              <a href={`https://tiktok.com/@${l.tiktok}`} target="_blank" rel="noopener">
+                TikTok
+              </a>
+            )}
+          </div>
+        )}
+
         {products.length > 0 && <Store listingId={l.id} products={products} />}
 
         {yt && (
@@ -369,11 +431,16 @@ export default async function BusinessPage({
             )}
           </div>
           {reviews.length >= 3 && <AiSummary id={l.id} />}
+          {l.google_url && (
+            <a href={l.google_url} target="_blank" rel="noopener" className="btn-s ghost" style={{ alignSelf: 'flex-start' }}>
+              ⭐ Ver o dejar reseña en Google
+            </a>
+          )}
           {criteria.some(([, v]) => v > 0) && (
             <div className="stats">
               {criteria.map(([k, v]) => (
                 <div key={k} className="stat" style={{ background: '#F5F7FA' }}>
-                  <b style={{ color: '#102D4B' }}>{v ? v.toFixed(1) : '—'}</b>
+                  <b style={{ color: '#2b2b2b' }}>{v ? v.toFixed(1) : '—'}</b>
                   <span>{k}</span>
                 </div>
               ))}

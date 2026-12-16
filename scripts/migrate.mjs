@@ -548,6 +548,50 @@ try {
   `);
   console.log('[migrate] Pichea AI lista.');
 
+  // ---------- Pichea 2.6: servicios, videos/reels, historias, Google, facturas ----------
+  await sql.unsafe(`
+    alter table public.listings add column if not exists services jsonb not null default '[]'::jsonb;
+    alter table public.listings add column if not exists videos text[] not null default '{}';
+    alter table public.listings add column if not exists google_url text;
+    alter table public.listings add column if not exists instagram text;
+    alter table public.listings add column if not exists facebook text;
+    alter table public.listings add column if not exists tiktok text;
+    create table if not exists public.stories (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      url text not null,
+      kind text not null default 'image',
+      caption text,
+      expires_at timestamptz not null default now() + interval '24 hours',
+      created_at timestamptz not null default now()
+    );
+    create index if not exists stories_listing_idx on public.stories (listing_id, expires_at desc);
+    create table if not exists public.invoices (
+      id uuid primary key default gen_random_uuid(),
+      code text not null unique,
+      number int not null,
+      listing_id text not null references public.listings(id) on delete cascade,
+      created_by uuid,
+      client_name text not null,
+      client_email text,
+      client_phone text,
+      items jsonb not null,
+      tax_pct numeric not null default 0,
+      subtotal numeric not null,
+      tax numeric not null default 0,
+      total numeric not null,
+      notes text,
+      due date,
+      status text not null default 'sent' check (status in ('draft','sent','paid','void')),
+      paid_at timestamptz,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists invoices_listing_idx on public.invoices (listing_id, created_at desc);
+    alter table public.stories enable row level security;
+    alter table public.invoices enable row level security;
+  `);
+  console.log('[migrate] Pichea 2.6 lista.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));
