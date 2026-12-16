@@ -46,6 +46,21 @@ export default async function NuevoEvento({ searchParams }: { searchParams: Prom
               <input id="capacity" name="capacity" type="number" min={1} placeholder="Sin límite" />
             </div>
           </div>
+          <div className="field">
+            <label htmlFor="ticket_types">Tipos de boleto (opcional, uno por línea: nombre | precio | cupo)</label>
+            <textarea id="ticket_types" name="ticket_types" rows={3} placeholder={'General | 20 | 200\nVIP | 50 | 40'} />
+          </div>
+          <div className="field">
+            <label htmlFor="repeat_weeks">Repetir cada semana</label>
+            <select id="repeat_weeks" name="repeat_weeks" defaultValue="1">
+              <option value="1">No se repite</option>
+              {[2, 3, 4, 6, 8, 12].map((n) => (
+                <option key={n} value={n}>
+                  {n} semanas seguidas
+                </option>
+              ))}
+            </select>
+          </div>
           {mine.length > 0 && (
             <div className="field">
               <label htmlFor="listing_id">Negocio organizador</label>

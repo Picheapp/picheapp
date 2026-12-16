@@ -62,6 +62,9 @@ export default async function Home() {
             <Icon name="sliders" size={18} />
           </Link>
         </form>
+        <Link href="/asistente" className="ai-pill">
+          ✨ Pregúntale a Pichea AI
+        </Link>
       </header>
 
       {ads.length > 0 && (

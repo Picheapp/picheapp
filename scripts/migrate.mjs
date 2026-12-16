@@ -541,6 +541,13 @@ try {
   `);
   console.log('[migrate] Pichea 2.5 lista.');
 
+  // ---------- Pichea AI: resumen de reseñas ----------
+  await sql.unsafe(`
+    alter table public.listings add column if not exists ai_summary text;
+    alter table public.listings add column if not exists ai_summary_n int not null default 0;
+  `);
+  console.log('[migrate] Pichea AI lista.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));

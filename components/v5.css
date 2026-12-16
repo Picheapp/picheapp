@@ -111,3 +111,8 @@ html.dark .store-item, html.dark .invoice { background: #141414; color: #f2f2f2;
 @media (min-width: 1024px) {
   html:not(.app-mode) .section { padding-left: 0; padding-right: 0; }
 }
+
+/* --- Pichea AI --- */
+.ai-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: #1f1f1f; color: #fff; font-weight: 700; font-size: 13px; border: 1px solid #333; }
+.ai-pill.light { background: #fff; color: #141414; border-color: var(--line); }
+html.dark .ai-pill.light { background: #141414; color: #f2f2f2; border-color: #2a2a2a; }

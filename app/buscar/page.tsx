@@ -9,6 +9,7 @@ import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 import { TOWNS } from '@/lib/towns';
 import { ftime, getSession, money } from '@/lib/auth';
 import { saveSearch } from '@/app/actions/more';
+import { aiChat, aiJson } from '@/lib/ai';
 import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -81,6 +82,28 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
     found = await getListings({ category: smart.category, town: smart.town, q: smart.keywords || undefined });
     if (found.length === 0 && smart.keywords) found = await getListings({ category: smart.category, town: smart.town });
   }
+  // Búsqueda con IA: si no encontramos nada, Pichea AI interpreta la frase (sinónimos, inglés, errores).
+  let aiNote: string | null = null;
+  if (query && found.length === 0) {
+    const r = aiJson<{ category?: string; town?: string; keywords?: string }>(
+      await aiChat(
+        [
+          {
+            role: 'user',
+            content: `Interpreta esta búsqueda de un directorio de Puerto Rico y responde SOLO JSON {"category": uno de [${categories.map((c) => c.slug).join(', ')}] o "", "town": pueblo de PR o "", "keywords": 1-2 palabras clave en español o ""}. Búsqueda: "${query.slice(0, 200)}"`,
+          },
+        ],
+        { maxTokens: 120, temperature: 0 },
+      ),
+    );
+    if (r) {
+      const cat = categories.some((c) => c.slug === r.category) ? r.category : undefined;
+      const town = r.town ? r.town.toLowerCase() : undefined;
+      found = await getListings({ category: cat, town, q: r.keywords || undefined });
+      if (found.length === 0 && (cat || town)) found = await getListings({ category: cat, town });
+      if (found.length) aiNote = [cat && categories.find((c) => c.slug === cat)?.label, town && `en ${r.town}`, r.keywords && `“${r.keywords}”`].filter(Boolean).join(' ');
+    }
+  }
   const [ratings, ads, events] = await Promise.all([getRatings(found.map((l) => l.id)), activeAds('search', query, 2), searchEvents(query)]);
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, sp[k]]));
   const se = query ? await getSession() : null;
@@ -107,7 +130,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
             ))}
           </div>
         )}
-        {smart && (smart.town || catLabel) && (
+        <Link href={query ? `/asistente?q=${encodeURIComponent(query)}` : '/asistente'} className="ai-pill light">
+          ✨ Pregúntale a Pichea AI
+        </Link>
+        {aiNote && <span className="sub">✨ Pichea AI entendió: {aiNote}</span>}
+        {smart && !aiNote && (smart.town || catLabel) && (
           <span className="sub">
             Entendimos: {catLabel ? <b>{catLabel}</b> : 'todo'}
             {smart.town ? (

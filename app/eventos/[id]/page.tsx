@@ -28,6 +28,14 @@ export default async function Evento({ params, searchParams }: { params: Promise
     const { data: t } = await c.from('tickets').select('qty').eq('event_id', id).neq('status', 'cancelled');
     left = e.capacity - ((t as { qty: number }[]) || []).reduce((a, b) => a + b.qty, 0);
   }
+  const { data: tys } = await c.from('ticket_types').select('id,name,price,capacity').eq('event_id', id).order('sort');
+  const types = (tys as { id: string; name: string; price: number; capacity: number | null }[]) || [];
+  const soldBy: Record<string, number> = {};
+  if (types.length) {
+    const { data: tk } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
+    for (const x of (tk as { qty: number; ticket_type_id: string | null }[]) || []) if (x.ticket_type_id) soldBy[x.ticket_type_id] = (soldBy[x.ticket_type_id] || 0) + x.qty;
+  }
+  const { data: more } = e.series_id ? await c.from('events').select('id,starts_at').eq('series_id', e.series_id).eq('status', 'approved').gte('starts_at', new Date().toISOString()).neq('id', id).order('starts_at').limit(6) : { data: null };
   const paid = Number(e.price) > 0;
 
   return (
@@ -51,7 +59,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
         {e.description && <div className="info" style={{ whiteSpace: 'pre-wrap' }}>{e.description}</div>}
         <div className="panel">
           <div className="row between">
-            <span className="price" style={{ fontSize: 22 }}>{paid ? money(e.price) : 'Gratis'}</span>
+            <span className="price" style={{ fontSize: 22 }}>{paid ? `${types.length > 1 ? 'Desde ' : ''}${money(e.price)}` : 'Gratis'}</span>
             {left !== null && <span className="sub">{left > 0 ? `Quedan ${left}` : 'Agotado'}</span>}
           </div>
           {se ? (
@@ -59,6 +67,21 @@ export default async function Evento({ params, searchParams }: { params: Promise
             e.status === 'approved' && (
               <form action={buyTicket} className="row gap-8">
                 <input type="hidden" name="event_id" value={id} />
+                {types.length > 0 && (
+                  <div className="field" style={{ flex: 1 }}>
+                    <select name="ticket_type" aria-label="Tipo de boleto" required>
+                      {types.map((t) => {
+                        const out = t.capacity !== null && (soldBy[t.id] || 0) >= t.capacity;
+                        return (
+                          <option key={t.id} value={t.id} disabled={out}>
+                            {t.name} · {Number(t.price) > 0 ? money(t.price) : 'Gratis'}
+                            {out ? ' (agotado)' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                )}
                 <div className="field" style={{ width: 90 }}>
                   <input name="qty" type="number" min={1} max={10} defaultValue={1} aria-label="Cantidad" />
                 </div>
@@ -73,6 +96,16 @@ export default async function Evento({ params, searchParams }: { params: Promise
             </a>
           )}
           <p className="sub">Recibes un código QR en Pichea. Muéstralo en la entrada.</p>
+          {more && more.length > 0 && (
+            <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
+              <span className="sub">Otras fechas:</span>
+              {(more as { id: string; starts_at: string }[]).map((m) => (
+                <a key={m.id} href={`/eventos/${m.id}`} className="pill-btn" style={{ display: 'inline-flex', alignItems: 'center', textTransform: 'capitalize' }}>
+                  {ftime(m.starts_at)}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

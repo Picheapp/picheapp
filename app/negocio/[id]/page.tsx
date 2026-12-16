@@ -21,6 +21,7 @@ import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
 import FavButton from './FavButton';
 import Store from './Store';
+import AiSummary from './AiSummary';
 
 export const revalidate = 60;
 
@@ -367,6 +368,7 @@ export default async function BusinessPage({
               </span>
             )}
           </div>
+          {reviews.length >= 3 && <AiSummary id={l.id} />}
           {criteria.some(([, v]) => v > 0) && (
             <div className="stats">
               {criteria.map(([k, v]) => (
