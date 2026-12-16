@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 
 export default function AuthForm() {
   const router = useRouter();
@@ -10,7 +11,9 @@ export default function AuthForm() {
   const next = params.get('next') || '/perfil';
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
+    params.get('error') === 'enlace' ? { ok: false, text: 'No pudimos completar la entrada. Intenta otra vez.' } : null,
+  );
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,6 +62,20 @@ export default function AuthForm() {
     const supabase = createClient();
     if (!supabase) return;
     setBusy(true);
+    setMsg(null);
+    // Antes de salir hacia Google, confirma que Google está activado en Supabase.
+    // Si no lo está, Supabase muestra una página de error en inglés; mejor avisar aquí.
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } });
+      const conf = (await r.json()) as { external?: { google?: boolean } };
+      if (r.ok && conf.external && !conf.external.google) {
+        setBusy(false);
+        setMsg({ ok: false, text: 'Entrar con Google todavía no está activado. Por ahora entra con tu email y contraseña.' });
+        return;
+      }
+    } catch {
+      // Si no se puede comprobar, se intenta igual.
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
