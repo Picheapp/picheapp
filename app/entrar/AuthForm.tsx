@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 
-export default function AuthForm() {
+export default function AuthForm({ adminMode = false }: { adminMode?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') || '/perfil';
@@ -98,14 +98,14 @@ export default function AuthForm() {
         Continuar con Google
       </button>
       <div className="sub" style={{ textAlign: 'center' }}>o con tu email</div>
-      <div className="tabs" role="tablist">
+      {!adminMode && <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'login'} className={`pill-btn${mode === 'login' ? ' on' : ''}`} onClick={() => setMode('login')}>
           Iniciar sesión
         </button>
         <button type="button" role="tab" aria-selected={mode === 'signup'} className={`pill-btn${mode === 'signup' ? ' on' : ''}`} onClick={() => setMode('signup')}>
           Crear cuenta
         </button>
-      </div>
+      </div>}
 
       {mode === 'signup' && (
         <div className="field">

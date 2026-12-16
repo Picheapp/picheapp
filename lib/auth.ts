@@ -75,15 +75,19 @@ export async function requireSession(next: string): Promise<Session> {
   return s;
 }
 
-export async function requireAdmin(): Promise<Session> {
-  const s = await requireSession('/admin');
-  if (!s.isAdmin) redirect('/perfil');
+export async function requireAdmin(next = '/admin'): Promise<Session> {
+  const s = await getSession();
+  if (!s) redirect(`/admin/entrar?next=${encodeURIComponent(next)}`);
+  if (s.profile.banned) redirect('/perfil?bloqueado=1');
+  if (!s.isAdmin) redirect(`/admin/entrar?next=${encodeURIComponent(next)}&noadmin=1`);
   return s;
 }
 
 export async function requireSys(): Promise<Session> {
-  const s = await requireSession('/sistema');
-  if (!s.isSys) redirect('/perfil');
+  const s = await getSession();
+  if (!s) redirect('/admin/entrar?next=%2Fsistema');
+  if (s.profile.banned) redirect('/perfil?bloqueado=1');
+  if (!s.isSys) redirect('/admin/entrar?next=%2Fsistema&noadmin=1');
   return s;
 }
 

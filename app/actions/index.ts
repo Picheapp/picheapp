@@ -21,6 +21,13 @@ export async function signOut() {
   redirect('/perfil');
 }
 
+/** Sale y vuelve a la entrada del admin (para entrar con otra cuenta). */
+export async function signOutAdmin() {
+  const supabase = await createClient();
+  if (supabase) await supabase.auth.signOut();
+  redirect('/admin/entrar?next=%2Fadmin');
+}
+
 export async function createListing(formData: FormData) {
   const supabase = await createClient();
   const user = await getUser();

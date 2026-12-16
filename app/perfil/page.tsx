@@ -374,6 +374,11 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             <h3>Instala Pichea</h3>
             <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
           </div>
+          {se.isAdmin && (
+            <Link href="/admin" className="cta navy" style={{ height: 52, fontSize: 15, width: '100%' }}>
+              Panel de administración
+            </Link>
+          )}
           <form action={signOut}>
             <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15, width: '100%' }}>
               Cerrar sesión

@@ -10,6 +10,7 @@ import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
 import '@/components/desktop.css';
+import '@/components/v4.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 

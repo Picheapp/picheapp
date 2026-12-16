@@ -35,6 +35,7 @@ export default function DeskFooter() {
           <Link href="/panel">Mi panel</Link>
           <Link href="/creditos">Créditos de fotos</Link>
           <Link href="/privacidad">Privacidad</Link>
+          <Link href="/admin/entrar">Admin</Link>
         </div>
       </div>
       <div className="dfoot-bottom">© {new Date().getFullYear()} Pichea · Hecho en Puerto Rico</div>
