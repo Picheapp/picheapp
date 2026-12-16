@@ -9,7 +9,7 @@ import HeroSlider from '@/components/HeroSlider';
 import LocationChip from '@/components/LocationChip';
 import { ListingCard, ListingRow } from '@/components/ListingCard';
 import { categories } from '@/lib/data';
-import { getListings } from '@/lib/db';
+import { getListings, hasPhoto } from '@/lib/db';
 import { getSettings } from '@/lib/auth';
 import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
@@ -33,7 +33,9 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [listings, ads, st] = await Promise.all([getListings(), activeAds('home'), getSettings()]);
+  const [all, ads, st] = await Promise.all([getListings(), activeAds('home'), getSettings()]);
+  // En el inicio solo salen negocios con foto propia.
+  const listings = all.filter(hasPhoto);
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
   let events: HomeEv[] = [];
   let stories: StoryItem[] = [];

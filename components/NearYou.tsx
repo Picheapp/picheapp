@@ -14,7 +14,7 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          const r = await fetch(`/api/near?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`);
+          const r = await fetch(`/api/near?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}&foto=1`);
           setNear((await r.json()) as (DbListing & { d: number })[]);
           setState('idle');
         } catch {

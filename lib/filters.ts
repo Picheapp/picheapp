@@ -77,6 +77,8 @@ export function applyFilters(list: DbListing[], ratings: Record<string, Rating>,
   });
   if (me && radius) hits = hits.filter((h) => h.km != null && h.km <= radius);
 
+  // Por defecto, los negocios con foto salen primero (orden estable).
+  hits = [...hits].sort((a, b) => Number(Boolean(b.l.photo_url)) - Number(Boolean(a.l.photo_url)));
   const order = sp.o || (me ? 'distancia' : '');
   const by = (f: (h: Hit) => number) => [...hits].sort((a, b) => f(a) - f(b));
   if (order === 'distancia') hits = by((h) => h.km ?? 9e9);

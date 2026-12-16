@@ -15,7 +15,9 @@ export async function GET(req: Request) {
   const lng = Number(u.searchParams.get('lng'));
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return NextResponse.json([]);
   const all = await getListings();
+  const conFoto = u.searchParams.get('foto') === '1';
   const out = all
+    .filter((l) => !conFoto || Boolean(l.photo_url))
     .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
     .map((l) => ({ ...l, d: km([lat, lng], [l.lat as number, l.lng as number]) }))
     .sort((a, b) => a.d - b.d)

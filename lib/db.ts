@@ -156,6 +156,31 @@ const SAMPLE_HOURS: Record<string, string> = {
 };
 const sampleAsDb: DbListing[] = sample.map((l) => ({ ...l, verified: l.verified ?? true, status: 'approved', hours: SAMPLE_HOURS[l.category] ?? null }));
 
+// Fotos repetidas: si la misma foto sale en negocios distintos (una foto genérica de comida, por ejemplo), no es la foto real de ninguno.
+// Las sucursales de una misma marca (mismo nombre) sí pueden compartir foto.
+let repCache: { at: number; set: Set<string> } | null = null;
+const marca = (n: string) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+async function repeatedPhotos(): Promise<Set<string>> {
+  if (repCache && Date.now() - repCache.at < 5 * 60 * 1000) return repCache.set;
+  const set = new Set<string>();
+  const { data } = await publicClient().from('listings').select('name,photo_url').eq('status', 'approved').not('photo_url', 'is', null).limit(5000);
+  const by = new Map<string, Set<string>>();
+  for (const r of (data as { name: string; photo_url: string }[] | null) || []) {
+    const k = r.photo_url.split('?')[0];
+    if (!by.has(k)) by.set(k, new Set());
+    by.get(k)!.add(marca(r.name));
+  }
+  for (const [k, names] of by) if (names.size > 1) set.add(k);
+  repCache = { at: Date.now(), set };
+  return set;
+}
+function sinRepetidas<T extends { photo_url?: string | null }>(l: T, rep: Set<string>): T {
+  return l.photo_url && rep.has(l.photo_url.split('?')[0]) ? { ...l, photo_url: null } : l;
+}
+
+/** Tiene foto propia (no genérica ni repetida). */
+export const hasPhoto = (l: { photo_url?: string | null }) => Boolean(l.photo_url);
+
 export async function getListings(opts: { category?: string; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
   if (!hasSupabase) {
     let out = sampleAsDb;
@@ -177,12 +202,13 @@ export async function getListings(opts: { category?: string; featured?: boolean;
     const s = opts.q.replace(/[%,()]/g, ' ').trim();
     if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
   }
-  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(200);
+  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
   if (error || !data) {
     console.error('getListings', error);
     return [];
   }
-  return (data as unknown as Row[]).map(fromRow);
+  const rep = await repeatedPhotos();
+  return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
 }
 
 export async function getListing(id: string): Promise<DbListing | null> {
@@ -194,7 +220,7 @@ export async function getListing(id: string): Promise<DbListing | null> {
     .eq('status', 'approved')
     .maybeSingle();
   if (error || !data) return null;
-  return fromRow(data as unknown as Row);
+  return sinRepetidas(fromRow(data as unknown as Row), await repeatedPhotos());
 }
 
 export function slugify(name: string) {
