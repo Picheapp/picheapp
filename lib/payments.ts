@@ -22,9 +22,23 @@ export async function applyPayment(paymentId: string, providerRef?: string) {
   }
   if (kind === 'ticket') await c.from('tickets').update({ status: 'paid' }).eq('id', p.ref);
   if (kind === 'boost') await c.from('classifieds').update({ boosted: true }).eq('id', p.ref);
+  if (kind === 'ad') await activateAd(p.ref);
+  if (kind === 'order') await c.from('orders').update({ paid: true }).eq('id', p.ref);
   if (p.user_id) {
     await addPoints(p.user_id, Math.round(Number(p.amount)));
     await notify(p.user_id, `Pago recibido: $${p.amount}`, '/perfil?tab=pagos');
   }
 }
 
+
+/** Activa una campaña de anuncio desde hoy por los días comprados. */
+export async function activateAd(id: string) {
+  const c = db();
+  if (!c) return;
+  const { data: ad } = await c.from('ad_campaigns').select('days,owner_id,headline').eq('id', id).maybeSingle();
+  if (!ad) return;
+  const start = new Date().toISOString().slice(0, 10);
+  const end = new Date(Date.now() + Number(ad.days) * 864e5).toISOString().slice(0, 10);
+  await c.from('ad_campaigns').update({ status: 'active', starts: start, ends: end }).eq('id', id);
+  await notify(ad.owner_id as string, `Tu anuncio "${ad.headline}" está activo hasta ${end}`, '/panel/anuncios');
+}

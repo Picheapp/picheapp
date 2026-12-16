@@ -1,11 +1,11 @@
 :root {
   --red: #f52235;
-  --navy: #07182b;
-  --navy-2: #102d4b;
-  --bg: #f5f7fa;
-  --text: #151a23;
-  --muted: #4a5568;
-  --line: #e3e8ef;
+  --navy: #000000;
+  --navy-2: #2b2b2b;
+  --bg: #f4f4f5;
+  --text: #141414;
+  --muted: #555555;
+  --line: #e4e4e7;
   --green: #1e6b3e;
   --radius: 20px;
   --nav-h: 76px;
@@ -95,7 +95,7 @@ img { max-width: 100%; display: block; }
   padding-top: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #5b6678;
+  color: #666666;
 }
 .bnav a.on { color: var(--red); font-weight: 800; }
 .bnav .fab {
@@ -137,7 +137,7 @@ img { max-width: 100%; display: block; }
 
 .search {
   display: flex; align-items: center; gap: 10px;
-  background: #fff; border-radius: 16px; height: 52px; padding: 0 6px 0 16px; color: #5b6678;
+  background: #fff; border-radius: 16px; height: 52px; padding: 0 6px 0 16px; color: #666666;
 }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 15px; font-weight: 500; color: var(--text); }
 .search button { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -170,7 +170,7 @@ img { max-width: 100%; display: block; }
   display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 900;
 }
-.cat-label { font-size: 12px; font-weight: 600; color: #3a4556; text-align: center; line-height: 1.2; }
+.cat-label { font-size: 12px; font-weight: 600; color: #3d3d3d; text-align: center; line-height: 1.2; }
 
 .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; }
 
@@ -211,7 +211,7 @@ img { max-width: 100%; display: block; }
 
 .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.pill-btn { flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: #3a4556; font-weight: 700; font-size: 13px; cursor: pointer; }
+.pill-btn { flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: #3d3d3d; font-weight: 700; font-size: 13px; cursor: pointer; }
 .pill-btn.on { background: var(--navy); color: #fff; border-color: var(--navy); }
 
 .biz-hero { height: 300px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 900; color: rgba(7, 24, 43, 0.2); }
@@ -221,16 +221,16 @@ img { max-width: 100%; display: block; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .stat { border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
 .stat b { font-size: 12px; font-weight: 800; }
-.stat span { font-size: 11px; color: #3a4556; }
+.stat span { font-size: 11px; color: #3d3d3d; }
 .utabs { display: flex; border-bottom: 1px solid var(--line); }
-.utabs button { flex: 1; height: 44px; border: 0; background: transparent; border-bottom: 3px solid transparent; font-weight: 700; font-size: 14px; color: #5b6678; cursor: pointer; }
+.utabs button { flex: 1; height: 44px; border: 0; background: transparent; border-bottom: 3px solid transparent; font-weight: 700; font-size: 14px; color: #666666; cursor: pointer; }
 .utabs button.on { color: var(--text); border-bottom-color: var(--red); }
 .days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .day { height: 64px; border-radius: 14px; border: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
 .day small { font-size: 11px; font-weight: 600; }
 .day strong { font-size: 17px; font-weight: 800; }
 .day.on { background: var(--navy); color: #fff; border-color: var(--navy); }
-.info { background: var(--bg); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; color: #3a4556; }
+.info { background: var(--bg); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; color: #3d3d3d; }
 
 .action-bar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -250,7 +250,7 @@ img { max-width: 100%; display: block; }
 
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 13px; font-weight: 700; color: #3a4556; }
+.field label { font-size: 13px; font-weight: 700; color: #3d3d3d; }
 .field input, .field select, .field textarea {
   border: 1px solid #d5dce6; border-radius: 14px; padding: 14px; font-size: 16px; background: #fff; outline: 0;
 }

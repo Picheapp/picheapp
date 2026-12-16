@@ -20,6 +20,7 @@ import CompareButton from '@/components/CompareButton';
 import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
 import FavButton from './FavButton';
+import Store from './Store';
 
 export const revalidate = 60;
 
@@ -61,6 +62,9 @@ const ERR: Record<string, string> = {
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
   cerrado: 'El negocio está cerrado ese día. Escoge otra fecha.',
+  recurso: 'Esa persona o espacio ya está reservado a esa hora. Escoge otro o "Cualquiera".',
+  stock: 'No hay suficiente inventario de un producto.',
+  carrito: 'Escoge al menos un producto.',
 };
 
 export default async function BusinessPage({
@@ -79,6 +83,16 @@ export default async function BusinessPage({
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
+  let resources: { id: string; name: string; kind: string }[] = [];
+  let products: { id: string; name: string; price: number; stock: number | null; photo_url: string | null; description: string }[] = [];
+  if (db) {
+    const [rs, pr] = await Promise.all([
+      db.from('resources').select('id,name,kind').eq('listing_id', id).eq('active', true).order('sort'),
+      db.from('products').select('id,name,price,stock,photo_url,description').eq('listing_id', id).eq('active', true).order('created_at'),
+    ]);
+    resources = (rs.data as typeof resources) || [];
+    products = (pr.data as typeof products) || [];
+  }
   if (db) {
     const today = new Date().toISOString().slice(0, 10);
     const [r, b] = await Promise.all([
@@ -88,8 +102,14 @@ export default async function BusinessPage({
         : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
     ]);
     reviews = (r.data as Review[]) || [];
+    const slotCount: Record<string, number> = {};
+    const cap = Math.max(1, resources.length);
     for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string }[]) || []) {
-      if (x.time) (taken[x.date] ||= []).push(x.time);
+      if (x.time) {
+        const k = `${x.date}|${x.time}`;
+        slotCount[k] = (slotCount[k] || 0) + 1;
+        if (slotCount[k] === cap) (taken[x.date] ||= []).push(x.time);
+      }
       else if (x.status === 'confirmed') {
         if (x.end_date) for (let d = x.date; d < x.end_date; d = addDays(d, 1)) busy.push(d);
         else busy.push(x.date);
@@ -315,10 +335,13 @@ export default async function BusinessPage({
             priceFrom: l.price_from ? Number(l.price_from) : null,
             extras: l.extras || [],
             weekHours: l.limit_to_hours ? weekOf(l) : null,
+            resources,
           }}
           busy={busy}
           taken={taken}
         />
+
+        {products.length > 0 && <Store listingId={l.id} products={products} />}
 
         {yt && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

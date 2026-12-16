@@ -5,6 +5,8 @@ import HeroSlider from '@/components/HeroSlider';
 import { ListingCard, ListingRow } from '@/components/ListingCard';
 import { categories } from '@/lib/data';
 import { getListings } from '@/lib/db';
+import AdBanners from '@/components/AdBanners';
+import { activeAds } from '@/lib/ads';
 
 export const revalidate = 60;
 
@@ -24,7 +26,7 @@ const ROWS = [
 const POPULAR_SLUGS = ['restaurantes', 'playas', 'atracciones', 'vida-nocturna', 'compras', 'museos', 'botes', 'familia'];
 
 export default async function Home() {
-  const listings = await getListings();
+  const [listings, ads] = await Promise.all([getListings(), activeAds('home')]);
   const main = categories.filter((c) => c.section === 'principal');
   const POPULAR = POPULAR_SLUGS.map((slug) => categories.find((c) => c.slug === slug)).filter((c): c is (typeof categories)[number] => Boolean(c));
   const featured = listings.filter((l) => l.featured);
@@ -61,6 +63,12 @@ export default async function Home() {
           </Link>
         </form>
       </header>
+
+      {ads.length > 0 && (
+        <section className="section">
+          <AdBanners ads={ads} />
+        </section>
+      )}
 
       <section className="section home-cats">
         <div className="hscroll">

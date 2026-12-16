@@ -446,6 +446,101 @@ try {
   `);
   console.log('[migrate] Pichea 2.4 lista.');
 
+  // ---------- Pichea 2.5: tipos de boleto, eventos recurrentes, recursos, tienda, equipo, anuncios ----------
+  await sql.unsafe(`
+    alter table public.events add column if not exists series_id uuid;
+    create table if not exists public.ticket_types (
+      id uuid primary key default gen_random_uuid(),
+      event_id uuid not null references public.events(id) on delete cascade,
+      name text not null,
+      price numeric not null default 0,
+      capacity int,
+      sort int not null default 0
+    );
+    create index if not exists ticket_types_event_idx on public.ticket_types (event_id);
+    alter table public.tickets add column if not exists ticket_type_id uuid references public.ticket_types(id) on delete set null;
+    alter table public.tickets add column if not exists type_name text;
+
+    create table if not exists public.resources (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      name text not null,
+      kind text not null default 'persona',
+      active boolean not null default true,
+      sort int not null default 0,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists resources_listing_idx on public.resources (listing_id);
+    alter table public.bookings add column if not exists resource_id uuid references public.resources(id) on delete set null;
+    alter table public.bookings add column if not exists resource_name text;
+
+    create table if not exists public.products (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      name text not null,
+      price numeric not null,
+      stock int,
+      photo_url text,
+      description text not null default '',
+      active boolean not null default true,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists products_listing_idx on public.products (listing_id);
+    create table if not exists public.orders (
+      id uuid primary key default gen_random_uuid(),
+      code text not null unique,
+      listing_id text not null references public.listings(id) on delete cascade,
+      buyer_id uuid references auth.users(id) on delete set null,
+      buyer_email text,
+      buyer_name text,
+      buyer_phone text,
+      items jsonb not null,
+      total numeric not null,
+      delivery text not null default 'pickup',
+      address text,
+      note text,
+      status text not null default 'pending' check (status in ('pending','confirmed','ready','delivered','cancelled')),
+      paid boolean not null default false,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists orders_listing_idx on public.orders (listing_id, created_at desc);
+
+    create table if not exists public.listing_team (
+      listing_id text not null references public.listings(id) on delete cascade,
+      email text not null,
+      user_id uuid references auth.users(id) on delete cascade,
+      added_by uuid,
+      created_at timestamptz not null default now(),
+      primary key (listing_id, email)
+    );
+
+    create table if not exists public.ad_campaigns (
+      id uuid primary key default gen_random_uuid(),
+      listing_id text not null references public.listings(id) on delete cascade,
+      owner_id uuid not null references auth.users(id) on delete cascade,
+      placement text not null default 'home' check (placement in ('home','search')),
+      headline text not null,
+      image_url text,
+      keywords text,
+      days int not null default 7,
+      budget numeric not null default 0,
+      starts date,
+      ends date,
+      status text not null default 'pending' check (status in ('pending','active','rejected','ended')),
+      views int not null default 0,
+      clicks int not null default 0,
+      created_at timestamptz not null default now()
+    );
+
+    alter table public.ticket_types enable row level security;
+    alter table public.resources enable row level security;
+    alter table public.products enable row level security;
+    alter table public.orders enable row level security;
+    alter table public.listing_team enable row level security;
+    alter table public.ad_campaigns enable row level security;
+  `);
+  console.log('[migrate] Pichea 2.5 lista.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));

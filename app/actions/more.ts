@@ -1,5 +1,7 @@
 'use server';
 
+import { canManage } from '@/lib/team';
+
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
@@ -240,8 +242,7 @@ export async function updateListing(f: FormData) {
   const id = s(f, 'id', 100);
   const se = await requireSession(`/panel/editar/${id}`);
   const c = must(db());
-  const { data: l } = await c.from('listings').select('owner_id').eq('id', id).maybeSingle();
-  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel');
+  if (!(await canManage(id, se))) redirect('/panel');
   const photo = await uploadPhoto(f, 'foto', se.user.id, id);
   const mode = s(f, 'booking_mode', 10);
   const hour = (k: string, d: number) => {
@@ -366,8 +367,7 @@ export async function createCoupon(f: FormData) {
   const se = await requireSession('/panel?tab=cupones');
   const c = must(db());
   const listing = s(f, 'listing_id', 100);
-  const { data: l } = await c.from('listings').select('owner_id').eq('id', listing).maybeSingle();
-  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) return;
+  if (!(await canManage(listing, se))) return;
   const codeTxt = s(f, 'code', 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const percent = Math.max(1, Math.min(90, Number(f.get('percent')) || 10));
   if (!codeTxt) redirect('/panel?tab=cupones&error=codigo');
@@ -611,18 +611,37 @@ export async function createEvent(f: FormData) {
   const when = s(f, 'starts_at', 20);
   if (!title || !when) redirect('/panel/evento?error=datos');
   const photo = await uploadPhoto(f, 'foto', se.user.id, 'evento');
-  await c.from('events').insert({
-    owner_id: se.user.id,
-    listing_id: s(f, 'listing_id', 100) || null,
-    title,
-    venue: s(f, 'venue', 140),
-    town: s(f, 'town', 80),
-    starts_at: new Date(`${when}:00-04:00`).toISOString(),
-    price: num(f, 'price') || 0,
-    capacity: Number(f.get('capacity')) || null,
-    description: s(f, 'description', 3000),
-    photo_url: photo,
-  });
+  // Tipos de boleto: una línea por tipo → "VIP | 50 | 100" (nombre | precio | cupo)
+  const types = s(f, 'ticket_types', 1500)
+    .split('\n')
+    .map((ln) => ln.split('|').map((x) => x.trim()))
+    .filter((p) => p[0])
+    .slice(0, 8)
+    .map((p, i) => ({ name: p[0].slice(0, 40), price: Math.max(0, Number((p[1] || '0').replace(/[^0-9.]/g, '')) || 0), capacity: p[2] ? Math.max(1, Math.floor(Number(p[2]) || 0)) || null : null, sort: i }));
+  // Evento recurrente: repetir semanalmente N veces
+  const repeat = Math.max(1, Math.min(12, Number(f.get('repeat_weeks')) || 1));
+  const series = repeat > 1 ? crypto.randomUUID() : null;
+  const start = new Date(`${when}:00-04:00`);
+  for (let w = 0; w < repeat; w++) {
+    const { data: ev } = await c
+      .from('events')
+      .insert({
+        owner_id: se.user.id,
+        listing_id: s(f, 'listing_id', 100) || null,
+        title,
+        venue: s(f, 'venue', 140),
+        town: s(f, 'town', 80),
+        starts_at: new Date(start.getTime() + w * 7 * 864e5).toISOString(),
+        price: types.length ? Math.min(...types.map((t) => t.price)) : num(f, 'price') || 0,
+        capacity: types.length && types.every((t) => t.capacity) ? types.reduce((n, t) => n + (t.capacity || 0), 0) : Number(f.get('capacity')) || null,
+        description: s(f, 'description', 3000),
+        photo_url: photo,
+        series_id: series,
+      })
+      .select('id')
+      .single();
+    if (ev && types.length) await c.from('ticket_types').insert(types.map((t) => ({ ...t, event_id: ev.id })));
+  }
   await notifyAdmins(`Nuevo evento por aprobar: ${title}`, '/admin?tab=eventos');
   redirect('/panel?tab=eventos&nuevo=1');
 }
@@ -648,21 +667,37 @@ export async function buyTicket(f: FormData) {
   const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
   const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
   if (!ev || ev.status !== 'approved') redirect('/eventos');
+  const { data: soldRows } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
+  const soldList = (soldRows as { qty: number; ticket_type_id: string | null }[]) || [];
   if (ev.capacity) {
-    const { data: sold } = await c.from('tickets').select('qty').eq('event_id', id).neq('status', 'cancelled');
-    const n = ((sold as { qty: number }[]) || []).reduce((a, b) => a + b.qty, 0);
+    const n = soldList.reduce((a, b) => a + b.qty, 0);
     if (n + qty > ev.capacity) redirect(`/eventos/${id}?error=agotado`);
   }
-  const amount = Number(ev.price) * qty;
+  let unit = Number(ev.price);
+  let typeId: string | null = null;
+  let typeName: string | null = null;
+  const tt = s(f, 'ticket_type', 60);
+  if (tt) {
+    const { data: ty } = await c.from('ticket_types').select('id,name,price,capacity').eq('id', tt).eq('event_id', id).maybeSingle();
+    if (!ty) redirect(`/eventos/${id}`);
+    if (ty.capacity) {
+      const n = soldList.filter((x) => x.ticket_type_id === ty.id).reduce((a, b) => a + b.qty, 0);
+      if (n + qty > ty.capacity) redirect(`/eventos/${id}?error=agotado`);
+    }
+    unit = Number(ty.price);
+    typeId = ty.id as string;
+    typeName = ty.name as string;
+  }
+  const amount = unit * qty;
   const tcode = code(8);
   const { data: t } = await c
     .from('tickets')
-    .insert({ event_id: id, user_id: se.user.id, qty, amount, code: tcode, status: amount > 0 ? 'reserved' : 'paid' })
+    .insert({ event_id: id, user_id: se.user.id, qty, amount, code: tcode, status: amount > 0 ? 'reserved' : 'paid', ticket_type_id: typeId, type_name: typeName })
     .select('id')
     .single();
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
   if (amount > 0 && t) {
-    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title} × ${qty}`, `/eventos/${id}`);
+    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
     if (url) redirect(url);
   }
   await addPoints(se.user.id, 5);

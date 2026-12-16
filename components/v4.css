@@ -1,8 +1,8 @@
 /* ===== Pichea v4: botones más grandes con degradado, barras de menú más claras, entrada del admin ===== */
 :root {
   --grad-red: linear-gradient(135deg, #ff5a68 0%, #f52235 48%, #c8102e 100%);
-  --grad-navy: linear-gradient(135deg, #1f4c7a 0%, #102d4b 45%, #07182b 100%);
-  --grad-head: linear-gradient(100deg, #07182b 0%, #0d2744 55%, #16375c 100%);
+  --grad-navy: linear-gradient(135deg, #3a3a3a 0%, #1c1c1c 45%, #000000 100%);
+  --grad-head: linear-gradient(100deg, #000000 0%, #141414 55%, #262626 100%);
 }
 
 /* ---------- Botones ---------- */
@@ -20,9 +20,9 @@
 .cta:hover { filter: brightness(1.06); box-shadow: 0 14px 28px rgba(245, 34, 53, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .cta:active { transform: translateY(1px) scale(0.985); }
 .cta:disabled { filter: grayscale(0.4) brightness(0.95); cursor: default; }
-.cta.navy { background: var(--grad-navy); box-shadow: 0 10px 24px rgba(7, 24, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.cta.navy { background: var(--grad-navy); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 /* Botón blanco (p. ej. "Continuar con Google") */
-.cta[style*="background: #fff"], .cta[style*="background:#fff"] { box-shadow: 0 6px 16px rgba(7, 24, 43, 0.08); }
+.cta[style*="background: #fff"], .cta[style*="background:#fff"] { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); }
 .pill-btn, .btn-s { min-height: 44px; padding: 0 18px; font-size: 14.5px; font-weight: 800; }
 .pill-btn.on { background: var(--grad-navy); color: #fff; border-color: transparent; }
 .addbar { background: var(--grad-navy); padding: 16px 18px; }
@@ -33,7 +33,7 @@
 .bnav {
   height: calc(80px + env(safe-area-inset-bottom));
   padding: 10px 8px env(safe-area-inset-bottom);
-  box-shadow: 0 -10px 30px rgba(7, 24, 43, 0.08);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.08);
 }
 .bnav a { font-size: 11.5px; gap: 3px; padding-top: 0; }
 .bnav a svg { width: 26px; height: 26px; padding: 4px 14px; box-sizing: content-box; border-radius: 999px; transition: background .15s, color .15s; }
@@ -46,11 +46,11 @@
   border: 4px solid #fff;
   box-shadow: 0 10px 22px rgba(245, 34, 53, 0.4);
 }
-html.dark .bnav .fab { border-color: #121f31; }
+html.dark .bnav .fab { border-color: #141414; }
 
 /* ---------- Barra de arriba (computadora) ---------- */
 @media (min-width: 900px) {
-  html:not(.app-mode) .dhead { background: var(--grad-head); box-shadow: 0 6px 24px rgba(7, 24, 43, 0.25); }
+  html:not(.app-mode) .dhead { background: var(--grad-head); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
   .dhead-in { gap: 20px; }
   .dhead .logo { flex-shrink: 0; margin-right: 8px; }
   .dhead-nav { gap: 4px; padding: 5px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); flex-shrink: 0; }
@@ -69,17 +69,17 @@ html.dark .bnav .fab { border-color: #121f31; }
 
 /* ---------- Entrada del admin ---------- */
 .adm-login { min-height: 70vh; display: grid; place-items: center; padding: 28px 18px 40px; }
-.adm-card { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 26px 22px; box-shadow: 0 20px 50px rgba(7, 24, 43, 0.14); display: grid; gap: 14px; }
-html.dark .adm-card { background: #121f31; }
+.adm-card { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 26px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14); display: grid; gap: 14px; }
+html.dark .adm-card { background: #141414; }
 .adm-brand { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--grad-navy); color: #fff; }
 .adm-brand img { border-radius: 14px; background: #000; }
 .adm-brand b { display: block; font-size: 20px; font-weight: 900; letter-spacing: 1px; }
-.adm-brand span { font-size: 13px; color: #c9d4e3; }
+.adm-brand span { font-size: 13px; color: #cfcfcf; }
 .adm-title { margin: 6px 0 0; font-size: 24px; font-weight: 900; color: var(--navy); }
-html.dark .adm-title { color: #e8edf4; }
+html.dark .adm-title { color: #f2f2f2; }
 .adm-sub { margin: 0; color: var(--muted); }
 .adm-warn { display: grid; gap: 12px; }
 .adm-warn h2 { margin: 0; font-size: 20px; color: var(--navy); }
-.adm-warn p { margin: 0; color: #3a4556; line-height: 1.5; }
+.adm-warn p { margin: 0; color: #3d3d3d; line-height: 1.5; }
 .adm-warn .cta { width: 100%; }
 .adm-back { text-align: center; font-weight: 700; color: var(--muted); padding: 8px; }

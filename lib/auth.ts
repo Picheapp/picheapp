@@ -121,6 +121,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   boost_price: '5',
   booking_deposit: '0',
   commission_pct: '10',
+  ad_price_day: '3',
   feature_marketplace: 'on',
   feature_tasks: 'on',
   feature_events: 'on',

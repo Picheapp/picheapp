@@ -22,6 +22,10 @@ export const STATUS_CHIP: Record<string, { label: string; bg: string; fg: string
   refunded: { label: 'Reembolsado', bg: '#ECEFF3', fg: '#4A5568' },
   reported: { label: 'Reportada', bg: '#FDE2E4', fg: '#9B1C1C' },
   hidden: { label: 'Oculta', bg: '#ECEFF3', fg: '#4A5568' },
+  active: { label: 'Activo', bg: '#E5F4EA', fg: '#1E6B3E' },
+  ended: { label: 'Terminado', bg: '#EEEEEE', fg: '#555555' },
+  ready: { label: 'Listo', bg: '#E5F4EA', fg: '#1E6B3E' },
+  delivered: { label: 'Entregado', bg: '#EEEEEE', fg: '#333333' },
 };
 
 export function Chip({ status, label }: { status: string; label?: string }) {
@@ -91,11 +95,11 @@ export function DashHero({
   );
 }
 
-export function DTabs({ base, tabs, tab }: { base: string; tabs: { key: string; label: string; badge?: number }[]; tab: string }) {
+export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: { key: string; label: string; badge?: number; href?: string }[]; tab: string; sub?: boolean }) {
   return (
-    <nav className="dtabs" aria-label="Secciones">
+    <nav className={sub ? 'dtabs dsub' : 'dtabs side'} aria-label="Secciones">
       {tabs.map((t) => (
-        <Link key={t.key} href={`${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false}>
+        <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false}>
           {t.label}
           {t.badge ? <em>{t.badge}</em> : null}
         </Link>
@@ -246,3 +250,20 @@ export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: s
     </div>
   );
 }
+
+/** Pestañas del panel de negocio (compartidas con las páginas Tienda, Recursos, Equipo, Anuncios). */
+export const PANEL_TABS = [
+  { key: 'resumen', label: 'Resumen' },
+  { key: 'reservas', label: 'Reservas' },
+  { key: 'negocios', label: 'Negocios' },
+  { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
+  { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
+  { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
+  { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
+  { key: 'resenas', label: 'Reseñas' },
+  { key: 'mensajes', label: 'Mensajes' },
+  { key: 'eventos', label: 'Eventos' },
+  { key: 'cupones', label: 'Cupones' },
+  { key: 'billetera', label: 'Billetera' },
+  { key: 'plan', label: 'Plan' },
+];

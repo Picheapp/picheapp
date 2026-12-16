@@ -101,8 +101,9 @@ export async function createBooking(formData: FormData) {
   if (mode === 'slot') {
     time = str(formData, 'time', 5);
     if (!makeSlots(l.open_hour, l.close_hour, l.slot_minutes).includes(time)) redirect(`/negocio/${listingId}?error=hora`);
-    const { data: taken } = await admin.from('bookings').select('id').eq('listing_id', listingId).eq('date', date).eq('time', time).neq('status', 'cancelled').limit(1);
-    if (taken && taken.length) redirect(`/negocio/${listingId}?error=ocupado`);
+    const { count: nRes } = await admin.from('resources').select('id', { count: 'exact', head: true }).eq('listing_id', listingId).eq('active', true);
+    const { data: taken } = await admin.from('bookings').select('id').eq('listing_id', listingId).eq('date', date).eq('time', time).neq('status', 'cancelled').limit(50);
+    if (taken && taken.length >= Math.max(1, nRes || 0)) redirect(`/negocio/${listingId}?error=ocupado`);
     amount = l.price_from ? Number(l.price_from) : null;
   } else if (mode === 'range') {
     nights = Math.max(1, Math.min(30, Number(formData.get('nights') || 1)));
@@ -157,8 +158,26 @@ export async function createBooking(formData: FormData) {
     await admin.from('coupons').update({ uses: cp.uses + 1 }).eq('id', cp.id);
   } else coupon = null;
 
+  // Recurso escogido (empleado, sala o equipo): no puede estar ocupado a esa hora/fecha.
+  let resource_id: string | null = null;
+  let resource_name: string | null = null;
+  const rid = str(formData, 'resource_id', 60);
+  if (rid) {
+    const { data: rs } = await admin.from('resources').select('id,name').eq('id', rid).eq('listing_id', listingId).eq('active', true).maybeSingle();
+    if (rs) {
+      let q = admin.from('bookings').select('id').eq('resource_id', rs.id).eq('date', date).neq('status', 'cancelled');
+      if (time) q = q.eq('time', time);
+      const { data: clash } = await q.limit(1);
+      if (clash && clash.length) redirect(`/negocio/${listingId}?error=recurso#reservar`);
+      resource_id = rs.id as string;
+      resource_name = rs.name as string;
+    }
+  }
+
   const code = `R${genCode(7)}`;
   const { error } = await supabase.from('bookings').insert({
+    resource_id,
+    resource_name,
     listing_id: listingId,
     user_id: user.id,
     user_email: user.email ?? null,
@@ -196,7 +215,11 @@ export async function setBookingStatus(formData: FormData) {
   const { data: b } = await admin.from('bookings').select('id,user_id,listing_id,listings(owner_id)').eq('id', id).maybeSingle();
   if (!b) return;
   const owner = (b as unknown as { listings: { owner_id: string | null } | null }).listings?.owner_id;
-  const isOwner = owner === user.id;
+  let isOwner = owner === user.id;
+  if (!isOwner && user.email) {
+    const { data: tm } = await admin.from('listing_team').select('listing_id').eq('listing_id', b.listing_id as string).eq('email', user.email.toLowerCase()).maybeSingle();
+    isOwner = Boolean(tm);
+  }
   const isCustomerCancel = b.user_id === user.id && status === 'cancelled';
   if (!isOwner && !isCustomerCancel && !isAdmin(user.email)) return;
 

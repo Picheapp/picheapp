@@ -1,0 +1,105 @@
+/* ===== Pichea 2.5: header del home negro, sidebar de dashboards, tienda, factura ===== */
+
+/* --- Home: zona de arriba negra con logo y buscador --- */
+.home-top { background: #000 !important; color: #fff; box-shadow: none; }
+.home-top .logo-word, .home-top h1 { color: #fff !important; }
+.home-top .home-lead { color: #a3a3a3; }
+.home-top .round-btn { background: #1f1f1f; color: #fff; border-color: #2e2e2e; box-shadow: none; }
+.home-top .search-v3 { background: #fff; border-color: #fff; color: #555; }
+.home-top .search-v3 input { color: #141414; }
+.home-top .search-filter { background: #000; color: #fff; border-color: #000; }
+html.dark .home-top .search-v3 { background: #1c1c1c; border-color: #2e2e2e; color: #a3a3a3; }
+html.dark .home-top .search-v3 input { color: #f2f2f2; }
+html.dark .home-top .search-filter { background: #2b2b2b; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .home-top {
+    background:
+      radial-gradient(circle at 92% 0%, rgba(245, 34, 53, 0.22) 0, transparent 42%),
+      radial-gradient(circle at 10% 120%, rgba(255, 255, 255, 0.06) 0, transparent 45%),
+      #000 !important;
+  }
+  html:not(.app-mode) .home-top > .home-brand { display: flex; }
+}
+
+/* --- Dark mode: negro y grises --- */
+html.dark { --bg: #000; --text: #f2f2f2; --muted: #a3a3a3; --line: #2a2a2a; }
+html.dark body { background: #000; }
+html.dark .dash-hero { background: #141414; }
+html.dark .store-item, html.dark .invoice { background: #141414; color: #f2f2f2; border-color: #2a2a2a; }
+
+/* --- Listas de las páginas nuevas del panel --- */
+.dlist { display: flex; flex-direction: column; gap: 10px; }
+.dlist .drow { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+.dlist .drow .sub { font-size: 13px; color: var(--muted); }
+.dtabs.dsub { position: static; padding-top: 4px; }
+
+/* --- Tienda en el perfil del negocio --- */
+.store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.store-item { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.store-item img, .store-ph { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 34px; background: var(--bg); }
+.store-body { padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.store-body .sub { font-size: 12px; color: var(--muted); }
+.store .panel { margin-top: 10px; }
+.qty { display: flex; align-items: center; gap: 8px; }
+.qty button { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: #000; color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+.chk { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+
+/* --- Factura --- */
+.invoice { max-width: 760px; margin: 24px auto; background: #fff; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px; border: 1px solid var(--line); }
+.invoice table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.invoice th, .invoice td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.invoice th:not(:first-child), .invoice td:not(:first-child) { text-align: right; }
+.invoice tfoot td { font-weight: 800; font-size: 16px; border-bottom: 0; }
+.invoice .sub { color: var(--muted); font-size: 13px; }
+@media print {
+  .no-print, .bnav, .dhead, .dfoot, .desk-side, .site-banner { display: none !important; }
+  body, .app, .app-content { background: #fff !important; box-shadow: none !important; padding: 0 !important; }
+  .invoice { border: 0; margin: 0; max-width: none; }
+}
+
+/* --- Banner de anuncio --- */
+.ad-banner { position: relative; display: flex; align-items: flex-end; min-height: 120px; border-radius: 18px; overflow: hidden; background: #000 center/cover; color: #fff; padding: 14px; }
+.ad-banner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, 0.8)); }
+.ad-banner > * { position: relative; }
+.ad-banner b { font-size: 17px; }
+.ad-banner small { font-size: 10px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; background: rgba(255, 255, 255, 0.18); padding: 2px 6px; border-radius: 6px; }
+
+/* --- Dashboards: menú a mano izquierda en computadora --- */
+@media (min-width: 1024px) {
+  html:not(.app-mode) .app-content:has(> .dtabs.side) {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+  html:not(.app-mode) .app-content:has(> .dtabs.side) > * { grid-column: 2; }
+  html:not(.app-mode) .app-content:has(> .dtabs.side) > :has(~ .dtabs.side) { grid-column: 1 / -1; }
+  html:not(.app-mode) .dtabs.side {
+    grid-column: 1;
+    grid-row: span 60;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--dhead-h) + 16px);
+    margin-top: 20px;
+    flex-direction: column;
+    gap: 4px;
+    overflow: visible;
+    padding: 10px;
+    background: #000;
+    border-radius: 20px;
+  }
+  html:not(.app-mode) .dtabs.side a {
+    height: 42px;
+    width: 100%;
+    justify-content: space-between;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #cfcfcf;
+    font-size: 14px;
+    padding: 0 14px;
+  }
+  html:not(.app-mode) .dtabs.side a:hover { background: #1f1f1f; color: #fff; }
+  html:not(.app-mode) .dtabs.side a.on { background: #2b2b2b; color: #fff; box-shadow: inset 3px 0 0 var(--red); }
+  html.dark:not(.app-mode) .dtabs.side { background: #141414; border: 1px solid #2a2a2a; }
+}

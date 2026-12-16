@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { adAction } from '@/app/actions/pro';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
@@ -57,6 +58,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'usuarios', label: 'Usuarios' },
           { key: 'reservas', label: 'Reservas' },
           { key: 'pagos', label: 'Pagos' },
+          { key: 'anuncios', label: 'Anuncios' },
+          { key: 'pedidos', label: 'Pedidos' },
           { key: 'importar', label: 'Importar' },
         ]}
       />
@@ -89,6 +92,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'usuarios' && <Usuarios c={c} q={sp.q} selfId={se.user.id} isSys={se.isSys} />}
       {tab === 'reservas' && <Reservas c={c} />}
       {tab === 'pagos' && <Pagos c={c} />}
+      {tab === 'anuncios' && <Anuncios c={c} />}
+      {tab === 'pedidos' && <Pedidos c={c} />}
       {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
     </>
   );
@@ -256,6 +261,64 @@ async function Clasificados({ c }: { c: C }) {
                 {r.status === 'approved' && !r.boosted && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'boost' }} label="Destacar" />}
                 <ActBtn action={adminClassified} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
               </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Anuncios({ c }: { c: C }) {
+  const { data } = await c.from('ad_campaigns').select('id,headline,placement,days,budget,status,views,clicks,ends,listings(name)').order('created_at', { ascending: false }).limit(80);
+  const rows = (data as unknown as { id: string; headline: string; placement: string; days: number; budget: number; status: string; views: number; clicks: number; ends: string | null; listings: { name: string } | null }[]) || [];
+  return (
+    <Sec title="Campañas de anuncios" last>
+      {rows.length === 0 ? (
+        <Empty>No hay campañas.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((a) => (
+            <div key={a.id} className="drow">
+              <div className="top">
+                <span className="t">{a.headline}</span>
+                <Chip status={a.status} />
+              </div>
+              <span className="m">
+                {a.listings?.name} · {a.placement === 'home' ? 'Home' : 'Búsqueda'} · {a.days} días · {money(a.budget)} · {a.views} vistas · {a.clicks} clics{a.ends ? ` · hasta ${a.ends}` : ''}
+              </span>
+              <div className="acts">
+                {a.status === 'pending' && <ActBtn action={adAction} fields={{ id: a.id, action: 'approve' }} label="Aprobar (pago recibido)" kind="green" />}
+                {a.status === 'pending' && <ActBtn action={adAction} fields={{ id: a.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+async function Pedidos({ c }: { c: C }) {
+  const { data } = await c.from('orders').select('id,code,buyer_name,total,status,paid,created_at,listings(name)').order('created_at', { ascending: false }).limit(100);
+  const rows = (data as unknown as { id: string; code: string; buyer_name: string | null; total: number; status: string; paid: boolean; created_at: string; listings: { name: string } | null }[]) || [];
+  return (
+    <Sec title="Pedidos de las tiendas" last>
+      {rows.length === 0 ? (
+        <Empty>No hay pedidos.</Empty>
+      ) : (
+        <div className="list">
+          {rows.map((o) => (
+            <div key={o.id} className="drow">
+              <div className="top">
+                <Link href={`/pedido/${o.code}`} className="t">
+                  {o.code} · {o.listings?.name}
+                </Link>
+                <Chip status={o.status} />
+              </div>
+              <span className="m">
+                {o.buyer_name} · {money(o.total)} · {o.paid ? 'pagado' : 'sin pagar'} · {fdate(o.created_at)}
+              </span>
             </div>
           ))}
         </div>

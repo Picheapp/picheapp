@@ -27,6 +27,7 @@ type Props = {
     priceFrom?: number | null;
     extras?: { name: string; price: number }[];
     weekHours?: ([string, string] | null)[] | null;
+    resources?: { id: string; name: string; kind: string }[];
   };
   /** días ocupados (confirmados) */
   busy?: string[];
@@ -194,6 +195,19 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
               <label htmlFor="guests">Personas</label>
               <input id="guests" name="guests" type="number" min={1} max={50} defaultValue={2} />
             </div>
+            {listing.resources && listing.resources.length > 0 && (
+              <div className="field" style={{ flex: 1 }}>
+                <label htmlFor="resource_id">Con</label>
+                <select id="resource_id" name="resource_id" defaultValue="">
+                  <option value="">Cualquiera</option>
+                  {listing.resources.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="field" style={{ flex: 1 }}>
               <label htmlFor="coupon">Cupón</label>
               <input id="coupon" name="coupon" placeholder="Opcional" maxLength={30} style={{ textTransform: 'uppercase' }} />

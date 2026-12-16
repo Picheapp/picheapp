@@ -7,6 +7,7 @@ import { couponAction, createCoupon, replyReview, reportReview } from '@/app/act
 import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
+import { manageableIds } from '@/lib/team';
 
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -35,7 +36,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     const { data } = await c
       .from('listings')
       .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable')
-      .eq('owner_id', se.user.id)
+      .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
     listings = (data as L[]) || [];
     const ids = listings.map((l) => l.id);
@@ -94,6 +95,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           { key: 'resumen', label: 'Resumen' },
           { key: 'reservas', label: 'Reservas', badge: pending.length },
           { key: 'negocios', label: 'Negocios' },
+          { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
+          { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
+          { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
+          { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
           { key: 'resenas', label: 'Reseñas', badge: noReply },
           { key: 'mensajes', label: 'Mensajes' },
           { key: 'eventos', label: 'Eventos' },

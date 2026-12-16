@@ -7,8 +7,30 @@ import { categories, searchCategories } from '@/lib/data';
 import { getListings, getRatings } from '@/lib/db';
 import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 import { TOWNS } from '@/lib/towns';
-import { getSession } from '@/lib/auth';
+import { ftime, getSession, money } from '@/lib/auth';
 import { saveSearch } from '@/app/actions/more';
+import AdBanners from '@/components/AdBanners';
+import { activeAds } from '@/lib/ads';
+import { createAdminClient } from '@/lib/supabase/server';
+
+type Ev = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
+
+/** Eventos aprobados y futuros que casan con la búsqueda, con su precio (Listeo 2.4: precios de eventos en la búsqueda). */
+async function searchEvents(q: string): Promise<Ev[]> {
+  const c = createAdminClient();
+  if (!c || !q) return [];
+  const safe = q.replace(/[%,()*]/g, ' ').trim().slice(0, 60);
+  if (!safe) return [];
+  const { data } = await c
+    .from('events')
+    .select('id,title,starts_at,venue,town,price,photo_url')
+    .eq('status', 'approved')
+    .gte('starts_at', new Date().toISOString())
+    .or(`title.ilike.%${safe}%,venue.ilike.%${safe}%,town.ilike.%${safe}%,description.ilike.%${safe}%`)
+    .order('starts_at')
+    .limit(8);
+  return (data as Ev[]) || [];
+}
 
 export const metadata = { title: 'Buscar — Pichea' };
 
@@ -59,7 +81,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
     found = await getListings({ category: smart.category, town: smart.town, q: smart.keywords || undefined });
     if (found.length === 0 && smart.keywords) found = await getListings({ category: smart.category, town: smart.town });
   }
-  const ratings = await getRatings(found.map((l) => l.id));
+  const [ratings, ads, events] = await Promise.all([getRatings(found.map((l) => l.id)), activeAds('search', query, 2), searchEvents(query)]);
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, sp[k]]));
   const se = query ? await getSession() : null;
   const cats = searchCategories(q);
@@ -124,6 +146,37 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
               </button>
             </form>
           )}
+        </section>
+      )}
+
+      {ads.length > 0 && (
+        <section className="section">
+          <AdBanners ads={ads} />
+        </section>
+      )}
+
+      {events.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Eventos</h2>
+          </div>
+          <div className="hscroll" style={{ gap: 10 }}>
+            {events.map((e) => (
+              <Link key={e.id} href={`/eventos/${e.id}`} className="card" style={{ minWidth: 220, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                {e.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={e.photo_url} alt="" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover' }} />
+                ) : (
+                  <div style={{ aspectRatio: '16/9', background: '#141414', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>TIX</div>
+                )}
+                <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <b style={{ fontSize: 14 }}>{e.title}</b>
+                  <span className="sub" style={{ textTransform: 'capitalize' }}>{ftime(e.starts_at)}</span>
+                  <span className="price">{Number(e.price) > 0 ? `Desde ${money(e.price)}` : 'Gratis'}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

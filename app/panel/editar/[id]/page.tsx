@@ -3,6 +3,7 @@ import TopBar from '@/components/TopBar';
 import { db, requireSession } from '@/lib/auth';
 import { updateListing } from '@/app/actions/more';
 import { MODE_LABEL, type BookingMode } from '@/lib/booking';
+import { canManage } from '@/lib/team';
 import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
 import { FEATURES } from '@/lib/features';
 
@@ -16,7 +17,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   if (!c) notFound();
   const { data: l } = await c.from('listings').select('*').eq('id', id).maybeSingle();
   if (!l) notFound();
-  if (l.owner_id !== se.user.id && !se.isAdmin) redirect('/panel');
+  if (!(await canManage(id, se))) redirect('/panel');
   const week = weekOf(l);
   const F = ({ name, label, value, type = 'text', ph, max = 200 }: { name: string; label: string; value?: string | number | null; type?: string; ph?: string; max?: number }) => (
     <div className="field">
