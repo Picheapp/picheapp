@@ -262,3 +262,56 @@ img { max-width: 100%; display: block; }
 .panel p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .menu-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 15px; }
 .menu-row:last-child { border-bottom: 0; }
+
+
+/* Homepage header: pure black, matching the approved reference */
+.home-top {
+  background: #000000;
+  color: #ffffff;
+  padding: 22px 22px 26px;
+  border-radius: 0 0 30px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.home-top .home-brand { margin-bottom: 2px; }
+.home-top .logo-word,
+.home-top h1 { color: #ffffff; }
+.home-top h1 {
+  margin: 2px 0 0;
+  font-size: 28px;
+  line-height: 1.16;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+.home-top .home-lead {
+  margin: -10px 0 0;
+  color: #cbd5e1;
+  font-size: 15px;
+}
+.home-top .round-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: #102b48;
+}
+.home-top .search-v3 {
+  min-height: 58px;
+  border-radius: 20px;
+  padding: 0 7px 0 17px;
+}
+.home-top .search-filter {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: var(--red);
+}

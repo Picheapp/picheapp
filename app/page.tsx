@@ -90,7 +90,7 @@ export default async function Home() {
         </Link>
       </header>
 
-      <section className="section home-cats">
+      <section className="section home-cats home-desktop-cats">
         <div className="hscroll">
           {main.map((c) => (
             <CategoryChip key={c.slug} c={c} />
@@ -99,13 +99,13 @@ export default async function Home() {
       </section>
 
       {stories.length > 0 && (
-        <section className="section">
+        <section className="section home-desktop-stories">
           <Stories items={stories} showNames />
         </section>
       )}
 
       {events.length > 0 && (
-        <section className="section">
+        <section className="section home-desktop-events">
           <div className="section-title">
             <h2>Esta semana</h2>
             <Link href="/eventos">Ver todos</Link>
@@ -132,16 +132,16 @@ export default async function Home() {
       )}
 
       {ads.length > 0 && (
-        <section className="section">
+        <section className="section home-desktop-ads">
           <AdBanners ads={ads} />
         </section>
       )}
 
-      <section className="section">
+      <section className="section home-desktop-near">
         <NearYou picks={picks} />
       </section>
 
-      <section className="section">
+      <section className="section home-desktop-hub">
         <div className="hub">
           <Link href="/mapa">
             <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
@@ -174,7 +174,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section home-desktop-slider">
         <HeroSlider />
       </section>
 
@@ -183,7 +183,7 @@ export default async function Home() {
         if (items.length === 0) return null;
         return (
           <Fragment key={r.title}>
-            <section className="section">
+            <section className="section home-desktop-listing">
               <div className="section-title">
                 <h2>{r.title}</h2>
                 <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
