@@ -160,7 +160,7 @@ html.app-mode .to-desk { display: inline-block; color: #c9d4e3; font-size: 14px;
   html:not(.app-mode) .empty { padding: 64px 20px; }
 
   /* ---- Perfil de negocio ---- */
-  html:not(.app-mode) .biz-hero { height: 440px; margin-top: 28px; border-radius: 28px; overflow: hidden; }
+  html:not(.app-mode) .biz-hero { height: 380px; margin-top: 28px; border-radius: 28px; overflow: hidden; }
   html:not(.app-mode) .biz-hero .top { top: 20px; left: 20px; right: 20px; }
   html:not(.app-mode) .biz-sheet {
     max-width: 880px;
@@ -193,6 +193,13 @@ html.app-mode .to-desk { display: inline-block; color: #c9d4e3; font-size: 14px;
 
   /* Modo oscuro en desktop */
   html.dark:not(.app-mode) body { background: var(--bg); }
+}
+
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .dhead-in { gap: 16px; padding: 0 24px; }
+  .dhead-nav a { padding: 9px 8px; font-size: 13px; }
+  .dhead-search { min-width: 120px; }
+  .dhead-actions .dhead-ic:nth-child(2) { display: none; }
 }
 
 @media (min-width: 1280px) {

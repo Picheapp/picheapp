@@ -48,7 +48,7 @@ export default async function Home() {
           <Icon name="pin" size={14} /> Puerto Rico
         </div>
         <h1>
-          Encuentra todo
+          Encuentra todo{' '}
           <br />
           en la isla.
         </h1>

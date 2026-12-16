@@ -39,7 +39,7 @@ export default function DeskHeader() {
 
         <form className="dhead-search" action="/buscar" role="search">
           <Icon name="search" size={18} />
-          <input name="q" placeholder="Buscar en Pichea…" aria-label="Buscar" />
+          <input name="q" placeholder="Buscar…" aria-label="Buscar" />
         </form>
 
         <div className="dhead-actions">
