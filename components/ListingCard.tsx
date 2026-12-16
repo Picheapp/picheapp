@@ -104,7 +104,7 @@ export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?
         {(rating?.count || week) ? (
           <span className="meta row-facts">
             <Stars r={rating} />
-            <OpenBadge week={week} compact />
+            <OpenBadge week={week} />
           </span>
         ) : (
           <span className="meta">
