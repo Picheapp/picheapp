@@ -190,3 +190,24 @@ html.dark .map-cat.on > span { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--red);
 .ev-body span { font-size: 12px; color: var(--muted); }
 html.dark .ev-card { background: #141414; border-color: #2a2a2a; }
 .home-top .round-btn { font-size: 17px; }
+
+/* --- Inicio (dic 2026): todo el encabezado negro, ubicación, banner debajo del buscador, íconos cuadrados --- */
+.home-top, html.dark .home-top { background: #000; color: #fff; box-shadow: none; padding-bottom: 22px; }
+.home-top .search-v3 { background: #fff; border-color: #fff; color: #6b7686; }
+.home-top .search-v3 input { color: #141414; }
+.home-top .search-filter { background: #f4f4f5; border-color: #e5e5e5; color: #141414; }
+html.dark .home-top .search-v3 { background: #1c1c1c; border-color: #2e2e2e; color: #a3a3a3; }
+html.dark .home-top .search-v3 input { color: #f2f2f2; }
+html.dark .home-top .search-filter { background: #2a2a2a; border-color: #333; color: #f2f2f2; }
+.home-top .ai-pill, html.dark .home-top .ai-pill { background: #1f1f1f; color: #fff; border-color: #2e2e2e; }
+.loc-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.loc-chip svg:first-child { color: var(--red); }
+.loc-chip .loc-k { color: #a3a3a3; font-weight: 600; }
+.loc-chip b { font-weight: 800; }
+.home-banner { margin-top: 2px; }
+.home-banner .slider { height: 190px; border-radius: 20px; }
+.cat-icon, html:not(.app-mode) .cat-icon { border-radius: 16px; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .home-top, html.dark:not(.app-mode) .home-top { background: #000 !important; }
+  html:not(.app-mode) .home-banner .slider { height: 300px; }
+}

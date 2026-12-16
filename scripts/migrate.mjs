@@ -607,6 +607,15 @@ try {
   }
   console.log(`[migrate] ${real.length} negocios públicos cargados.`);
 
+  // Ubicación GPS real (del respaldo de Listeo) para los negocios importados que no la tenían.
+  const gps = JSON.parse(readFileSync(new URL('../lib/listing-coords.json', import.meta.url), 'utf8'));
+  let puestos = 0;
+  for (const [id, [lat, lng]] of Object.entries(gps)) {
+    const r = await sql`update public.listings set lat = ${lat}, lng = ${lng} where id = ${id} and (lat is null or lng is null)`;
+    puestos += r.count || 0;
+  }
+  console.log(`[migrate] GPS real: ${puestos} negocios ubicados (${Object.keys(gps).length} en la lista).`);
+
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {

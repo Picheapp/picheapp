@@ -6,6 +6,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
+import LocationChip from '@/components/LocationChip';
 import { ListingCard, ListingRow } from '@/components/ListingCard';
 import { categories } from '@/lib/data';
 import { getListings } from '@/lib/db';
@@ -76,8 +77,7 @@ export default async function Home() {
             </Link>
           </div>
         </div>
-        <h1>{st.home_title}</h1>
-        <p className="home-lead">{st.home_lead}</p>
+        <LocationChip />
         <form className="search search-v3" action="/buscar" role="search">
           <Icon name="search" size={20} />
           <input name="q" placeholder={st.home_search} aria-label="Buscar" />
@@ -85,6 +85,9 @@ export default async function Home() {
             <Icon name="sliders" size={18} />
           </Link>
         </form>
+        <div className="home-banner">
+          <HeroSlider />
+        </div>
         <Link href="/asistente" className="ai-pill">
           ✨ Pregúntale a Pichea AI
         </Link>
@@ -172,10 +175,6 @@ export default async function Home() {
             <span>Compra y vende</span>
           </Link>
         </div>
-      </section>
-
-      <section className="section">
-        <HeroSlider />
       </section>
 
       {ROWS.map((r, i) => {
