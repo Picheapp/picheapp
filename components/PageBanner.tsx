@@ -25,7 +25,7 @@ function promoFor(path: string): Promo {
     case 'clasificados':
       return { kicker: 'Market', title: 'Vende lo que ya no usas', sub: 'Publica gratis y chatea dentro de Pichea.', cta: 'Publicar anuncio', href: '/vender/nuevo', img: IMG.sanjuan };
     case 'tareas':
-      return { kicker: 'Servicios', title: '¿Necesitas a alguien? Pide cotizaciones', sub: 'Profesionales de la isla te contestan gratis.', cta: 'Pedir un servicio', href: '/tareas/nueva', img: IMG.cueva };
+      return { kicker: 'Servicios', title: 'Pide cotizaciones gratis', sub: 'Profesionales de la isla te contestan rápido.', cta: 'Pedir un servicio', href: '/tareas/nueva', img: IMG.cueva };
     case 'eventos':
     case 'tv':
       return { kicker: 'Eventos', title: '¿Tienes un evento? Vende tus boletos aquí', sub: 'Boletos con código QR y check-in en la puerta.', cta: 'Crear evento', href: '/panel/evento', img: IMG.sanjuan };
