@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 
 export type IconName =
   | 'home' | 'grid' | 'plus' | 'bag' | 'user' | 'search' | 'bell' | 'chat'
-  | 'pin' | 'back' | 'heart' | 'share' | 'phone' | 'check' | 'filter' | 'chevron';
+  | 'pin' | 'back' | 'heart' | 'share' | 'phone' | 'check' | 'filter' | 'chevron'
+  | 'globe' | 'route' | 'star' | 'sliders';
 
 const paths: Record<IconName, ReactNode> = {
   home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -64,6 +65,21 @@ const paths: Record<IconName, ReactNode> = {
   ),
   check: <path d="M20 6 9 17l-5-5" />,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </>
+  ),
+  route: <path d="m3 11 19-9-9 19-2-8-8-2z" />,
+  star: <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />,
+  sliders: (
+    <>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+      <path d="M1 14h6M9 8h6M17 16h6" />
+    </>
+  ),
 };
 
 export default function Icon({

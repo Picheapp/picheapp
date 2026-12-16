@@ -61,7 +61,10 @@ export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) 
       </div>
       <div className="body">
         <span className="kind">{l.type}</span>
-        <span className="name">{l.name}</span>
+        <span className="name">
+          {l.name}
+          {l.verified ? <VBadge /> : null}
+        </span>
         <span className="meta">
           <Icon name="pin" size={12} /> {l.town}
         </span>
@@ -76,15 +79,32 @@ export function ListingRow({ l }: { l: Listing }) {
     <Link href={`/negocio/${l.id}`} className="lrow">
       <Media l={l} className="thumb" />
       <div className="body">
-        <span className="kind">{l.type}</span>
-        <span className="name">{l.name}</span>
+        <span className="name">
+          {l.name}
+          {l.verified ? <VBadge /> : null}
+        </span>
+        <span className="meta">
+          {l.type} · {l.town}
+        </span>
         <span className="meta">
           <Icon name="pin" size={12} />
-          {l.address}
+          {l.address || l.town}
         </span>
-        <Status l={l} />
+        {!l.verified ? <span className="meta muted-s">No reclamado</span> : null}
       </div>
+      <span className="lrow-go" aria-hidden="true">
+        <Icon name="chevron" size={18} />
+      </span>
     </Link>
+  );
+}
+
+/** Sello azul de negocio verificado, junto al nombre. */
+export function VBadge() {
+  return (
+    <span className="vbadge" title="Verificado por Pichea" aria-label="Verificado">
+      <Icon name="check" size={10} stroke={3.4} />
+    </span>
   );
 }
 

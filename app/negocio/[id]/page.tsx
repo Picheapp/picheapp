@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Icon from '@/components/Icon';
-import { initials, listingImage } from '@/components/ListingCard';
+import { initials, listingImage, VBadge } from '@/components/ListingCard';
 import CatIcon from '@/components/CatIcon';
 import Hit from '@/components/Hit';
 import { Stars } from '@/components/Dash';
@@ -104,6 +104,11 @@ export default async function BusinessPage({
   const phone = digits(l.phone);
   const wa = digits(l.whatsapp) || phone;
   const waText = encodeURIComponent(`Hola, te encontré en Pichea. Quisiera información sobre ${l.name}.`);
+  const mapsUrl =
+    l.lat && l.lng
+      ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
+  const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
 
   return (
@@ -149,7 +154,10 @@ export default async function BusinessPage({
             {l.type}
             {l.plan && l.plan !== 'free' ? ' · ⭐ Recomendado' : ''}
           </span>
-          <h1>{l.name}</h1>
+          <h1>
+            {l.name}
+            {l.verified ? <VBadge /> : null}
+          </h1>
           {reviews.length > 0 && (
             <a href="#resenas" className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
               <Stars n={avg} /> {avg.toFixed(1)} · {reviews.length} reseña{reviews.length === 1 ? '' : 's'}
@@ -160,6 +168,55 @@ export default async function BusinessPage({
               <Icon name="pin" size={14} /> {l.address}
             </span>
           )}
+        </div>
+
+        <div className="qacts">
+          <a className="qact" href={phone ? `tel:+${phone}` : `/reclamar/${l.id}`}>
+            <span>
+              <Icon name="phone" size={20} />
+            </span>
+            Llamar
+          </a>
+          {l.owner_id ? (
+            <form action={startConversation} style={{ display: 'contents' }}>
+              <input type="hidden" name="kind" value="listing" />
+              <input type="hidden" name="ref" value={l.id} />
+              <button className="qact" type="submit">
+                <span>
+                  <Icon name="chat" size={20} />
+                </span>
+                Mensaje
+              </button>
+            </form>
+          ) : (
+            <a className="qact" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener">
+              <span>
+                <Icon name="chat" size={20} />
+              </span>
+              Mensaje
+            </a>
+          )}
+          {web ? (
+            <a className="qact" href={web} target="_blank" rel="noopener">
+              <span>
+                <Icon name="globe" size={20} />
+              </span>
+              Web
+            </a>
+          ) : (
+            <span className="qact off" aria-disabled="true">
+              <span>
+                <Icon name="globe" size={20} />
+              </span>
+              Web
+            </span>
+          )}
+          <a className="qact" href={mapsUrl} target="_blank" rel="noopener">
+            <span>
+              <Icon name="route" size={20} />
+            </span>
+            Cómo llegar
+          </a>
         </div>
 
         <div className="stats">

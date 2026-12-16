@@ -8,6 +8,7 @@ import SiteBanner from '@/components/SiteBanner';
 import ThemeToggle from '@/components/ThemeToggle';
 import '@/components/dash.css';
 import './globals.css';
+import '@/components/v3.css';
 import '@/components/desktop.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });

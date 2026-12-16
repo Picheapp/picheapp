@@ -2,8 +2,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
-import { ListingCard } from '@/components/ListingCard';
-import { categories, hashtags } from '@/lib/data';
+import { ListingCard, ListingRow } from '@/components/ListingCard';
+import { categories } from '@/lib/data';
 import { getListings } from '@/lib/db';
 
 export const revalidate = 60;
@@ -21,58 +21,81 @@ const ROWS = [
   { title: 'Supermercados y farmacias', cats: ['supermercados', 'farmacias'] },
 ];
 
+const POPULAR_SLUGS = ['restaurantes', 'playas', 'atracciones', 'vida-nocturna', 'compras', 'museos', 'botes', 'familia'];
+
 export default async function Home() {
   const listings = await getListings();
   const main = categories.filter((c) => c.section === 'principal');
+  const POPULAR = POPULAR_SLUGS.map((slug) => categories.find((c) => c.slug === slug)).filter((c): c is (typeof categories)[number] => Boolean(c));
   const featured = listings.filter((l) => l.featured);
   const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
 
   return (
     <>
-      <header className="hero home-hero">
-        <div className="row between">
+      <header className="home-top">
+        <div className="row between home-brand">
           <div className="logo">
-            <img src="/logo-192.png" alt="Pichea" width={40} height={40} style={{ borderRadius: 11, background: "#000", objectFit: "cover" }} />
+            <img src="/logo-192.png" alt="Pichea" width={38} height={38} style={{ borderRadius: 11, background: "#000", objectFit: "cover" }} />
             <span className="logo-word">PICHEA</span>
           </div>
           <div className="row gap-8">
-            <Link href="/perfil?tab=notificaciones" className="icon-btn" aria-label="Notificaciones">
-              <Icon name="bell" size={20} />
-            </Link>
-            <Link href="/mensajes" className="icon-btn" aria-label="Mensajes">
+            <Link href="/mensajes" className="round-btn" aria-label="Mensajes">
               <Icon name="chat" size={20} />
+            </Link>
+            <Link href="/perfil?tab=notificaciones" className="round-btn" aria-label="Notificaciones">
+              <Icon name="bell" size={20} />
             </Link>
           </div>
         </div>
-        <div className="loc">
-          <Icon name="pin" size={14} /> Puerto Rico
-        </div>
         <h1>
-          Encuentra todo{' '}
+          Descubre lo que{' '}
           <br />
-          en la isla.
+          hay cerca de ti
         </h1>
-        <p className="home-lead">Negocios verificados, servicios, alquileres, eventos y marketplace de Puerto Rico.</p>
-        <form className="search" action="/buscar" role="search">
+        <p className="home-lead">Negocios, servicios, lugares y eventos de Puerto Rico, todo en un solo lugar.</p>
+        <form className="search search-v3" action="/buscar" role="search">
           <Icon name="search" size={20} />
-          <input name="q" placeholder="Negocios, servicios, alquileres…" aria-label="Buscar" />
-          <button type="submit" aria-label="Buscar">
-            <Icon name="filter" size={18} />
-          </button>
+          <input name="q" placeholder="Busca negocios, servicios o lugares…" aria-label="Buscar" />
+          <Link href="/buscar" className="search-filter" aria-label="Filtros">
+            <Icon name="sliders" size={18} />
+          </Link>
         </form>
-        <div className="hscroll" style={{ margin: '0 -20px', padding: '0 20px' }}>
-          {hashtags.map((t) => (
-            <Link key={t} href={`/buscar?q=${encodeURIComponent(t)}`} className="tag">
-              #{t}
-            </Link>
-          ))}
-        </div>
       </header>
 
       <section className="section home-cats">
         <div className="hscroll">
           {main.map((c) => (
             <CategoryChip key={c.slug} c={c} />
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-title">
+          <h2>Populares cerca de ti</h2>
+          <Link href="/explorar">Ver todo</Link>
+        </div>
+        <div className="hscroll ptiles">
+          {POPULAR.map((t) => (
+            <Link key={t.slug} href={`/explorar/${t.slug}`} className="ptile">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {t.photo ? <img src={t.photo} alt="" loading="lazy" className="cover" /> : null}
+              <span className="ptile-label">
+                {t.label} <Icon name="chevron" size={14} stroke={2.6} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-title">
+          <h2>Negocios destacados</h2>
+          <Link href="/explorar">Ver todo</Link>
+        </div>
+        <div className="list flist">
+          {featured.slice(0, 6).map((l) => (
+            <ListingRow key={l.id} l={l} />
           ))}
         </div>
       </section>
@@ -120,17 +143,6 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="section">
-        <div className="section-title">
-          <h2>Negocios destacados</h2>
-          <Link href="/explorar">Ver todos</Link>
-        </div>
-        <div className="hscroll">
-          {featured.map((l) => (
-            <ListingCard key={l.id} l={l} />
-          ))}
-        </div>
-      </section>
 
       <section className="section">
         <Link href="/publicar" className="addbar">

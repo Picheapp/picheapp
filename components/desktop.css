@@ -90,27 +90,38 @@ html.app-mode .to-desk { display: inline-block; color: #c9d4e3; font-size: 14px;
   html:not(.app-mode) .hero .search { max-width: 680px; }
   html:not(.app-mode) .hero .hscroll { margin: 0 !important; padding: 0 !important; flex-wrap: wrap; overflow: visible; }
 
-  /* Inicio: banner grande */
-  html:not(.app-mode) .home-hero {
+  /* Inicio: encabezado grande y claro */
+  html:not(.app-mode) .home-top {
+    margin-top: 28px;
+    border-radius: 28px;
     padding: 56px 56px 48px;
-    gap: 18px;
+    gap: 16px;
+    box-shadow: var(--shadow-1);
     background:
-      radial-gradient(circle at 85% 20%, rgba(245, 34, 53, 0.28) 0, transparent 42%),
-      radial-gradient(circle at 15% 0%, #1c4570 0, var(--navy) 60%);
+      radial-gradient(circle at 92% 0%, rgba(245, 34, 53, 0.1) 0, transparent 40%),
+      radial-gradient(circle at 70% 120%, rgba(29, 114, 242, 0.08) 0, transparent 45%),
+      #fff;
   }
-  html:not(.app-mode) .home-hero > .row.between:first-child { display: none; }
-  html:not(.app-mode) .home-hero h1 { font-size: 56px; line-height: 1.02; letter-spacing: -1.6px; font-weight: 900; }
-  html:not(.app-mode) .home-hero h1 br { display: none; }
-  html:not(.app-mode) .home-lead { display: block; margin: -4px 0 6px; font-size: 18px; line-height: 1.5; color: #c9d4e3; max-width: 620px; }
-  html:not(.app-mode) .home-hero .search { height: 60px; border-radius: 18px; max-width: 720px; }
-  html:not(.app-mode) .home-hero .search input { font-size: 17px; }
-  html:not(.app-mode) .home-hero .search button { width: 48px; height: 48px; border-radius: 14px; }
+  html:not(.app-mode) .home-top > .home-brand { display: none; }
+  html:not(.app-mode) .home-top h1 { font-size: 56px; line-height: 1.02; letter-spacing: -1.8px; }
+  html:not(.app-mode) .home-top h1 br { display: none; }
+  html:not(.app-mode) .home-top .home-lead { font-size: 18px; max-width: 620px; }
+  html:not(.app-mode) .home-top .search { height: 62px; max-width: 720px; }
+  html:not(.app-mode) .home-top .search input { font-size: 17px; }
+  html:not(.app-mode) .home-top .search-filter { width: 48px; height: 48px; }
+
+  /* Populares: fila completa de fotos */
+  html:not(.app-mode) .ptiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; overflow: visible; }
+  html:not(.app-mode) .ptile { width: auto; height: 190px; transition: transform .15s, box-shadow .15s; }
+  html:not(.app-mode) .ptile:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+  html:not(.app-mode) .flist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html:not(.app-mode) .qacts { max-width: 480px; }
 
   /* Categorías del inicio: todas a la vista */
   html:not(.app-mode) .home-cats .hscroll { margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; justify-content: space-between; gap: 18px 12px; }
   html:not(.app-mode) .cat-chip { width: 92px; }
   html:not(.app-mode) .cat-chip:hover .cat-icon { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(7, 24, 43, 0.12); }
-  html:not(.app-mode) .cat-icon { width: 72px; height: 72px; border-radius: 22px; transition: transform .15s, box-shadow .15s; }
+  html:not(.app-mode) .cat-icon { width: 72px; height: 72px; transition: transform .15s, box-shadow .15s; }
   html:not(.app-mode) .cat-label { font-size: 13px; }
   html:not(.app-mode) .grid4 { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 22px 12px; }
 
