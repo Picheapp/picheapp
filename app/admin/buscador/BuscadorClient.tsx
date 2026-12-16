@@ -42,11 +42,11 @@ export default function BuscadorClient() {
     try {
       let fichas = pegados.split(/\s+/).filter((u) => u.startsWith("http"));
       if (!fichas.length) {
-        setEstado("Buscando el listado en Platea…");
+        setEstado("Buscando el listado…");
         const r = await api("listar", { pueblo, categoria, paginas });
         fichas = r.fichas;
         if (!fichas.length) {
-          setEstado("No encontré negocios en el listado. Pega enlaces de fichas de Platea en el cuadro de abajo y vuelve a buscar.");
+          setEstado("No encontré negocios en el listado. Pega enlaces de fichas en el cuadro de abajo y vuelve a buscar.");
           return;
         }
       }
@@ -104,16 +104,16 @@ export default function BuscadorClient() {
 
   return (
     <div style={{ padding: "16px 20px 32px", color: "var(--text)" }}>
-      <p style={{ color: "#556" }}>Fuentes: Platea PR (solo datos de contacto) y la web de cada negocio. Las fotos de las webs necesitan permiso del negocio: se ven aquí, pero no se guardan. Lo que guardes entra como pendiente, sin publicar.</p>
+      <p style={{ color: "#556" }}>Fuentes: directorio (solo datos de contacto) y la web de cada negocio. Las fotos de las webs necesitan permiso del negocio: se ven aquí, pero no se guardan. Lo que guardes entra como pendiente, sin publicar.</p>
 
       <section style={{ background: "#fff", borderRadius: 12, padding: 16, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", alignItems: "end" }}>
         <label>Pueblo<br /><select style={caja} value={pueblo} onChange={(e) => setPueblo(e.target.value)}>{PUEBLOS.map((p) => <option key={p}>{p}</option>)}</select></label>
         <label>Categoría<br /><select style={caja} value={categoria} onChange={(e) => setCategoria(e.target.value)}>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select></label>
-        <label>Páginas de Platea<br /><input style={caja} type="number" min={1} max={5} value={paginas} onChange={(e) => setPaginas(Number(e.target.value))} /></label>
+        <label>Páginas del directorio<br /><input style={caja} type="number" min={1} max={5} value={paginas} onChange={(e) => setPaginas(Number(e.target.value))} /></label>
         <label>Máximo de negocios<br /><input style={caja} type="number" min={1} max={60} value={limite} onChange={(e) => setLimite(Number(e.target.value))} /></label>
         <label><input type="checkbox" checked={leerWeb} onChange={(e) => setLeerWeb(e.target.checked)} /> Leer la web de cada negocio</label>
-        <label style={{ gridColumn: "1 / -1" }}>Opcional: pega enlaces de fichas de Platea (uno por línea)<br />
-          <textarea style={{ ...caja, width: "100%", minHeight: 60 }} value={pegados} onChange={(e) => setPegados(e.target.value)} placeholder="https://www.plateapr.com/directorio/metro/san-juan/restaurantes/..." />
+        <label style={{ gridColumn: "1 / -1" }}>Opcional: pega enlaces de fichas (uno por línea)<br />
+          <textarea style={{ ...caja, width: "100%", minHeight: 60 }} value={pegados} onChange={(e) => setPegados(e.target.value)} placeholder="https://…" />
         </label>
         <button style={boton(!ocupado)} disabled={ocupado} onClick={buscar}>Buscar</button>
       </section>

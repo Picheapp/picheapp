@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const limite = Math.min(Math.max(Number(b.limite) || 20, 1), 60);
   const fuentes: string[] = Array.isArray(b.fuentes) ? b.fuentes.filter((f: unknown) => f === 'platea' || f === 'google') : ['platea'];
 
-  const { data: job, error } = await c.from('import_jobs').insert({ created_by: uid, pueblo, categoria, fuentes, usar_ia: false }).select().single();
+  const { data: job, error } = await c.from('import_jobs').insert({ created_by: uid, pueblo, categoria, fuentes, usar_ia: Boolean(b.usar_ia) }).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const items: unknown[] = [];

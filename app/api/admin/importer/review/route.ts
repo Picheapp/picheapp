@@ -43,11 +43,11 @@ export async function POST(req: Request) {
     const fila = {
       id: `${(n.slug || 'negocio').slice(0, 50)}-${Math.random().toString(36).slice(2, 6)}`,
       name,
-      category: CATEGORIA[n.categoria] || 'restaurantes',
+      category: cand.ia?.categoria_pichea || CATEGORIA[n.categoria] || 'restaurantes',
       type: cut(String(v('tipo', n.tipo) ?? '').split(',')[0], 80) || TIPO[n.categoria] || 'Negocio',
       town,
       address: cut(v('direccion', n.direccion), 200) || town,
-      about: '', // No copiamos descripciones de otros sitios: el dueño la escribe al reclamar.
+      about: cut(cand.ia?.descripcion, 600) || '', // Solo texto original escrito por la IA; nunca se copia de otros sitios.
       phone: cut(v('telefono', n.telefono), 30) || null,
       whatsapp: cut(n.whatsapp, 30) || null,
       website: cut(v('sitio_web', n.sitio_web), 200) || null,

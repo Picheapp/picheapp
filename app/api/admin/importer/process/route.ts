@@ -7,6 +7,7 @@ import { traerFicha } from '@/lib/buscador/platea';
 import { enriquecer } from '@/lib/buscador/sitioWeb';
 import { mismo, mezclar } from '@/lib/importer/unir';
 import type { Negocio } from '@/lib/buscador/tipos';
+import { describir } from '@/lib/importer/ia';
 
 export const maxDuration = 60;
 
@@ -27,6 +28,15 @@ export async function POST(req: Request) {
     neg.avisos ??= [];
 
     if (b.leer_web !== false) await enriquecer(neg);
+
+    // "Solo con fotos": si no trae ninguna foto, no se guarda.
+    if (b.solo_fotos && !(neg.fotos ?? []).length) {
+      if (b.job_id) {
+        const { data: j } = await c.from('import_jobs').select('procesados, encontrados').eq('id', b.job_id).single();
+        if (j) await c.from('import_jobs').update({ procesados: j.procesados + 1, estado: j.procesados + 1 >= j.encontrados ? 'listo' : 'procesando' }).eq('id', b.job_id);
+      }
+      return NextResponse.json({ saltado: true, nombre: neg.nombre, motivo: 'sin fotos' });
+    }
 
     // ¿Ya está pendiente? Se une con ese en vez de duplicarlo.
     const filtro = [`slug.eq.${neg.slug}`];
@@ -51,12 +61,13 @@ export async function POST(req: Request) {
     }
 
     const base = previo ? mezclar(previo.datos as Negocio, neg) : neg;
+    const ia = b.usar_ia ? await describir(base, req) : null;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { texto_web: _omitido, ...datos } = base; // el texto de la web no se guarda
     const fila = {
       job_id: b.job_id ?? null, slug: base.slug, nombre: base.nombre, categoria: base.categoria, pueblo: base.pueblo,
       telefono: base.telefono ?? null, sitio_web: base.sitio_web ?? null, google_place_id: base.google_place_id ?? null,
-      datos, solo_google: base.solo_google ?? [], duplicado_de: enDir, estado: enDir ? 'repetido' : 'pendiente',
+      datos, solo_google: base.solo_google ?? [], duplicado_de: enDir, ...(ia ? { ia } : {}), estado: enDir ? 'repetido' : 'pendiente',
     };
     const res = previo
       ? await c.from('import_candidates').update(fila).eq('id', previo.id).select().single()

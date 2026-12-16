@@ -76,7 +76,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           <Link href="/admin/importer" className="addbar">
             <span>
               <b>Importer de negocios</b>
-              <small>Platea, webs y Google Places: revisa pendientes y apruébalos al directorio</small>
+              <small>Directorios, webs, Google Places y Claude IA: revisa pendientes y apruébalos</small>
             </span>
             <span className="addbtn">Abrir</span>
           </Link>

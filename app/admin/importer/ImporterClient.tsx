@@ -84,7 +84,9 @@ export default function ImporterClient() {
   const [limite, setLimite] = useState(15);
   const [paginas, setPaginas] = useState(1);
   const [usarGoogle, setUsarGoogle] = useState(false);
-  const usarIA = false; // Claude queda apagado (no tiene uso gratis)
+  const [usarIA, setUsarIA] = useState(false);
+  const [soloFotos, setSoloFotos] = useState(false);
+  const [verSoloFotos, setVerSoloFotos] = useState(false);
   const [leerWeb, setLeerWeb] = useState(true);
   const [pegados, setPegados] = useState("");
   const [progreso, setProgreso] = useState("");
@@ -97,7 +99,13 @@ export default function ImporterClient() {
   const [historial, setHistorial] = useState<any[]>([]);
 
   useEffect(() => {
-    llamar<Config>("config").then(setConfig).catch((e) => setError(e.message));
+    llamar<Config>("config")
+      .then((cf) => {
+        setConfig(cf);
+        if (cf.fuentes.google) setUsarGoogle(true);
+        if (cf.fuentes.claude) setUsarIA(true);
+      })
+      .catch((e) => setError(e.message));
   }, []);
 
   const cargarPendientes = useCallback(async () => {
@@ -132,16 +140,21 @@ export default function ImporterClient() {
       });
       if (r.avisos?.length) setError(r.avisos.join(" "));
       const out: Candidato[] = [];
+      let saltados = 0;
       for (let i = 0; i < r.items.length; i++) {
         setProgreso(`Procesando ${i + 1} de ${r.items.length}${usarIA ? " (con IA)" : ""}…`);
         try {
-          out.push(await llamar<Candidato>("process", { job_id: r.job_id, item: r.items[i], categoria, pueblo, usar_ia: usarIA, leer_web: leerWeb }));
-          setVista([...out]);
+          const res = await llamar<Candidato & { saltado?: boolean }>("process", { job_id: r.job_id, item: r.items[i], categoria, pueblo, usar_ia: usarIA, leer_web: leerWeb, solo_fotos: soloFotos });
+          if (res.saltado) saltados++;
+          else {
+            out.push(res);
+            setVista([...out]);
+          }
         } catch (e: any) {
           console.warn(e.message);
         }
       }
-      setProgreso(`Listo: ${out.length} negocios quedaron pendientes de aprobación.`);
+      setProgreso(`Listo: ${out.length} negocios quedaron pendientes de aprobación.${saltados ? ` ${saltados} sin fotos no se guardaron.` : ""}`);
     } catch (e: any) {
       setError(e.message); setProgreso("");
     } finally {
@@ -166,6 +179,7 @@ export default function ImporterClient() {
   }
 
   const alternar = (id: string) => setMarcados((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const visibles = useMemo(() => (verSoloFotos ? pendientes.filter((p) => fotoDe(p)) : pendientes), [pendientes, verSoloFotos]);
   const resumen = useMemo(() => ({
     total: pendientes.length, repetidos: pendientes.filter((p) => p.estado === "repetido").length,
   }), [pendientes]);
@@ -179,7 +193,7 @@ export default function ImporterClient() {
 
       {config && (
         <div style={{ display: "flex", gap: 8, margin: "12px 0", flexWrap: "wrap", fontSize: 13 }}>
-          {Object.entries({ "Platea": config.fuentes.platea, "Webs de negocios": config.fuentes.web, "Google Places": config.fuentes.google, "Claude IA": config.fuentes.claude }).map(([k, v]) => (
+          {Object.entries({ "Directorio": config.fuentes.platea, "Webs de negocios": config.fuentes.web, "Google Places": config.fuentes.google, "Claude IA": config.fuentes.claude }).map(([k, v]) => (
             <span key={k} style={{ padding: "4px 10px", borderRadius: 99, background: v ? "#e3f6ea" : "#eceff3", color: v ? "#17663a" : "#667" }}>{k}: {v ? "activo" : "sin activar"}</span>
           ))}
         </div>
@@ -202,11 +216,13 @@ export default function ImporterClient() {
             <label>Pueblo<select style={caja} value={pueblo} onChange={(e) => setPueblo(e.target.value)}>{PUEBLOS.map((p) => <option key={p}>{p}</option>)}</select></label>
             <label>Categoría<select style={caja} value={categoria} onChange={(e) => setCategoria(e.target.value)}>{(config?.categorias ?? ["restaurantes"]).map((c) => <option key={c}>{c}</option>)}</select></label>
             <label>Máximo<input style={caja} type="number" min={1} max={60} value={limite} onChange={(e) => setLimite(Number(e.target.value))} /></label>
-            <label>Páginas de Platea<input style={caja} type="number" min={1} max={5} value={paginas} onChange={(e) => setPaginas(Number(e.target.value))} /></label>
+            <label>Páginas del directorio<input style={caja} type="number" min={1} max={5} value={paginas} onChange={(e) => setPaginas(Number(e.target.value))} /></label>
             <label><input type="checkbox" checked={leerWeb} onChange={(e) => setLeerWeb(e.target.checked)} /> Leer la web de cada negocio</label>
-            <label style={{ opacity: config?.fuentes.google ? 1 : 0.5 }}><input type="checkbox" disabled={!config?.fuentes.google} checked={usarGoogle} onChange={(e) => setUsarGoogle(e.target.checked)} /> Google Places (gratis hasta el tope del mes)</label>
-            <label style={{ gridColumn: "1 / -1" }}>Opcional: enlaces de fichas de Platea, uno por línea
-              <textarea style={{ ...caja, minHeight: 56 }} value={pegados} onChange={(e) => setPegados(e.target.value)} placeholder="https://www.plateapr.com/directorio/metro/san-juan/restaurantes/..." />
+            <label><input type="checkbox" checked={usarGoogle} onChange={(e) => setUsarGoogle(e.target.checked)} /> Google Places {config?.fuentes.google ? "(gratis hasta el tope del mes)" : "(falta la clave de Google)"}</label>
+            <label style={{ opacity: config?.fuentes.claude ? 1 : 0.5 }}><input type="checkbox" disabled={!config?.fuentes.claude} checked={usarIA} onChange={(e) => setUsarIA(e.target.checked)} /> Claude IA: descripción y categoría</label>
+            <label><input type="checkbox" checked={soloFotos} onChange={(e) => setSoloFotos(e.target.checked)} /> 📷 Solo negocios con fotos</label>
+            <label style={{ gridColumn: "1 / -1" }}>Opcional: enlaces de fichas del directorio, uno por línea
+              <textarea style={{ ...caja, minHeight: 56 }} value={pegados} onChange={(e) => setPegados(e.target.value)} placeholder="https://…" />
             </label>
             <button style={boton(ROJO, !trabajando)} disabled={trabajando} onClick={buscar}>Buscar</button>
           </section>
@@ -226,13 +242,14 @@ export default function ImporterClient() {
         <>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
             <span>{resumen.total} pendientes{resumen.repetidos ? ` · ${resumen.repetidos} ya están en el directorio` : ""} · {marcados.size} marcados</span>
-            <button style={boton(NAVY)} onClick={() => setMarcados(new Set(pendientes.filter((p) => p.estado === "pendiente").map((p) => p.id)))}>Marcar todos</button>
+            <button style={{ ...boton(verSoloFotos ? ROJO : "#fff"), color: verSoloFotos ? "#fff" : NAVY, border: "1px solid #ccd3dd" }} onClick={() => setVerSoloFotos((v) => !v)}>📷 Solo con fotos</button>
+            <button style={boton(NAVY)} onClick={() => setMarcados(new Set(visibles.filter((p) => p.estado === "pendiente").map((p) => p.id)))}>Marcar todos</button>
             <button style={boton("#17663a", !trabajando && marcados.size > 0)} disabled={trabajando || !marcados.size} onClick={() => revisar("aprobar", true)}>Aprobar y publicar</button>
             <button style={boton(NAVY, !trabajando && marcados.size > 0)} disabled={trabajando || !marcados.size} onClick={() => revisar("aprobar", false)}>Aprobar como borrador</button>
             <button style={boton("#a11", !trabajando && marcados.size > 0)} disabled={trabajando || !marcados.size} onClick={() => revisar("rechazar")}>Rechazar</button>
           </div>
           <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))" }}>
-            {pendientes.map((c) => <TarjetaNegocio key={c.id} c={c} marcado={marcados.has(c.id)} alMarcar={() => alternar(c.id)} />)}
+            {visibles.map((c) => <TarjetaNegocio key={c.id} c={c} marcado={marcados.has(c.id)} alMarcar={() => alternar(c.id)} />)}
           </div>
         </>
       )}
@@ -245,7 +262,7 @@ export default function ImporterClient() {
               {historial.map((j) => (
                 <tr key={j.id} style={{ borderTop: "1px solid #eef" }}>
                   <td>{new Date(j.created_at).toLocaleString("es-PR")}</td><td>{j.pueblo}</td><td>{j.categoria}</td>
-                  <td>{(j.fuentes ?? []).join(", ")}</td><td>{j.usar_ia ? "Sí" : "No"}</td><td>{j.encontrados}</td><td>{j.procesados}</td><td>{j.estado}</td>
+                  <td>{(j.fuentes ?? []).map((f: string) => (f === "platea" ? "directorio" : f)).join(", ")}</td><td>{j.usar_ia ? "Sí" : "No"}</td><td>{j.encontrados}</td><td>{j.procesados}</td><td>{j.estado}</td>
                 </tr>
               ))}
             </tbody>
