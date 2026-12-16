@@ -125,6 +125,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
       lat: h.coords![0],
       lng: h.coords![1],
       color: categories.find((c) => c.slug === h.l.category)?.fg || '#2b2b2b',
+      approximate: !(h.l.lat != null && h.l.lng != null && Number.isFinite(Number(h.l.lat)) && Number.isFinite(Number(h.l.lng))),
     }));
   const chip = (key: keyof FilterParams, label: string, value = '1') => {
     const on = sp[key] === value;
