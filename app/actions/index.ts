@@ -41,9 +41,26 @@ export async function createListing(formData: FormData) {
 
   const id = `${slugify(name)}-${Math.random().toString(36).slice(2, 6)}`;
 
-  let photo_url: string | null = null;
+  // Archivos: el navegador ya los subió a la carpeta del usuario en Storage; aquí solo se aceptan esos enlaces.
+  const mine = (u: string) => {
+    try {
+      const x = new URL(u);
+      return x.protocol === 'https:' && x.pathname.includes(`/storage/v1/object/public/listing-photos/${user.id}/`) ? u.slice(0, 400) : null;
+    } catch {
+      return null;
+    }
+  };
+  const link = (u: string) => (/^https:\/\/[^\s]+$/.test(u) ? u.slice(0, 300) : null);
+  const list = (k: string, max: number, ok: (u: string) => string | null) =>
+    formData.getAll(k).map((v) => ok(String(v).trim())).filter((x): x is string => Boolean(x)).slice(0, max);
+  const handle = (k: string) => {
+    const v = str(formData, k, 200).replace(/^@/, '');
+    return v ? v.replace(/^https?:\/\/(www\.)?(instagram|facebook|tiktok)\.com\/@?/i, '').replace(/\/$/, '') || null : null;
+  };
+
+  let photo_url: string | null = mine(str(formData, 'photo_url', 400));
   const file = formData.get('foto');
-  if (file && typeof file === 'object' && 'size' in file && file.size > 0) {
+  if (!photo_url && file && typeof file === 'object' && 'size' in file && file.size > 0) {
     const f = file as File;
     if (f.size > 4 * 1024 * 1024 || !f.type.startsWith('image/')) redirect('/publicar?error=foto');
     const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
@@ -51,6 +68,12 @@ export async function createListing(formData: FormData) {
     const { error: upErr } = await supabase.storage.from('listing-photos').upload(path, f, { contentType: f.type, upsert: true });
     if (!upErr) photo_url = supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
   }
+  const gallery = list('gallery', 12, mine).filter((u) => u !== photo_url);
+  const videos = [...list('video_file', 4, mine), ...str(formData, 'video_links', 2000).split(/\s+/).map(link).filter((x): x is string => Boolean(x))].slice(0, 8);
+  const la = Number(str(formData, 'lat', 20));
+  const lo = Number(str(formData, 'lng', 20));
+  const gps = Number.isFinite(la) && Number.isFinite(lo) && la > 17.8 && la < 18.6 && lo > -67.4 && lo < -65.2;
+  const price = Number(str(formData, 'precio', 12).replace(/[^0-9.]/g, ''));
 
   const { error } = await supabase.from('listings').insert({
     id,
@@ -63,6 +86,17 @@ export async function createListing(formData: FormData) {
     about: str(formData, 'detalles', 1500),
     phone: str(formData, 'telefono', 30) || null,
     whatsapp: str(formData, 'whatsapp', 30) || null,
+    website: link(str(formData, 'website', 300)) || (str(formData, 'website', 300) ? link(`https://${str(formData, 'website', 290).replace(/^https?:\/\//, '')}`) : null),
+    hours: str(formData, 'horario', 300) || null,
+    price_from: Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : null,
+    google_url: link(str(formData, 'google_url', 300)),
+    instagram: handle('instagram'),
+    facebook: handle('facebook'),
+    tiktok: handle('tiktok'),
+    gallery,
+    videos,
+    lat: gps ? la : null,
+    lng: gps ? lo : null,
     bookable: formData.get('reservas') === 'on',
     claimed: true,
     photo_url,

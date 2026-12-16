@@ -37,7 +37,7 @@ export default async function Publicar({
         )}
 
         {user ? (
-          <ListingForm categories={cats} initialCategory={sp.categoria} />
+          <ListingForm categories={cats} initialCategory={sp.categoria} userId={user.id} />
         ) : (
           <>
             {hasSupabase && !isMarket && (
