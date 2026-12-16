@@ -5,7 +5,6 @@ import BottomNav from '@/components/BottomNav';
 import DeskFooter from '@/components/DeskFooter';
 import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
-import ThemeToggle from '@/components/ThemeToggle';
 import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
@@ -52,7 +51,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <ThemeToggle />
         <DeskHeader />
         <div className="desk-bg">
           <aside className="desk-side">

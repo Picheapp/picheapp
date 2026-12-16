@@ -260,10 +260,19 @@ export default async function BusinessPage({
         </div>
 
         <div className="stats">
-          <div className="stat" style={{ background: l.verified ? '#EAF6EF' : '#ECEFF3' }}>
-            <b style={{ color: l.verified ? '#1E6B3E' : '#4A5568' }}>{l.verified ? 'Verificado' : 'Sin verificar'}</b>
-            <span>por Pichea</span>
-          </div>
+          {l.verified ? (
+            <div className="stat stat-verified">
+              <b>
+                <VBadge /> Verificado
+              </b>
+              <span>por Pichea</span>
+            </div>
+          ) : (
+            <div className="stat" style={{ background: '#F4F4F5' }}>
+              <b style={{ color: '#141414', textTransform: 'capitalize' }}>{l.town}</b>
+              <span>Puerto Rico</span>
+            </div>
+          )}
           <div className="stat" style={{ background: '#EEF3F9' }}>
             <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
             <span>{l.owner_id ? 'en la app' : wa ? 'responde directo' : 'en Pichea'}</span>
@@ -274,18 +283,6 @@ export default async function BusinessPage({
           </div>
         </div>
 
-        {!l.claimed && (
-          <div className="claim">
-            <b>¿Es tu negocio?</b>
-            <p>
-              Este perfil se creó con información pública y todavía no ha sido reclamado. Reclámalo gratis para subir tus
-              fotos, corregir los datos y recibir clientes, mensajes y reservas.
-            </p>
-            <Link className="cta" style={{ height: 44, fontSize: 14 }} href={`/reclamar/${l.id}`}>
-              Reclamar este negocio
-            </Link>
-          </div>
-        )}
 
         {error && ERR[error] && (
           <div className="info" style={{ background: '#FDE2E4', color: '#9B1C1C', fontWeight: 600 }}>
@@ -506,6 +503,20 @@ export default async function BusinessPage({
             </button>
           </form>
         </div>
+
+        {!l.claimed && (
+          <div className="claim claim-bottom">
+            <span className="unverified">Sin verificar</span>
+            <b>¿Es tu negocio?</b>
+            <p>
+              Este perfil se creó con información pública y todavía no ha sido reclamado. Reclámalo gratis para subir tus
+              fotos, corregir los datos y recibir clientes, mensajes y reservas.
+            </p>
+            <Link className="cta" style={{ height: 44, fontSize: 14 }} href={`/reclamar/${l.id}`}>
+              Reclamar este negocio
+            </Link>
+          </div>
+        )}
       </div>
 
       <div style={{ padding: '0 20px 120px', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--bg)' }}>

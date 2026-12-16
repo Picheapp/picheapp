@@ -49,11 +49,11 @@ function Status({ l }: { l: Listing }) {
   if (l.verified) {
     return (
       <span className="meta verified">
-        <Icon name="check" size={12} stroke={2.6} /> Verificado
+        <VBadge /> Verificado
       </span>
     );
   }
-  return <span className="meta">No reclamado</span>;
+  return null;
 }
 
 function FeatureIcons({ l }: { l: Listing }) {
@@ -75,7 +75,7 @@ export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) 
     <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
       <div style={{ position: 'relative' }}>
         <Media l={l} className="ph" />
-        {l.featured ? <span className="badge">Destacado</span> : null}
+        {l.plan && l.plan !== 'free' ? <span className="badge">⭐ Destacado</span> : null}
       </div>
       <div className="body">
         <span className="kind">{l.type}</span>
@@ -128,7 +128,7 @@ export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?
             {l.address || l.town}
           </span>
         )}
-        {!l.verified ? <span className="meta muted-s">No reclamado</span> : null}
+
         <FeatureIcons l={l} />
       </div>
       <span className="lrow-go" aria-hidden="true">
@@ -141,8 +141,14 @@ export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?
 /** Sello azul de negocio verificado, junto al nombre. */
 export function VBadge() {
   return (
-    <span className="vbadge" title="Verificado por Pichea" aria-label="Verificado">
-      <Icon name="check" size={10} stroke={3.4} />
+    <span className="vbadge" title="Verificado por Pichea" aria-label="Verificado por Pichea">
+      <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M12 1.5l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.2z"
+        />
+        <path d="M7.6 12.3l3 3 5.8-6.1" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </span>
   );
 }

@@ -150,3 +150,43 @@ html.dark .social-row a { background: #141414; border-color: #2a2a2a; }
 .biz-perks small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 html.dark .biz-perks > div { background: #141414; border-color: #2a2a2a; }
 @media (min-width: 1024px) { html:not(.app-mode) .biz-hero { margin-top: 28px; border-radius: 28px; padding: 48px; } }
+
+/* --- Verificado y reclamar --- */
+.vbadge { width: 18px; height: 18px; background: none !important; color: #1d9bf0 !important; display: inline-flex; vertical-align: -3px; }
+.biz-sheet h1 .vbadge { width: 24px; height: 24px; }
+.meta.verified { display: inline-flex; align-items: center; gap: 5px; color: #1d9bf0; font-weight: 700; }
+.meta.verified .vbadge { width: 15px; height: 15px; }
+.stat-verified { background: #E8F4FE !important; }
+.stat-verified b { color: #0f6fbf; display: inline-flex; align-items: center; gap: 4px; }
+.stat-verified .vbadge { width: 16px; height: 16px; }
+html.dark .stat-verified { background: #0d2233 !important; }
+.claim-bottom { margin-top: 6px; }
+.unverified { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #666; background: #ececee; border-radius: 8px; padding: 3px 8px; }
+html.dark .unverified { background: #2a2a2a; color: #bdbdbd; }
+
+/* --- Mapa: categorías con íconos --- */
+.map-cats { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 6px; }
+.map-cats::-webkit-scrollbar { display: none; }
+.map-cat { flex-shrink: 0; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; cursor: pointer; }
+.map-cat > span { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; transition: transform 0.15s; }
+.map-cat small { font-size: 11px; font-weight: 700; color: var(--text); text-align: center; line-height: 1.15; }
+.map-cat.on > span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--red); transform: scale(1.05); }
+.map-cat.on small { color: var(--red); }
+html.dark .map-cat.on > span { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--red); }
+
+/* --- Home 2.6 --- */
+.addbar { background: var(--red) !important; }
+.addbar .addbtn { background: #fff !important; color: var(--red) !important; box-shadow: none !important; }
+.addbar small { color: rgba(255, 255, 255, 0.85) !important; }
+.hub a i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; font-style: normal; }
+.link-btn { border: 0; background: none; color: var(--red); font-weight: 800; font-size: 14px; cursor: pointer; padding: 0; }
+.km-badge { position: absolute; top: 10px; right: 10px; background: #000; color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+.ev-card { width: 200px; flex-shrink: 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; color: var(--text); }
+.ev-ph { height: 112px; background: #000 center/cover; position: relative; }
+.ev-date { position: absolute; top: 10px; left: 10px; background: #fff; color: #141414; border-radius: 12px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 800; text-transform: uppercase; line-height: 1.1; }
+.ev-date b { font-size: 18px; }
+.ev-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
+.ev-body b { font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-body span { font-size: 12px; color: var(--muted); }
+html.dark .ev-card { background: #141414; border-color: #2a2a2a; }
+.home-top .round-btn { font-size: 17px; }

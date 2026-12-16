@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server';
+import { getListings } from '@/lib/db';
+
+const km = (a: [number, number], b: [number, number]) => {
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(x));
+};
+
+/** GET /api/near?lat=&lng=: los 12 negocios más cerca. */
+export async function GET(req: Request) {
+  const u = new URL(req.url);
+  const lat = Number(u.searchParams.get('lat'));
+  const lng = Number(u.searchParams.get('lng'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return NextResponse.json([]);
+  const all = await getListings();
+  const out = all
+    .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
+    .map((l) => ({ ...l, d: km([lat, lng], [l.lat as number, l.lng as number]) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 12);
+  return NextResponse.json(out, { headers: { 'cache-control': 'no-store' } });
+}

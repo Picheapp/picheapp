@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import ThemeToggle from './ThemeToggle';
 import { usePathname } from 'next/navigation';
 import Icon from './Icon';
 
@@ -43,6 +44,7 @@ export default function DeskHeader() {
         </form>
 
         <div className="dhead-actions">
+          <ThemeToggle className="dhead-ic" />
           <Link href="/mensajes" className="dhead-ic" aria-label="Mensajes" title="Mensajes">
             <Icon name="chat" size={20} />
           </Link>

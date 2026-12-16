@@ -2,6 +2,7 @@ import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
 import { db, ftime, getSettings, requireSys, ROLE_LABEL, type Role } from '@/lib/auth';
 import { hasStripe } from '@/lib/stripe';
 import { saveSettings, setRole } from '@/app/actions/more';
+import { Conexiones, Dinero, Marca, Moderacion, Respaldo, SaludExtra, Usuarios } from './Extra';
 
 export const metadata = { title: 'Sistema — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ const FEATURES: [string, string][] = [
   ['feature_reviews', 'Reseñas'],
 ];
 
-export default async function Sistema({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string }> }) {
+export default async function Sistema({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSys();
@@ -57,6 +58,12 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
         tab={tab}
         tabs={[
           { key: 'resumen', label: 'Estado' },
+          { key: 'conexiones', label: 'Llaves' },
+          { key: 'dinero', label: 'Dinero' },
+          { key: 'moderacion', label: 'Moderación' },
+          { key: 'usuarios', label: 'Usuarios' },
+          { key: 'marca', label: 'Inicio y marca' },
+          { key: 'respaldo', label: 'Respaldo' },
           { key: 'roles', label: 'Roles' },
           { key: 'ajustes', label: 'Ajustes' },
           { key: 'auditoria', label: 'Auditoría' },
@@ -65,8 +72,16 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
       {sp.ok && <Notice>Guardado.</Notice>}
       {sp.error === 'noexiste' && <Notice kind="err">Ese email no tiene cuenta en Pichea todavía. Pídele que se registre primero.</Notice>}
 
+      {tab === 'conexiones' && <Conexiones />}
+      {tab === 'dinero' && c && <Dinero c={c} commission={Number(st.commission_pct) || 0} />}
+      {tab === 'moderacion' && c && <Moderacion c={c} />}
+      {tab === 'usuarios' && c && <Usuarios c={c} q={sp.q} />}
+      {tab === 'marca' && <Marca st={st} />}
+      {tab === 'respaldo' && <Respaldo />}
+
       {tab === 'resumen' && (
         <>
+          {c && <SaludExtra c={c} />}
           <Sec title="Salud del sistema">
             <div className="panel" style={{ padding: '4px 18px' }}>
               {env.map(([k, ok, note]) => (

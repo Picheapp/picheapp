@@ -1,5 +1,7 @@
 'use client';
 
+import CatIcon from '@/components/CatIcon';
+
 import { useEffect, useRef, useState } from 'react';
 
 export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string };
@@ -33,7 +35,7 @@ function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
-export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: string; label: string }[] }) {
+export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const layers = useRef<LeafletLayer[]>([]);
@@ -108,13 +110,19 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
 
   return (
     <>
-      <div className="tabs">
-        <button className={`pill-btn${!cat ? ' on' : ''}`} onClick={() => setCat('')}>
-          Todo
+      <div className="map-cats" role="tablist" aria-label="Categorías en el mapa">
+        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => setCat('')} aria-pressed={!cat}>
+          <span style={{ background: '#000', color: '#fff' }}>
+            <CatIcon name="grid" size={24} />
+          </span>
+          <small>Todo</small>
         </button>
         {cats.map((c) => (
-          <button key={c.slug} className={`pill-btn${cat === c.slug ? ' on' : ''}`} onClick={() => setCat(c.slug)}>
-            {c.label}
+          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => setCat(cat === c.slug ? '' : c.slug)} aria-pressed={cat === c.slug}>
+            <span style={{ background: c.bg, color: c.fg }}>
+              <CatIcon name={c.icon} size={24} />
+            </span>
+            <small>{c.label}</small>
           </button>
         ))}
       </div>
