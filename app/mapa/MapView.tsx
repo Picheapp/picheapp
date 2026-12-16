@@ -4,7 +4,7 @@ import CatIcon from '@/components/CatIcon';
 
 import { useEffect, useRef, useState } from 'react';
 
-export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string };
+export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean };
 
 type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; bindPopup: (h: string) => LeafletLayer };
 type Bounds = { contains: (ll: [number, number]) => boolean };
@@ -81,7 +81,7 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
       .map((p) =>
         L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
           .addTo(map.current)
-          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
+          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
       );
   }, [ready, cat, pins]);
 
