@@ -102,13 +102,13 @@ export function townCoords(town: string): [number, number] | null {
   return null;
 }
 
-/** Pequeño desplazamiento estable para que los pines del mismo pueblo no queden encima. */
-export function jitter(id: string, [lat, lng]: [number, number]): [number, number] {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  const a = ((h & 0xffff) / 0xffff - 0.5) * 0.02;
-  const b = (((h >> 16) & 0xffff) / 0xffff - 0.5) * 0.02;
-  return [lat + a, lng + b];
+/** Acepta solo coordenadas geográficas válidas; nunca desplaza una ubicación real. */
+export function validPoint(lat: unknown, lng: unknown): [number, number] | null {
+  if (lat == null || lng == null || lat === '' || lng === '') return null;
+  const y = Number(lat);
+  const x = Number(lng);
+  if (!Number.isFinite(y) || !Number.isFinite(x) || Math.abs(y) > 90 || Math.abs(x) > 180) return null;
+  return [y, x];
 }
 
 export function townSlug(town: string) {
