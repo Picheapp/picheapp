@@ -169,32 +169,47 @@ export async function getListings(opts: { category?: string; featured?: boolean;
     return out;
   }
 
-  let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-  if (opts.category) query = query.eq('category', opts.category);
-  if (opts.featured) query = query.eq('featured', true);
-  if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-  if (opts.q) {
-    const s = opts.q.replace(/[%,()]/g, ' ').trim();
-    if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
-  }
-  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(200);
-  if (error || !data) {
-    console.error('getListings', error);
+  try {
+    let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
+    if (opts.category) query = query.eq('category', opts.category);
+    if (opts.featured) query = query.eq('featured', true);
+    if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
+    if (opts.q) {
+      const s = opts.q.replace(/[%,()]/g, ' ').trim();
+      if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
+    }
+    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(200);
+    if (error || !data) {
+      console.error('[db] getListings query failed:', error?.message ?? 'No data returned');
+      return [];
+    }
+    return (data as unknown as Row[]).map(fromRow);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[db] getListings request failed:', message);
     return [];
   }
-  return (data as unknown as Row[]).map(fromRow);
 }
 
 export async function getListing(id: string): Promise<DbListing | null> {
   if (!hasSupabase) return sampleAsDb.find((l) => l.id === id) ?? null;
-  const { data, error } = await publicClient()
-    .from('listings')
-    .select(LISTING_COLUMNS)
-    .eq('id', id)
-    .eq('status', 'approved')
-    .maybeSingle();
-  if (error || !data) return null;
-  return fromRow(data as unknown as Row);
+  try {
+    const { data, error } = await publicClient()
+      .from('listings')
+      .select(LISTING_COLUMNS)
+      .eq('id', id)
+      .eq('status', 'approved')
+      .maybeSingle();
+    if (error || !data) {
+      if (error) console.error('[db] getListing query failed:', error.message);
+      return null;
+    }
+    return fromRow(data as unknown as Row);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[db] getListing request failed:', message);
+    return null;
+  }
 }
 
 export function slugify(name: string) {
@@ -215,14 +230,23 @@ export type Rating = { avg: number; count: number };
 export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
   const out: Record<string, Rating> = {};
   if (!hasSupabase || ids.length === 0) return out;
-  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids.slice(0, 500)).eq('status', 'approved').limit(5000);
-  if (error || !data) return out;
-  const acc: Record<string, { sum: number; n: number }> = {};
-  for (const r of data as { listing_id: string; rating: number }[]) {
-    const a = (acc[r.listing_id] ||= { sum: 0, n: 0 });
-    a.sum += Number(r.rating) || 0;
-    a.n += 1;
+  try {
+    const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids.slice(0, 500)).eq('status', 'approved').limit(5000);
+    if (error || !data) {
+      if (error) console.error('[db] getRatings query failed:', error.message);
+      return out;
+    }
+    const acc: Record<string, { sum: number; n: number }> = {};
+    for (const r of data as { listing_id: string; rating: number }[]) {
+      const a = (acc[r.listing_id] ||= { sum: 0, n: 0 });
+      a.sum += Number(r.rating) || 0;
+      a.n += 1;
+    }
+    for (const [id, a] of Object.entries(acc)) out[id] = { avg: Math.round((a.sum / a.n) * 10) / 10, count: a.n };
+    return out;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[db] getRatings request failed:', message);
+    return out;
   }
-  for (const [id, a] of Object.entries(acc)) out[id] = { avg: Math.round((a.sum / a.n) * 10) / 10, count: a.n };
-  return out;
 }
