@@ -198,3 +198,7 @@ html.dark .cat-label { color: #c9d4e3; }
 .hscroll { scroll-padding-inline: 20px; }
 .home-cats .cat-chip { width: auto; min-width: 72px; }
 .home-cats .cat-label { white-space: nowrap; }
+
+/* Botones grandes: que no se aplasten dentro de formularios en columna */
+.cta { flex: 1 1 auto; min-height: 52px; padding: 0 18px; }
+.form > .cta, .form > button.cta, form > .cta { flex: none; }
