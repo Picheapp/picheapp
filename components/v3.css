@@ -193,3 +193,8 @@ html.dark .bnav { background: rgba(18, 31, 49, 0.94); }
 html.dark .bnav .fab { border-color: #121f31; }
 html.dark .topbar { background: rgba(18, 31, 49, 0.92); }
 html.dark .cat-label { color: #c9d4e3; }
+
+/* Listas horizontales: que el primer elemento no quede pegado al borde */
+.hscroll { scroll-padding-inline: 20px; }
+.home-cats .cat-chip { width: auto; min-width: 72px; }
+.home-cats .cat-label { white-space: nowrap; }
