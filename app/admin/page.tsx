@@ -70,6 +70,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             </span>
             <span className="addbtn">Abrir</span>
           </Link>
+          <Link href="/admin/importer" className="addbar">
+            <span>
+              <b>Importer de negocios</b>
+              <small>Platea, webs y Google Places: revisa pendientes y apruébalos al directorio</small>
+            </span>
+            <span className="addbtn">Abrir</span>
+          </Link>
         </section>
       )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}

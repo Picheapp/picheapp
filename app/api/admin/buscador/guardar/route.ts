@@ -4,31 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/auth';
 import { esAdmin } from '@/lib/buscador/admin';
 import type { Negocio } from '@/lib/buscador/tipos';
+import { BGS, CATEGORIA, TIPO } from '@/lib/buscador/categorias';
 
-// Categorías del buscador -> categorías de Pichea
-const CATEGORIA: Record<string, string> = {
-  restaurantes: 'restaurantes',
-  panaderias: 'restaurantes',
-  cafes: 'restaurantes',
-  heladerias: 'restaurantes',
-  reposterias: 'restaurantes',
-  chinchorros: 'restaurantes',
-  'food-trucks': 'restaurantes',
-  barras: 'vida-nocturna',
-  'que-hacer': 'atracciones',
-};
-const TIPO: Record<string, string> = {
-  restaurantes: 'Restaurante',
-  panaderias: 'Panadería',
-  cafes: 'Cafetería',
-  heladerias: 'Heladería',
-  reposterias: 'Repostería',
-  chinchorros: 'Chinchorro',
-  'food-trucks': 'Food truck',
-  barras: 'Bar',
-  'que-hacer': 'Atracción',
-};
-const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 export async function POST(req: Request) {
