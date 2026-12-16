@@ -9,7 +9,7 @@ export default function AuthForm({ adminMode = false }: { adminMode?: boolean })
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') || '/perfil';
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
     params.get('error') === 'enlace' ? { ok: false, text: 'No pudimos completar la entrada. Intenta otra vez.' } : null,
@@ -24,6 +24,19 @@ export default function AuthForm({ adminMode = false }: { adminMode?: boolean })
     const password = String(f.get('password') || '');
     setBusy(true);
     setMsg(null);
+
+    if (mode === 'reset') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/entrar/nueva-clave')}`,
+      });
+      setBusy(false);
+      if (error) {
+        setMsg({ ok: false, text: 'No pudimos enviar el email. Espera un minuto e intenta otra vez.' });
+        return;
+      }
+      setMsg({ ok: true, text: `Si ${email} tiene cuenta, te llegará un email para crear una contraseña nueva. Revisa también Spam.` });
+      return;
+    }
 
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -117,10 +130,20 @@ export default function AuthForm({ adminMode = false }: { adminMode?: boolean })
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
       </div>
-      <div className="field">
-        <label htmlFor="password">Contraseña</label>
-        <input id="password" name="password" type="password" minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
-      </div>
+      {mode !== 'reset' && (
+        <div className="field">
+          <label htmlFor="password">Contraseña</label>
+          <input id="password" name="password" type="password" minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+        </div>
+      )}
+      {mode === 'login' && (
+        <button type="button" onClick={() => { setMode('reset'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#F52235', fontWeight: 600, cursor: 'pointer', alignSelf: 'flex-end', padding: 0 }}>
+          ¿Olvidaste tu contraseña?
+        </button>
+      )}
+      {mode === 'reset' && (
+        <div className="sub">Escribe tu email y te enviamos un enlace para crear una contraseña nueva.</div>
+      )}
 
       {msg && (
         <div className="info" style={{ background: msg.ok ? '#EAF6EF' : '#FDE2E4', color: msg.ok ? '#1E6B3E' : '#9B1C1C', fontWeight: 600 }}>
@@ -129,8 +152,13 @@ export default function AuthForm({ adminMode = false }: { adminMode?: boolean })
       )}
 
       <button type="submit" className="cta" disabled={busy}>
-        {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : 'Crear mi cuenta'}
+        {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'reset' ? 'Enviar enlace' : 'Crear mi cuenta'}
       </button>
+      {mode === 'reset' && (
+        <button type="button" onClick={() => { setMode('login'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#102D4B', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
+          ← Volver a entrar
+        </button>
+      )}
     </form>
   );
 }
