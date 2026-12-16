@@ -36,6 +36,13 @@ export type Negocio = {
   fotos: Foto[];
   fuentes: string[];
   avisos: string[];
+  rating?: number | null;
+  cantidad_resenas?: number | null;
+  estado?: string | null;
+  /** Texto de la web del negocio. Solo para la IA; no se guarda. */
+  texto_web?: string | null;
+  /** Campos que solo trajo Google: Google no permite copiarlos al directorio. */
+  solo_google?: string[];
 };
 
 export function slugify(t: string): string {

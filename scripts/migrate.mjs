@@ -378,6 +378,68 @@ try {
   `);
   console.log('[migrate] Pichea 2.3 lista.');
 
+  // Importer de negocios (admin): trabajos, candidatos pendientes y tope gratis de Google.
+  await sql.unsafe(`
+    create extension if not exists pgcrypto;
+    alter table public.listings add column if not exists google_place_id text;
+    create table if not exists public.import_jobs (
+      id uuid primary key default gen_random_uuid(),
+      created_by uuid,
+      pueblo text,
+      categoria text not null,
+      fuentes text[] not null default '{}',
+      usar_ia boolean not null default false,
+      estado text not null default 'buscando',
+      encontrados integer not null default 0,
+      procesados integer not null default 0,
+      error text,
+      created_at timestamptz not null default now()
+    );
+    create table if not exists public.import_candidates (
+      id uuid primary key default gen_random_uuid(),
+      job_id uuid references public.import_jobs(id) on delete set null,
+      estado text not null default 'pendiente',
+      slug text not null,
+      nombre text not null,
+      categoria text,
+      pueblo text,
+      telefono text,
+      sitio_web text,
+      google_place_id text,
+      datos jsonb not null,
+      ia jsonb,
+      solo_google text[] not null default '{}',
+      duplicado_de text,
+      listing_id text,
+      revisado_por uuid,
+      revisado_at timestamptz,
+      created_at timestamptz not null default now()
+    );
+    create index if not exists import_candidates_estado_idx on public.import_candidates (estado, created_at desc);
+    create table if not exists public.api_usage (
+      mes text not null,
+      sku text not null,
+      usados integer not null default 0,
+      primary key (mes, sku)
+    );
+    alter table public.import_jobs enable row level security;
+    alter table public.import_candidates enable row level security;
+    alter table public.api_usage enable row level security;
+    create or replace function public.usar_cuota(p_sku text, p_limite integer)
+    returns boolean language plpgsql security definer set search_path = public as $fn$
+    declare
+      v_mes text := to_char(now() at time zone 'America/Los_Angeles', 'YYYY-MM');
+      v_ok boolean;
+    begin
+      insert into api_usage (mes, sku, usados) values (v_mes, p_sku, 0) on conflict do nothing;
+      update api_usage set usados = usados + 1 where mes = v_mes and sku = p_sku and usados < p_limite returning true into v_ok;
+      return coalesce(v_ok, false);
+    end;
+    $fn$;
+    revoke all on function public.usar_cuota(text, integer) from public, anon, authenticated;
+  `);
+  console.log('[migrate] Importer listo.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));
