@@ -39,3 +39,17 @@ export function rangePrice(start: string, nights: number, day: number | null, we
   }
   return Math.round(total * 100) / 100;
 }
+
+/** ¿Cae esta hora dentro del horario de ese día? week[d] = [abre, cierra] | null. */
+export function slotInHours(day: [string, string] | null | undefined, slot: string, minutes: number) {
+  if (!day) return false;
+  const m = (t: string) => {
+    const [h, mm] = t.split(':').map(Number);
+    return h * 60 + (mm || 0);
+  };
+  const open = m(day[0]);
+  let close = m(day[1]);
+  if (close <= open) close = 24 * 60; // pasa de medianoche: permite hasta las 12
+  const s = m(slot);
+  return s >= open && s + Math.max(15, minutes || 60) <= close;
+}

@@ -4,6 +4,7 @@ import { db, requireSession } from '@/lib/auth';
 import { updateListing } from '@/app/actions/more';
 import { MODE_LABEL, type BookingMode } from '@/lib/booking';
 import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
+import { FEATURES } from '@/lib/features';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar negocio — Pichea' };
@@ -92,7 +93,21 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           ) : null}
 
           <div className="panel" style={{ gap: 10 }}>
+            <h3>Amenidades</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {FEATURES.map((f) => (
+                <label key={f.slug} className="pill-btn" style={{ height: 34, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  <input type="checkbox" name="feature" value={f.slug} defaultChecked={((l.features as string[] | null) || []).includes(f.slug)} /> {f.icon} {f.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="panel" style={{ gap: 10 }}>
             <h3>Reservas</h3>
+            <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
+              <input type="checkbox" name="limit_to_hours" defaultChecked={Boolean(l.limit_to_hours)} style={{ width: 20, height: 20 }} /> Limitar reservas al horario (bloquea días cerrados y horas fuera del horario)
+            </label>
             <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
               <input type="checkbox" name="bookable" defaultChecked={l.bookable} style={{ width: 20, height: 20 }} /> Acepta reservas en la app
             </label>

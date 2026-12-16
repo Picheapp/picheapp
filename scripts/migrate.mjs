@@ -439,6 +439,12 @@ try {
     revoke all on function public.usar_cuota(text, integer) from public, anon, authenticated;
   `);
   console.log('[migrate] Importer listo.');
+  // ---------- Pichea 2.4: reservas solo en horario, amenidades ----------
+  await sql.unsafe(`
+    alter table public.listings add column if not exists limit_to_hours boolean not null default false;
+    alter table public.listings add column if not exists features text[] not null default '{}';
+  `);
+  console.log('[migrate] Pichea 2.4 lista.');
 
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];

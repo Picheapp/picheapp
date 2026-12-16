@@ -17,6 +17,7 @@ import { siteUrl } from '@/lib/stripe';
 import { importedBusyDays } from '@/lib/icalImport';
 import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
+import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
 import FavButton from './FavButton';
 
@@ -59,6 +60,7 @@ const ERR: Record<string, string> = {
   hora: 'Escoge una hora disponible.',
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
+  cerrado: 'El negocio está cerrado ese día. Escoge otra fecha.',
 };
 
 export default async function BusinessPage({
@@ -270,6 +272,19 @@ export default async function BusinessPage({
           </span>
         )}
 
+        {l.features && l.features.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {l.features.map((slug) => {
+              const f = feat(slug);
+              return f ? (
+                <span key={slug} className="pill-btn" style={{ height: 34, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                  {f.icon} {f.label}
+                </span>
+              ) : null;
+            })}
+          </div>
+        )}
+
         {l.gallery && l.gallery.length > 0 && (
           <div className="hscroll" style={{ gap: 8 }}>
             {l.gallery.map((g) => (
@@ -299,6 +314,7 @@ export default async function BusinessPage({
             priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
             priceFrom: l.price_from ? Number(l.price_from) : null,
             extras: l.extras || [],
+            weekHours: l.limit_to_hours ? weekOf(l) : null,
           }}
           busy={busy}
           taken={taken}

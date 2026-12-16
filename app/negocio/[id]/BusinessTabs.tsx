@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createBooking } from '@/app/actions';
-import { fmtSlot, makeSlots, rangePrice, type BookingMode } from '@/lib/booking';
+import { fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
 import { weekLines, type Week } from '@/lib/hours';
 
 const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -26,6 +26,7 @@ type Props = {
     priceWeekend?: number | null;
     priceFrom?: number | null;
     extras?: { name: string; price: number }[];
+    weekHours?: ([string, string] | null)[] | null;
   };
   /** días ocupados (confirmados) */
   busy?: string[];
@@ -61,11 +62,18 @@ function Submit({ label }: { label: string }) {
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
-export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) {
+export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }: Props) {
   const mode: BookingMode = listing.mode || 'day';
   const tabs = listing.bookable ? ['Reservar', 'Info'] : ['Info'];
   const [tab, setTab] = useState(tabs[0]);
   const [days, setDays] = useState<Day[]>([]);
+  const busy = useMemo(() => {
+    const wk = listing.weekHours;
+    const closed = wk ? wk.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0) : [];
+    if (!closed.length) return busyIn;
+    const extra = makeDays().filter((d) => closed.includes(new Date(`${d.iso}T12:00:00`).getDay())).map((d) => d.iso);
+    return [...busyIn, ...extra];
+  }, [busyIn, listing.weekHours]);
   const [day, setDay] = useState(0);
   const [time, setTime] = useState('');
   const [nights, setNights] = useState(1);
@@ -82,7 +90,11 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
 
   const slots = useMemo(() => makeSlots(listing.openHour ?? 9, listing.closeHour ?? 18, listing.slotMinutes ?? 60), [listing.openHour, listing.closeHour, listing.slotMinutes]);
   const iso = days[day]?.iso || '';
-  const takenToday = taken[iso] || [];
+  const dow = iso ? new Date(`${iso}T12:00:00`).getDay() : -1;
+  const takenToday = [
+    ...(taken[iso] || []),
+    ...(listing.weekHours && dow >= 0 ? slots.filter((s) => !slotInHours(listing.weekHours![dow], s, listing.slotMinutes ?? 60)) : []),
+  ];
   useEffect(() => setTime(''), [iso]);
 
   // en modo rango, no permitir que las noches choquen con un día ocupado
@@ -138,7 +150,7 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
                   className={`day${day === i ? ' on' : ''}`}
                   style={{ width: 62, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined }}
                   disabled={off}
-                  title={off ? 'Ocupado' : undefined}
+                  title={off ? 'No disponible' : undefined}
                   onClick={() => setDay(i)}
                 >
                   <small>{d.dow}</small>

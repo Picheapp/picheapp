@@ -7,7 +7,8 @@ import { slugify } from '@/lib/db';
 import { getCategory } from '@/lib/data';
 import { addPoints, code as genCode, notify } from '@/lib/auth';
 import { importedBusyDays } from '@/lib/icalImport';
-import { addDays, fmtSlot, makeSlots, rangePrice, type BookingMode } from '@/lib/booking';
+import { addDays, fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
+import { weekOf } from '@/lib/hours';
 
 const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
 
@@ -86,7 +87,7 @@ export async function createBooking(formData: FormData) {
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import')
+    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
@@ -118,6 +119,16 @@ export async function createBooking(formData: FormData) {
     amount = rangePrice(date, nights, l.price_day ? Number(l.price_day) : null, l.price_weekend ? Number(l.price_weekend) : null);
   } else {
     amount = l.price_from ? Number(l.price_from) : null;
+  }
+
+  // Limitar reservas al horario del negocio (opcional por negocio)
+  if (l.limit_to_hours) {
+    const week = weekOf(l);
+    if (week) {
+      const span = nights ? Array.from({ length: nights }, (_, i) => addDays(date, i)) : [date];
+      if (span.some((d) => !week[new Date(`${d}T12:00:00Z`).getUTCDay()])) redirect(`/negocio/${listingId}?error=cerrado`);
+      if (time && !slotInHours(week[new Date(`${date}T12:00:00Z`).getUTCDay()], time, l.slot_minutes)) redirect(`/negocio/${listingId}?error=hora`);
+    }
   }
 
   // Días bloqueados por calendarios externos (Airbnb, Booking, Google)

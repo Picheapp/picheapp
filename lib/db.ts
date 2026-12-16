@@ -28,6 +28,8 @@ export type DbListing = Listing & {
   extras?: { name: string; price: number }[];
   ical_import?: string | null;
   week_hours?: unknown;
+  limit_to_hours?: boolean;
+  features?: string[];
 };
 
 type Row = {
@@ -68,10 +70,12 @@ type Row = {
   extras: { name: string; price: number }[];
   ical_import: string | null;
   week_hours: unknown;
+  limit_to_hours: boolean;
+  features: string[];
 };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -112,6 +116,8 @@ export function fromRow(r: Row): DbListing {
     extras: Array.isArray(r.extras) ? r.extras : [],
     ical_import: r.ical_import,
     week_hours: r.week_hours ?? null,
+    limit_to_hours: Boolean(r.limit_to_hours),
+    features: r.features || [],
   };
 }
 

@@ -274,6 +274,8 @@ export async function updateListing(f: FormData) {
       .filter(Boolean)
       .slice(0, 12),
     ical_import: /^https:\/\//.test(s(f, 'ical_import', 500)) ? s(f, 'ical_import', 500) : null,
+    limit_to_hours: f.get('limit_to_hours') === 'on',
+    features: f.getAll('feature').map(String).filter((x) => /^[a-z]{2,20}$/.test(x)).slice(0, 16),
   };
   // Horario por día de la semana (h_o_0 … h_c_6, h_x_N = cerrado)
   if (f.has('h_o_1')) {

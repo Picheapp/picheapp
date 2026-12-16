@@ -1,3 +1,4 @@
+import { feat } from '@/lib/features';
 import './pichea.css';
 import Link from 'next/link';
 import type { DbListing as Listing } from '@/lib/db';
@@ -55,6 +56,20 @@ function Status({ l }: { l: Listing }) {
   return <span className="meta">No reclamado</span>;
 }
 
+function FeatureIcons({ l }: { l: Listing }) {
+  const f = ((l as Listing & { features?: string[] }).features || []).map(feat).filter((x) => x).slice(0, 5);
+  if (!f.length) return null;
+  return (
+    <span style={{ display: 'flex', gap: 4, fontSize: 13 }} aria-label={f.map((x) => x!.label).join(', ')}>
+      {f.map((x) => (
+        <span key={x!.slug} title={x!.label}>
+          {x!.icon}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) {
   return (
     <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
@@ -71,6 +86,7 @@ export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) 
         <span className="meta">
           <Icon name="pin" size={12} /> {l.town}
         </span>
+        <FeatureIcons l={l} />
         <Status l={l} />
       </div>
     </Link>
@@ -113,6 +129,7 @@ export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?
           </span>
         )}
         {!l.verified ? <span className="meta muted-s">No reclamado</span> : null}
+        <FeatureIcons l={l} />
       </div>
       <span className="lrow-go" aria-hidden="true">
         <Icon name="chevron" size={18} />
