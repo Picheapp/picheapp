@@ -1,15 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
-import { ListingRow } from '@/components/ListingCard';
-import { categories, getCategory } from '@/lib/data';
-import { getListings } from '@/lib/db';
-
-export const revalidate = 60;
-
-export function generateStaticParams() {
-  return categories.map((c) => ({ slug: c.slug }));
-}
+import Results from '@/components/Results';
+import { getCategory } from '@/lib/data';
+import { getListings, getRatings } from '@/lib/db';
+import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -17,28 +12,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: c ? `${c.label} — Pichea` : 'Pichea' };
 }
 
-export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<FilterParams> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const cat = getCategory(slug);
   if (!cat) notFound();
 
   const items = await getListings({ category: cat.slug });
+  const ratings = await getRatings(items.map((l) => l.id));
+  const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, sp[k]]));
 
   return (
     <>
       <TopBar title={cat.label} back="/explorar" />
       <section className="section">
         {items.length > 0 ? (
-          <>
-            <span className="sub">
-              {items.length} {items.length === 1 ? 'resultado' : 'resultados'} en Puerto Rico
-            </span>
-            <div className="list">
-              {items.map((l) => (
-                <ListingRow key={l.id} l={l} />
-              ))}
-            </div>
-          </>
+          <Results list={items} ratings={ratings} sp={filters} base={`/explorar/${cat.slug}`} />
         ) : (
           <div className="panel" style={{ marginTop: 8 }}>
             <h3>Todavía no hay negocios en {cat.label}</h3>

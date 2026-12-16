@@ -374,6 +374,7 @@ try {
     );
     alter table public.reports enable row level security;
     alter table public.saved_searches enable row level security;
+    alter table public.listings add column if not exists week_hours jsonb;
   `);
   console.log('[migrate] Pichea 2.3 lista.');
 

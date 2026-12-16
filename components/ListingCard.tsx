@@ -4,6 +4,9 @@ import type { DbListing as Listing } from '@/lib/db';
 import { categories, categoryPhoto } from '@/lib/data';
 import Icon from './Icon';
 import CatIcon from './CatIcon';
+import OpenBadge from './OpenBadge';
+import { weekOf } from '@/lib/hours';
+import type { Rating } from '@/lib/db';
 
 function initials(name: string) {
   return name
@@ -74,7 +77,18 @@ export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) 
   );
 }
 
-export function ListingRow({ l }: { l: Listing }) {
+/** Estrellas y número de reseñas: "★ 4.6 (12)". */
+export function Stars({ r }: { r?: Rating }) {
+  if (!r || !r.count) return null;
+  return (
+    <span className="stars-s" aria-label={`${r.avg} de 5 estrellas, ${r.count} reseñas`}>
+      ★ <b>{r.avg.toFixed(1)}</b> <span>({r.count})</span>
+    </span>
+  );
+}
+
+export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?: number | null }) {
+  const week = weekOf(l);
   return (
     <Link href={`/negocio/${l.id}`} className="lrow">
       <Media l={l} className="thumb" />
@@ -85,11 +99,19 @@ export function ListingRow({ l }: { l: Listing }) {
         </span>
         <span className="meta">
           {l.type} · {l.town}
+          {km != null ? ` · ${km < 10 ? km.toFixed(1) : Math.round(km)} km` : ''}
         </span>
-        <span className="meta">
-          <Icon name="pin" size={12} />
-          {l.address || l.town}
-        </span>
+        {(rating?.count || week) ? (
+          <span className="meta row-facts">
+            <Stars r={rating} />
+            <OpenBadge week={week} compact />
+          </span>
+        ) : (
+          <span className="meta">
+            <Icon name="pin" size={12} />
+            {l.address || l.town}
+          </span>
+        )}
         {!l.verified ? <span className="meta muted-s">No reclamado</span> : null}
       </div>
       <span className="lrow-go" aria-hidden="true">

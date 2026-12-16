@@ -3,6 +3,7 @@ import TopBar from '@/components/TopBar';
 import { db, requireSession } from '@/lib/auth';
 import { updateListing } from '@/app/actions/more';
 import { MODE_LABEL, type BookingMode } from '@/lib/booking';
+import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar negocio — Pichea' };
@@ -15,6 +16,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
   const { data: l } = await c.from('listings').select('*').eq('id', id).maybeSingle();
   if (!l) notFound();
   if (l.owner_id !== se.user.id && !se.isAdmin) redirect('/panel');
+  const week = weekOf(l);
   const F = ({ name, label, value, type = 'text', ph, max = 200 }: { name: string; label: string; value?: string | number | null; type?: string; ph?: string; max?: number }) => (
     <div className="field">
       <label htmlFor={name}>{label}</label>
@@ -46,10 +48,29 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           </div>
           <F name="address" label="Dirección" value={l.address} />
           <F name="town" label="Pueblo" value={l.town} max={80} />
-          <div className="field">
-            <label htmlFor="hours">Horario</label>
-            <textarea id="hours" name="hours" rows={3} maxLength={300} defaultValue={l.hours || ''} placeholder={'Lun–Vie 9am–6pm\nSáb 10am–4pm'} />
-          </div>
+          <fieldset className="panel hours-edit">
+            <legend>Horario</legend>
+            <p className="sub">Con esto tus clientes ven si estás abierto ahora. Deja vacío un día si no quieres mostrar horario, o márcalo Cerrado.</p>
+            {WEEK_ORDER.map((d) => {
+              const h = week ? week[d] : null;
+              const all = Boolean(h && h[0] === '00:00' && h[1] === '24:00');
+              return (
+                <div key={d} className="hours-row">
+                  <span className="hours-day">{DAY_NAMES[d]}</span>
+                  <input type="time" name={`h_o_${d}`} defaultValue={h && !all ? h[0] : ''} aria-label={`${DAY_NAMES[d]}: abre`} />
+                  <span className="sub">a</span>
+                  <input type="time" name={`h_c_${d}`} defaultValue={h && !all ? (h[1] === '24:00' ? '23:59' : h[1]) : ''} aria-label={`${DAY_NAMES[d]}: cierra`} />
+                  <label className="hours-x">
+                    <input type="checkbox" name={`h_24_${d}`} defaultChecked={all} /> 24 h
+                  </label>
+                  <label className="hours-x">
+                    <input type="checkbox" name={`h_x_${d}`} defaultChecked={Boolean(week && !h)} /> Cerrado
+                  </label>
+                </div>
+              );
+            })}
+            {l.hours && !week ? <p className="sub">Antes tenías escrito: {l.hours}</p> : null}
+          </fieldset>
           <F name="website" label="Sitio web o Instagram" value={l.website} ph="https://" />
           <F name="video_url" label="Video de YouTube (sale en Pichea TV)" value={l.video_url} ph="https://youtube.com/…" max={300} />
           <div className="field">

@@ -27,6 +27,7 @@ export type DbListing = Listing & {
   price_weekend?: number | null;
   extras?: { name: string; price: number }[];
   ical_import?: string | null;
+  week_hours?: unknown;
 };
 
 type Row = {
@@ -66,10 +67,11 @@ type Row = {
   price_weekend: number | null;
   extras: { name: string; price: number }[];
   ical_import: string | null;
+  week_hours: unknown;
 };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -109,6 +111,7 @@ export function fromRow(r: Row): DbListing {
     price_weekend: r.price_weekend,
     extras: Array.isArray(r.extras) ? r.extras : [],
     ical_import: r.ical_import,
+    week_hours: r.week_hours ?? null,
   };
 }
 
@@ -116,7 +119,16 @@ function publicClient() {
   return createPlainClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 }
 
-const sampleAsDb: DbListing[] = sample.map((l) => ({ ...l, verified: l.verified ?? true, status: 'approved' }));
+// Horarios de ejemplo solo para la vista previa sin base de datos (nunca se usan con datos reales).
+const SAMPLE_HOURS: Record<string, string> = {
+  restaurantes: 'Lun–Jue 11am–10pm\nVie–Sáb 11am–12am\nDom 12pm–9pm',
+  'vida-nocturna': 'Jue–Sáb 6pm–2am\nDom–Mié cerrado',
+  museos: 'Mié–Dom 10am–5pm\nLun–Mar cerrado',
+  compras: 'Lun–Sáb 9am–9pm\nDom 11am–7pm',
+  botes: 'Todos los días 8am–5pm',
+  alquileres: 'Todos los días 7am–7pm',
+};
+const sampleAsDb: DbListing[] = sample.map((l) => ({ ...l, verified: l.verified ?? true, status: 'approved', hours: SAMPLE_HOURS[l.category] ?? null }));
 
 export async function getListings(opts: { category?: string; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
   if (!hasSupabase) {
@@ -169,4 +181,22 @@ export function slugify(name: string) {
       .replace(/^-+|-+$/g, '')
       .slice(0, 50) || 'negocio'
   );
+}
+
+export type Rating = { avg: number; count: number };
+
+/** Promedio de estrellas de las reseñas aprobadas de cada negocio. */
+export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
+  const out: Record<string, Rating> = {};
+  if (!hasSupabase || ids.length === 0) return out;
+  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids.slice(0, 500)).eq('status', 'approved').limit(5000);
+  if (error || !data) return out;
+  const acc: Record<string, { sum: number; n: number }> = {};
+  for (const r of data as { listing_id: string; rating: number }[]) {
+    const a = (acc[r.listing_id] ||= { sum: 0, n: 0 });
+    a.sum += Number(r.rating) || 0;
+    a.n += 1;
+  }
+  for (const [id, a] of Object.entries(acc)) out[id] = { avg: Math.round((a.sum / a.n) * 10) / 10, count: a.n };
+  return out;
 }

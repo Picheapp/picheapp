@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { weekOf, type Week } from '@/lib/hours';
+import OpenBadge from '@/components/OpenBadge';
+
 import { notFound } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { initials, listingImage, VBadge } from '@/components/ListingCard';
@@ -26,6 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title: l ? `${l.name} — ${l.type} en ${l.town} | Pichea` : 'Pichea',
     description: l?.about?.slice(0, 155),
   };
+}
+
+const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function openingSpec(week: Week) {
+  return week.flatMap((d, i) => (d ? [{ '@type': 'OpeningHoursSpecification', dayOfWeek: SCHEMA_DAYS[i], opens: d[0], closes: d[1] === '24:00' ? '23:59' : d[1] }] : []));
 }
 
 function digits(s: string | null | undefined) {
@@ -101,6 +109,7 @@ export default async function BusinessPage({
 
   const img = listingImage(l);
   const cat = categories.find((c) => c.slug === l.category);
+  const week = weekOf(l);
   const phone = digits(l.phone);
   const wa = digits(l.whatsapp) || phone;
   const waText = encodeURIComponent(`Hola, te encontré en Pichea. Quisiera información sobre ${l.name}.`);
@@ -127,6 +136,7 @@ export default async function BusinessPage({
             telephone: l.phone || undefined,
             address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
             geo: l.lat && l.lng ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined,
+            openingHoursSpecification: week ? openingSpec(week) : undefined,
             aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
           }).replace(/</g, '\\u003c'),
         }}
@@ -168,6 +178,7 @@ export default async function BusinessPage({
               <Icon name="pin" size={14} /> {l.address}
             </span>
           )}
+          {week ? <OpenBadge week={week} /> : null}
         </div>
 
         <div className="qacts">
@@ -278,6 +289,7 @@ export default async function BusinessPage({
             bg: l.bg,
             bookable: Boolean(l.bookable),
             hours: l.hours,
+            week,
             website: l.website,
             mode: (l.booking_mode as BookingMode) || 'day',
             slotMinutes: l.slot_minutes,

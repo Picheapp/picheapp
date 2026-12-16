@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createBooking } from '@/app/actions';
 import { fmtSlot, makeSlots, rangePrice, type BookingMode } from '@/lib/booking';
+import { weekLines, type Week } from '@/lib/hours';
 
 const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
@@ -15,6 +16,7 @@ type Props = {
     bg: string;
     bookable: boolean;
     hours?: string | null;
+    week?: Week | null;
     website?: string | null;
     mode?: BookingMode;
     slotMinutes?: number;
@@ -227,13 +229,25 @@ export default function BusinessTabs({ listing, busy = [], taken = {} }: Props) 
       {tab === 'Info' && (
         <div id={listing.bookable ? undefined : 'reservar'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="info">{listing.about || 'Este negocio todavía no ha añadido su descripción.'}</div>
-          {listing.hours && (
+          {listing.week ? (
+            <div className="info hours-box">
+              <strong>Horario</strong>
+              <ul className="hours-list">
+                {weekLines(listing.week).map((d) => (
+                  <li key={d.day} className={d.today ? 'today' : undefined}>
+                    <span>{d.day}</span>
+                    <span>{d.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : listing.hours ? (
             <div className="info" style={{ whiteSpace: 'pre-line' }}>
               <strong>Horario</strong>
               <br />
               {listing.hours}
             </div>
-          )}
+          ) : null}
           {listing.website && (
             <a className="info" href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="noopener" style={{ fontWeight: 700, color: '#102D4B' }}>
               Sitio web ↗

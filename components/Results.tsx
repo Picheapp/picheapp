@@ -1,0 +1,215 @@
+import Link from 'next/link';
+import { Suspense } from 'react';
+import type { DbListing, Rating } from '@/lib/db';
+import { categories } from '@/lib/data';
+import { activeCount, applyFilters, myPoint, PAGE_SIZE, type FilterParams } from '@/lib/filters';
+import { ListingRow } from './ListingCard';
+import NearMeButton from './NearMeButton';
+import ResultsMap, { type MapPin } from './ResultsMap';
+import Icon from './Icon';
+
+type Props = {
+  list: DbListing[];
+  ratings: Record<string, Rating>;
+  sp: FilterParams;
+  /** Ruta de esta página, por ejemplo /buscar o /explorar/restaurantes. */
+  base: string;
+  /** Parámetros propios de la página que se conservan (por ejemplo la búsqueda q). */
+  keep?: Record<string, string | undefined>;
+  empty?: React.ReactNode;
+};
+
+const SORTS: [string, string][] = [
+  ['', 'Relevancia'],
+  ['distancia', 'Distancia'],
+  ['estrellas', 'Mejor calificados'],
+  ['destacados', 'Destacados'],
+  ['precio', 'Precio más bajo'],
+  ['vistos', 'Más vistos'],
+  ['nombre', 'A–Z'],
+];
+
+function href(base: string, keep: Record<string, string | undefined>, sp: FilterParams, patch: Partial<FilterParams>) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(keep)) if (v) p.set(k, v);
+  const next: Record<string, string | undefined> = { ...sp, p: undefined, ...patch };
+  for (const [k, v] of Object.entries(next)) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+function FilterForm({ base, keep, sp, id }: { base: string; keep: Record<string, string | undefined>; sp: FilterParams; id: string }) {
+  const check = (name: keyof FilterParams, label: string) => (
+    <label className="fcheck" htmlFor={`${id}-${name}`}>
+      <input type="checkbox" id={`${id}-${name}`} name={name} value="1" defaultChecked={Boolean(sp[name])} />
+      <span>{label}</span>
+    </label>
+  );
+  return (
+    <form action={base} method="get" className="filter-form">
+      {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+      {sp.lat ? <input type="hidden" name="lat" value={sp.lat} /> : null}
+      {sp.lng ? <input type="hidden" name="lng" value={sp.lng} /> : null}
+      <div className="fgroup">
+        <span className="flabel">Mostrar</span>
+        {check('ab', 'Abierto ahora')}
+        {check('v', 'Verificados')}
+        {check('r', 'Con reservas')}
+        {check('f', 'Con fotos')}
+      </div>
+      <div className="fgroup">
+        <label className="flabel" htmlFor={`${id}-e`}>Calificación</label>
+        <select id={`${id}-e`} name="e" defaultValue={sp.e || ''}>
+          <option value="">Cualquiera</option>
+          <option value="3">3 estrellas o más</option>
+          <option value="4">4 estrellas o más</option>
+          <option value="4.5">4.5 estrellas o más</option>
+        </select>
+      </div>
+      <div className="fgroup">
+        <span className="flabel">Precio ($)</span>
+        <div className="frow">
+          <input type="number" inputMode="numeric" min={0} name="pmin" placeholder="Mín." defaultValue={sp.pmin || ''} aria-label="Precio mínimo" />
+          <span className="sub">a</span>
+          <input type="number" inputMode="numeric" min={0} name="pmax" placeholder="Máx." defaultValue={sp.pmax || ''} aria-label="Precio máximo" />
+        </div>
+      </div>
+      {sp.lat ? (
+        <div className="fgroup">
+          <label className="flabel" htmlFor={`${id}-km`}>Distancia</label>
+          <select id={`${id}-km`} name="km" defaultValue={sp.km || ''}>
+            <option value="">Cualquiera</option>
+            {[2, 5, 10, 25, 50].map((k) => (
+              <option key={k} value={k}>
+                A {k} km o menos
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      <div className="fgroup">
+        <label className="flabel" htmlFor={`${id}-o`}>Ordenar por</label>
+        <select id={`${id}-o`} name="o" defaultValue={sp.o || (sp.lat ? 'distancia' : '')}>
+          {SORTS.filter(([k]) => k !== 'distancia' || sp.lat).map(([k, label]) => (
+            <option key={k || 'rel'} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button type="submit" className="cta navy">
+        Ver resultados
+      </button>
+      {activeCount(sp) > 0 || sp.o ? (
+        <Link href={href(base, keep, {}, {})} className="flink">
+          Borrar filtros
+        </Link>
+      ) : null}
+    </form>
+  );
+}
+
+export default function Results({ list, ratings, sp, base, keep = {}, empty }: Props) {
+  const hits = applyFilters(list, ratings, sp);
+  const pages = Math.max(1, Math.ceil(hits.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number(sp.p) || 1));
+  const shown = hits.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const me = myPoint(sp);
+  const n = activeCount(sp);
+  const pins: MapPin[] = shown
+    .filter((h) => h.coords)
+    .map((h) => ({
+      id: h.l.id,
+      name: h.l.name,
+      sub: `${h.l.type} · ${h.l.town}`,
+      lat: h.coords![0],
+      lng: h.coords![1],
+      color: categories.find((c) => c.slug === h.l.category)?.fg || '#102D4B',
+    }));
+  const chip = (key: keyof FilterParams, label: string, value = '1') => {
+    const on = sp[key] === value;
+    return (
+      <Link key={key + value} href={href(base, keep, sp, { [key]: on ? undefined : value })} className={`pill-btn${on ? ' on' : ''}`} aria-pressed={on}>
+        {on ? '✓ ' : ''}
+        {label}
+      </Link>
+    );
+  };
+
+  return (
+    <div className="results">
+      <aside className="results-side" aria-label="Filtros">
+        <h2 className="results-side-title">Filtros</h2>
+        <Suspense fallback={null}>
+          <NearMeButton className="pill-btn wide" />
+        </Suspense>
+        <FilterForm base={base} keep={keep} sp={sp} id="fs" />
+      </aside>
+
+      <div className="results-main">
+        <div className="hscroll results-chips">
+          <Suspense fallback={null}>
+            <NearMeButton />
+          </Suspense>
+          {chip('ab', 'Abierto ahora')}
+          {chip('e', '★ 4+', '4')}
+          {chip('v', 'Verificados')}
+          {chip('r', 'Con reservas')}
+        </div>
+        <details className="filters-sheet">
+          <summary className="pill-btn">
+            <Icon name="sliders" size={15} /> Más filtros{n ? ` (${n})` : ''}
+          </summary>
+          <FilterForm base={base} keep={keep} sp={sp} id="fm" />
+        </details>
+
+        <div className="results-head">
+          <span className="sub">
+            <b>{hits.length}</b> {hits.length === 1 ? 'resultado' : 'resultados'}
+            {pages > 1 ? ` · página ${page} de ${pages}` : ''}
+          </span>
+        </div>
+
+        {shown.length > 0 ? (
+          <div className="list">
+            {shown.map((h) => (
+              <ListingRow key={h.l.id} l={h.l} rating={h.rating} km={h.km} />
+            ))}
+          </div>
+        ) : n > 0 ? (
+          <div className="empty">
+            Ningún negocio cumple con estos filtros. <Link href={href(base, keep, {}, {})}>Borrar filtros</Link>
+          </div>
+        ) : (
+          empty || <div className="empty">Todavía no hay negocios aquí.</div>
+        )}
+
+        {pages > 1 ? (
+          <nav className="pager" aria-label="Páginas">
+            {page > 1 ? (
+              <Link className="pill-btn" href={href(base, keep, sp, { p: String(page - 1) })}>
+                ← Anterior
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="sub">
+              {page} / {pages}
+            </span>
+            {page < pages ? (
+              <Link className="pill-btn" href={href(base, keep, sp, { p: String(page + 1) })}>
+                Siguiente →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        ) : null}
+      </div>
+
+      <div className="results-map">
+        <ResultsMap pins={pins} me={me} />
+      </div>
+    </div>
+  );
+}

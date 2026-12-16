@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
 import { createCheckout, hasStripe } from '@/lib/stripe';
@@ -254,7 +255,6 @@ export async function updateListing(f: FormData) {
     town: s(f, 'town', 80),
     phone: s(f, 'phone', 30) || null,
     whatsapp: s(f, 'whatsapp', 30) || null,
-    hours: s(f, 'hours', 300) || null,
     website: s(f, 'website', 200) || null,
     video_url: s(f, 'video_url', 300) || null,
     price_from: num(f, 'price_from'),
@@ -275,6 +275,22 @@ export async function updateListing(f: FormData) {
       .slice(0, 12),
     ical_import: /^https:\/\//.test(s(f, 'ical_import', 500)) ? s(f, 'ical_import', 500) : null,
   };
+  // Horario por día de la semana (h_o_0 … h_c_6, h_x_N = cerrado)
+  if (f.has('h_o_1')) {
+    const t = (k: string) => {
+      const v = s(f, k, 5);
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+    };
+    const week = [0, 1, 2, 3, 4, 5, 6].map((d) => {
+      if (f.get(`h_x_${d}`) === 'on') return null;
+      if (f.get(`h_24_${d}`) === 'on') return ['00:00', '24:00'];
+      const o = t(`h_o_${d}`);
+      const cl = t(`h_c_${d}`);
+      return o && cl ? [o, cl] : null;
+    });
+    patch.week_hours = week.some(Boolean) ? week : null;
+    patch.hours = week.some(Boolean) ? weekLines(week as Week).map((x) => `${x.day}: ${x.text}`).join('\n') : null;
+  }
   if (!patch.name) delete patch.name;
   if (photo) Object.assign(patch, { photo_url: photo, photo_credit: null });
 

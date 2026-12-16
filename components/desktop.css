@@ -216,3 +216,20 @@ html.app-mode .to-desk { display: inline-block; color: #c9d4e3; font-size: 14px;
 @media (min-width: 1280px) {
   html:not(.app-mode) .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ---------- Fase 1: lista con filtros a la izquierda y mapa a la derecha ---------- */
+@media (min-width: 1024px) {
+  html:not(.app-mode) .results { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 0.9fr); gap: 24px; align-items: start; }
+  html:not(.app-mode) .results-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 92px; background: #fff; border-radius: 22px; padding: 18px; box-shadow: var(--shadow-1); }
+  html:not(.app-mode) .results-side-title { margin: 0; font-size: 18px; font-weight: 800; color: var(--navy); }
+  html:not(.app-mode) .results-side .pill-btn.wide { width: 100%; justify-content: center; }
+  html:not(.app-mode) .results-chips, html:not(.app-mode) .filters-sheet { display: none; }
+  html:not(.app-mode) .results-main .list { grid-template-columns: 1fr; }
+  html:not(.app-mode) .results-map { display: block; position: sticky; top: 92px; }
+  html:not(.app-mode) .results-map-box { height: calc(100vh - 120px); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-1); background: #dfe7ef; }
+  html.dark:not(.app-mode) .results-side { background: var(--card, #142235); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  html:not(.app-mode) .results { grid-template-columns: 230px minmax(0, 1fr); }
+  html:not(.app-mode) .results-map { display: none; }
+}
