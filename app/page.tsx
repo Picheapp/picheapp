@@ -29,7 +29,7 @@ export default async function Home() {
 
   return (
     <>
-      <header className="hero">
+      <header className="hero home-hero">
         <div className="row between">
           <div className="logo">
             <img src="/logo-192.png" alt="Pichea" width={40} height={40} style={{ borderRadius: 11, background: "#000", objectFit: "cover" }} />
@@ -52,6 +52,7 @@ export default async function Home() {
           <br />
           en la isla.
         </h1>
+        <p className="home-lead">Negocios verificados, servicios, alquileres, eventos y marketplace de Puerto Rico.</p>
         <form className="search" action="/buscar" role="search">
           <Icon name="search" size={20} />
           <input name="q" placeholder="Negocios, servicios, alquileres…" aria-label="Buscar" />
@@ -68,7 +69,7 @@ export default async function Home() {
         </div>
       </header>
 
-      <section className="section">
+      <section className="section home-cats">
         <div className="hscroll">
           {main.map((c) => (
             <CategoryChip key={c.slug} c={c} />

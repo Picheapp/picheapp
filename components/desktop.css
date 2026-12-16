@@ -1,0 +1,200 @@
+/* =========================================================================
+   Versión de computadora (desktop)
+   Solo aplica en pantallas de 1024px o más y fuera del modo app.
+   El teléfono y la app (App Store / instalada / ?app=1) siguen con el diseño móvil.
+   ========================================================================= */
+
+/* Piezas que solo existen en desktop: escondidas por defecto */
+.dhead, .dfoot, .home-lead { display: none; }
+.to-desk { display: none; }
+html.app-mode .to-desk { display: inline-block; color: #c9d4e3; font-size: 14px; font-weight: 600; text-decoration: underline; }
+
+@media (min-width: 1024px) {
+  html:not(.app-mode) {
+    --desk-w: 1200px;
+    --dhead-h: 72px;
+  }
+  html:not(.app-mode) body { background: var(--bg); }
+
+  /* ---- Estructura: sin marco de teléfono, ancho completo ---- */
+  html:not(.app-mode) .desk-bg { display: block; padding: 0; min-height: 0; }
+  html:not(.app-mode) .desk-side { display: none; }
+  html:not(.app-mode) .app {
+    max-width: var(--desk-w);
+    margin: 0 auto;
+    min-height: calc(100dvh - var(--dhead-h));
+    height: auto;
+    max-height: none;
+    border-radius: 0;
+    overflow: visible;
+    box-shadow: none;
+    background: transparent;
+    padding: 0 32px 48px;
+    display: block;
+  }
+  html:not(.app-mode) .app-content { padding-bottom: 0; }
+  html:not(.app-mode) .bnav { display: none; }
+
+  /* ---- Barra superior ---- */
+  html:not(.app-mode) .dhead {
+    display: block;
+    position: sticky; top: 0; z-index: 80;
+    height: var(--dhead-h);
+    background: var(--navy);
+    color: #fff;
+    box-shadow: 0 2px 16px rgba(7, 24, 43, 0.18);
+  }
+  .dhead-in { max-width: var(--desk-w); height: 100%; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 28px; }
+  .dhead .logo-word { font-size: 22px; color: #fff; }
+  .dhead-nav { display: flex; gap: 4px; }
+  .dhead-nav a { padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #c9d4e3; }
+  .dhead-nav a:hover { color: #fff; background: var(--navy-2); }
+  .dhead-nav a.on { color: #fff; background: var(--navy-2); box-shadow: inset 0 -3px 0 var(--red); }
+  .dhead-search { flex: 1; min-width: 160px; max-width: 340px; margin-left: auto; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--navy-2); color: #9fb3cc; }
+  .dhead-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font-size: 14px; }
+  .dhead-search input::placeholder { color: #9fb3cc; }
+  .dhead-search:focus-within { box-shadow: 0 0 0 2px var(--red); }
+  .dhead-actions { display: flex; align-items: center; gap: 8px; }
+  .dhead-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--navy-2); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .dhead-ic:hover { background: #1c4570; }
+  .dhead-cta { height: 42px; padding: 0 16px; margin-left: 4px; border-radius: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .dhead-cta:hover { filter: brightness(1.08); }
+
+  /* ---- Pie de página ---- */
+  html:not(.app-mode) .dfoot { display: block; background: var(--navy); color: #c9d4e3; margin-top: 24px; }
+  .dfoot-in { max-width: var(--desk-w); margin: 0 auto; padding: 48px 32px 32px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+  .dfoot-brand { display: flex; flex-direction: column; gap: 12px; }
+  .dfoot-brand .logo-word { color: #fff; font-size: 20px; }
+  .dfoot-brand p { margin: 0; font-size: 14px; line-height: 1.55; max-width: 340px; }
+  .dfoot-app { align-self: flex-start; font-size: 13px; font-weight: 700; color: #fff; border: 1px solid #2a4a6e; border-radius: 10px; padding: 8px 12px; }
+  .dfoot-col { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+  .dfoot-col b { color: #fff; font-size: 14px; margin-bottom: 4px; }
+  .dfoot-col a:hover { color: #fff; text-decoration: underline; }
+  .dfoot-bottom { max-width: var(--desk-w); margin: 0 auto; padding: 16px 32px 28px; border-top: 1px solid #16324f; font-size: 13px; color: #8aa0ba; }
+
+  /* El botón de modo oscuro baja a la esquina */
+  html:not(.app-mode) .theme-btn { top: auto; bottom: 24px; right: 24px; }
+
+  /* ---- Secciones y títulos ---- */
+  html:not(.app-mode) .section { padding: 32px 0 0; gap: 16px; }
+  html:not(.app-mode) .section-title h2 { font-size: 24px; letter-spacing: -0.3px; }
+  html:not(.app-mode) .section-title a { font-size: 14px; }
+  html:not(.app-mode) .topbar { position: static; background: transparent; backdrop-filter: none; border-bottom: 0; padding: 28px 0 0; }
+  html:not(.app-mode) .topbar h1 { font-size: 30px; letter-spacing: -0.5px; }
+  html:not(.app-mode) .dtabs { top: var(--dhead-h); padding: 16px 0 8px; }
+
+  /* Encabezados de sección (Market, Eventos, Clasificados, Servicios, Perfil, paneles) */
+  html:not(.app-mode) .hero,
+  html:not(.app-mode) .dash-hero { margin-top: 28px; border-radius: 28px; padding: 36px 40px; }
+  html:not(.app-mode) .hero h1 { font-size: 36px; letter-spacing: -0.8px; }
+  html:not(.app-mode) .hero .search { max-width: 680px; }
+  html:not(.app-mode) .hero .hscroll { margin: 0 !important; padding: 0 !important; flex-wrap: wrap; overflow: visible; }
+
+  /* Inicio: banner grande */
+  html:not(.app-mode) .home-hero {
+    padding: 56px 56px 48px;
+    gap: 18px;
+    background:
+      radial-gradient(circle at 85% 20%, rgba(245, 34, 53, 0.28) 0, transparent 42%),
+      radial-gradient(circle at 15% 0%, #1c4570 0, var(--navy) 60%);
+  }
+  html:not(.app-mode) .home-hero > .row.between:first-child { display: none; }
+  html:not(.app-mode) .home-hero h1 { font-size: 56px; line-height: 1.02; letter-spacing: -1.6px; font-weight: 900; }
+  html:not(.app-mode) .home-hero h1 br { display: none; }
+  html:not(.app-mode) .home-lead { display: block; margin: -4px 0 6px; font-size: 18px; line-height: 1.5; color: #c9d4e3; max-width: 620px; }
+  html:not(.app-mode) .home-hero .search { height: 60px; border-radius: 18px; max-width: 720px; }
+  html:not(.app-mode) .home-hero .search input { font-size: 17px; }
+  html:not(.app-mode) .home-hero .search button { width: 48px; height: 48px; border-radius: 14px; }
+
+  /* Categorías del inicio: todas a la vista */
+  html:not(.app-mode) .home-cats .hscroll { margin: 0; padding: 0; overflow: visible; flex-wrap: wrap; justify-content: space-between; gap: 18px 12px; }
+  html:not(.app-mode) .cat-chip { width: 92px; }
+  html:not(.app-mode) .cat-chip:hover .cat-icon { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(7, 24, 43, 0.12); }
+  html:not(.app-mode) .cat-icon { width: 72px; height: 72px; border-radius: 22px; transition: transform .15s, box-shadow .15s; }
+  html:not(.app-mode) .cat-label { font-size: 13px; }
+  html:not(.app-mode) .grid4 { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 22px 12px; }
+
+  /* Carrusel */
+  html:not(.app-mode) .slider { height: 360px; border-radius: 28px; }
+  html:not(.app-mode) .slide-text { left: 48px; right: 50%; bottom: 48px; gap: 10px; }
+  html:not(.app-mode) .slide-text .big { font-size: 36px; letter-spacing: -0.6px; }
+  html:not(.app-mode) .slide-text .btn { font-size: 15px; padding: 12px 18px; }
+
+  /* Accesos rápidos y tarjetas de panel */
+  html:not(.app-mode) .hub { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  html:not(.app-mode) .hub a { padding: 20px; transition: transform .15s, box-shadow .15s; }
+  html:not(.app-mode) .hub a:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(7, 24, 43, 0.08); }
+  html:not(.app-mode) .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  html:not(.app-mode) .grid2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  html:not(.app-mode) .addbar { padding: 24px 28px; border-radius: 22px; }
+  html:not(.app-mode) .addbar b { font-size: 20px; }
+
+  /* Filas de negocios: cuadrícula en vez de carrusel (máximo 2 líneas) */
+  html:not(.app-mode) .hscroll:has(> .card) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  html:not(.app-mode) .section:has(.section-title a) .hscroll:has(> .card) > .card:nth-child(n + 11) { display: none; }
+  html:not(.app-mode) .card.w { width: auto; }
+  html:not(.app-mode) .card { transition: transform .15s, box-shadow .15s; }
+  html:not(.app-mode) a.card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(7, 24, 43, 0.1); }
+  html:not(.app-mode) .card .ph { height: 150px; }
+
+  /* Chips y botones de filtro: en líneas, sin desplazarse de lado */
+  html:not(.app-mode) .hscroll:not(:has(> .card)) { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
+  html:not(.app-mode) .tabs { flex-wrap: wrap; overflow: visible; }
+
+  /* Listas (resultados, categorías, panel): 2 columnas */
+  html:not(.app-mode) .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  html:not(.app-mode) .list > * { min-width: 0; }
+  html:not(.app-mode) .lrow { padding: 12px; transition: box-shadow .15s; }
+  html:not(.app-mode) a.lrow:hover { box-shadow: 0 8px 22px rgba(7, 24, 43, 0.08); }
+  html:not(.app-mode) .lrow .thumb { width: 96px; height: 96px; }
+
+  /* Formularios: ancho cómodo para leer */
+  html:not(.app-mode) .form { max-width: 720px; }
+  html:not(.app-mode) .empty { padding: 64px 20px; }
+
+  /* ---- Perfil de negocio ---- */
+  html:not(.app-mode) .biz-hero { height: 440px; margin-top: 28px; border-radius: 28px; overflow: hidden; }
+  html:not(.app-mode) .biz-hero .top { top: 20px; left: 20px; right: 20px; }
+  html:not(.app-mode) .biz-sheet {
+    max-width: 880px;
+    margin: -64px auto 0;
+    border-radius: 28px;
+    padding: 32px 40px 32px;
+    box-shadow: 0 20px 50px rgba(7, 24, 43, 0.12);
+  }
+  html:not(.app-mode) .biz-sheet h1 { font-size: 34px; letter-spacing: -0.6px; }
+  html:not(.app-mode) .biz-sheet + div { max-width: 880px; margin: 0 auto; padding: 20px 0 24px !important; }
+  html:not(.app-mode) .action-bar {
+    position: sticky; bottom: 20px; left: auto; transform: none;
+    max-width: 880px; margin: 0 auto;
+    padding: 14px 20px;
+    border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: 0 14px 40px rgba(7, 24, 43, 0.16);
+  }
+
+  /* ---- Mensajes ---- */
+  html:not(.app-mode) .chat { max-width: 880px; margin: 0 auto; padding: 24px 0 24px; }
+  html:not(.app-mode) .composer {
+    position: sticky; bottom: 20px; left: auto; transform: none;
+    max-width: 880px; margin: 0 auto;
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 10px 12px;
+    box-shadow: 0 14px 40px rgba(7, 24, 43, 0.14);
+  }
+
+  html:not(.app-mode) .map-box { height: 70vh; }
+
+  /* Modo oscuro en desktop */
+  html.dark:not(.app-mode) body { background: var(--bg); }
+}
+
+@media (min-width: 1280px) {
+  html:not(.app-mode) .list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
