@@ -51,8 +51,10 @@ html.dark .bnav .fab { border-color: #121f31; }
 /* ---------- Barra de arriba (computadora) ---------- */
 @media (min-width: 900px) {
   html:not(.app-mode) .dhead { background: var(--grad-head); box-shadow: 0 6px 24px rgba(7, 24, 43, 0.25); }
-  .dhead-nav { gap: 6px; padding: 5px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); }
-  .dhead-nav a { padding: 10px 16px; border-radius: 12px; font-size: 15px; font-weight: 800; color: #d5dfec; transition: background .15s, color .15s; }
+  .dhead-in { gap: 20px; }
+  .dhead .logo { flex-shrink: 0; margin-right: 8px; }
+  .dhead-nav { gap: 4px; padding: 5px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); flex-shrink: 0; }
+  .dhead-nav a { padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 800; color: #d5dfec; transition: background .15s, color .15s; }
   .dhead-nav a:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
   .dhead-nav a.on { color: #fff; background: var(--grad-red); box-shadow: 0 6px 16px rgba(245, 34, 53, 0.35); }
   .dhead-search { height: 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); }
@@ -60,8 +62,9 @@ html.dark .bnav .fab { border-color: #121f31; }
   .dhead-ic:hover { background: rgba(255, 255, 255, 0.2); }
   .dhead-cta { height: 46px; padding: 0 20px; border-radius: 14px; background: var(--grad-red); font-size: 15px; box-shadow: 0 8px 18px rgba(245, 34, 53, 0.35); }
 }
-@media (min-width: 900px) and (max-width: 1180px) {
+@media (min-width: 900px) and (max-width: 1320px) {
   .dhead-nav a { padding: 9px 10px; font-size: 14px; }
+  .dhead-search { min-width: 120px; }
 }
 
 /* ---------- Entrada del admin ---------- */
