@@ -4,7 +4,8 @@ import { categories } from '@/lib/data';
 import { TOWNS, townSlug } from '@/lib/towns';
 import { siteUrl } from '@/lib/stripe';
 
-export const revalidate = 3600;
+// This reads live listings; keep database access out of build-time prerendering.
+export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

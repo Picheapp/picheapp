@@ -6,7 +6,7 @@ Está en vivo en https://picheapp.com. Todo el texto que ve la gente va en **esp
 ## Cómo está hecho
 - **Web:** Next.js 15 (App Router), React 19 y TypeScript. Sin Tailwind: los estilos están en `app/globals.css` y `components/*.css`.
 - **Datos:** Supabase (Postgres, Auth y Storage). Lectura pública en `lib/db.ts` y escrituras con server actions en `app/actions/*.ts`.
-- **Base de datos:** `scripts/migrate.mjs` corre en cada build (`npm run build`). Debe ser idempotente (`if not exists`, `on conflict do nothing`). Los cambios de tablas van ahí.
+- **Base de datos**. El esquema está en `scripts/schema.mjs`. Validar con `npm run db:validate` en memoria. No ejecutar migraciones durante la compilación.
 - **App móvil:** `mobile/` tiene un proyecto Capacitor 9 que abre https://picheapp.com dentro de la app. Lo que cambies en la web sale en la app sin subir otra versión.
 
 ## Comandos
@@ -18,6 +18,7 @@ npx next build     # revisa tipos y build sin correr la migración
 Antes de dar algo por terminado, `npx next build` tiene que pasar.
 
 ## Ramas y publicación
+- En `codex/cloudflare-beta` usar `npm run cf:beta` para desplegar a Workers Free. Seguir `docs/cloudflare.md`. Mantener el dominio principal en Vercel hasta completar las pruebas.
 - **`pichea-app-v2` es la rama de producción.** Vercel (proyecto `pichea-app`) publica esa rama en picheapp.com.
 - Trabaja en una rama nueva (`fix/...` o `feature/...`) y abre un Pull Request hacia `pichea-app-v2`. No hagas push directo a producción.
 - `main` es la versión vieja. No la uses de base.
