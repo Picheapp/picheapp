@@ -594,6 +594,27 @@ try {
 
   // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
   await sql.unsafe(`
+    create table if not exists public.alert_preferences (
+      user_id uuid primary key references auth.users(id) on delete cascade,
+      email text, sms text, updated_at timestamptz not null default now()
+    );
+    create table if not exists public.alert_queue (
+      id uuid primary key default gen_random_uuid(),
+      notification_id uuid references public.notifications(id) on delete cascade,
+      channel text not null, state text not null default 'pending', created_at timestamptz default now(),
+      unique(notification_id,channel)
+    );
+    alter table public.alert_preferences enable row level security;
+    alter table public.alert_queue enable row level security;
+    create or replace function public.queue_alerts() returns trigger language plpgsql security definer set search_path=public as $
+    begin
+      insert into public.alert_queue(notification_id,channel)
+      select new.id, channel from public.alert_preferences p cross join (values ('email'),('sms')) channels(channel)
+      where p.user_id=new.user_id and ((channel='email' and p.email is not null) or (channel='sms' and p.sms is not null));
+      return new;
+    end $;
+    drop trigger if exists queue_alerts on public.notifications;
+    create trigger queue_alerts after insert on public.notifications for each row execute function public.queue_alerts();
     alter table public.events add column if not exists ticket_url text;
     create unique index if not exists booking_payment_active on public.payments(ref)
       where kind='booking' and status in ('pending','paid');
