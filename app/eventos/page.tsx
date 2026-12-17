@@ -51,7 +51,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
       </header>
       <Sec last>
         {items.length === 0 ? (
-          <Empty cta={{ href: '/panel/evento', label: 'Publicar un evento' }}>{queryText || selectedTown ? 'No encontramos eventos con esos filtros. Prueba con otro pueblo o palabra.' : 'Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.'}</Empty>
+          <Empty cta={queryText || selectedTown ? { href: '/eventos', label: 'Quitar filtros' } : { href: '/panel/evento', label: 'Publicar un evento' }}>{queryText || selectedTown ? 'No encontramos eventos con esos filtros. Prueba con otro pueblo o palabra.' : 'Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.'}</Empty>
         ) : (
           <div className="list">
             {items.map((e) => (
