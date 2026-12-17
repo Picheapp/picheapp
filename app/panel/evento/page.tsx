@@ -75,6 +75,9 @@ export default async function NuevoEvento({ searchParams }: { searchParams: Prom
             </div>
           )}
           <div className="field">
+            <label htmlFor="ticket_url">Taquilla externa (opcional)</label>
+            <input type="url" name="ticket_url" id="ticket_url" pattern="https://.+" maxLength={500} placeholder="https://…"/>
+            <small>Si usas este enlace, el proveedor externo gestiona el cobro y los boletos.</small>
             <label htmlFor="description">Descripción</label>
             <textarea id="description" name="description" rows={4} maxLength={3000} />
           </div>

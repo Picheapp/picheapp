@@ -594,6 +594,7 @@ try {
 
   // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
   await sql.unsafe(`
+    alter table public.events add column if not exists ticket_url text;
     create unique index if not exists booking_payment_active on public.payments(ref)
       where kind='booking' and status in ('pending','paid');
     create or replace function public.pichea_apply_payment(p_payment_id uuid, p_provider_ref text default null)

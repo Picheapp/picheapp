@@ -621,6 +621,8 @@ export async function createEvent(f: FormData) {
   const se = await requireSession('/panel/evento');
   const c = must(db());
   const title = s(f, 'title', 140);
+  const ticketUrl = s(f, 'ticket_url', 500);
+  if (ticketUrl && (!URL.canParse(ticketUrl) || !ticketUrl.startsWith('https://'))) redirect('/panel/evento?error=datos');
   const when = s(f, 'starts_at', 20);
   if (!title || !when) redirect('/panel/evento?error=datos');
   const photo = await uploadPhoto(f, 'foto', se.user.id, 'evento');
@@ -642,6 +644,7 @@ export async function createEvent(f: FormData) {
         owner_id: se.user.id,
         listing_id: s(f, 'listing_id', 100) || null,
         title,
+        ...(ticketUrl ? {ticket_url:ticketUrl} : {}),
         venue: s(f, 'venue', 140),
         town: s(f, 'town', 80),
         starts_at: new Date(start.getTime() + w * 7 * 864e5).toISOString(),
@@ -678,8 +681,8 @@ export async function buyTicket(f: FormData) {
   const se = await requireSession(`/eventos/${id}`);
   const c = must(db());
   const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
-  const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
-  if (!ev || ev.status !== 'approved') redirect('/eventos');
+  const { data: ev } = await c.from('events').select('*').eq('id', id).maybeSingle();
+  if (!ev || ev.status !== 'approved' || ev.ticket_url) redirect('/eventos');
   const { data: soldRows } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
   const soldList = (soldRows as { qty: number; ticket_type_id: string | null }[]) || [];
   if (ev.capacity) {
