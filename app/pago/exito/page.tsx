@@ -1,27 +1,26 @@
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
 import { db } from '@/lib/auth';
-import { getCheckout } from '@/lib/stripe';
-import { applyPayment } from '@/lib/payments';
+import { getUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pago — Pichea' };
 
 export default async function PagoExito({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { session_id } = await searchParams;
-  const s = session_id ? await getCheckout(session_id) : null;
+  const user = await getUser();
+  const c = user && session_id && /^cs_(test|live)_[A-Za-z0-9]+$/.test(session_id) ? db() : null;
   let ok = false;
-  let next = '/perfil?tab=pagos';
-  if (s && s.payment_status === 'paid' && s.client_reference_id) {
-    await applyPayment(s.client_reference_id, s.id);
-    ok = true;
-    const c = db();
-    const { data: p } = c ? await c.from('payments').select('kind,ref').eq('id', s.client_reference_id).maybeSingle() : { data: null };
-    if (p?.kind === 'ticket' && c) {
-      const { data: t } = await c.from('tickets').select('code').eq('id', p.ref).maybeSingle();
+  let next = user ? '/perfil?tab=pagos' : '/entrar';
+  if (c && user && session_id) {
+    const { data: p } = await c.from('payments').select('kind,ref,status')
+      .eq('provider', 'stripe').eq('stripe_checkout_id', session_id).eq('user_id', user.id).maybeSingle();
+    ok = p?.status === 'paid';
+    if (ok && p?.kind === 'ticket') {
+      const { data: t } = await c.from('tickets').select('code').eq('id', p.ref).eq('user_id', user.id).maybeSingle();
       if (t) next = `/boleto/${t.code}`;
-    } else if (String(p?.kind || '').startsWith('plan:')) next = '/panel?tab=plan';
-    else if (p?.kind === 'boost') next = '/vender?tab=anuncios';
+    } else if (ok && String(p?.kind || '').startsWith('plan:')) next = '/panel?tab=plan';
+    else if (ok && p?.kind === 'boost') next = '/vender?tab=anuncios';
   }
   return (
     <>

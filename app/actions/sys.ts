@@ -14,7 +14,9 @@ export async function bulkApprove(f: FormData) {
   else if (what === 'events') await c.from('events').update({ status: 'approved' }).eq('status', 'pending');
   else if (what === 'classifieds') await c.from('classifieds').update({ status: 'approved' }).eq('status', 'pending');
   else if (what === 'ads') {
-    const { data } = await c.from('ad_campaigns').select('id').eq('status', 'pending');
+    const { data, error } = await c.from('ad_campaigns').select('id')
+      .eq('status', 'pending').eq('stripe_checkout_required', false);
+    if (error) return;
     for (const a of (data as { id: string }[]) || []) await activateAd(a.id);
   } else return;
   await audit(se.user.email, `bulk.approve.${what}`);

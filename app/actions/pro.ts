@@ -162,19 +162,21 @@ export async function placeOrder(f: FormData) {
     })
     .select('id')
     .single();
+  if (!order) throw new Error('No se pudo iniciar el pedido.');
   // descuenta inventario
   for (const it of items) {
     const p = ((prods as { id: string; stock: number | null }[]) || []).find((x) => x.id === it.id);
     if (p && p.stock !== null) await c.from('products').update({ stock: Math.max(0, p.stock - it.qty) }).eq('id', it.id);
   }
   await notify(l.owner_id as string | null, `Nuevo pedido ${oc} de ${se.name} ($${total})`, '/panel/tienda?tab=pedidos');
-  if (order && hasStripe()) {
+  if (hasStripe()) {
     const { data: pay } = await c
       .from('payments')
       .insert({ user_id: se.user.id, kind: 'order', ref: order.id, amount: total, provider: 'stripe' })
       .select('id')
       .single();
-    const url = pay ? await createCheckout({ name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` }) : null;
+    if (!pay) throw new Error('No se pudo iniciar el pago.');
+    const url = await createCheckout({ name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` });
     if (url) redirect(url);
   }
   redirect(`/pedido/${oc}?nuevo=1`);
@@ -190,7 +192,7 @@ export async function orderStatus(f: FormData) {
   const se = await requireSession('/panel/tienda?tab=pedidos');
   const isBuyerCancel = o.buyer_id === se.user.id && status === 'cancelled' && o.status === 'pending';
   if (!isBuyerCancel && !(await canManage(o.listing_id as string, se))) return;
-  await c.from('orders').update({ status, ...(status === 'delivered' ? { paid: true } : {}) }).eq('id', id);
+  await c.from('orders').update({ status }).eq('id', id);
   // devuelve inventario si se cancela
   if (status === 'cancelled' && o.status !== 'cancelled') {
     for (const it of (o.items as { id: string; qty: number }[]) || []) {
@@ -216,19 +218,21 @@ export async function createAd(f: FormData) {
   const placement = s(f, 'placement', 10) === 'search' ? 'search' : 'home';
   const st = await getSettings();
   const budget = Math.round(days * (Number(st.ad_price_day) || 3) * 100) / 100;
+  const stripe = hasStripe();
   const image = await upload(f.get('imagen'), se.user.id, 'anuncio');
   const { data: ad } = await c
     .from('ad_campaigns')
-    .insert({ listing_id: listing, owner_id: se.user.id, placement, headline, keywords: s(f, 'keywords', 200).toLowerCase() || null, days, budget, image_url: image })
+    .insert({ listing_id: listing, owner_id: se.user.id, placement, headline, keywords: s(f, 'keywords', 200).toLowerCase() || null, days, budget, image_url: image, ...(stripe ? { stripe_checkout_required: true } : {}) })
     .select('id')
     .single();
   if (!ad) redirect('/panel/anuncios?error=datos');
   const { data: pay } = await c
     .from('payments')
-    .insert({ user_id: se.user.id, kind: 'ad', ref: ad.id, amount: budget, provider: hasStripe() ? 'stripe' : 'manual' })
+    .insert({ user_id: se.user.id, kind: 'ad', ref: ad.id, amount: budget, provider: stripe ? 'stripe' : 'manual' })
     .select('id')
     .single();
-  if (pay && hasStripe()) {
+  if (stripe) {
+    if (!pay) throw new Error('No se pudo iniciar el pago.');
     const url = await createCheckout({ name: `Anuncio Pichea (${days} días)`, amount: budget, paymentId: pay.id as string, email: se.user.email, cancelPath: '/panel/anuncios' });
     if (url) redirect(url);
   }
@@ -243,8 +247,9 @@ export async function adAction(f: FormData) {
   if (!ad) return;
   if (action === 'approve' || action === 'reject') {
     const se = await requireAdmin();
-    if (action === 'approve') await activateAd(id);
-    else {
+    if (action === 'approve') {
+      if (!await activateAd(id)) return;
+    } else {
       await c.from('ad_campaigns').update({ status: 'rejected' }).eq('id', id);
       await notify(ad.owner_id as string, `Tu anuncio "${ad.headline}" no fue aprobado`, '/panel/anuncios');
     }

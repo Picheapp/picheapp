@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/migrate.mjs && next build",
+    "build": "next build",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test:release-safety": "node --test scripts/migration-target.test.mjs",
     "start": "next start"
   },
   "dependencies": {

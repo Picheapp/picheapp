@@ -14,6 +14,9 @@ import '@/components/v4.css';
 import '@/components/v5.css';
 import '@/components/v6.css';
 
+// The global banners read Supabase. Render them on request, not in next build.
+export const dynamic = 'force-dynamic';
+
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {

@@ -508,6 +508,7 @@ export async function classifiedAction(f: FormData) {
   if (action === 'relist') await c.from('classifieds').update({ status: 'pending' }).eq('id', id);
   if (action === 'delete') await c.from('classifieds').delete().eq('id', id);
   if (action === 'boost') {
+    if (hasStripe() && it.owner_id !== se.user.id) redirect('/vender?sinpago=1');
     const st = await getSettings();
     const amount = Number(st.boost_price) || 5;
     const url = await pay(se.user.id, se.user.email, 'boost', id, amount, `Destacar anuncio: ${it.title}`, '/vender');
@@ -737,7 +738,8 @@ async function pay(userId: string, email: string | null | undefined, kind: strin
     .insert({ user_id: userId, kind, ref, amount, provider: hasStripe() ? 'stripe' : 'manual' })
     .select('id')
     .single();
-  if (!p || !hasStripe()) return null;
+  if (!hasStripe()) return null;
+  if (!p) throw new Error('No se pudo iniciar el pago.');
   return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
 }
 
@@ -747,7 +749,7 @@ export async function buyPlan(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const plan = s(f, 'plan', 20) === 'premium' ? 'premium' : 'pro';
   const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
-  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/planes?error=negocio');
+  if (!l || (l.owner_id !== se.user.id && (hasStripe() || !se.isAdmin))) redirect('/planes?error=negocio');
   const st = await getSettings();
   const amount = Number(plan === 'premium' ? st.plan_premium_price : st.plan_pro_price) || 0;
   const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${plan === 'premium' ? 'Premium' : 'Pro'} (30 días) — ${l.name}`, '/planes');
@@ -761,8 +763,13 @@ export async function adminPayment(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
-  if (action === 'paid') await applyPayment(id);
-  if (action === 'refunded' || action === 'failed') await c.from('payments').update({ status: action }).eq('id', id);
+  if (action === 'paid') {
+    if (!await applyPayment(id)) return;
+  } else if (action === 'refunded' || action === 'failed') {
+    const { data, error } = await c.from('payments').update({ status: action }).eq('id', id)
+      .eq('provider', 'manual').select('id').maybeSingle();
+    if (error || !data) return;
+  } else return;
   await audit(se.user.email, `payment.${action}`, id);
   revalidatePath('/admin');
 }
