@@ -22,6 +22,20 @@ export default function Privacidad() {
             información guardamos cuando usas Pichea, para qué la usamos y cómo puedes pedir que la borremos.
           </p>
 
+          <section aria-labelledby="eliminar-cuenta">
+            <h2 id="eliminar-cuenta" style={{ fontSize: 17, margin: '8px 0 0', scrollMarginTop: 80 }}>
+              Eliminar mi cuenta de PICHEA
+            </h2>
+            <p>
+              Para solicitar el borrado de tu cuenta de PICHEA y de los datos asociados,{' '}
+              <a href={`mailto:${CONTACT}?subject=Eliminar%20mi%20cuenta%20de%20PICHEA`}>envía una solicitud por correo</a>{' '}
+              desde la dirección que usas para entrar a PICHEA. Si el botón no abre tu correo, escríbenos a{' '}
+              <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. No tienes que reinstalar la app ni iniciar sesión.
+              No incluyas tu contraseña, códigos ni datos de tu tarjeta.
+            </p>
+            <p>Podemos pedirte que confirmes que la cuenta es tuya antes de tramitar la solicitud. Algunos datos pueden conservarse si la ley lo requiere.</p>
+          </section>
+
           <h2 style={{ fontSize: 17, margin: '8px 0 0' }}>Qué información guardamos</h2>
           <ul style={{ margin: 0, paddingLeft: 20 }}>
             <li>

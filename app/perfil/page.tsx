@@ -382,6 +382,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
               Panel de administración
             </Link>
           )}
+          <p><Link href="/privacidad#eliminar-cuenta">Solicitar que se elimine mi cuenta de PICHEA</Link></p>
           <form action={signOut}>
             <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15, width: '100%' }}>
               Cerrar sesión
