@@ -592,6 +592,70 @@ try {
   `);
   console.log('[migrate] Pichea 2.6 lista.');
 
+  // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
+  await sql.unsafe(`
+    create or replace function public.pichea_apply_payment(p_payment_id uuid, p_provider_ref text default null)
+    returns boolean
+    language plpgsql
+    security definer
+    set search_path = public
+    as $fn$
+    declare
+      v_payment public.payments%rowtype;
+      v_ad public.ad_campaigns%rowtype;
+      v_end date;
+    begin
+      update public.payments
+         set status = 'paid', provider_ref = coalesce(p_provider_ref, provider_ref)
+       where id = p_payment_id and status = 'pending'
+       returning * into v_payment;
+
+      if not found then
+        return false;
+      end if;
+
+      if v_payment.kind like 'plan:%' then
+        update public.listings
+           set plan = substring(v_payment.kind from 6),
+               plan_until = now() + interval '30 days',
+               featured = true
+         where id = v_payment.ref;
+        update public.profiles set role = 'business' where id = v_payment.user_id and role = 'user';
+      elsif v_payment.kind = 'ticket' then
+        update public.tickets set status = 'paid' where id = v_payment.ref and status = 'reserved';
+      elsif v_payment.kind = 'boost' then
+        update public.classifieds set boosted = true where id = v_payment.ref;
+      elsif v_payment.kind = 'ad' then
+        update public.ad_campaigns
+           set status = 'active', starts = current_date,
+               ends = current_date + greatest(days, 1)
+         where id = v_payment.ref
+         returning * into v_ad;
+        if found then
+          v_end := v_ad.ends;
+          insert into public.notifications (user_id, text, href)
+          values (v_ad.owner_id, format('Tu anuncio "%s" está activo hasta %s', v_ad.headline, v_end), '/panel/anuncios');
+        end if;
+      elsif v_payment.kind = 'order' then
+        update public.orders set paid = true where id = v_payment.ref;
+      end if;
+
+      if v_payment.user_id is not null then
+        update public.profiles
+           set points = points + round(v_payment.amount)::integer
+         where id = v_payment.user_id;
+        insert into public.notifications (user_id, text, href)
+        values (v_payment.user_id, format('Pago recibido: $%s', v_payment.amount), '/perfil?tab=pagos');
+      end if;
+
+      return true;
+    end;
+    $fn$;
+    revoke all on function public.pichea_apply_payment(uuid, text) from public, anon, authenticated;
+    grant execute on function public.pichea_apply_payment(uuid, text) to service_role;
+  `);
+  console.log('[migrate] Cumplimiento de Stripe idempotente listo.');
+
   // Negocios reales de información pública (no reclamados)
   const BGS = ['#E4F2E7', '#E3EEF8', '#E0F4FA', '#F1E8FD', '#FFF4D6', '#FDE8D8', '#FCE7F3'];
   const real = JSON.parse(readFileSync(new URL('../lib/real-listings.json', import.meta.url), 'utf8'));
@@ -607,15 +671,6 @@ try {
   }
   console.log(`[migrate] ${real.length} negocios públicos cargados.`);
 
-  // Ubicación GPS real (del respaldo de Listeo) para los negocios importados que no la tenían.
-  const gps = JSON.parse(readFileSync(new URL('../lib/listing-coords.json', import.meta.url), 'utf8'));
-  let puestos = 0;
-  for (const [id, [lat, lng]] of Object.entries(gps)) {
-    const r = await sql`update public.listings set lat = ${lat}, lng = ${lng} where id = ${id} and (lat is null or lng is null)`;
-    puestos += r.count || 0;
-  }
-  console.log(`[migrate] GPS real: ${puestos} negocios ubicados (${Object.keys(gps).length} en la lista).`);
-
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {
@@ -623,3 +678,4 @@ try {
   await sql.end({ timeout: 1 }).catch(() => {});
   process.exit(1);
 }
+
