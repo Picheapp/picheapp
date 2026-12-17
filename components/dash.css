@@ -74,17 +74,18 @@
 .ok { color: #1E6B3E; } .bad { color: #9B1C1C; } .warn { color: #8A5A00; }
 
 /* Storefront-style business previews in Admin → Negocios */
-.admin-business-card { display: grid; grid-template-columns: minmax(0, 1fr) 188px; align-items: stretch; gap: 18px; padding: 16px; }
-.admin-business-preview { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: start; gap: 16px; }
-.admin-business-photo { position: relative; width: 148px; height: 132px; border-radius: 15px; background-position: center; background-size: cover; overflow: hidden; }
+.admin-business-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.admin-business-card { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; padding: 14px; }
+.admin-business-preview { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 12px; }
+.admin-business-photo { position: relative; width: 88px; height: 100px; border-radius: 12px; background-position: center; background-size: cover; overflow: hidden; }
 .admin-business-photo::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); }
 .admin-business-initials { position: relative; z-index: 1; }
 .admin-photo-hint { position: absolute; z-index: 2; bottom: 9px; left: 10px; color: #fff; font-size: 11px; font-weight: 800; opacity: .9; }
 .admin-business-photo:hover .admin-photo-hint { text-decoration: underline; }
 .admin-business-main { min-width: 0; }
 .admin-business-title { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.admin-business-heading { gap: 10px; }
-.admin-business-title .t { font-size: 18px; }
+.admin-business-heading { gap: 8px; flex-direction: column; }
+.admin-business-title .t { font-size: 16px; }
 .admin-business-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .admin-tag { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: #536174; font-size: 11px; font-weight: 750; }
 .admin-tag.verified { border-color: #b9e1c7; background: #EAF6EF; color: #1E6B3E; }
@@ -99,9 +100,9 @@
 .admin-contact-pill:hover { border-color: var(--navy); background: #f4f7fb; text-decoration: none !important; }
 .admin-contact-pill span { color: var(--muted); font-weight: 600; }
 .admin-business-date { align-self: center; margin-left: auto; }
-.admin-quick-actions { flex-direction: column; justify-content: center; align-items: stretch; gap: 8px; padding: 4px 0 4px 16px; border-top: 0; border-left: 1px solid var(--line); }
-.admin-quick-actions .btn-s { width: 100%; }
-.admin-quick-actions form { width: 100%; }
+.admin-quick-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.admin-quick-actions .btn-s { width: 100%; min-width: 0; padding: 0 8px; }
+.admin-quick-actions form { width: 100%; min-width: 0; margin: 0; }
 .admin-quick-actions form .btn-s { width: 100%; }
 .admin-business-filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .admin-business-filters::-webkit-scrollbar { display: none; }
@@ -134,30 +135,42 @@ html.dark .admin-tag.featured { background: #2a2415; color: #f4d890; border-colo
 html.dark .admin-business-filters a { background: #141414; color: var(--text); }
 html.dark .admin-business-filters a.on { background: var(--red); color: #fff; border-color: var(--red); }
 @media (max-width: 760px) {
-  .admin-business-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .admin-business-preview { grid-template-columns: 116px minmax(0, 1fr); }
-  .admin-business-photo { width: 116px; height: 116px; }
-  .admin-quick-actions { flex-direction: row; justify-content: flex-start; border-left: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
-  .admin-quick-actions .btn-s { width: auto; flex: 1 1 125px; }
-  .admin-quick-actions form { width: auto; flex: 1 1 125px; }
-  .admin-quick-actions form .btn-s { width: 100%; }
   .admin-expanded-preview { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .admin-expanded-cover { min-height: 190px; }
   .admin-expanded-body { padding: 16px; }
 }
 @media (max-width: 480px) {
   .admin-business-card { padding: 12px; }
-  .admin-business-preview { grid-template-columns: 88px minmax(0, 1fr); gap: 11px; }
-  .admin-business-photo { width: 88px; height: 100px; border-radius: 12px; }
   .admin-business-title .t { font-size: 15px; }
-  .admin-business-heading { flex-direction: column; gap: 6px; }
+  .admin-business-heading { gap: 6px; }
   .admin-business-badges { gap: 4px; }
   .admin-business-meta { font-size: 12px; }
   .admin-business-about { font-size: 12px; -webkit-line-clamp: 2; }
   .admin-business-contact { gap: 6px; }
   .admin-contact-pill { padding: 5px 7px; font-size: 10px; }
   .admin-business-date { width: 100%; margin-left: 0; }
-  .admin-quick-actions .btn-s { flex-basis: 100px; font-size: 12px; }
+  .admin-quick-actions .btn-s { font-size: 12px; }
+}
+@media (min-width: 761px) {
+  .admin-business-card { padding: 18px; gap: 18px; }
+  .admin-business-preview { grid-template-columns: 148px minmax(0, 1fr); gap: 18px; }
+  .admin-business-photo { width: 148px; height: 132px; border-radius: 15px; }
+  .admin-business-heading { flex-direction: row; align-items: flex-start; gap: 12px; }
+  .admin-business-title .t { font-size: 18px; }
+  .admin-business-views { flex: 0 0 auto; white-space: nowrap; }
+  .admin-quick-actions { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1024px) {
+  html:not(.app-mode) .app-content .admin-business-list { grid-template-columns: minmax(0, 1fr); }
+  html:not(.app-mode) .app-content .admin-business-card { grid-template-columns: minmax(0, 1fr) 200px; gap: 22px; padding: 20px; }
+  html:not(.app-mode) .app-content .admin-business-preview { grid-template-columns: 180px minmax(0, 1fr); gap: 22px; }
+  html:not(.app-mode) .app-content .admin-business-photo { width: 180px; height: 156px; border-radius: 16px; }
+  html:not(.app-mode) .app-content .admin-business-title .t { font-size: 20px; }
+  html:not(.app-mode) .app-content .admin-business-about { -webkit-line-clamp: 3; font-size: 14px; }
+  html:not(.app-mode) .app-content .admin-quick-actions { grid-template-columns: minmax(0, 1fr); align-content: center; padding: 0 0 0 18px; border-top: 0; border-left: 1px solid var(--line); }
+  html:not(.app-mode) .app-content .admin-expanded-preview { grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); }
+  html:not(.app-mode) .app-content .admin-expanded-cover { min-height: 220px; }
+  html:not(.app-mode) .app-content .admin-expanded-body { padding: 20px 24px 20px 0; }
 }
 .hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .hub a { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
