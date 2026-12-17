@@ -1,5 +1,6 @@
 'use client';
 
+import { saleBreakdown } from '@/lib/serviceFee';
 import { useState } from 'react';
 import { placeOrder } from '@/app/actions/pro';
 
@@ -7,7 +8,7 @@ type P = { id: string; name: string; price: number; stock: number | null; photo_
 
 const fmt = (n: number) => `$${n.toFixed(2).replace(/\.00$/, '')}`;
 
-export default function Store({ listingId, products }: { listingId: string; products: P[] }) {
+export default function Store({ listingId, products, fee }: { fee?: boolean; listingId: string; products: P[] }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [delivery, setDelivery] = useState('pickup');
   const total = products.reduce((n, p) => n + (qty[p.id] || 0) * Number(p.price), 0);
@@ -82,8 +83,9 @@ export default function Store({ listingId, products }: { listingId: string; prod
               <label htmlFor="o_note">Nota</label>
               <input id="o_note" name="note" maxLength={500} placeholder="Opcional" />
             </div>
+            {fee && <div className="sub">Productos {fmt(total)} · Servicio Pichea (10%) {fmt(saleBreakdown(total).fee / 100)}</div>}
             <button className="cta" type="submit" style={{ height: 50, fontSize: 15 }}>
-              Pedir {count} · {fmt(total)}
+              Pedir {count} · {fmt(fee ? saleBreakdown(total).total : total)}
             </button>
           </div>
         )}

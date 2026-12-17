@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { audit, code, db, getSettings, notify, requireAdmin, requireSession } from '@/lib/auth';
 import { canManage } from '@/lib/team';
+import { merchantDestination } from '@/lib/stripe';
+import { saleBreakdown } from '@/lib/serviceFee';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { activateAd } from '@/lib/payments';
 
@@ -169,12 +171,13 @@ export async function placeOrder(f: FormData) {
   }
   await notify(l.owner_id as string | null, `Nuevo pedido ${oc} de ${se.name} ($${total})`, '/panel/tienda?tab=pedidos');
   if (order && hasStripe()) {
+    const destination = merchantDestination(l.owner_id);
     const { data: pay } = await c
       .from('payments')
-      .insert({ user_id: se.user.id, kind: 'order', ref: order.id, amount: total, provider: 'stripe' })
+      .insert({ user_id: se.user.id, kind: 'order', ref: order.id, amount: destination ? saleBreakdown(total).total : total, provider: 'stripe' })
       .select('id')
       .single();
-    const url = pay ? await createCheckout({ name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` }) : null;
+    const url = pay ? await createCheckout({ destination, name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` }) : null;
     if (url) redirect(url);
   }
   redirect(`/pedido/${oc}?nuevo=1`);

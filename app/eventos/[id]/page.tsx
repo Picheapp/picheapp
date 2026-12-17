@@ -1,3 +1,4 @@
+import { merchantDestination } from '@/lib/stripe';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { Notice } from '@/components/Dash';
@@ -95,6 +96,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
               Entrar para conseguir boletos
             </a>
           )}
+          {merchantDestination(e.owner_id) && <p className="sub">Los boletos de pago incluyen un cargo adicional de servicio del 10 % sobre el subtotal. Verás el desglose antes de pagar.</p>}
           <p className="sub">Recibes un código QR en Pichea. Muéstralo en la entrada.</p>
           {more && more.length > 0 && (
             <div className="row gap-8" style={{ flexWrap: 'wrap' }}>

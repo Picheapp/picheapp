@@ -1,3 +1,4 @@
+import { merchantDestination } from '@/lib/stripe';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
@@ -415,7 +416,7 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
+        {products.length > 0 && <Store fee={!!merchantDestination(l.owner_id)} listingId={l.id} products={products} />}
 
         {yt && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

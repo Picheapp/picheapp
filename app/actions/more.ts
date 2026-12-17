@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
+import { merchantDestination } from '@/lib/stripe';
+import { saleBreakdown } from '@/lib/serviceFee';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { applyPayment } from '@/lib/payments';
 
@@ -708,7 +710,7 @@ export async function buyTicket(f: FormData) {
     .single();
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
   if (amount > 0 && t) {
-    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
+    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`, merchantDestination(ev.owner_id));
     if (url) redirect(url);
   }
   await addPoints(se.user.id, 5);
@@ -740,16 +742,16 @@ export async function checkinTicket(f: FormData) {
 
 /* ---------------- Pagos y planes ---------------- */
 
-async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string, destination?: string) {
   const c = db();
   if (!c) return null;
   const { data: p } = await c
     .from('payments')
-    .insert({ user_id: userId, kind, ref, amount, provider: hasStripe() ? 'stripe' : 'manual' })
+    .insert({ user_id: userId, kind, ref, amount: destination ? saleBreakdown(amount).total : amount, provider: hasStripe() ? 'stripe' : 'manual' })
     .select('id')
     .single();
   if (!p || !hasStripe()) return null;
-  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
+  return createCheckout({ name, amount, destination, paymentId: p.id as string, email, cancelPath });
 }
 
 export async function buyPlan(f: FormData) {
