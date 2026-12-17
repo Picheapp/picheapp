@@ -11,10 +11,10 @@ android {
     namespace = "com.pichea.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.pichea.app"
+        applicationId "com.app.pichea"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 20
-        versionName "2.0"
+        versionCode providers.gradleProperty('picheaVersionCode').map { it.toInteger() }.getOrElse(20)
+        versionName providers.gradleProperty('picheaVersionName').getOrElse('6.5.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

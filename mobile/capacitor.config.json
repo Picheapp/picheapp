@@ -1,18 +1,35 @@
 {
-  "appId": "com.pichea.app",
+  "appId": "com.picheapp.picheapp",
   "appName": "Pichea",
   "webDir": "www",
   "server": {
     "url": "https://picheapp.com",
     "cleartext": false,
-    "allowNavigation": ["picheapp.com", "*.picheapp.com", "*.supabase.co"],
+    "allowNavigation": [
+      "picheapp.com",
+      "*.picheapp.com",
+      "*.supabase.co"
+    ],
     "errorPath": "index.html"
   },
   "backgroundColor": "#000000",
-  "ios": { "contentInset": "never", "scheme": "Pichea" },
-  "android": { "allowMixedContent": false },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Pichea"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#000000", "showSpinner": false },
-    "StatusBar": { "style": "DARK", "backgroundColor": "#000000", "overlaysWebView": false }
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#000000",
+      "overlaysWebView": false
+    }
   }
 }
