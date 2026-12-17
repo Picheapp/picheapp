@@ -26,3 +26,4 @@ Los planes, anuncios, boletos y pedidos usan Stripe Checkout cuando `STRIPE_SECR
 4. Copia el secreto `whsec_...` de ese endpoint a `STRIPE_WEBHOOK_SECRET` y despliega de nuevo.
 
 El webhook valida `Stripe-Signature` sobre el cuerpo sin modificar. Los pagos confirmados pasan por una función SQL transaccional e idempotente. Para desarrollo, `stripe listen --forward-to localhost:3000/api/stripe/webhook` reenvía eventos y muestra el secreto de firma local.
+

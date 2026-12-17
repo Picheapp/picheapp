@@ -228,3 +228,4 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     </>
   );
 }
+

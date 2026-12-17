@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { audit, code, db, getSettings, notify, requireAdmin, requireSession } from '@/lib/auth';
 import { canManage } from '@/lib/team';
+import { merchantDestination } from '@/lib/stripe';
+import { saleBreakdown } from '@/lib/serviceFee';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { activateAd } from '@/lib/payments';
 
@@ -169,12 +171,13 @@ export async function placeOrder(f: FormData) {
   }
   await notify(l.owner_id as string | null, `Nuevo pedido ${oc} de ${se.name} ($${total})`, '/panel/tienda?tab=pedidos');
   if (order && hasStripe()) {
+    const destination = merchantDestination(l.owner_id);
     const { data: pay } = await c
       .from('payments')
-      .insert({ user_id: se.user.id, kind: 'order', ref: order.id, amount: total, provider: 'stripe' })
+      .insert({ user_id: se.user.id, kind: 'order', ref: order.id, amount: destination ? saleBreakdown(total).total : total, provider: 'stripe' })
       .select('id')
       .single();
-    const url = pay ? await createCheckout({ name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` }) : null;
+    const url = pay ? await createCheckout({ destination, name: `Pedido ${oc} — ${l.name}`, amount: total, paymentId: pay.id as string, email: se.user.email, cancelPath: `/pedido/${oc}` }) : null;
     if (url) redirect(url);
   }
   redirect(`/pedido/${oc}?nuevo=1`);
@@ -268,13 +271,19 @@ export async function savePageContent(f: FormData) {
   const c = must(db());
   let services: { name: string; price: number | null; duration?: string; description?: string }[] = [];
   try {
-    const raw = JSON.parse(String(f.get('services') || '[]')) as { name?: string; price?: string | number; duration?: string; description?: string }[];
+    const raw = JSON.parse(String(f.get('services') || '[]')) as { group?: string; photo?: string; sale?: string; spice?: string; link?: string; cta?: string; name?: string; price?: string | number; duration?: string; description?: string }[];
     services = raw
       .filter((x) => x && String(x.name || '').trim())
       .slice(0, 40)
       .map((x) => {
         const p = Number(String(x.price ?? '').replace(/[^0-9.]/g, ''));
         return {
+          group: String(x.group || '').trim().slice(0,50),
+          photo: /^https:\/\//i.test(x.photo || '') ? cleanUrl(String(x.photo).slice(0,500)) : null,
+          link: /^https:\/\//i.test(x.link || '') ? cleanUrl(String(x.link).slice(0,500)) : null,
+          cta: String(x.cta || '').trim().slice(0,50),
+          spice: /^[1-3]$/.test(String(x.spice)) ? String(x.spice) : '',
+          sale: x.sale && Number(x.sale) >= 0 && Number(x.sale) < p ? Number(x.sale).toFixed(2) : '',
           name: String(x.name).trim().slice(0, 80),
           price: String(x.price ?? '').trim() === '' || !Number.isFinite(p) ? null : Math.round(p * 100) / 100,
           duration: String(x.duration || '').trim().slice(0, 30) || undefined,
@@ -290,9 +299,20 @@ export async function savePageContent(f: FormData) {
     .filter((x): x is string => Boolean(x))
     .slice(0, 12);
   const handle = (k: string) => s(f, k, 200).replace(/^@/, '') || null;
+  const googlePlaceIdInput = s(f, 'google_place_id', 255).trim();
+  if (googlePlaceIdInput && !/^[A-Za-z0-9_-]{6,255}$/.test(googlePlaceIdInput)) {
+    redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&error=google`);
+  }
+  const googlePlaceId = googlePlaceIdInput || null;
+  const rules = f.has('rules') ? {booking_rules:{
+    minimum:Math.min(30,Math.max(1,Math.trunc(Number(f.get('minimum')) || 1))),
+    guests:Math.min(50,Math.max(1,Math.trunc(Number(f.get('max_guests')) || 50))),
+    fee:Math.max(0,Math.min(10000,Math.round((Number(f.get('required_fee')) || 0)*100)/100)),
+    instant:f.has('instant')
+  }} : {};
   await c
     .from('listings')
-    .update({ services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
+    .update({ ...rules, services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), google_place_id: googlePlaceId, instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
     .eq('id', listing);
   revalidatePath(`/negocio/${listing}`);
   redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&ok=1`);

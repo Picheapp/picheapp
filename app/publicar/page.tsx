@@ -1,3 +1,4 @@
+import { claveGoogle } from '@/lib/importer/google';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import TopBar from '@/components/TopBar';
@@ -37,7 +38,7 @@ export default async function Publicar({
         )}
 
         {user ? (
-          <ListingForm categories={cats} initialCategory={sp.categoria} />
+          <ListingForm google={!!claveGoogle()} categories={cats} initialCategory={sp.categoria} userId={user.id} />
         ) : (
           <>
             {hasSupabase && !isMarket && (

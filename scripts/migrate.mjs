@@ -594,6 +594,48 @@ try {
 
   // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
   await sql.unsafe(`
+    alter table public.listings add column if not exists booking_rules jsonb;
+    create or replace function public.check_booking_conflict() returns trigger language plpgsql set search_path=public as $$
+    declare mode_name text;
+    begin
+      if new.status <> 'confirmed' then return new; end if;
+      select booking_mode into mode_name from public.listings where id=new.listing_id for update;
+      if mode_name='range' and exists (
+        select 1 from public.bookings b where b.listing_id=new.listing_id and b.id<>new.id and b.status='confirmed'
+        and b.date < coalesce(new.end_date,new.date+1) and coalesce(b.end_date,b.date+1)>new.date
+      ) then raise exception 'Fechas ocupadas'; end if;
+      if mode_name='slot' and exists (
+        select 1 from public.bookings b where b.listing_id=new.listing_id and b.id<>new.id and b.status='confirmed'
+        and b.date=new.date and b.time=new.time and b.resource_id is not distinct from new.resource_id
+      ) then raise exception 'Cita ocupada'; end if;
+      return new;
+    end; $$;
+    drop trigger if exists booking_conflict on public.bookings;
+    create trigger booking_conflict before insert or update of status on public.bookings for each row execute function public.check_booking_conflict();
+    create table if not exists public.alert_preferences (
+      user_id uuid primary key references auth.users(id) on delete cascade,
+      email text, sms text, updated_at timestamptz not null default now()
+    );
+    create table if not exists public.alert_queue (
+      id uuid primary key default gen_random_uuid(),
+      notification_id uuid references public.notifications(id) on delete cascade,
+      channel text not null, state text not null default 'pending', created_at timestamptz default now(),
+      unique(notification_id,channel)
+    );
+    alter table public.alert_preferences enable row level security;
+    alter table public.alert_queue enable row level security;
+    create or replace function public.queue_alerts() returns trigger language plpgsql security definer set search_path=public as $$
+    begin
+      insert into public.alert_queue(notification_id,channel)
+      select new.id, channel from public.alert_preferences p cross join (values ('email'),('sms')) channels(channel)
+      where p.user_id=new.user_id and ((channel='email' and p.email is not null) or (channel='sms' and p.sms is not null));
+      return new;
+    end; $$;
+    drop trigger if exists queue_alerts on public.notifications;
+    create trigger queue_alerts after insert on public.notifications for each row execute function public.queue_alerts();
+    alter table public.events add column if not exists ticket_url text;
+    create unique index if not exists booking_payment_active on public.payments(ref)
+      where kind='booking' and status in ('pending','paid');
     create or replace function public.pichea_apply_payment(p_payment_id uuid, p_provider_ref text default null)
     returns boolean
     language plpgsql
@@ -621,6 +663,9 @@ try {
                featured = true
          where id = v_payment.ref;
         update public.profiles set role = 'business' where id = v_payment.user_id and role = 'user';
+      elsif v_payment.kind = 'booking' then
+        update public.bookings set paid = true where id::text = v_payment.ref and user_id = v_payment.user_id;
+        if not found then raise exception 'Reserva de pago desconocida'; end if;
       elsif v_payment.kind = 'ticket' then
         update public.tickets set status = 'paid' where id = v_payment.ref and status = 'reserved';
       elsif v_payment.kind = 'boost' then
@@ -678,3 +723,4 @@ try {
   await sql.end({ timeout: 1 }).catch(() => {});
   process.exit(1);
 }
+

@@ -25,11 +25,19 @@ export function embedOf(url: string): { src: string; tall: boolean } | null {
   return null;
 }
 
+const isFile = (u: string) => /\/storage\/v1\/object\/public\//.test(u) || /\.(mp4|mov|webm|m4v)(\?|$)/i.test(u);
+
 export default function VideoEmbeds({ urls }: { urls: string[] }) {
-  const list = urls.map((u) => ({ u, e: embedOf(u) })).filter((x) => x.e);
-  if (!list.length) return null;
+  const files = urls.filter(isFile);
+  const list = urls.filter((u) => !isFile(u)).map((u) => ({ u, e: embedOf(u) })).filter((x) => x.e);
+  if (!list.length && !files.length) return null;
   return (
     <div className="hscroll" style={{ gap: 12 }}>
+      {files.map((u) => (
+        <div key={u} style={{ width: 240, aspectRatio: '9/16', borderRadius: 16, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
+          <video src={u} controls playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        </div>
+      ))}
       {list.map(({ u, e }) => (
         <div key={u} style={{ width: e!.tall ? 240 : 320, aspectRatio: e!.tall ? '9/16' : '16/9', borderRadius: 16, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
           <iframe src={e!.src} title="Video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen style={{ width: '100%', height: '100%', border: 0 }} />

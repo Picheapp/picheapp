@@ -75,3 +75,4 @@ export async function activateAd(id: string) {
   await c.from('ad_campaigns').update({ status: 'active', starts: start, ends: end }).eq('id', id);
   await notify(ad.owner_id as string, `Tu anuncio "${ad.headline}" está activo hasta ${end}`, '/panel/anuncios');
 }
+

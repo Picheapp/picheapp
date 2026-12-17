@@ -1,3 +1,4 @@
+import { saleBreakdown } from './serviceFee';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 // Stripe por REST (sin SDK). Se activa cuando existe STRIPE_SECRET_KEY en Vercel.
@@ -30,10 +31,19 @@ export function siteUrl() {
   return 'https://pichea-app.vercel.app';
 }
 
+// Solo el servidor vincula usuarios con cuentas de Stripe verificadas.
+export function merchantDestination(owner?: string | null): string | undefined {
+  if (!hasStripe() || !owner || process.env.STRIPE_CONNECT_ENABLED !== 'true') return;
+  const accounts = JSON.parse(process.env.STRIPE_CONNECT_ACCOUNTS || '{}');
+  const id = accounts[owner];
+  return typeof id === 'string' && /^acct_[a-zA-Z0-9]+$/.test(id) ? id : undefined;
+}
+
 /** Crea una sesión de Stripe Checkout y devuelve su URL. */
 export async function createCheckout(opts: {
   name: string;
   amount: number; // dólares
+  destination?: string;
   qty?: number;
   paymentId: string;
   email?: string | null;
@@ -46,6 +56,18 @@ export async function createCheckout(opts: {
   p.set('cancel_url', `${siteUrl()}${opts.cancelPath}`);
   p.set('client_reference_id', opts.paymentId);
   p.set('metadata[payment_id]', opts.paymentId);
+  if (opts.destination) {
+    const { fee } = saleBreakdown(opts.amount * (opts.qty || 1));
+    p.set('payment_intent_data[transfer_data][destination]', opts.destination);
+    p.set('metadata[merchant_account]', opts.destination);
+    if (fee > 0) {
+      p.set('payment_intent_data[application_fee_amount]', String(fee));
+      p.set('line_items[1][quantity]', '1');
+      p.set('line_items[1][price_data][currency]', 'usd');
+      p.set('line_items[1][price_data][unit_amount]', String(fee));
+      p.set('line_items[1][price_data][product_data][name]', 'Servicio Pichea (10%)');
+    }
+  }
   if (opts.email) p.set('customer_email', opts.email);
   p.set('line_items[0][quantity]', String(opts.qty || 1));
   p.set('line_items[0][price_data][currency]', 'usd');
@@ -110,3 +132,4 @@ export function verifyStripeSignature(payload: string, signature: string | null,
       return received.length === expected.length && timingSafeEqual(received, expected);
     });
 }
+

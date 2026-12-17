@@ -1,3 +1,4 @@
+import Agenda from '@/components/Agenda';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { Empty, Sec } from '@/components/Dash';
@@ -53,7 +54,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
         {items.length === 0 ? (
           <Empty cta={queryText || selectedTown ? { href: '/eventos', label: 'Quitar filtros' } : { href: '/panel/evento', label: 'Publicar un evento' }}>{queryText || selectedTown ? 'No encontramos eventos con esos filtros. Prueba con otro pueblo o palabra.' : 'Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.'}</Empty>
         ) : (
-          <div className="list">
+          <Agenda events key={JSON.stringify([queryText,selectedTown])} today={new Date(Date.now() - 4 * 3600e3).toISOString().slice(0,10)} entries={items.map(e => ({date:new Date(Date.parse(e.starts_at) - 4 * 3600e3).toISOString().slice(0,10)}))}>
             {items.map((e) => (
               <Link key={e.id} href={`/eventos/${e.id}`} className="ccard">
                 <div className="ph" style={e.photo_url ? { backgroundImage: `url(${e.photo_url})`, aspectRatio: '16/9' } : { background: '#F1E8FD', color: '#6B21A8', aspectRatio: '16/9' }}>
@@ -69,7 +70,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
                 </div>
               </Link>
             ))}
-          </div>
+          </Agenda>
         )}
       </Sec>
     </>

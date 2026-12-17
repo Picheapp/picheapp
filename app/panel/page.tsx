@@ -1,6 +1,7 @@
+import Agenda from '@/components/Agenda';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
 import { deleteMyListing, setBookingStatus } from '@/app/actions';
 import { couponAction, createCoupon, replyReview, reportReview } from '@/app/actions/more';
@@ -13,13 +14,13 @@ export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
 type L = { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
-type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean };
+type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; paid: boolean; checked_in: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
 type Conv = { id: string; subject: string; last_at: string };
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string }> }) {
+export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSession('/panel');
@@ -41,7 +42,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     listings = (data as L[]) || [];
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
-      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
+      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,paid,checked_in').in('listing_id', ids).order('date', { ascending: true }).order('id').range(0,199) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
       c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
@@ -49,6 +50,15 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     ]);
     coupons = (cp.data as Cp[]) || [];
     bookings = (b.data as B[]) || [];
+    if (tab === 'reservas' && bookings.length === 200) {
+      for (let offset=200; ;offset+=200) {
+        const page = await c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,paid,checked_in')
+          .in('listing_id',ids).order('date').order('id').range(offset,offset+199);
+        if (page.error) throw new Error('No se pudo cargar la agenda completa');
+        bookings.push(...((page.data || []) as B[]));
+        if ((page.data || []).length < 200) break;
+      }
+    }
     reviews = (r.data as R[]) || [];
     events = (e.data as E[]) || [];
     convs = (cv.data as Conv[]) || [];
@@ -61,6 +71,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   }
   const st = await getSettings();
   const nameOf = (id: string) => listings.find((l) => l.id === id)?.name || id;
+  const ordered = bookings.slice().sort((a,b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
   const pending = bookings.filter((b) => b.status === 'pending');
   const confirmed = bookings.filter((b) => b.status === 'confirmed');
   const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
@@ -94,6 +105,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         tabs={PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }))}
       />
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
+      {sp.error === 'ocupado' && <Notice kind="err">No se pudo confirmar la reserva. Revisa si la fecha está ocupada.</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
 
       {tab === 'resumen' && (
@@ -147,7 +159,6 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'reservas' && (
         <>
           <Sec>
-            <MonthCal busy={[...new Set(confirmed.map((b) => b.date))]} pending={[...new Set(pending.map((b) => b.date))]} />
             <div className="row gap-8">
               <Link href="/panel/checkin" className="cta navy" style={{ height: 44, fontSize: 14 }}>
                 Escanear / check-in
@@ -165,11 +176,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             {bookings.length === 0 ? (
               <Empty>Cuando un cliente reserve, aparecerá aquí para que la confirmes. Activa “Acepta reservas” en tu negocio.</Empty>
             ) : (
-              <div className="list">
-                {bookings
-                  .slice()
-                  .sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || a.date.localeCompare(b.date))
-                  .map((b) => (
+              <Agenda today={new Date(Date.now() - 4 * 3600e3).toISOString().slice(0,10)} entries={ordered.map(b => ({date:b.date, end:b.end_date, status:b.status, business:nameOf(b.listing_id)}))}>
+                {ordered.map((b) => (
                     <div key={b.id} className="drow">
                       <div className="top">
                         <span className="t">
@@ -186,6 +194,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                         {b.amount ? money(b.amount) : ''}
                         {b.coupon ? ` · cupón ${b.coupon}` : ''}
                         {b.code ? ` · código ${b.code}` : ''}
+                        {b.paid ? ' · Pagada' : ''}
                         {b.checked_in ? ' · ✅ llegó' : ''}
                       </span>
                       {b.note && <div className="info">{b.note}</div>}
@@ -202,7 +211,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                       )}
                     </div>
                   ))}
-              </div>
+              </Agenda>
             )}
           </Sec>
         </>

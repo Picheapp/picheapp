@@ -28,6 +28,7 @@ export default async function Reclamar({ params, searchParams }: { params: Promi
           <p>
             {l.type} · {l.town}
           </p>
+          <p>Reclamar es gratis. Después de la aprobación puedes elegir una membresía en <Link href="/planes">Planes</Link>.</p>
           <p>Al aprobarlo podrás editar la información, subir fotos y video, recibir mensajes, reservas y reseñas, y ver tus estadísticas.</p>
         </div>
         {l.claimed ? (

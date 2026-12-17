@@ -1,3 +1,4 @@
+import { merchantDestination } from '@/lib/stripe';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { Notice } from '@/components/Dash';
@@ -36,6 +37,10 @@ export default async function Evento({ params, searchParams }: { params: Promise
     for (const x of (tk as { qty: number; ticket_type_id: string | null }[]) || []) if (x.ticket_type_id) soldBy[x.ticket_type_id] = (soldBy[x.ticket_type_id] || 0) + x.qty;
   }
   const { data: more } = e.series_id ? await c.from('events').select('id,starts_at').eq('series_id', e.series_id).eq('status', 'approved').gte('starts_at', new Date().toISOString()).neq('id', id).order('starts_at').limit(6) : { data: null };
+  const place = [e.venue,e.town,'Puerto Rico'].filter(Boolean).join(', ');
+  const start = new Date(e.starts_at).toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+  const calendar = new URLSearchParams({ action:'TEMPLATE', text:e.title, location:place, dates:start+'/'+start });
+  const external = typeof e.ticket_url === 'string' && e.ticket_url.startsWith('https://') && URL.canParse(e.ticket_url) ? e.ticket_url : '';
   const paid = Number(e.price) > 0;
 
   return (
@@ -56,13 +61,17 @@ export default async function Evento({ params, searchParams }: { params: Promise
           {e.venue}
           {e.town ? ` · ${e.town}` : ''}
         </span>
+        <div className="row gap-8" style={{flexWrap:'wrap'}}>
+          {(e.venue || e.town) && <a className="btn-s ghost" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place)} target="_blank" rel="noopener noreferrer">Ver en el mapa</a>}
+          <a className="btn-s ghost" href={'https://calendar.google.com/calendar/render?'+calendar} target="_blank" rel="noopener noreferrer">Añadir a Google Calendar</a>
+        </div>
         {e.description && <div className="info" style={{ whiteSpace: 'pre-wrap' }}>{e.description}</div>}
         <div className="panel">
           <div className="row between">
             <span className="price" style={{ fontSize: 22 }}>{paid ? `${types.length > 1 ? 'Desde ' : ''}${money(e.price)}` : 'Gratis'}</span>
             {left !== null && <span className="sub">{left > 0 ? `Quedan ${left}` : 'Agotado'}</span>}
           </div>
-          {se ? (
+          {external ? <a className="cta" target="_blank" rel="noopener noreferrer" href={external}>Boletos en {new URL(external).hostname} ↗</a> : se ? (
             (left === null || left > 0) &&
             e.status === 'approved' && (
               <form action={buyTicket} className="row gap-8">
@@ -95,7 +104,8 @@ export default async function Evento({ params, searchParams }: { params: Promise
               Entrar para conseguir boletos
             </a>
           )}
-          <p className="sub">Recibes un código QR en Pichea. Muéstralo en la entrada.</p>
+          {!external && merchantDestination(e.owner_id) && <p className="sub">Los boletos de pago incluyen un cargo adicional de servicio del 10 % sobre el subtotal. Verás el desglose antes de pagar.</p>}
+          {!external && <p className="sub">Recibes un código QR en Pichea. Muéstralo en la entrada.</p>}
           {more && more.length > 0 && (
             <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
               <span className="sub">Otras fechas:</span>

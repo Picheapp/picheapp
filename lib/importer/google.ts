@@ -31,6 +31,87 @@ const CAMPOS = [
 
 export const claveGoogle = () => process.env.GOOGLE_PLACES_API_KEY ?? '';
 
+export type GoogleReview = {
+  rating: number | null;
+  text: string;
+  publishTime: string | null;
+  relativePublishTimeDescription: string | null;
+  authorName: string;
+  authorUri: string | null;
+  authorPhotoUri: string | null;
+};
+
+export type GooglePlaceReviews = {
+  rating: number | null;
+  ratingCount: number | null;
+  reviews: GoogleReview[];
+  mapsUri: string | null;
+  reviewsUri: string | null;
+};
+
+function trustedGoogleUrl(value: unknown, allowProfilePhoto = false): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return null;
+    const host = url.hostname.toLowerCase();
+    const googleHost = host === 'google.com' || host.endsWith('.google.com') || host === 'goo.gl' || host.endsWith('.goo.gl');
+    const photoHost = allowProfilePhoto && (host === 'googleusercontent.com' || host.endsWith('.googleusercontent.com'));
+    return googleHost || photoHost ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getGoogleReviews(placeId: string): Promise<GooglePlaceReviews> {
+  const key = claveGoogle();
+  if (!key) throw new Error('Google no está activado (falta GOOGLE_PLACES_API_KEY)');
+  if (!/^[A-Za-z0-9_-]{6,255}$/.test(placeId)) throw new Error('Google Place ID inválido');
+
+  await gastar('place_details');
+  const response = await fetch(
+    `${URL_API}/places/${encodeURIComponent(placeId)}?languageCode=es`,
+    {
+      headers: {
+        'X-Goog-Api-Key': key,
+        'X-Goog-FieldMask': 'rating,userRatingCount,reviews,reviewSummary.reviewsUri,googleMapsUri',
+      },
+      cache: 'no-store',
+    },
+  );
+  if (!response.ok) throw new Error(`Google respondió ${response.status}`);
+
+  type PlaceResponse = {
+    rating?: number;
+    userRatingCount?: number;
+    googleMapsUri?: string;
+    reviewSummary?: { reviewsUri?: string };
+    reviews?: {
+      rating?: number;
+      text?: { text?: string };
+      publishTime?: string;
+      relativePublishTimeDescription?: string;
+      authorAttribution?: { displayName?: string; uri?: string; photoUri?: string };
+    }[];
+  };
+  const place = (await response.json()) as PlaceResponse;
+  return {
+    rating: typeof place.rating === 'number' ? place.rating : null,
+    ratingCount: typeof place.userRatingCount === 'number' ? place.userRatingCount : null,
+    mapsUri: trustedGoogleUrl(place.googleMapsUri),
+    reviewsUri: trustedGoogleUrl(place.reviewSummary?.reviewsUri),
+    reviews: (place.reviews || []).slice(0, 5).map((review) => ({
+      rating: typeof review.rating === 'number' ? review.rating : null,
+      text: typeof review.text?.text === 'string' ? review.text.text.slice(0, 2500) : '',
+      publishTime: typeof review.publishTime === 'string' ? review.publishTime : null,
+      relativePublishTimeDescription: typeof review.relativePublishTimeDescription === 'string' ? review.relativePublishTimeDescription : null,
+      authorName: String(review.authorAttribution?.displayName || 'Usuario de Google').slice(0, 120),
+      authorUri: trustedGoogleUrl(review.authorAttribution?.uri),
+      authorPhotoUri: trustedGoogleUrl(review.authorAttribution?.photoUri, true),
+    })),
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function aNegocio(p: any, categoria: string, pueblo: string): Negocio {
   const neg = nuevoNegocio(p.displayName?.text ?? '', categoria, pueblo);

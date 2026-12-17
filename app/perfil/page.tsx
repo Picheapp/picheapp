@@ -1,3 +1,4 @@
+import Alerts from './Alerts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
@@ -61,6 +62,9 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
 
   const c = db();
   const uid = se.user.id;
+  const allowSMS = !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
+  const allowEmail = !!(process.env.RESEND_API_KEY && process.env.PICHEA_FROM);
+  const {data:alerts} = c && tab === 'ajustes' && (allowSMS || allowEmail) ? await c.from('alert_preferences').select('sms,email').eq('user_id',uid).maybeSingle() : {data:null};
   let bookings: Booking[] = [];
   let favs: ReturnType<typeof fromRow>[] = [];
   let tickets: Ticket[] = [];
@@ -360,6 +364,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
 
       {tab === 'ajustes' && (
         <Sec title="Mi información" last>
+          {(allowSMS || allowEmail) && <Alerts sms={!!alerts?.sms} email={!!alerts?.email} verified={!!se.user.phone_confirmed_at} allowSMS={allowSMS} allowEmail={allowEmail}/>}
           <form action={updateProfile} className="form panel">
             <div className="field">
               <label htmlFor="full_name">Nombre</label>

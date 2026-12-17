@@ -1,3 +1,4 @@
+import { merchantDestination } from '@/lib/stripe';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
@@ -25,6 +26,8 @@ import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
 import { money } from '@/lib/auth';
+import GoogleReviews from '@/components/GoogleReviews';
+import { claveGoogle } from '@/lib/importer/google';
 
 export const revalidate = 60;
 
@@ -62,7 +65,10 @@ const ERR: Record<string, string> = {
   sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
   propio: 'No puedes reseñar tu propio negocio.',
   rating: 'Escoge de 1 a 5 estrellas.',
+  limite: 'Ya publicaste el máximo de reseñas permitido hoy. Intenta de nuevo mañana.',
+  'limite-error': 'No pudimos comprobar el límite de reseñas. Intenta de nuevo en unos minutos.',
   hora: 'Escoge una hora disponible.',
+  reglas: 'Revisa el mínimo de noches y el máximo de personas.',
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
   cerrado: 'El negocio está cerrado ese día. Escoge otra fecha.',
@@ -84,6 +90,7 @@ export default async function BusinessPage({
   if (!l) notFound();
 
   const db = createAdminClient();
+  const {data:policy} = db && l.bookable ? await db.from('listings').select('booking_rules').eq('id',l.id).maybeSingle() : {data:null};
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
@@ -332,6 +339,7 @@ export default async function BusinessPage({
             address: l.address,
             bg: l.bg,
             bookable: Boolean(l.bookable),
+            rules: policy?.booking_rules ?? {},
             hours: l.hours,
             week,
             website: l.website,
@@ -357,22 +365,27 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {(l.services ?? []).length > 0 && (
-          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
-            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
-              {(l.services ?? []).map((sv, i) => (
-                <div key={i} className="svc">
-                  <div style={{ minWidth: 0 }}>
-                    <b>{sv.name}</b>
-                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
+        {(l.services ?? []).length > 0 && (() => {
+          const menu = l.services as Array<{name:string;price:number|null;description?:string;duration?:string;photo?:string;group?:string;link?:string;cta?:string;spice?:string;sale?:string}>;
+          const groups = Array.from(new Set(menu.map(item => item.group || '')));
+          return <section id="servicios">
+            <h2 style={{fontSize:18}}>Menú y servicios</h2>
+            {groups.map(group => <div key={group} className="panel" style={{marginBottom:12}}>
+              {group && <strong>{group}</strong>}
+              {menu.filter(item => (item.group || '') === group).map((item,i) => (
+                <div className="svc" key={i}>
+                  {item.photo?.startsWith('https://') && <img src={item.photo} loading="lazy" referrerPolicy="no-referrer" alt="" width={64} height={64} style={{objectFit:'cover',borderRadius:12}} />}
+                  <div style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>
+                    <b>{item.name}</b> {item.spice && /^[1-3]$/.test(item.spice) && '🌶️'.repeat(Number(item.spice))}
+                    <div className="sub">{[item.duration,item.description].filter(Boolean).join(' · ')}</div>
+                    {item.link?.startsWith('https://') && <a href={item.link} target="_blank" rel="noopener noreferrer">{item.cta || 'Pedir'} ↗</a>}
                   </div>
-                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
+                  <b className="price">{item.price === null ? 'Consultar' : item.sale ? <><del style={{fontWeight:400}}>{money(item.price)}</del><br/>{money(Number(item.sale))}</> : money(item.price)}</b>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
+            </div>)}
+          </section>;
+        })()}
 
         {(l.videos ?? []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -406,7 +419,7 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
+        {products.length > 0 && <Store fee={!!merchantDestination(l.owner_id)} listingId={l.id} products={products} />}
 
         {yt && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -438,6 +451,7 @@ export default async function BusinessPage({
               ⭐ Ver o dejar reseña en Google
             </a>
           )}
+          {l.google_place_id && claveGoogle() && <GoogleReviews listingId={l.id} />}
           {criteria.some(([, v]) => v > 0) && (
             <div className="stats">
               {criteria.map(([k, v]) => (
@@ -468,9 +482,14 @@ export default async function BusinessPage({
               )}
             </div>
           ))}
-          <form action={addReview} className="panel" style={{ gap: 10 }}>
+          <form action={addReview} className="panel review-form" style={{ gap: 10 }}>
             <input type="hidden" name="listing_id" value={l.id} />
+            <div className="review-honeypot" aria-hidden="true">
+              <label htmlFor="review-website">No rellenes este campo</label>
+              <input id="review-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </div>
             <h3>Escribe tu reseña</h3>
+            <small className="sub">Una reseña por negocio y hasta 3 reseñas al día por cuenta.</small>
             <div className="rate-pick" role="radiogroup" aria-label="Estrellas">
               {[5, 4, 3, 2, 1].map((n) => (
                 <span key={n} style={{ display: 'contents' }}>

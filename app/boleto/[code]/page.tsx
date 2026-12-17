@@ -1,3 +1,4 @@
+import PrintPass from '@/components/PrintPass';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { Chip } from '@/components/Dash';
@@ -36,6 +37,7 @@ export default async function Boleto({ params }: { params: Promise<{ code: strin
           </div>
           {t.status === 'reserved' && <p className="sub">Pago pendiente: paga en la entrada.</p>}
         </div>
+        <PrintPass />
       </section>
     </>
   );

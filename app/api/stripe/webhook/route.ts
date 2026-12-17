@@ -52,3 +52,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No se pudo procesar el pago' }, { status: 500 });
   }
 }
+

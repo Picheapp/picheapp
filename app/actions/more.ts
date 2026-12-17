@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
+import { merchantDestination } from '@/lib/stripe';
+import { saleBreakdown } from '@/lib/serviceFee';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { applyPayment } from '@/lib/payments';
 
@@ -89,13 +91,24 @@ export async function readNotifications() {
 export async function addReview(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const se = await requireSession(`/negocio/${id}`);
-  const rating = Math.max(1, Math.min(5, Number(f.get('rating') || 0)));
-  if (!rating) redirect(`/negocio/${id}?error=rating#resenas`);
+  if (s(f, 'website', 160)) redirect(`/negocio/${id}?resena=ok#resenas`);
+  const rawRating = Number(f.get('rating'));
+  if (!Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) redirect(`/negocio/${id}?error=rating#resenas`);
+  const rating = rawRating;
   const c = must(db());
   const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
   if (!l) redirect('/');
   if (l.owner_id === se.user.id) redirect(`/negocio/${id}?error=propio#resenas`);
   const { data: prev } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
+  if (!prev) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error: countError } = await c.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', se.user.id).gte('created_at', since);
+    if (countError) {
+      console.error('[reviews] rate limit lookup failed:', countError.message);
+      redirect(`/negocio/${id}?error=limite-error#resenas`);
+    }
+    if ((count || 0) >= 3) redirect(`/negocio/${id}?error=limite#resenas`);
+  }
   await c
     .from('reviews')
     .upsert(
@@ -608,6 +621,8 @@ export async function createEvent(f: FormData) {
   const se = await requireSession('/panel/evento');
   const c = must(db());
   const title = s(f, 'title', 140);
+  const ticketUrl = s(f, 'ticket_url', 500);
+  if (ticketUrl && (!URL.canParse(ticketUrl) || !ticketUrl.startsWith('https://'))) redirect('/panel/evento?error=datos');
   const when = s(f, 'starts_at', 20);
   if (!title || !when) redirect('/panel/evento?error=datos');
   const photo = await uploadPhoto(f, 'foto', se.user.id, 'evento');
@@ -629,6 +644,7 @@ export async function createEvent(f: FormData) {
         owner_id: se.user.id,
         listing_id: s(f, 'listing_id', 100) || null,
         title,
+        ...(ticketUrl ? {ticket_url:ticketUrl} : {}),
         venue: s(f, 'venue', 140),
         town: s(f, 'town', 80),
         starts_at: new Date(start.getTime() + w * 7 * 864e5).toISOString(),
@@ -665,8 +681,8 @@ export async function buyTicket(f: FormData) {
   const se = await requireSession(`/eventos/${id}`);
   const c = must(db());
   const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
-  const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
-  if (!ev || ev.status !== 'approved') redirect('/eventos');
+  const { data: ev } = await c.from('events').select('*').eq('id', id).maybeSingle();
+  if (!ev || ev.status !== 'approved' || ev.ticket_url) redirect('/eventos');
   const { data: soldRows } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
   const soldList = (soldRows as { qty: number; ticket_type_id: string | null }[]) || [];
   if (ev.capacity) {
@@ -697,7 +713,7 @@ export async function buyTicket(f: FormData) {
     .single();
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
   if (amount > 0 && t) {
-    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
+    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`, merchantDestination(ev.owner_id));
     if (url) redirect(url);
   }
   await addPoints(se.user.id, 5);
@@ -714,31 +730,36 @@ export async function checkinTicket(f: FormData) {
     if (owner !== se.user.id && !se.isAdmin) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
     if (b.checked_in) redirect(`/panel/checkin?r=usado&c=${tc}`);
     if (b.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
-    await c.from('bookings').update({ checked_in: true, status: 'confirmed' }).eq('id', b.id);
+    if (b.status !== 'confirmed') redirect('/panel/checkin?r=pendiente');
+    const result = await c.from('bookings').update({ checked_in: true }).eq('id', b.id).eq('status','confirmed').eq('checked_in',false).select('id').maybeSingle();
+    if (!result.data) redirect('/panel/checkin?r=cambio');
     redirect(`/panel/checkin?r=ok-reserva&c=${tc}&n=${b.guests}`);
   }
-  const { data: t } = await c.from('tickets').select('id,status,qty,events(owner_id,title)').eq('code', tc).maybeSingle();
+  const { data: t } = await c.from('tickets').select('id,status,qty,amount,events(owner_id,title)').eq('code', tc).maybeSingle();
   const ev = (t as unknown as { events: { owner_id: string; title: string } | null } | null)?.events;
   if (!t || (ev?.owner_id !== se.user.id && !se.isAdmin)) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
   if (t.status === 'used') redirect(`/panel/checkin?r=usado&c=${tc}`);
   if (t.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
   const unpaid = t.status === 'reserved';
-  await c.from('tickets').update({ status: 'used' }).eq('id', t.id);
-  redirect(`/panel/checkin?r=${unpaid ? 'ok-cobrar' : 'ok'}&c=${tc}&n=${t.qty}`);
+  if (unpaid && f.get('cash') !== 'received') redirect(`/panel/checkin?r=cobrar&c=${tc}&n=${t.qty}`);
+  if (!unpaid && t.status !== 'paid') redirect('/panel/checkin?r=cambio');
+  const result = await c.from('tickets').update({status:'used'}).eq('id', t.id).eq('status',t.status).select('id').maybeSingle();
+  if (!result.data) redirect('/panel/checkin?r=cambio');
+  redirect(`/panel/checkin?r=ok&c=${tc}&n=${t.qty}`);
 }
 
 /* ---------------- Pagos y planes ---------------- */
 
-async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string, destination?: string) {
   const c = db();
   if (!c) return null;
   const { data: p } = await c
     .from('payments')
-    .insert({ user_id: userId, kind, ref, amount, provider: hasStripe() ? 'stripe' : 'manual' })
+    .insert({ user_id: userId, kind, ref, amount: destination ? saleBreakdown(amount).total : amount, provider: hasStripe() ? 'stripe' : 'manual' })
     .select('id')
     .single();
   if (!p || !hasStripe()) return null;
-  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
+  return createCheckout({ name, amount, destination, paymentId: p.id as string, email, cancelPath });
 }
 
 export async function buyPlan(f: FormData) {
@@ -873,3 +894,4 @@ export async function whoami() {
   const se = await getSession();
   return se ? { id: se.user.id, admin: se.isAdmin } : null;
 }
+

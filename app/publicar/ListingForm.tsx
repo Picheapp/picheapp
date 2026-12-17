@@ -1,5 +1,6 @@
 'use client';
 
+import PlacePicker from './PlacePicker';
 import { useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createListing } from '@/app/actions';
@@ -21,10 +22,12 @@ function Submit({ busy }: { busy: boolean }) {
 }
 
 export default function ListingForm({
+  google,
   categories,
   initialCategory,
   userId,
 }: {
+  google?: boolean;
   categories: { slug: string; label: string }[];
   initialCategory?: string;
   userId: string;
@@ -313,6 +316,7 @@ export default function ListingForm({
           <b>5</b> Google y redes sociales
         </legend>
         <div className="field">
+          {google && <PlacePicker key={previewName+':'+previewTown} name={previewName} town={previewTown}/>}
           <label htmlFor="google_url">Enlace de Google (Maps o perfil de negocio)</label>
           <input id="google_url" name="google_url" inputMode="url" placeholder="https://maps.app.goo.gl/…" />
         </div>

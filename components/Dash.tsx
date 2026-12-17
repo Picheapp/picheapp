@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Icon from './Icon';
+import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
 import './dash.css';
 
@@ -95,12 +96,30 @@ export function DashHero({
   );
 }
 
+const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
+  resumen: ['i', 'grid'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
+  anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
+  billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
+  notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
+  roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
+  busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
+  marca: ['c', 'sparkles'], respaldo: ['c', 'book'],
+};
+
+function TabIcon({ k }: { k: string }) {
+  const [kind, name] = TAB_ICONS[k] || ['i', 'grid'];
+  return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
+}
+
 export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: { key: string; label: string; badge?: number; href?: string }[]; tab: string; sub?: boolean }) {
   return (
     <nav className={sub ? 'dtabs dsub' : 'dtabs side'} aria-label="Secciones">
+      {!sub && <span className="dt-head">Menú</span>}
       {tabs.map((t) => (
-        <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false}>
-          {t.label}
+        <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
+          {!sub && <TabIcon k={t.key} />}
+          <span className="dt-l">{t.label}</span>
           {t.badge ? <em>{t.badge}</em> : null}
         </Link>
       ))}

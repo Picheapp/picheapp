@@ -1,6 +1,6 @@
 import type { DbListing, Rating } from './db';
 import { openState, weekOf } from './hours';
-import { jitter, townCoords } from './towns';
+import { townCoords, validPoint } from './towns';
 
 /** Parámetros de búsqueda que entienden las listas de negocios. */
 export type FilterParams = {
@@ -24,9 +24,11 @@ export const PAGE_SIZE = 24;
 export type Hit = { l: DbListing; rating?: Rating; km: number | null; coords: [number, number] | null };
 
 export function coordsOf(l: DbListing): [number, number] | null {
-  if (l.lat != null && l.lng != null && !Number.isNaN(Number(l.lat))) return [Number(l.lat), Number(l.lng)];
-  const t = townCoords(l.town) || townCoords(l.address || '');
-  return t ? jitter(l.id, t) : null;
+  const exact = validPoint(l.lat, l.lng);
+  if (exact) return exact;
+  // Sin coordenadas GPS, mantener el pin en el centro del pueblo.
+  // No aplicar jitter: desplazaba los negocios cientos de metros y falseaba su ubicación.
+  return townCoords(l.town) || townCoords(l.address || '');
 }
 
 export function distanceKm(a: [number, number], b: [number, number]) {
@@ -75,6 +77,8 @@ export function applyFilters(list: DbListing[], ratings: Record<string, Rating>,
   });
   if (me && radius) hits = hits.filter((h) => h.km != null && h.km <= radius);
 
+  // Por defecto, los negocios con foto salen primero (orden estable).
+  hits = [...hits].sort((a, b) => Number(Boolean(b.l.photo_url)) - Number(Boolean(a.l.photo_url)));
   const order = sp.o || (me ? 'distancia' : '');
   const by = (f: (h: Hit) => number) => [...hits].sort((a, b) => f(a) - f(b));
   if (order === 'distancia') hits = by((h) => h.km ?? 9e9);

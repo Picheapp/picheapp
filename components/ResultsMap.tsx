@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-export type MapPin = { id: string; name: string; sub: string; lat: number; lng: number; color: string };
+export type MapPin = { id: string; name: string; sub: string; lat: number; lng: number; color: string; approximate?: boolean };
 
 type Layer = { remove: () => void; addTo: (m: unknown) => Layer; bindPopup: (h: string) => Layer };
 type LMap = { setView: (c: [number, number], z: number) => void; fitBounds: (b: [number, number][], o?: Record<string, unknown>) => void; remove: () => void };
@@ -47,7 +47,7 @@ export default function ResultsMap({ pins, me }: { pins: MapPin[]; me?: [number,
         for (const p of pins) {
           L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
             .addTo(m)
-            .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.sub)}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`);
+            .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.sub)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`);
         }
         if (me) L.circleMarker(me, { radius: 7, color: '#fff', weight: 3, fillColor: '#1d72f2', fillOpacity: 1 }).addTo(m);
         const pts: [number, number][] = pins.map((p) => [p.lat, p.lng]);
