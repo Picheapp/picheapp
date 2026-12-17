@@ -8,11 +8,11 @@ import { adminClaim, adminClassified, adminEvent, adminListing, adminPayment, ad
 export const metadata = { title: 'Administración — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = { id: string; name: string; type: string; town: string; phone: string | null; about: string; status: string; featured: boolean; verified: boolean; claimed: boolean; photo_url: string | null; bg: string; plan: string; views: number; created_at: string };
+type L = { id: string; name: string; type: string; town: string; address: string; phone: string | null; whatsapp: string | null; website: string | null; about: string; status: string; featured: boolean; verified: boolean; claimed: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; created_at: string };
 
 const since = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; ok?: string; error?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireAdmin();
@@ -83,7 +83,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </section>
       )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
-      {tab === 'negocios' && <Negocios c={c} q={sp.q} />}
+      {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
       {tab === 'reclamos' && <Reclamos c={c} />}
       {tab === 'clasificados' && <Clasificados c={c} />}
       {tab === 'eventos' && <Eventos c={c} />}
@@ -131,68 +131,120 @@ async function Resumen({ c, k }: { c: C; k: Record<string, number> }) {
   );
 }
 
-async function Negocios({ c, q }: { c: C; q?: string }) {
-  let query = c.from('listings').select('id,name,type,town,phone,about,status,featured,verified,claimed,photo_url,bg,plan,views,created_at');
+async function Negocios({ c, q, status }: { c: C; q?: string; status?: string }) {
+  let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,bg,plan,plan_until,views,created_at');
   if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
-  const { data } = await query.order('status', { ascending: false }).order('created_at', { ascending: false }).limit(q ? 60 : 80);
+  if (['pending', 'approved', 'rejected'].includes(status || '')) query = query.eq('status', status as string);
+  if (status === 'featured') query = query.eq('featured', true);
+  if (status === 'unverified') query = query.eq('verified', false);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
   const all = (data as L[]) || [];
-  const pending = all.filter((l) => l.status === 'pending');
-  const rest = all.filter((l) => l.status !== 'pending');
-  const Card = ({ l }: { l: L }) => (
-    <div className="drow">
-      <div className="top">
-        <div className="row gap-12" style={{ minWidth: 0 }}>
-          <div className="thumb" style={{ width: 52, height: 52, borderRadius: 12, flexShrink: 0, background: l.photo_url ? `center/cover url(${l.photo_url})` : l.bg }} />
-          <div style={{ minWidth: 0 }}>
-            <Link href={`/negocio/${l.id}`} className="t">{l.name}</Link>
-            <div className="m">
-              {l.type} · {l.town}
-              {l.phone ? ` · ${l.phone}` : ''} · {l.views} vistas
+  const Card = ({ l }: { l: L }) => {
+    const cleanPhone = (value: string) => value.split('').filter((char) => char >= '0' && char <= '9').join('');
+    const whatsappDigits = cleanPhone(l.whatsapp || l.phone || '');
+    const whatsapp = whatsappDigits.length === 10 ? `1${whatsappDigits}` : whatsappDigits;
+    const website = l.website ? (l.website.startsWith('http://') || l.website.startsWith('https://') ? l.website : `https://${l.website}`) : null;
+    const isPublic = l.status === 'approved';
+    return (
+      <article className="drow admin-business-card">
+        <div className="admin-business-preview">
+          {isPublic ? (
+            <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="admin-business-photo" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }} aria-label={`Abrir ficha pública de ${l.name}`}>
+              {!l.photo_url && <span className="admin-business-initials">{l.name.slice(0, 1).toUpperCase()}</span>}
+              <span className="admin-photo-hint">Abrir ficha ↗</span>
+            </Link>
+          ) : (
+            <div className="admin-business-photo" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }} aria-label={`Vista previa de ${l.name}`}>
+              {!l.photo_url && <span className="admin-business-initials">{l.name.slice(0, 1).toUpperCase()}</span>}
+              <span className="admin-photo-hint">Aún no publicado</span>
+            </div>
+          )}
+          <div className="admin-business-main">
+            <div className="admin-business-heading">
+              <div className="admin-business-title">
+                {isPublic ? <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="t">{l.name}</Link> : <span className="t">{l.name}</span>}
+                <div className="admin-business-badges">
+                  <Chip status={l.status} />
+                  {l.verified && <span className="admin-tag verified">Verificado</span>}
+                  {l.featured && <span className="admin-tag featured">Destacado</span>}
+                  {!l.claimed && <span className="admin-tag">Sin reclamar</span>}
+                </div>
+              </div>
+              <span className="admin-business-views"><b>{Number(l.views || 0).toLocaleString('es-PR')}</b><small>vistas</small></span>
+            </div>
+            <p className="admin-business-meta"><b>{l.type || 'Negocio'}</b>{l.town ? ` · ${l.town}` : ''}{l.address ? ` · ${l.address}` : ''}</p>
+            {l.about && <p className="admin-business-about">{l.about}</p>}
+            <div className="admin-business-contact">
+              {l.phone && <a className="admin-contact-pill" href={`tel:${cleanPhone(l.phone)}`}>Llamar <span>{l.phone}</span></a>}
+              {whatsapp && <a className="admin-contact-pill" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>}
+              {website && <a className="admin-contact-pill" href={website} target="_blank" rel="noreferrer">Web ↗</a>}
+              <span className="admin-business-date">Añadido {fdate(l.created_at)}</span>
             </div>
           </div>
         </div>
-        <Chip status={l.status} />
-      </div>
-      {l.status === 'pending' && l.about && <div className="info">{l.about}</div>}
-      <div className="acts">
-        {l.status === 'pending' ? (
-          <>
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'approve' }} label="Aprobar y verificar" kind="green" />
+        <div className="acts admin-quick-actions" aria-label={`Acciones para ${l.name}`}>
+          {isPublic && <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="btn-s ghost">Ficha pública ↗</Link>}
+          <Link href={`/panel/editar/${l.id}`} className="btn-s ghost">Editar ficha</Link>
+          {l.status === 'pending' ? <>
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'approve' }} label="Aprobar" kind="green" />
             <ActBtn action={adminListing} fields={{ id: l.id, action: 'reject' }} label="Rechazar" kind="ghost" />
-          </>
-        ) : (
-          <>
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'feature', value: String(!l.featured) }} label={l.featured ? 'Quitar destacado' : 'Destacar'} kind={l.featured ? 'ghost' : ''} />
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificado' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
-            <Link href={`/panel/editar/${l.id}`} className="btn-s ghost">
-              Editar
-            </Link>
-          </>
-        )}
-        <ActBtn action={adminListing} fields={{ id: l.id, action: 'delete' }} label="Borrar" kind="red" />
-      </div>
-    </div>
-  );
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificación' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
+          </> : <>
+            {(l.featured || (['pro', 'premium'].includes(l.plan) && !!l.plan_until && new Date(l.plan_until).getTime() > Date.now())) && <ActBtn action={adminListing} fields={{ id: l.id, action: 'feature', value: String(!l.featured) }} label={l.featured ? 'Quitar destacado' : 'Destacar'} kind={l.featured ? 'ghost' : ''} />}
+            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificación' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
+          </>}
+        </div>
+        <details className="admin-business-expand">
+          <summary>Vista previa de la ficha</summary>
+          <div className="admin-expanded-preview">
+            <div className="admin-expanded-cover" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }}>
+              {!l.photo_url && <span>{l.name.slice(0, 1).toUpperCase()}</span>}
+              <span className="admin-expanded-status"><Chip status={l.status} /></span>
+            </div>
+            <div className="admin-expanded-body">
+              <p className="admin-expanded-kicker">{l.type || 'Negocio'}{l.town ? ` · ${l.town}` : ''}</p>
+              <h3>{l.name}</h3>
+              {l.address && <p className="admin-expanded-address">{l.address}</p>}
+              <p className="admin-expanded-description">{l.about || 'Este negocio todavía no tiene una descripción.'}</p>
+              <div className="admin-expanded-links">
+                {l.phone && <a href={`tel:${cleanPhone(l.phone)}`}>Llamar</a>}
+                {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>}
+                {website && <a href={website} target="_blank" rel="noreferrer">Sitio web ↗</a>}
+                {!l.phone && !whatsapp && !website && <span>Sin datos de contacto</span>}
+              </div>
+            </div>
+          </div>
+        </details>
+      </article>
+    );
+  };
   return (
     <>
       <Sec>
         <form className="inline-form" action="/admin">
           <input type="hidden" name="tab" value="negocios" />
+          {status && <input type="hidden" name="status" value={status} />}
           <input name="q" defaultValue={q} placeholder="Buscar negocio por nombre" aria-label="Buscar" />
           <button className="btn-s" type="submit">
             Buscar
           </button>
         </form>
       </Sec>
-      <Sec title="Por aprobar" right={<span className="sub">{pending.length}</span>}>
-        {pending.length === 0 ? <Empty>No hay negocios esperando revisión.</Empty> : <div className="list">{pending.map((l) => <Card key={l.id} l={l} />)}</div>}
+      <Sec>
+        <nav className="admin-business-filters" aria-label="Filtrar negocios">
+          {[
+            { key: 'all', label: 'Todos' },
+            { key: 'pending', label: 'Por aprobar' },
+            { key: 'approved', label: 'Publicados' },
+            { key: 'unverified', label: 'Sin verificar' },
+            { key: 'featured', label: 'Destacados' },
+            { key: 'rejected', label: 'Rechazados' },
+          ].map((filter) => <Link key={filter.key} href={`/admin?tab=negocios${filter.key === 'all' ? '' : `&status=${filter.key}`}${q ? `&q=${encodeURIComponent(q)}` : ''}`} className={(status || 'all') === filter.key ? 'on' : ''}>{filter.label}</Link>)}
+        </nav>
+        <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
       </Sec>
-      <Sec title={q ? 'Resultados' : 'Recientes'} last>
-        <div className="list">
-          {rest.map((l) => (
-            <Card key={l.id} l={l} />
-          ))}
-        </div>
+      <Sec title={status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
+        {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <div className="list">{all.map((l) => <Card key={l.id} l={l} />)}</div>}
       </Sec>
     </>
   );
@@ -552,3 +604,4 @@ async function Reportes({ c }: { c: C }) {
     </Sec>
   );
 }
+
