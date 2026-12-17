@@ -361,22 +361,27 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {(l.services ?? []).length > 0 && (
-          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
-            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
-              {(l.services ?? []).map((sv, i) => (
-                <div key={i} className="svc">
-                  <div style={{ minWidth: 0 }}>
-                    <b>{sv.name}</b>
-                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
+        {(l.services ?? []).length > 0 && (() => {
+          const menu = l.services as Array<{name:string;price:number|null;description?:string;duration?:string;photo?:string;group?:string;link?:string;cta?:string;spice?:string;sale?:string}>;
+          const groups = Array.from(new Set(menu.map(item => item.group || '')));
+          return <section id="servicios">
+            <h2 style={{fontSize:18}}>Menú y servicios</h2>
+            {groups.map(group => <div key={group} className="panel" style={{marginBottom:12}}>
+              {group && <strong>{group}</strong>}
+              {menu.filter(item => (item.group || '') === group).map((item,i) => (
+                <div className="svc" key={i}>
+                  {item.photo?.startsWith('https://') && <img src={item.photo} loading="lazy" referrerPolicy="no-referrer" alt="" width={64} height={64} style={{objectFit:'cover',borderRadius:12}} />}
+                  <div style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>
+                    <b>{item.name}</b> {item.spice && /^[1-3]$/.test(item.spice) && '🌶️'.repeat(Number(item.spice))}
+                    <div className="sub">{[item.duration,item.description].filter(Boolean).join(' · ')}</div>
+                    {item.link?.startsWith('https://') && <a href={item.link} target="_blank" rel="noopener noreferrer">{item.cta || 'Pedir'} ↗</a>}
                   </div>
-                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
+                  <b className="price">{item.price === null ? 'Consultar' : item.sale ? <><del style={{fontWeight:400}}>{money(item.price)}</del><br/>{money(Number(item.sale))}</> : money(item.price)}</b>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
+            </div>)}
+          </section>;
+        })()}
 
         {(l.videos ?? []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

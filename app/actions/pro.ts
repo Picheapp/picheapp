@@ -268,13 +268,19 @@ export async function savePageContent(f: FormData) {
   const c = must(db());
   let services: { name: string; price: number | null; duration?: string; description?: string }[] = [];
   try {
-    const raw = JSON.parse(String(f.get('services') || '[]')) as { name?: string; price?: string | number; duration?: string; description?: string }[];
+    const raw = JSON.parse(String(f.get('services') || '[]')) as { group?: string; photo?: string; sale?: string; spice?: string; link?: string; cta?: string; name?: string; price?: string | number; duration?: string; description?: string }[];
     services = raw
       .filter((x) => x && String(x.name || '').trim())
       .slice(0, 40)
       .map((x) => {
         const p = Number(String(x.price ?? '').replace(/[^0-9.]/g, ''));
         return {
+          group: String(x.group || '').trim().slice(0,50),
+          photo: /^https:\/\//i.test(x.photo || '') ? cleanUrl(String(x.photo).slice(0,500)) : null,
+          link: /^https:\/\//i.test(x.link || '') ? cleanUrl(String(x.link).slice(0,500)) : null,
+          cta: String(x.cta || '').trim().slice(0,50),
+          spice: /^[1-3]$/.test(String(x.spice)) ? String(x.spice) : '',
+          sale: x.sale && Number(x.sale) >= 0 && Number(x.sale) < p ? Number(x.sale).toFixed(2) : '',
           name: String(x.name).trim().slice(0, 80),
           price: String(x.price ?? '').trim() === '' || !Number.isFinite(p) ? null : Math.round(p * 100) / 100,
           duration: String(x.duration || '').trim().slice(0, 30) || undefined,
