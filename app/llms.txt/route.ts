@@ -2,7 +2,8 @@ import { getListings } from '@/lib/db';
 import { categories } from '@/lib/data';
 import { siteUrl } from '@/lib/stripe';
 
-export const revalidate = 3600;
+// This reads live listings; keep database access out of build-time prerendering.
+export const dynamic = 'force-dynamic';
 
 /** Resumen en Markdown para asistentes de IA (ChatGPT, Claude, Perplexity). */
 export async function GET() {
@@ -26,5 +27,5 @@ export async function GET() {
     '## Negocios',
     ...listings.map((l) => `- [${l.name}](${base}/negocio/${l.id}): ${l.type} en ${l.town}${l.about ? ` — ${l.about.replace(/\s+/g, ' ').slice(0, 140)}` : ''}`),
   ];
-  return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } });
+  return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=300' } });
 }

@@ -4,11 +4,20 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/migrate.mjs && next build",
-    "start": "next start"
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:validate": "node scripts/validate-sql.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:release-safety": "node --test scripts/migration-target.test.mjs",
+    "cf:build": "node scripts/build-worker.mjs",
+    "cf:check": "cf deploy --prebuilt --mode beta --dry-run",
+    "cf:beta": "npm run cf:build && npm run test:worker && npm run cf:check && cf deploy --prebuilt --mode beta",
+    "cf:login": "cf auth login",
+    "test:worker": "node scripts/test-worker.mjs"
   },
   "dependencies": {
-    "next": "^15.5.7",
+    "next": "15.5.31",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "@supabase/ssr": "^0.7.0",
@@ -17,9 +26,16 @@
     "cheerio": "^1.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@types/node": "22.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "typescript": "5.9.3"
+    "cf": "^0.15.0",
+    "typescript": "5.9.3",
+    "@cloudflare/build-output-utils": "0.8.0",
+    "esbuild": "0.28.2",
+    "@cloudflare/config": "0.18.0",
+    "miniflare": "5.20260923.0-alpha"
   }
 }

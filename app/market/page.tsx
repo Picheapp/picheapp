@@ -1,3 +1,4 @@
+import CatIcon from '@/components/CatIcon';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { Empty, Sec } from '@/components/Dash';
@@ -7,12 +8,12 @@ import { CLASSIFIED_CATS } from '@/lib/market';
 export const metadata = { title: 'Market — Pichea', description: 'Clasificados, servicios, eventos y más en Puerto Rico.' };
 
 const HUB = [
-  { href: '/clasificados', title: 'Clasificados', text: 'Autos, casas, artículos y empleos', ab: 'CL', bg: '#E0F4FA', fg: '#0F6E8C' },
-  { href: '/tareas', title: 'Servicios', text: 'Pide cotizaciones a profesionales', ab: 'PRO', bg: '#E4F2E7', fg: '#1E6B3E' },
-  { href: '/eventos', title: 'Eventos', text: 'Boletos con código QR', ab: 'TIX', bg: '#F1E8FD', fg: '#6B21A8' },
-  { href: '/mapa', title: 'Mapa', text: 'Negocios cerca de ti', ab: 'MAP', bg: '#FFF4D6', fg: '#8A5A00' },
-  { href: '/tv', title: 'Pichea TV', text: 'Videos de negocios y lugares', ab: 'TV', bg: '#FDE8D8', fg: '#9A3412' },
-  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ab: 'PRO', bg: '#E3EEF8', fg: '#2b2b2b' },
+  { href: '/clasificados', title: 'Clasificados', text: 'Autos, casas, artículos y empleos', ic: 'cart', bg: '#E0F4FA', fg: '#0F6E8C' },
+  { href: '/tareas', title: 'Servicios', text: 'Pide cotizaciones a profesionales', ic: 'wrench', bg: '#E4F2E7', fg: '#1E6B3E' },
+  { href: '/eventos', title: 'Eventos', text: 'Boletos con código QR', ic: 'ticket', bg: '#F1E8FD', fg: '#6B21A8' },
+  { href: '/mapa', title: 'Mapa', text: 'Negocios cerca de ti', ic: 'pin', bg: '#FFF4D6', fg: '#8A5A00' },
+  { href: '/tv', title: 'Pichea TV', text: 'Videos de negocios y lugares', ic: 'tv', bg: '#FDE8D8', fg: '#9A3412' },
+  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ic: 'briefcase', bg: '#E3EEF8', fg: '#2b2b2b' },
 ];
 
 export const dynamic = 'force-dynamic';
@@ -49,7 +50,7 @@ export default async function Market() {
         <div className="hub">
           {HUB.map((h) => (
             <Link key={h.href} href={h.href}>
-              <i style={{ background: h.bg, color: h.fg }}>{h.ab}</i>
+              <i style={{ background: h.bg, color: h.fg }}><CatIcon name={h.ic} size={22} /></i>
               <b>{h.title}</b>
               <span>{h.text}</span>
             </Link>
@@ -62,7 +63,7 @@ export default async function Market() {
           {CLASSIFIED_CATS.slice(0, 8).map((s) => (
             <Link key={s.slug} href={`/clasificados?cat=${s.slug}`} className="cat-chip">
               <span className="cat-icon" style={{ background: s.bg, color: s.fg }}>
-                {s.ab}
+                <CatIcon name={s.ic} size={22} />
               </span>
               <span className="cat-label">{s.label}</span>
             </Link>
@@ -78,7 +79,7 @@ export default async function Market() {
                 const cat = CLASSIFIED_CATS.find((c) => c.slug === item.category) || CLASSIFIED_CATS[CLASSIFIED_CATS.length - 1];
                 return (
                   <Link key={item.id} href={'/clasificados/' + item.id} className="ccard">
-                    <div className="ph" style={item.photo_url ? { backgroundImage: 'url(' + item.photo_url + ')' } : { background: cat.bg, color: cat.fg }}>{!item.photo_url && cat.ab}</div>
+                    <div className="ph" style={item.photo_url ? { backgroundImage: 'url(' + item.photo_url + ')' } : { background: cat.bg, color: cat.fg }}>{!item.photo_url && <CatIcon name={cat.ic} size={22} />}</div>
                     <div className="bd">
                       {item.boosted && <span className="market-featured-tag">DESTACADO</span>}
                       <b>{item.title}</b><span>{cat.label} · {item.town}</span>

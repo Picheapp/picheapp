@@ -26,6 +26,7 @@ export const hasStripe = () => Boolean(KEY());
 export const hasStripeWebhook = () => WEBHOOK_SECRET().startsWith('whsec_');
 
 export function siteUrl() {
+  if (process.env.PICHEA_STAGE === 'beta') return process.env.BETA_ORIGIN || 'https://pichea-beta.invalid';
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return 'https://pichea-app.vercel.app';

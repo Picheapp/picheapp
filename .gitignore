@@ -4,3 +4,11 @@ out
 .vercel
 .env*
 *.tsbuildinfo
+
+.npm-cf/
+.open-next/
+.wrangler/
+.cf/
+.dev.vars*
+.cloudflare/
+!.env.beta.example

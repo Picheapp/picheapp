@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request:Request) {
   const env = process.env;
+  if (env.PICHEA_STAGE === 'beta' && env.ALERTS_ENABLED !== 'true') return new Response(null,{status:401});
   if (!env.CRON_SECRET || request.headers.get('authorization') !== 'Bearer '+env.CRON_SECRET) return new Response(null,{status:401});
   const c = db();
   if (!c) return new Response(null,{status:503});
