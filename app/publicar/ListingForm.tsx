@@ -33,6 +33,14 @@ export default function ListingForm({
   const [fotos, setFotos] = useState<Up[]>([]);
   const [videos, setVideos] = useState<Up[]>([]);
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [previewName, setPreviewName] = useState('');
+  const [previewCategory, setPreviewCategory] = useState(initialCategory || categories[0]?.slug || '');
+  const [previewTown, setPreviewTown] = useState('');
+  const [previewAbout, setPreviewAbout] = useState('');
+  const [previewPhone, setPreviewPhone] = useState('');
+  const previewCatLabel = categories.find((c) => c.slug === previewCategory)?.label || 'Categoría';
+  const completion = [previewName.trim(), previewCategory, previewTown.trim(), main?.url, previewAbout.trim(), previewPhone.trim()].filter(Boolean).length;
+  const completionPercent = Math.round((completion / 6) * 100);
   const [gpsMsg, setGpsMsg] = useState('');
   const mainRef = useRef<HTMLInputElement>(null);
   const fotosRef = useRef<HTMLInputElement>(null);
@@ -132,6 +140,24 @@ export default function ListingForm({
         <p>Llena lo que tengas. Mientras más completo, más clientes te encuentran. Lo revisamos y lo publicamos, normalmente el mismo día.</p>
       </div>
 
+      <aside className="publish-preview" aria-live="polite">
+        <div className="publish-preview-top"><span>VISTA PREVIA</span><span>{completionPercent}% completo</span></div>
+        <div className="publish-progress"><i style={{ width: `${completionPercent}%` }} /></div>
+        <div className="publish-card">
+          <div className="publish-cover" style={main ? { backgroundImage: `url("${main.preview}")` } : undefined}>
+            {!main && <span>Tu foto principal aparecerá aquí</span>}
+            <b>{previewCatLabel}</b>
+          </div>
+          <div className="publish-card-body">
+            <h3>{previewName || 'Nombre de tu negocio'}</h3>
+            <p>{previewTown || 'Pueblo'}{previewPhone ? ` · ${previewPhone}` : ''}</p>
+            <span>{previewAbout || 'Añade una descripción para que tus clientes sepan qué ofreces.'}</span>
+            <div className="publish-preview-actions"><i>Ver negocio</i><i>Contactar</i></div>
+          </div>
+        </div>
+        <small>Así se verá tu negocio cuando lo encuentren en Pichea.</small>
+      </aside>
+
       {/* 1. Fotos y videos */}
       <fieldset className="lstep">
         <legend>
@@ -205,11 +231,11 @@ export default function ListingForm({
         </legend>
         <div className="field">
           <label htmlFor="nombre">Nombre del negocio *</label>
-          <input id="nombre" name="nombre" required maxLength={120} />
+          <input id="nombre" name="nombre" required maxLength={120} value={previewName} onChange={(e) => setPreviewName(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="categoria">Categoría *</label>
-          <select id="categoria" name="categoria" defaultValue={initialCategory || categories[0]?.slug}>
+          <select id="categoria" name="categoria" value={previewCategory} onChange={(e) => setPreviewCategory(e.target.value)}>
             {categories.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.label}
@@ -219,7 +245,7 @@ export default function ListingForm({
         </div>
         <div className="field">
           <label htmlFor="detalles">Sobre tu negocio</label>
-          <textarea id="detalles" name="detalles" rows={4} placeholder="Qué ofreces, qué te hace diferente…" />
+          <textarea id="detalles" name="detalles" rows={4} placeholder="Qué ofreces, qué te hace diferente…" value={previewAbout} onChange={(e) => setPreviewAbout(e.target.value)} />
         </div>
         <div className="grid2">
           <div className="field">
@@ -241,7 +267,7 @@ export default function ListingForm({
         <div className="grid2">
           <div className="field">
             <label htmlFor="pueblo">Pueblo *</label>
-            <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" />
+            <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" value={previewTown} onChange={(e) => setPreviewTown(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="direccion">Dirección</label>
@@ -268,7 +294,7 @@ export default function ListingForm({
         <div className="grid2">
           <div className="field">
             <label htmlFor="telefono">Teléfono</label>
-            <input id="telefono" name="telefono" type="tel" placeholder="787 / 939" />
+            <input id="telefono" name="telefono" type="tel" placeholder="787 / 939" value={previewPhone} onChange={(e) => setPreviewPhone(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="whatsapp">WhatsApp</label>
