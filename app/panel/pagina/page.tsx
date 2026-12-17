@@ -21,12 +21,13 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   let stories: St[] = [];
   if (c && current) {
     const [a, b] = await Promise.all([
-      c.from('listings').select('id,name,services,videos,google_url,google_place_id,instagram,facebook,tiktok,gallery,video_url').eq('id', current.id).maybeSingle(),
+      c.from('listings').select('*').eq('id', current.id).maybeSingle(),
       c.from('stories').select('id,url,kind,caption,expires_at').eq('listing_id', current.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
     ]);
     l = a.data as Record<string, unknown> | null;
     stories = (b.data as St[]) || [];
   }
+  const rules = l?.booking_rules as {minimum?:number; guests?:number; fee?:number; instant?:boolean} | undefined;
   const ok = sp.ok === 'historia' ? 'Historia publicada por 24 horas.' : sp.ok ? 'Tu página se actualizó.' : null;
   return (
     <PanelShell se={se} tab="pagina" subtitle="Lo que tus clientes ven en tu perfil" ok={ok} error={sp.error === 'google' ? 'El Google Place ID no parece válido. Revísalo o deja el campo vacío.' : sp.error ? 'Sube una foto o un video (máx. 25 MB).' : null} empty={!listings.length}>
@@ -78,6 +79,15 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
 
           <form action={savePageContent}>
             <input type="hidden" name="listing_id" value={current.id} />
+            {Boolean(l.bookable) && 'booking_rules' in l && <Sec title="Reglas de reserva">
+              <div className="form panel">
+                <input type="hidden" name="rules" value="1"/>
+                <label className="field">Personas por reserva (máximo)<input type="number" name="max_guests" min={1} max={50} defaultValue={rules?.guests ?? 50} required/></label>
+                {l.booking_mode === 'range' && <label className="field">Noches mínimas<input type="number" name="minimum" min={1} max={30} defaultValue={rules?.minimum ?? 1} required/></label>}
+                <label className="field">Cargo obligatorio por reserva ($)<input type="number" name="required_fee" min={0} max={10000} step="0.01" defaultValue={rules?.fee ?? 0} required/></label>
+                <label><input type="checkbox" name="instant" defaultChecked={rules?.instant}/> Confirmar automáticamente las reservas disponibles</label>
+              </div>
+            </Sec>}
             <Sec title="Servicios y precios">
               <ServicesEditor initial={(l.services as { name: string; price: number | null }[]) || []} />
             </Sec>

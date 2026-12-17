@@ -122,10 +122,14 @@ export async function createBooking(formData: FormData) {
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours')
+    .select('*')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
+  if (!l.bookable || l.status !== 'approved') redirect('/');
+  const rules = l.booking_rules || {};
+  const guests = Number(formData.get('guests') || 1);
+  if (!Number.isInteger(guests) || guests<1 || guests>(rules.guests || 50)) redirect(`/negocio/${listingId}?error=reglas`);
   const mode = (l.booking_mode as BookingMode) || 'day';
 
   let time: string | null = null;
@@ -142,6 +146,7 @@ export async function createBooking(formData: FormData) {
     amount = l.price_from ? Number(l.price_from) : null;
   } else if (mode === 'range') {
     nights = Math.max(1, Math.min(30, Number(formData.get('nights') || 1)));
+    if (!Number.isInteger(nights) || nights < (rules.minimum || 1)) redirect(`/negocio/${listingId}?error=reglas`);
     end_date = addDays(date, nights);
     const { data: clash } = await admin
       .from('bookings')
@@ -179,6 +184,7 @@ export async function createBooking(formData: FormData) {
   const chosen = offered.filter((_, i) => formData.get(`extra_${i}`) === 'on');
   if (chosen.length) amount = Math.round(((amount || 0) + chosen.reduce((n, x) => n + Number(x.price || 0), 0)) * 100) / 100;
 
+  if (rules.fee > 0) amount = Math.round(((amount || 0) + Number(rules.fee))*100)/100;
   // Cupón
   let coupon: string | null = str(formData, 'coupon', 30).toUpperCase() || null;
   let discount: number | null = null;
@@ -210,7 +216,8 @@ export async function createBooking(formData: FormData) {
   }
 
   const code = `R${genCode(7)}`;
-  const { error } = await supabase.from('bookings').insert({
+  const { error } = await admin.from('bookings').insert({
+    status: rules.instant ? 'confirmed' : 'pending',
     resource_id,
     resource_name,
     listing_id: listingId,
@@ -225,7 +232,7 @@ export async function createBooking(formData: FormData) {
     discount,
     code,
     extras: chosen.length ? chosen : null,
-    guests: Math.max(1, Math.min(50, Number(formData.get('guests') || 1))),
+    guests,
     note: str(formData, 'note', 500) || null,
   });
   if (error) {
@@ -258,7 +265,8 @@ export async function setBookingStatus(formData: FormData) {
   const isCustomerCancel = b.user_id === user.id && status === 'cancelled';
   if (!isOwner && !isCustomerCancel && !isAdmin(user.email)) return;
 
-  await admin.from('bookings').update({ status }).eq('id', id);
+  const {error:conflict} = await admin.from('bookings').update({ status }).eq('id', id);
+  if (conflict) redirect('/panel?tab=reservas&error=ocupado');
   if (isOwner && b.user_id !== user.id) {
     await notify(b.user_id as string, status === 'confirmed' ? '¡Tu reserva fue confirmada!' : 'Tu reserva fue cancelada por el negocio.', '/perfil?tab=reservas');
     if (status === 'confirmed') await addPoints(b.user_id as string, 20);

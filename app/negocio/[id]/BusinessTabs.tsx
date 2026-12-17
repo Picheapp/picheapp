@@ -18,6 +18,7 @@ type Props = {
     hours?: string | null;
     week?: Week | null;
     website?: string | null;
+    rules?: { guests?:number; minimum?:number; fee?:number; instant?:boolean };
     mode?: BookingMode;
     slotMinutes?: number;
     openHour?: number;
@@ -77,7 +78,10 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
   }, [busyIn, listing.weekHours]);
   const [day, setDay] = useState(0);
   const [time, setTime] = useState('');
-  const [nights, setNights] = useState(1);
+  const minimum = listing.rules?.minimum || 1;
+  const guests = listing.rules?.guests || 50;
+  const fee = listing.rules?.fee || 0;
+  const [nights, setNights] = useState(minimum);
   const [picked, setPicked] = useState<number[]>([]);
   const extras = listing.extras || [];
   const extrasTotal = picked.reduce((n, i) => n + Number(extras[i]?.price || 0), 0);
@@ -108,11 +112,11 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
     }
     return Math.max(1, n);
   }, [mode, day, days, busy]);
-  useEffect(() => setNights((n) => Math.min(n, maxNights)), [maxNights]);
+  useEffect(() => setNights((n) => Math.max(minimum, Math.min(n, maxNights))), [maxNights,minimum]);
 
   const base =
     mode === 'range' ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : listing.priceFrom ?? null;
-  const estimate = base || extrasTotal ? (base || 0) + extrasTotal : null;
+  const estimate = base || extrasTotal || fee ? (base || 0) + extrasTotal + fee : null;
 
   const label =
     !days[day]
@@ -188,12 +192,12 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
             {mode === 'range' ? (
               <div className="field" style={{ width: 120 }}>
                 <label htmlFor="nights">Noches / días</label>
-                <input id="nights" name="nights" type="number" min={1} max={maxNights} value={nights} onChange={(e) => setNights(Math.max(1, Math.min(maxNights, Number(e.target.value) || 1)))} />
+                <input id="nights" name="nights" type="number" min={minimum} max={maxNights} value={nights} onChange={(e) => setNights(Math.max(1, Math.min(maxNights, Number(e.target.value) || 1)))} />
               </div>
             ) : null}
             <div className="field" style={{ width: mode === 'range' ? 100 : 110 }}>
               <label htmlFor="guests">Personas</label>
-              <input id="guests" name="guests" type="number" min={1} max={50} defaultValue={2} />
+              <input id="guests" name="guests" type="number" min={1} max={guests} defaultValue={Math.min(2,guests)} />
             </div>
             {listing.resources && listing.resources.length > 0 && (
               <div className="field" style={{ flex: 1 }}>
@@ -213,6 +217,9 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
               <input id="coupon" name="coupon" placeholder="Opcional" maxLength={30} style={{ textTransform: 'uppercase' }} />
             </div>
           </div>
+          {mode === 'range' && minimum > 1 && <span className="sub">Mínimo de {minimum} noches{maxNights < minimum ? ' · Elige otra fecha de llegada' : ''}</span>}
+          {fee > 0 && <span className="sub">Cargo obligatorio incluido en el estimado · {money(fee)}</span>}
+          {listing.rules?.instant && <span className="sub">Confirmación automática según disponibilidad</span>}
           {extras.length > 0 && (
             <div className="panel" style={{ gap: 8, padding: 14 }}>
               <span style={{ fontSize: 14, fontWeight: 800 }}>Extras</span>

@@ -594,6 +594,24 @@ try {
 
   // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
   await sql.unsafe(`
+    alter table public.listings add column if not exists booking_rules jsonb;
+    create or replace function public.check_booking_conflict() returns trigger language plpgsql set search_path=public as $
+    declare mode_name text;
+    begin
+      if new.status <> 'confirmed' then return new; end if;
+      select booking_mode into mode_name from public.listings where id=new.listing_id for update;
+      if mode_name='range' and exists (
+        select 1 from public.bookings b where b.listing_id=new.listing_id and b.id<>new.id and b.status='confirmed'
+        and b.date < coalesce(new.end_date,new.date+1) and coalesce(b.end_date,b.date+1)>new.date
+      ) then raise exception 'Fechas ocupadas'; end if;
+      if mode_name='slot' and exists (
+        select 1 from public.bookings b where b.listing_id=new.listing_id and b.id<>new.id and b.status='confirmed'
+        and b.date=new.date and b.time=new.time and b.resource_id is not distinct from new.resource_id
+      ) then raise exception 'Cita ocupada'; end if;
+      return new;
+    end $;
+    drop trigger if exists booking_conflict on public.bookings;
+    create trigger booking_conflict before insert or update of status on public.bookings for each row execute function public.check_booking_conflict();
     create table if not exists public.alert_preferences (
       user_id uuid primary key references auth.users(id) on delete cascade,
       email text, sms text, updated_at timestamptz not null default now()

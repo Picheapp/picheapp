@@ -68,6 +68,7 @@ const ERR: Record<string, string> = {
   limite: 'Ya publicaste el máximo de reseñas permitido hoy. Intenta de nuevo mañana.',
   'limite-error': 'No pudimos comprobar el límite de reseñas. Intenta de nuevo en unos minutos.',
   hora: 'Escoge una hora disponible.',
+  reglas: 'Revisa el mínimo de noches y el máximo de personas.',
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
   cerrado: 'El negocio está cerrado ese día. Escoge otra fecha.',
@@ -89,6 +90,7 @@ export default async function BusinessPage({
   if (!l) notFound();
 
   const db = createAdminClient();
+  const {data:policy} = db && l.bookable ? await db.from('listings').select('booking_rules').eq('id',l.id).maybeSingle() : {data:null};
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
@@ -337,6 +339,7 @@ export default async function BusinessPage({
             address: l.address,
             bg: l.bg,
             bookable: Boolean(l.bookable),
+            rules: policy?.booking_rules ?? {},
             hours: l.hours,
             week,
             website: l.website,

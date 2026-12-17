@@ -304,9 +304,15 @@ export async function savePageContent(f: FormData) {
     redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&error=google`);
   }
   const googlePlaceId = googlePlaceIdInput || null;
+  const rules = f.has('rules') ? {booking_rules:{
+    minimum:Math.min(30,Math.max(1,Math.trunc(Number(f.get('minimum')) || 1))),
+    guests:Math.min(50,Math.max(1,Math.trunc(Number(f.get('max_guests')) || 50))),
+    fee:Math.max(0,Math.min(10000,Math.round((Number(f.get('required_fee')) || 0)*100)/100)),
+    instant:f.has('instant')
+  }} : {};
   await c
     .from('listings')
-    .update({ services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), google_place_id: googlePlaceId, instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
+    .update({ ...rules, services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), google_place_id: googlePlaceId, instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
     .eq('id', listing);
   revalidatePath(`/negocio/${listing}`);
   redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&ok=1`);
