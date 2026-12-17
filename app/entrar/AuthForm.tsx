@@ -8,7 +8,8 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 export default function AuthForm({ adminMode = false, next: nextProp }: { adminMode?: boolean; next?: string }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = nextProp || params.get('next') || '/perfil';
+  const requestedNext = nextProp || params.get('next') || '/perfil';
+  const next = requestedNext.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\') ? requestedNext : '/perfil';
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
