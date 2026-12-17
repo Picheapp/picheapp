@@ -21,7 +21,7 @@ export default async function PagoExito({ searchParams }: { searchParams: Promis
       ? await c.from('payments').select('kind,ref,status,provider_ref').eq('id', session.client_reference_id).maybeSingle()
       : { data: null };
     confirmed = payment?.status === 'paid' && payment.provider_ref === session.id;
-    if (confirmed) {
+    if (confirmed && payment) {
       if (payment.kind === 'ticket' && c) {
         const { data: ticket } = await c.from('tickets').select('code').eq('id', payment.ref).maybeSingle();
         if (ticket) next = '/boleto/' + ticket.code;
