@@ -25,6 +25,8 @@ import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
 import { money } from '@/lib/auth';
+import GoogleReviews from '@/components/GoogleReviews';
+import { claveGoogle } from '@/lib/importer/google';
 
 export const revalidate = 60;
 
@@ -62,6 +64,8 @@ const ERR: Record<string, string> = {
   sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
   propio: 'No puedes reseñar tu propio negocio.',
   rating: 'Escoge de 1 a 5 estrellas.',
+  limite: 'Ya publicaste el máximo de reseñas permitido hoy. Intenta de nuevo mañana.',
+  'limite-error': 'No pudimos comprobar el límite de reseñas. Intenta de nuevo en unos minutos.',
   hora: 'Escoge una hora disponible.',
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
@@ -438,6 +442,7 @@ export default async function BusinessPage({
               ⭐ Ver o dejar reseña en Google
             </a>
           )}
+          {l.google_place_id && claveGoogle() && <GoogleReviews listingId={l.id} />}
           {criteria.some(([, v]) => v > 0) && (
             <div className="stats">
               {criteria.map(([k, v]) => (
@@ -468,9 +473,14 @@ export default async function BusinessPage({
               )}
             </div>
           ))}
-          <form action={addReview} className="panel" style={{ gap: 10 }}>
+          <form action={addReview} className="panel review-form" style={{ gap: 10 }}>
             <input type="hidden" name="listing_id" value={l.id} />
+            <div className="review-honeypot" aria-hidden="true">
+              <label htmlFor="review-website">No rellenes este campo</label>
+              <input id="review-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
+            </div>
             <h3>Escribe tu reseña</h3>
+            <small className="sub">Una reseña por negocio y hasta 3 reseñas al día por cuenta.</small>
             <div className="rate-pick" role="radiogroup" aria-label="Estrellas">
               {[5, 4, 3, 2, 1].map((n) => (
                 <span key={n} style={{ display: 'contents' }}>

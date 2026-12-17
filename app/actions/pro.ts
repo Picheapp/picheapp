@@ -290,9 +290,14 @@ export async function savePageContent(f: FormData) {
     .filter((x): x is string => Boolean(x))
     .slice(0, 12);
   const handle = (k: string) => s(f, k, 200).replace(/^@/, '') || null;
+  const googlePlaceIdInput = s(f, 'google_place_id', 255).trim();
+  if (googlePlaceIdInput && !/^[A-Za-z0-9_-]{6,255}$/.test(googlePlaceIdInput)) {
+    redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&error=google`);
+  }
+  const googlePlaceId = googlePlaceIdInput || null;
   await c
     .from('listings')
-    .update({ services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
+    .update({ services, videos, google_url: cleanUrl(s(f, 'google_url', 300)), google_place_id: googlePlaceId, instagram: handle('instagram'), facebook: handle('facebook'), tiktok: handle('tiktok') })
     .eq('id', listing);
   revalidatePath(`/negocio/${listing}`);
   redirect(`/panel/pagina?id=${encodeURIComponent(listing)}&ok=1`);

@@ -388,3 +388,39 @@ html.dark .payment-result { background: #141414; }
   .payment-result-actions { max-width: 360px; }
 }
 @media (prefers-reduced-motion: reduce) { .biz-primary-cta { transition: none; } }
+
+/* Autosugerencias de búsqueda */
+.search-autocomplete { position: relative; z-index: 25; }
+.search-autocomplete .search-clear-input { display: grid; place-items: center; min-width: 28px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 20px; cursor: pointer; }
+.search-suggestions { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 60; max-height: min(440px, 65vh); overflow: auto; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line); border-radius: 16px; background: var(--card, #fff); box-shadow: 0 14px 40px rgba(15, 28, 48, .18); }
+.search-suggestions li { margin: 0; }
+.search-suggestions button { display: flex; align-items: center; width: 100%; min-height: 54px; gap: 11px; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.search-suggestions button:hover, .search-suggestions button.on, .search-suggestions button[aria-selected="true"] { background: var(--bg); }
+.search-suggestion-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 11px; background: #FDE2E4; color: var(--red); font-size: 18px; font-weight: 900; }
+.search-suggestion-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.search-suggestion-copy b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.search-suggestion-copy small { color: var(--muted); font-size: 11px; }
+.search-suggestion-kind { flex: 0 0 auto; color: var(--muted); font-size: 10px; font-weight: 800; }
+
+/* Antispam de reseñas sin elementos visibles para bots o usuarios */
+.review-honeypot { position: absolute !important; left: -10000px !important; top: auto !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+.review-form { position: relative; }
+.review-form > small { line-height: 1.35; }
+
+/* Solicitudes de privacidad vinculadas a una cuenta */
+.privacy-page { align-items: stretch; }
+.privacy-page h2 { margin: 12px 0 0; font-size: 17px; }
+.privacy-page ul { margin: 0; padding-left: 20px; }
+.privacy-page p { margin: 0; }
+.privacy-request-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+.privacy-request-form fieldset { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; }
+.privacy-request-form legend { margin-bottom: 8px; font-size: 13px; font-weight: 850; }
+.privacy-request-form label { display: flex; align-items: flex-start; gap: 9px; color: var(--text); font-size: 13px; font-weight: 650; }
+.privacy-request-form input[type="radio"] { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--red); }
+.privacy-notice.error { background: #FDE2E4; color: #9B1C1C; }
+.privacy-login { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--bg); }
+html.dark .search-suggestions { background: #141414; }
+@media (max-width: 480px) {
+  .search-suggestion-kind { display: none; }
+  .privacy-login { align-items: stretch; flex-direction: column; }
+}

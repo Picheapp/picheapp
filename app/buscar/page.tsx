@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Icon from '@/components/Icon';
+import SearchBox from '@/components/SearchBox';
 import TopBar from '@/components/TopBar';
 import CategoryChip from '@/components/CategoryChip';
 import Results from '@/components/Results';
@@ -117,13 +117,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
     <>
       <TopBar title="Buscar" />
       <section className="section">
-        <form className="search soft" action="/buscar" role="search">
-          <Icon name="search" size={18} />
-          <input name="q" defaultValue={q} placeholder="Ej: dónde comer mofongo en Ponce" aria-label="Buscar" autoFocus />
-          <button type="submit" aria-label="Buscar">
-            <Icon name="search" size={18} />
-          </button>
-        </form>
+        <SearchBox initialValue={q} />
         <form className="search-filters" action="/buscar" method="get">
           {query && <input type="hidden" name="q" value={query} />}
           <label><span>Categoría</span>

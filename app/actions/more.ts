@@ -89,13 +89,24 @@ export async function readNotifications() {
 export async function addReview(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const se = await requireSession(`/negocio/${id}`);
-  const rating = Math.max(1, Math.min(5, Number(f.get('rating') || 0)));
-  if (!rating) redirect(`/negocio/${id}?error=rating#resenas`);
+  if (s(f, 'website', 160)) redirect(`/negocio/${id}?resena=ok#resenas`);
+  const rawRating = Number(f.get('rating'));
+  if (!Number.isInteger(rawRating) || rawRating < 1 || rawRating > 5) redirect(`/negocio/${id}?error=rating#resenas`);
+  const rating = rawRating;
   const c = must(db());
   const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
   if (!l) redirect('/');
   if (l.owner_id === se.user.id) redirect(`/negocio/${id}?error=propio#resenas`);
   const { data: prev } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
+  if (!prev) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error: countError } = await c.from('reviews').select('id', { count: 'exact', head: true }).eq('user_id', se.user.id).gte('created_at', since);
+    if (countError) {
+      console.error('[reviews] rate limit lookup failed:', countError.message);
+      redirect(`/negocio/${id}?error=limite-error#resenas`);
+    }
+    if ((count || 0) >= 3) redirect(`/negocio/${id}?error=limite#resenas`);
+  }
   await c
     .from('reviews')
     .upsert(

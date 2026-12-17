@@ -21,7 +21,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   let stories: St[] = [];
   if (c && current) {
     const [a, b] = await Promise.all([
-      c.from('listings').select('id,name,services,videos,google_url,instagram,facebook,tiktok,gallery,video_url').eq('id', current.id).maybeSingle(),
+      c.from('listings').select('id,name,services,videos,google_url,google_place_id,instagram,facebook,tiktok,gallery,video_url').eq('id', current.id).maybeSingle(),
       c.from('stories').select('id,url,kind,caption,expires_at').eq('listing_id', current.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
     ]);
     l = a.data as Record<string, unknown> | null;
@@ -29,7 +29,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   }
   const ok = sp.ok === 'historia' ? 'Historia publicada por 24 horas.' : sp.ok ? 'Tu página se actualizó.' : null;
   return (
-    <PanelShell se={se} tab="pagina" subtitle="Lo que tus clientes ven en tu perfil" ok={ok} error={sp.error ? 'Sube una foto o un video (máx. 25 MB).' : null} empty={!listings.length}>
+    <PanelShell se={se} tab="pagina" subtitle="Lo que tus clientes ven en tu perfil" ok={ok} error={sp.error === 'google' ? 'El Google Place ID no parece válido. Revísalo o deja el campo vacío.' : sp.error ? 'Sube una foto o un video (máx. 25 MB).' : null} empty={!listings.length}>
       {listings.length > 1 && (
         <Sec>
           <div className="hscroll" style={{ gap: 8 }}>
@@ -92,8 +92,12 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                 <label htmlFor="google_url">Enlace de tu negocio en Google (para ver y dejar reseñas)</label>
                 <input id="google_url" name="google_url" defaultValue={(l.google_url as string) || ''} placeholder="https://g.page/r/... o https://maps.app.goo.gl/..." />
               </div>
+              <div className="field">
+                <label htmlFor="google_place_id">Google Place ID (para mostrar reseñas)</label>
+                <input id="google_place_id" name="google_place_id" defaultValue={(l.google_place_id as string) || ''} placeholder="ChIJ..." maxLength={255} autoComplete="off" />
+              </div>
               <p className="sub" style={{ margin: 0 }}>
-                En Google Business Profile, toca «Pedir reseñas» y copia ese enlace. Pichea pone un botón para que tus clientes te dejen reseña en Google.
+                El enlace anterior sirve para que te dejen reseñas. El Place ID conecta la calificación y reseñas públicas de Google. Puedes encontrarlo en <a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noopener noreferrer">la guía oficial de Google</a>.
               </p>
               <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
                 <div className="field" style={{ flex: 1, minWidth: 140 }}>
