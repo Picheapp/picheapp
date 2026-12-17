@@ -1,3 +1,4 @@
+import CampaignBudget from './CampaignBudget';
 import { ActBtn, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, getSettings, money, requireSession } from '@/lib/auth';
 import { hasStripe } from '@/lib/stripe';
@@ -50,19 +51,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
             <label htmlFor="headline">Título del anuncio</label>
             <input id="headline" name="headline" required maxLength={80} placeholder="2x1 en mofongos todo el weekend" />
           </div>
-          <div className="row gap-8">
-            <div className="field" style={{ flex: 1 }}>
-              <label htmlFor="placement">Dónde sale</label>
-              <select id="placement" name="placement">
-                <option value="home">Banner en el home</option>
-                <option value="search">Primero en búsquedas</option>
-              </select>
-            </div>
-            <div className="field" style={{ width: 100 }}>
-              <label htmlFor="days">Días</label>
-              <input id="days" name="days" type="number" min={1} max={60} defaultValue={7} />
-            </div>
-          </div>
+          <CampaignBudget perDay={perDay} />
           <div className="field">
             <label htmlFor="keywords">Palabras clave (búsqueda)</label>
             <input id="keywords" name="keywords" maxLength={200} placeholder="mofongo, comida criolla, bayamón" />
