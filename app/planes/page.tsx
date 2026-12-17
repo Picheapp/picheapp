@@ -21,7 +21,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
   const plans = [
     { key: 'free', name: 'Gratis', price: 0, perks: ['Perfil del negocio', 'Mensajes y reservas', 'Reseñas de clientes', 'Estadísticas básicas'] },
     { key: 'pro', name: 'Pro', price: Number(st.plan_pro_price), perks: ['Todo lo gratis', 'Sale como Destacado', 'Primero en búsquedas y categorías', 'Video en Pichea TV', 'Insignia ⭐ Recomendado'] },
-    { key: 'premium', name: 'Premium', price: Number(st.plan_premium_price), perks: ['Todo lo de Pro', 'Banner en el inicio', 'Eventos y boletos sin comisión', 'Soporte prioritario', 'Contenido de Pichea Agency'] },
+    { key: 'premium', name: 'Premium', price: Number(st.plan_premium_price), perks: ['Todo lo de Pro', 'Banner en el inicio', 'Eventos y boletos sin comisión al negocio', 'Soporte prioritario', 'Contenido de Pichea Agency'] },
   ];
   return (
     <>
@@ -69,7 +69,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
               ))}
           </div>
         ))}
-        <p className="sub" style={{ textAlign: 'center' }}>Cada plan dura 30 días. Puedes renovarlo cuando quieras.</p>
+        <p className="sub" style={{ textAlign: 'center' }}>Reclamar es gratis. La membresía se cobra al negocio. En las ventas por Stripe Connect, el cliente paga un 10 % adicional de servicio. Cada plan de pago dura 30 días. Puedes renovarlo cuando quieras.</p>
       </Sec>
     </>
   );

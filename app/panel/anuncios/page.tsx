@@ -77,6 +77,8 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                   <div className="sub">
                     {name(a.listing_id)} · {a.placement === 'home' ? 'Home' : 'Búsqueda'} · {a.days} días · {money(a.budget)}
                     {a.ends ? ` · hasta ${fdate(a.ends)}` : ''} · {a.views} vistas · {a.clicks} clics
+                    {a.views > 0 && <div>CTR {((a.clicks/a.views)*100).toFixed(1)} %</div>}
+                    {a.clicks > 0 && <div>Presupuesto por clic recibido {money(a.budget/a.clicks)}</div>}
                   </div>
                 </div>
                 {a.status === 'active' && <ActBtn action={adAction} fields={{ id: a.id, action: 'end' }} label="Terminar" kind="ghost" />}

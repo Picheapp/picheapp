@@ -40,7 +40,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
   const place = [e.venue,e.town,'Puerto Rico'].filter(Boolean).join(', ');
   const start = new Date(e.starts_at).toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
   const calendar = new URLSearchParams({ action:'TEMPLATE', text:e.title, location:place, dates:start+'/'+start });
-  const external = typeof e.ticket_url === 'string' && e.ticket_url.startsWith('https://') ? e.ticket_url : '';
+  const external = typeof e.ticket_url === 'string' && e.ticket_url.startsWith('https://') && URL.canParse(e.ticket_url) ? e.ticket_url : '';
   const paid = Number(e.price) > 0;
 
   return (
