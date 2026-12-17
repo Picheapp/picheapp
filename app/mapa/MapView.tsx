@@ -4,7 +4,7 @@ import CatIcon from '@/components/CatIcon';
 
 import { useEffect, useRef, useState } from 'react';
 
-export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string };
+export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean };
 
 type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; bindPopup: (h: string) => LeafletLayer };
 type Bounds = { contains: (ll: [number, number]) => boolean };
@@ -41,6 +41,7 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
   const layers = useRef<LeafletLayer[]>([]);
   const lib = useRef<L | null>(null);
   const [cat, setCat] = useState('');
+  const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
   const [me, setMe] = useState<[number, number] | null>(null);
@@ -77,13 +78,13 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     if (!ready || !L || !map.current) return;
     layers.current.forEach((l) => l.remove());
     layers.current = pins
-      .filter((p) => !cat || p.cat === cat)
+      .filter((p) => (!cat || p.cat === cat) && (!query.trim() || `${p.name} ${p.type} ${p.town}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))
       .map((p) =>
         L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
           .addTo(map.current)
-          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
+          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
       );
-  }, [ready, cat, pins]);
+  }, [ready, cat, query, pins]);
 
   function locate() {
     navigator.geolocation?.getCurrentPosition((pos) => {
@@ -100,7 +101,7 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(x));
   };
-  const visible = pins.filter((p) => !cat || p.cat === cat);
+  const visible = pins.filter((p) => (!cat || p.cat === cat) && (!query.trim() || `${p.name} ${p.type} ${p.town}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const results = me
     ? visible
         .map((p) => ({ p, d: km(me, [p.lat, p.lng]) }))
@@ -126,38 +127,46 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
           </button>
         ))}
       </div>
-      <div ref={el} className="map-box" />
-      {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
-      <div className="row gap-8">
-        <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
-          📍 Cerca de mí
-        </button>
-        {me && (
-          <select className="pill-btn" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radio" style={{ height: 46 }}>
-            {[2, 5, 10, 25, 50].map((r) => (
-              <option key={r} value={r}>
-                {r} km
-              </option>
+      <div className="map-explorer">
+        <div className="map-canvas-column">
+          <label className="map-search">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar negocio, categoría o pueblo" aria-label="Buscar en el mapa" />
+            {query && <button type="button" onClick={() => setQuery('')} aria-label="Borrar búsqueda">×</button>}
+          </label>
+          <div ref={el} className="map-box" />
+          {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
+          <div className="map-controls">
+            <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
+              📍 Cerca de mí
+            </button>
+            {me && (
+              <select className="pill-btn" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radio" style={{ height: 46 }}>
+                {[2, 5, 10, 25, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
+              </select>
+            )}
+            <span className="map-hint">{me ? `Negocios dentro de ${radius} km` : 'Mueve el mapa para explorar esta zona'}</span>
+          </div>
+        </div>
+        <aside className="map-results-panel">
+          <div className="section-title">
+            <div><h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : 'En esta zona del mapa'}</h2><span className="sub">Toca un negocio para ver su perfil</span></div>
+            <span className="map-result-count">{results.length}</span>
+          </div>
+          <div className="map-results-list">
+            {results.slice(0, 40).map(({ p, d }) => (
+              <a key={p.id} href={`/negocio/${encodeURIComponent(p.id)}`} className="drow">
+                <div className="top">
+                  <span className="t">{p.name}</span>
+                  {d >= 0 && <span className="m">{d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}</span>}
+                </div>
+                <span className="m">{p.type} · {p.town}</span>
+              </a>
             ))}
-          </select>
-        )}
-      </div>
-      <div className="section-title">
-        <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : 'En esta zona del mapa'}</h2>
-        <span className="sub">{results.length}</span>
-      </div>
-      <div className="list">
-        {results.slice(0, 40).map(({ p, d }) => (
-          <a key={p.id} href={`/negocio/${encodeURIComponent(p.id)}`} className="drow">
-            <div className="top">
-              <span className="t">{p.name}</span>
-              {d >= 0 && <span className="m">{d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}</span>}
-            </div>
-            <span className="m">
-              {p.type} · {p.town}
-            </span>
-          </a>
-        ))}
+            {results.length === 0 && <div className="map-empty"><b>No encontramos negocios</b><span>Prueba con otro pueblo, búsqueda o categoría.</span></div>}
+            {results.length > 40 && <p className="sub map-limit">Mostrando 40 resultados. Ajusta el mapa o usa los filtros para reducir la lista.</p>}
+          </div>
+        </aside>
       </div>
     </>
   );

@@ -1,33 +1,66 @@
-import { addPoints, db, notify } from '@/lib/auth';
+import { db, notify } from '@/lib/auth';
+import type { StripeCheckoutSession } from '@/lib/stripe';
 
-async function ensureRole(userId: string, role: string) {
+/** Aplica el pago y sus efectos en una sola transacción de Postgres. */
+export async function applyPayment(paymentId: string, providerRef?: string): Promise<boolean> {
   const c = db();
-  if (!c) return;
-  const { data } = await c.from('profiles').select('role').eq('id', userId).maybeSingle();
-  if (data && data.role === 'user') await c.from('profiles').update({ role }).eq('id', userId);
+  if (!c) throw new Error('Supabase no está configurado para procesar pagos.');
+  const { data, error } = await c.rpc('pichea_apply_payment', {
+    p_payment_id: paymentId,
+    p_provider_ref: providerRef ?? null,
+  });
+  if (error) {
+    console.error('[payments] apply failed:', error.message);
+    throw new Error('No se pudo aplicar el pago.');
+  }
+  return data === true;
 }
 
-/** Marca un pago como pagado y aplica su efecto (plan, boleto, destacado). Idempotente. */
-export async function applyPayment(paymentId: string, providerRef?: string) {
+/** Solo cumple sesiones pagadas que coinciden con una compra Stripe pendiente en Pichea. */
+export async function applyStripeCheckout(session: StripeCheckoutSession): Promise<boolean> {
+  if (
+    session.status !== 'complete' ||
+    session.mode !== 'payment' ||
+    session.payment_status !== 'paid' ||
+    !session.id ||
+    !session.client_reference_id ||
+    session.metadata?.payment_id !== session.client_reference_id ||
+    session.amount_total == null ||
+    !session.currency ||
+    session.currency.toLowerCase() !== 'usd'
+  ) return false;
+
   const c = db();
-  if (!c) return;
-  const { data: p } = await c.from('payments').select('*').eq('id', paymentId).maybeSingle();
-  if (!p || p.status === 'paid') return;
-  await c.from('payments').update({ status: 'paid', provider_ref: providerRef ?? p.provider_ref }).eq('id', paymentId);
-  const kind = String(p.kind);
-  if (kind.startsWith('plan:')) {
-    const until = new Date(Date.now() + 30 * 864e5).toISOString();
-    await c.from('listings').update({ plan: kind.slice(5), plan_until: until, featured: true }).eq('id', p.ref);
-    await ensureRole(p.user_id, 'business');
+  if (!c) throw new Error('Supabase no está configurado para procesar pagos.');
+  const { data: payment, error } = await c
+    .from('payments')
+    .select('id,amount,currency,provider,status,provider_ref')
+    .eq('id', session.client_reference_id)
+    .maybeSingle();
+  if (error) {
+    console.error('[payments] checkout lookup failed:', error.message);
+    throw new Error('No se pudo validar el pago.');
   }
-  if (kind === 'ticket') await c.from('tickets').update({ status: 'paid' }).eq('id', p.ref);
-  if (kind === 'boost') await c.from('classifieds').update({ boosted: true }).eq('id', p.ref);
-  if (kind === 'ad') await activateAd(p.ref);
-  if (kind === 'order') await c.from('orders').update({ paid: true }).eq('id', p.ref);
-  if (p.user_id) {
-    await addPoints(p.user_id, Math.round(Number(p.amount)));
-    await notify(p.user_id, `Pago recibido: $${p.amount}`, '/perfil?tab=pagos');
+  if (!payment || payment.provider !== 'stripe') return false;
+
+  if (payment.status === 'paid') return payment.provider_ref === session.id;
+  if (payment.status !== 'pending') return false;
+  if (payment.currency?.toLowerCase() !== session.currency.toLowerCase()) return false;
+  if (Math.round(Number(payment.amount) * 100) !== session.amount_total) return false;
+
+  await applyPayment(payment.id as string, session.id);
+
+  // Another Stripe event or the return page may have won the atomic payment update.
+  const { data: confirmed, error: confirmError } = await c
+    .from('payments')
+    .select('status,provider_ref')
+    .eq('id', payment.id)
+    .maybeSingle();
+  if (confirmError) {
+    console.error('[payments] checkout confirmation failed:', confirmError.message);
+    throw new Error('No se pudo confirmar el pago.');
   }
+  return confirmed?.status === 'paid' && confirmed.provider_ref === session.id;
 }
 
 

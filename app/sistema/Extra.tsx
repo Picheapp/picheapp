@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ActBtn, Bars, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, ROLE_LABEL, type Profile } from '@/lib/auth';
-import { hasStripe } from '@/lib/stripe';
+import { hasStripe, hasStripeWebhook } from '@/lib/stripe';
 import { claveGoogle } from '@/lib/importer/google';
 import { adminUser } from '@/app/actions/more';
 import { bulkApprove, saveBrand } from '@/app/actions/sys';
@@ -39,6 +39,7 @@ export function Conexiones() {
     { k: 'Pichea AI (Vercel AI Gateway)', ok: Boolean(process.env.VERCEL || process.env.AI_GATEWAY_API_KEY), note: 'Chat, búsqueda con IA, resúmenes e importer. Necesita una tarjeta en Vercel para usar el crédito gratis.', href: 'https://vercel.com/pichea-apps-projects/~/ai-gateway' },
     { k: 'Google Places', ok: Boolean(claveGoogle()), note: 'Importer con Google y reseñas de Google. Variable GOOGLE_PLACES_API_KEY.', href: 'https://console.cloud.google.com/google/maps-apis/credentials' },
     { k: 'Stripe (tarjetas y split de pagos)', ok: hasStripe(), note: 'Variable STRIPE_SECRET_KEY.', href: 'https://dashboard.stripe.com/apikeys' },
+    { k: 'Stripe (webhook)', ok: hasStripeWebhook(), note: 'Variable STRIPE_WEBHOOK_SECRET; endpoint /api/stripe/webhook.', href: 'https://dashboard.stripe.com/webhooks' },
     { k: 'Email (Resend)', ok: Boolean(process.env.RESEND_API_KEY), note: 'Alertas y recibos por email. Variable RESEND_API_KEY.', href: 'https://resend.com/api-keys' },
     { k: 'SMS / WhatsApp (Sent o Twilio)', ok: Boolean(process.env.SENT_API_KEY || process.env.TWILIO_AUTH_TOKEN), note: 'Alertas por texto y código por teléfono. Variable SENT_API_KEY o TWILIO_*.', href: 'https://sent.dm' },
     { k: 'Base de datos (Supabase)', ok: Boolean(db()), note: 'Conectada vía Vercel Marketplace.' },

@@ -775,9 +775,17 @@ export async function adminListing(f: FormData) {
   const id = s(f, 'id', 100);
   const action = s(f, 'action', 20);
   const patch: Record<string, unknown> = {};
-  if (action === 'approve') Object.assign(patch, { status: 'approved', verified: true });
+  if (action === 'approve') patch.status = 'approved';
   if (action === 'reject') patch.status = 'rejected';
-  if (action === 'feature') patch.featured = f.get('value') === 'true';
+  if (action === 'feature') {
+    const featured = f.get('value') === 'true';
+    if (featured) {
+      const { data: listing } = await c.from('listings').select('plan,plan_until').eq('id', id).maybeSingle();
+      const paidPlanActive = ['pro', 'premium'].includes(String(listing?.plan)) && !!listing?.plan_until && new Date(String(listing.plan_until)).getTime() > Date.now();
+      if (!paidPlanActive) return;
+    }
+    patch.featured = featured;
+  }
   if (action === 'verify') patch.verified = f.get('value') === 'true';
   if (action === 'delete') {
     await c.from('listings').delete().eq('id', id);
