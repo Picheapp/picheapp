@@ -26,6 +26,7 @@ export default function Privacidad() {
             <h2 id="eliminar-cuenta" style={{ fontSize: 17, margin: '8px 0 0', scrollMarginTop: 80 }}>
               Eliminar mi cuenta de PICHEA
             </h2>
+            <p><a href="/eliminar-cuenta">Iniciar una solicitud desde mi cuenta</a></p>
             <p>
               Para solicitar el borrado de tu cuenta de PICHEA y de los datos asociados,{' '}
               <a href={`mailto:${CONTACT}?subject=Eliminar%20mi%20cuenta%20de%20PICHEA`}>envía una solicitud por correo</a>{' '}
