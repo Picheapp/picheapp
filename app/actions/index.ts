@@ -90,6 +90,7 @@ export async function createListing(formData: FormData) {
     hours: str(formData, 'horario', 300) || null,
     price_from: Number.isFinite(price) && price > 0 ? Math.round(price * 100) / 100 : null,
     google_url: link(str(formData, 'google_url', 300)),
+    google_place_id: /^[a-zA-Z0-9_-]{10,255}$/.test(str(formData,'google_place_id',256)) ? str(formData,'google_place_id',255) : null,
     instagram: handle('instagram'),
     facebook: handle('facebook'),
     tiktok: handle('tiktok'),
