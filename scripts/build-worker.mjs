@@ -11,7 +11,7 @@ const context={isPreview:false,mode:'beta'};
 const {result}=await loadAndParseConfig(resolve('cloudflare.config.ts'),context);
 if (!result.success) throw result.error;
 const {worker,settings}=result.data;
-if(worker.name!=='pichea-beta') throw Error('Beta only');
+if(worker.name!=='pichea-migration-c041') throw Error('Beta only');
 function run(...args) {
   const child=spawnSync(process.execPath,args,{stdio:'inherit',env:{...process.env,PICHEA_WORKERS:'1',NEXT_TELEMETRY_DISABLED:'1'}});
   if(child.status!==0) throw child.error || Error('Build failed');

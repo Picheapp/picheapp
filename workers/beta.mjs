@@ -14,7 +14,7 @@ export default {
   async scheduled(_event, env, ctx) {
     if (env.ALERTS_ENABLED !== 'true' || !env.CRON_SECRET) return;
     const url = new URL('/api/cron/alerts', env.BETA_ORIGIN);
-    if (!url.hostname.startsWith('pichea-beta.') || !url.hostname.endsWith('.workers.dev')) throw new Error('Invalid beta origin');
+    if (!url.hostname.startsWith('pichea-migration-c041.') || !url.hostname.endsWith('.workers.dev')) throw new Error('Invalid beta origin');
     const response = await app.fetch(new Request(url, {
       headers: { Authorization: 'Bearer ' + env.CRON_SECRET }
     }), env, ctx);

@@ -4,7 +4,7 @@ La rama codex/cloudflare-beta integra ef43a5c, los 33 commits hasta 22a405b y el
 
 ## Codex y Claude Code
 
-Usar Node 24 LTS y npm en la raíz con una copia limpia. En esta máquina se compiló en D:/Pichea-Codex-Cloudflare-20261217/app por falta de espacio en C. Mantener una sola fuente de verdad en Git. El comando de publicación envía la versión directamente a Cloudflare y solo apunta a pichea-beta en workers.dev, sin ruta o dominio personalizado. Esa URL es pública.
+Usar Node 24 LTS y npm en la raíz con una copia limpia. En esta máquina se compiló en D:/Pichea-Codex-Cloudflare-20261217/app por falta de espacio en C. Mantener una sola fuente de verdad en Git. El comando de publicación envía la versión directamente a Cloudflare y solo apunta a pichea-migration-c041 en workers.dev, sin ruta o dominio personalizado. Esa URL es pública.
 
 1. Instalar con npm ci. Usar una cuenta en Workers Free, sin activar planes ni recursos de pago.
 2. Ejecutar npm run test:release-safety y npm run db:validate. La segunda prueba usa PGlite con sustitutos locales de auth y storage. No valida los permisos efectivos de Supabase remoto.
