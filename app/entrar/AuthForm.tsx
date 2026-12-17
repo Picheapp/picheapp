@@ -11,6 +11,7 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
   const next = nextProp || params.get('next') || '/perfil';
   const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
     params.get('error') === 'enlace' ? { ok: false, text: 'No pudimos completar la entrada. Intenta otra vez.' } : null,
   );
@@ -133,7 +134,12 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
       {mode !== 'reset' && (
         <div className="field">
           <label htmlFor="password">Contraseña</label>
-          <input id="password" name="password" type="password" minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+          <div className="password-wrap">
+            <input id="password" name="password" type={showPassword ? 'text' : 'password'} minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+            <button type="button" className="password-toggle" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </div>
         </div>
       )}
       {mode === 'login' && (
@@ -146,7 +152,7 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
       )}
 
       {msg && (
-        <div className="info" style={{ background: msg.ok ? '#EAF6EF' : '#FDE2E4', color: msg.ok ? '#1E6B3E' : '#9B1C1C', fontWeight: 600 }}>
+        <div role="status" aria-live="polite" className="info" style={{ background: msg.ok ? '#EAF6EF' : '#FDE2E4', color: msg.ok ? '#1E6B3E' : '#9B1C1C', fontWeight: 600 }}>
           {msg.text}
         </div>
       )}
