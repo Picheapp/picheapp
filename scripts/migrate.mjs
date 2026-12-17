@@ -3,6 +3,12 @@
 import postgres from 'postgres';
 import { readFileSync } from 'node:fs';
 
+// Preview builds must not accidentally run schema changes against the production database.
+if (process.env.VERCEL_ENV === 'preview' && process.env.PICHEA_ALLOW_PREVIEW_MIGRATIONS !== '1') {
+  console.log('[migrate] Preview: migraciones omitidas. Usa una base aislada y habilítalas explícitamente si es necesario.');
+  process.exit(0);
+}
+
 const url =
   process.env.POSTGRES_URL_NON_POOLING ||
   process.env.POSTGRES_URL ||

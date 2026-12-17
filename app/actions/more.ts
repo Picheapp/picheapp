@@ -1,6 +1,8 @@
 'use server';
 
 import { canManage } from '@/lib/team';
+import { categories } from '@/lib/data';
+import { validPoint } from '@/lib/towns';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
@@ -45,7 +47,8 @@ async function geocode(q: string): Promise<{ lat: number; lng: number } | null> 
     const r = await fetch(url, { headers: { 'User-Agent': 'Pichea/1.0 (pichea-app.vercel.app)' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
     if (!r.ok) return null;
     const j = (await r.json()) as { lat: string; lon: string }[];
-    return j[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon) } : null;
+    const point=j[0] ? validPoint(j[0].lat,j[0].lon):null;
+    return point?{lat:point[0],lng:point[1]}:null;
   } catch {
     return null;
   }
@@ -294,11 +297,13 @@ export async function updateListing(f: FormData) {
     patch.week_hours = week.some(Boolean) ? week : null;
     patch.hours = week.some(Boolean) ? weekLines(week as Week).map((x) => `${x.day}: ${x.text}`).join('\n') : null;
   }
+  const category=s(f,'category',60);
+  if(categories.some(c=>c.slug===category)) patch.category=category;
   if (!patch.name) delete patch.name;
   if (photo) Object.assign(patch, { photo_url: photo, photo_credit: null });
 
   // Galería: añade fotos nuevas y quita las marcadas
-  const { data: cur } = await c.from('listings').select('gallery,address,town,lat').eq('id', id).maybeSingle();
+  const { data: cur } = await c.from('listings').select('gallery,address,town,lat,lng').eq('id', id).maybeSingle();
   const remove = new Set(f.getAll('remove_photo').map(String));
   let gallery: string[] = ((cur?.gallery as string[]) || []).filter((g) => !remove.has(g));
   const files = f.getAll('galeria').filter((x) => typeof x === 'object' && (x as File).size > 0).slice(0, 8);
@@ -311,13 +316,22 @@ export async function updateListing(f: FormData) {
   gallery = gallery.slice(0, 12);
   patch.gallery = gallery;
 
-  // Ubicación exacta (OpenStreetMap) cuando cambia la dirección
+  // Coordenadas manuales únicamente con confirmación; si cambia dirección y
+  // falla la geocodificación, retira el punto obsoleto en vez de mostrarlo como real.
   const addr = `${patch.address || ''}, ${patch.town || ''}`;
-  if (patch.address && (addr !== `${cur?.address || ''}, ${cur?.town || ''}` || !cur?.lat)) {
-    const geo = await geocode(addr);
-    if (geo) Object.assign(patch, geo);
+  if(f.get('manual_coords')==='on'){
+    const point=validPoint(s(f,'lat',30),s(f,'lng',30));
+    if(!point) redirect(`/panel/editar/${encodeURIComponent(id)}?error=coords`);
+    Object.assign(patch,{lat:point[0],lng:point[1]});
+  }else if(addr!==`${cur?.address || ''}, ${cur?.town || ''}`||!validPoint(cur?.lat,cur?.lng)){
+    const geo=patch.address?await geocode(addr):null;
+    Object.assign(patch,geo||{lat:null,lng:null});
   }
-  await c.from('listings').update(patch).eq('id', id);
+  const {error}=await c.from('listings').update(patch).eq('id',id);
+  if(error) redirect(`/panel/editar/${encodeURIComponent(id)}?error=guardar`);
+  revalidatePath('/mapa');
+  revalidatePath('/buscar');
+  revalidatePath('/');
   revalidatePath(`/negocio/${id}`);
   redirect(`/panel?tab=negocios&ok=1`);
 }

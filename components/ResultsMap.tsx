@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { groupPins } from '@/lib/map-pins';
 
 export type MapPin = { id: string; name: string; sub: string; lat: number; lng: number; color: string; approximate?: boolean };
 
@@ -33,7 +34,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** Mapa al lado de la lista (solo en computadora). Se carga cuando se ve en pantalla. */
 export default function ResultsMap({ pins, me }: { pins: MapPin[]; me?: [number, number] | null }) {
   const el = useRef<HTMLDivElement>(null);
-  const key = pins.map((p) => p.id).join(',');
+  const key = pins.map((p) => `${p.id}:${p.lat}:${p.lng}:${p.approximate}`).join(',');
 
   useEffect(() => {
     if (!el.current || !window.matchMedia('(min-width: 1024px)').matches || document.documentElement.classList.contains('app-mode')) return;
@@ -44,10 +45,11 @@ export default function ResultsMap({ pins, me }: { pins: MapPin[]; me?: [number,
         if (!alive || !el.current) return;
         m = L.map(el.current, { zoomControl: true, attributionControl: true });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(m);
-        for (const p of pins) {
-          L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
-            .addTo(m)
-            .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.sub)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`);
+        for (const group of groupPins(pins)) {
+          const p=group[0];
+          const rows=group.map(p=>`<div style="padding:6px 0;border-bottom:1px solid #ddd"><b>${esc(p.name)}</b><br/>${esc(p.sub)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a></div>`).join('');
+          L.circleMarker([p.lat,p.lng],{radius:group.length>1?12:8,color:'#fff',weight:2,fillColor:group.length>1?'#222':p.color,fillOpacity:group.every(x=>x.approximate)?0.55:0.95}).addTo(m)
+            .bindPopup(group.length>1?`<b>${group.length} fichas en este punto</b><div style="max-height:220px;overflow:auto">${rows}</div>`:rows);
         }
         if (me) L.circleMarker(me, { radius: 7, color: '#fff', weight: 3, fillColor: '#1d72f2', fillOpacity: 1 }).addTo(m);
         const pts: [number, number][] = pins.map((p) => [p.lat, p.lng]);
