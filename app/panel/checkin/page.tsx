@@ -1,6 +1,7 @@
 import TopBar from '@/components/TopBar';
 import { requireSession } from '@/lib/auth';
 import { checkinTicket } from '@/app/actions/more';
+import QRScanner from '@/components/QRScanner';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Check-in — Pichea' };
@@ -29,10 +30,11 @@ export default async function Checkin({ searchParams }: { searchParams: Promise<
             {sp.n ? ` · ${sp.n} persona(s)` : ''}
           </div>
         )}
-        <form action={checkinTicket} className="form panel">
+        <QRScanner />
+        <form id="ticket-checkin-form" action={checkinTicket} className="form panel">
           <div className="field">
             <label htmlFor="code">Código del boleto</label>
-            <input id="code" name="code" required autoFocus autoCapitalize="characters" maxLength={20} placeholder="ABCD2345" style={{ fontSize: 22, letterSpacing: 3, textAlign: 'center', fontWeight: 800 }} />
+            <input id="checkin-code" name="code" required autoCapitalize="characters" autoComplete="off" maxLength={20} placeholder="ABCD2345" style={{ fontSize: 22, letterSpacing: 3, textAlign: 'center', fontWeight: 800 }} />
           </div>
           <button className="cta" type="submit" style={{ height: 52, fontSize: 16 }}>
             Validar entrada

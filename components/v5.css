@@ -569,3 +569,22 @@ html.dark:not(.app-mode) .dhead-more-panel { background: #121418; }
 @media (prefers-reduced-motion: reduce) {
   html:not(.app-mode) .dhead-nav > a, html:not(.app-mode) .dhead-more-trigger, html:not(.app-mode) .dhead-ic, html:not(.app-mode) .dhead-cta { transition: none; }
 }
+
+
+/* Escáner QR de entrada para eventos y reservas */
+.qr-scan-panel { display: flex; flex-direction: column; gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--card, #fff); }
+.qr-scan-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qr-scan-heading > div { display: flex; flex-direction: column; gap: 4px; }
+.qr-scan-heading b { font-size: 14px; }
+.qr-scan-heading p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.qr-scan-button { flex: 0 0 auto; min-height: 40px; }
+.qr-scan-video { display: block; width: min(100%, 520px); max-height: 55dvh; align-self: center; border: 1px solid var(--line); border-radius: 14px; background: #050505; object-fit: cover; }
+.qr-scan-message { margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.45; }
+.qr-scan-message.is-error { color: #9b1c1c; }
+html.dark .qr-scan-panel { background: #141414; }
+@media (max-width: 520px) {
+  .qr-scan-panel { padding: 12px; }
+  .qr-scan-heading { align-items: stretch; flex-direction: column; }
+  .qr-scan-button { width: 100%; }
+  .qr-scan-video { width: 100%; max-height: 48dvh; }
+}
