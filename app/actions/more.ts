@@ -727,17 +727,22 @@ export async function checkinTicket(f: FormData) {
     if (owner !== se.user.id && !se.isAdmin) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
     if (b.checked_in) redirect(`/panel/checkin?r=usado&c=${tc}`);
     if (b.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
-    await c.from('bookings').update({ checked_in: true, status: 'confirmed' }).eq('id', b.id);
+    if (b.status !== 'confirmed') redirect('/panel/checkin?r=pendiente');
+    const result = await c.from('bookings').update({ checked_in: true }).eq('id', b.id).eq('status','confirmed').eq('checked_in',false).select('id').maybeSingle();
+    if (!result.data) redirect('/panel/checkin?r=cambio');
     redirect(`/panel/checkin?r=ok-reserva&c=${tc}&n=${b.guests}`);
   }
-  const { data: t } = await c.from('tickets').select('id,status,qty,events(owner_id,title)').eq('code', tc).maybeSingle();
+  const { data: t } = await c.from('tickets').select('id,status,qty,amount,events(owner_id,title)').eq('code', tc).maybeSingle();
   const ev = (t as unknown as { events: { owner_id: string; title: string } | null } | null)?.events;
   if (!t || (ev?.owner_id !== se.user.id && !se.isAdmin)) redirect(`/panel/checkin?r=noexiste&c=${tc}`);
   if (t.status === 'used') redirect(`/panel/checkin?r=usado&c=${tc}`);
   if (t.status === 'cancelled') redirect(`/panel/checkin?r=cancelado&c=${tc}`);
   const unpaid = t.status === 'reserved';
-  await c.from('tickets').update({ status: 'used' }).eq('id', t.id);
-  redirect(`/panel/checkin?r=${unpaid ? 'ok-cobrar' : 'ok'}&c=${tc}&n=${t.qty}`);
+  if (unpaid && f.get('cash') !== 'received') redirect(`/panel/checkin?r=cobrar&c=${tc}&n=${t.qty}`);
+  if (!unpaid && t.status !== 'paid') redirect('/panel/checkin?r=cambio');
+  const result = await c.from('tickets').update({status:'used'}).eq('id', t.id).eq('status',t.status).select('id').maybeSingle();
+  if (!result.data) redirect('/panel/checkin?r=cambio');
+  redirect(`/panel/checkin?r=ok&c=${tc}&n=${t.qty}`);
 }
 
 /* ---------------- Pagos y planes ---------------- */
