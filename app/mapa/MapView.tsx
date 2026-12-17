@@ -1,6 +1,7 @@
 'use client';
 
 import CatIcon from '@/components/CatIcon';
+import { groupPins } from '@/lib/map-pins';
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -76,14 +77,16 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     const L = lib.current;
     if (!ready || !L || !map.current) return;
     layers.current.forEach((l) => l.remove());
-    layers.current = pins
-      .filter((p) => !cat || p.cat === cat)
-      .map((p) =>
-        L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
-          .addTo(map.current)
-          .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
-      );
-  }, [ready, cat, pins]);
+    const selected = pins.filter((p) => (!cat || p.cat === cat) && (!me || km(me,[p.lat,p.lng]) <= radius));
+    layers.current = groupPins(selected).map(group => {
+      const p=group[0];
+      const rows=group.map(p=>`<div style="padding:6px 0;border-bottom:1px solid #ddd"><b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a></div>`).join('');
+      const popup=group.length>1?`<b>${group.length} fichas en este punto</b><div style="max-height:220px;overflow:auto">${rows}</div>`:rows;
+      return L.circleMarker([p.lat,p.lng],{radius:group.length>1?12:8,color:'#fff',weight:2,fillColor:group.length>1?'#222':p.color,fillOpacity:group.every(x=>x.approximate)?0.55:0.95})
+        .addTo(map.current).bindPopup(popup);
+    });
+    if(me) layers.current.push(L.circleMarker(me,{radius:7,color:'#fff',weight:3,fillColor:'#1d72f2',fillOpacity:1}).addTo(map.current));
+  }, [ready, cat, pins, me, radius]);
 
   function locate() {
     navigator.geolocation?.getCurrentPosition((pos) => {
@@ -154,7 +157,7 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
               {d >= 0 && <span className="m">{d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}</span>}
             </div>
             <span className="m">
-              {p.type} · {p.town}
+              {p.type} · {p.town}{p.approximate ? ' · ubicación aproximada' : ''}
             </span>
           </a>
         ))}

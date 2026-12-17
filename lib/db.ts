@@ -1,6 +1,7 @@
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
 import { listings as sample, type Listing } from './data';
+import { searchDirectory } from './directory-search';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -161,28 +162,26 @@ export async function getListings(opts: { category?: string; featured?: boolean;
     let out = sampleAsDb;
     if (opts.category) out = out.filter((l) => l.category === opts.category);
     if (opts.featured) out = out.filter((l) => l.featured);
-    if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
-    if (opts.q) {
-      const s = opts.q.toLowerCase();
-      out = out.filter((l) => [l.name, l.type, l.category, l.town, l.address].some((f) => f.toLowerCase().includes(s)));
-    }
-    return out;
+    return searchDirectory(out,opts.q,opts.town);
   }
 
-  let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-  if (opts.category) query = query.eq('category', opts.category);
-  if (opts.featured) query = query.eq('featured', true);
-  if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-  if (opts.q) {
-    const s = opts.q.replace(/[%,()]/g, ' ').trim();
-    if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
+  // Existing data set is small; pull the approved catalog in stable pages rather
+  // than silently dropping everything beyond the former 200-listing limit.
+  // At larger scale, replace this with indexed server-side full text search.
+  const pageSize=500;
+  const client=publicClient();
+  const out:DbListing[]=[];
+  for(let page=0;page<20;page++){
+    let query=client.from('listings').select(LISTING_COLUMNS).eq('status','approved');
+    if(opts.category) query=query.eq('category',opts.category);
+    if(opts.featured) query=query.eq('featured',true);
+    const {data,error}=await query.order('plan',{ascending:false}).order('featured',{ascending:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(page*pageSize,(page+1)*pageSize-1);
+    if(error||!data){console.error('getListings',error);return [];}
+    out.push(...(data as unknown as Row[]).map(fromRow));
+    if(data.length<pageSize) return searchDirectory(out,opts.q,opts.town);
   }
-  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(200);
-  if (error || !data) {
-    console.error('getListings', error);
-    return [];
-  }
-  return (data as unknown as Row[]).map(fromRow);
+  console.warn('getListings: 10,000-listing query ceiling; migrate to indexed server-side search');
+  return searchDirectory(out,opts.q,opts.town);
 }
 
 export async function getListing(id: string): Promise<DbListing | null> {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import type { DbListing, Rating } from '@/lib/db';
 import { categories } from '@/lib/data';
+import { validPoint } from '@/lib/towns';
 import { activeCount, applyFilters, myPoint, PAGE_SIZE, type FilterParams } from '@/lib/filters';
 import { ListingRow } from './ListingCard';
 import NearMeButton from './NearMeButton';
@@ -125,7 +126,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
       lat: h.coords![0],
       lng: h.coords![1],
       color: categories.find((c) => c.slug === h.l.category)?.fg || '#2b2b2b',
-      approximate: !(h.l.lat != null && h.l.lng != null && Number.isFinite(Number(h.l.lat)) && Number.isFinite(Number(h.l.lng))),
+      approximate: !validPoint(h.l.lat,h.l.lng),
     }));
   const chip = (key: keyof FilterParams, label: string, value = '1') => {
     const on = sp[key] === value;

@@ -6,11 +6,14 @@ import { MODE_LABEL, type BookingMode } from '@/lib/booking';
 import { canManage } from '@/lib/team';
 import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
 import { FEATURES } from '@/lib/features';
+import { categories } from '@/lib/data';
+import { validPoint } from '@/lib/towns';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar negocio — Pichea' };
 
-export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
+export default async function Editar({ params, searchParams }: { params: Promise<{ id: string }>;searchParams:Promise<{error?:string}> }) {
+  const {error}=await searchParams;
   const { id } = await params;
   const se = await requireSession(`/panel/editar/${id}`);
   const c = db();
@@ -29,6 +32,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
     <>
       <TopBar title="Editar negocio" back="/panel?tab=negocios" />
       <section className="section" style={{ paddingBottom: 28 }}>
+        {error&&<div className="info" role="alert">{error==='coords'?'Escribe latitud y longitud válidas en Puerto Rico. No se guardaron cambios.':'No se pudieron guardar los cambios.'}</div>}
         <form action={updateListing} className="form">
           <input type="hidden" name="id" value={id} />
           <F name="name" label="Nombre" value={l.name} max={120} />
@@ -50,6 +54,16 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           </div>
           <F name="address" label="Dirección" value={l.address} />
           <F name="town" label="Pueblo" value={l.town} max={80} />
+          <div className="field"><label htmlFor="category">Categoría</label><select id="category" name="category" defaultValue={l.category}>
+            {!categories.some(c=>c.slug===l.category)&&<option value={l.category}>{l.category} (actual)</option>}
+            {categories.map(c=><option key={c.slug} value={c.slug}>{c.label}</option>)}
+          </select></div>
+          <fieldset className="panel"><legend>Ubicación en el mapa</legend>
+            <p className="sub">{validPoint(l.lat,l.lng)?'Coordenadas registradas; verifica que correspondan a esta dirección.':'No hay coordenadas dentro de Puerto Rico. El mapa usa ubicación aproximada del pueblo.'}</p>
+            <label><input name="manual_coords" type="checkbox"/> Confirmo que las coordenadas que ingreso corresponden a la dirección real</label>
+            <div className="row gap-8"><div style={{flex:1}}><F name="lat" label="Latitud" value={l.lat} ph="18.4" max={30}/></div><div style={{flex:1}}><F name="lng" label="Longitud" value={l.lng} ph="-66.1" max={30}/></div></div>
+          </fieldset>
+
           <fieldset className="panel hours-edit">
             <legend>Horario</legend>
             <p className="sub">Con esto tus clientes ven si estás abierto ahora. Deja vacío un día si no quieres mostrar horario, o márcalo Cerrado.</p>
