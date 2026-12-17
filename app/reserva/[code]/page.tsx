@@ -1,3 +1,6 @@
+import { merchantDestination } from '@/lib/stripe';
+import { saleBreakdown } from '@/lib/serviceFee';
+import { payBooking } from '@/app/actions/bookingPayment';
 import PrintPass from '@/components/PrintPass';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
@@ -8,7 +11,7 @@ import { fmtSlot } from '@/lib/booking';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi reserva — Pichea' };
 
-export default async function Reserva({ params }: { params: Promise<{ code: string }> }) {
+export default async function Reserva({ params, searchParams }: { searchParams: Promise<{error?:string}>; params: Promise<{ code: string }> }) {
   const { code } = await params;
   const se = await requireSession(`/reserva/${code}`);
   const c = db();
@@ -16,6 +19,8 @@ export default async function Reserva({ params }: { params: Promise<{ code: stri
   const { data: b } = await c.from('bookings').select('*,listings(name,owner_id,address)').eq('code', code.toUpperCase()).maybeSingle();
   const l = (b as unknown as { listings: { name: string; owner_id: string; address: string } | null } | null)?.listings;
   if (!b || (b.user_id !== se.user.id && l?.owner_id !== se.user.id && !se.isAdmin)) notFound();
+  const query = await searchParams;
+  const charge = process.env.STRIPE_BOOKINGS_ENABLED === 'true' && b.user_id === se.user.id && b.status === 'confirmed' && !b.paid && !b.checked_in && Number(b.amount)>0 && merchantDestination(l?.owner_id) ? saleBreakdown(Number(b.amount)) : null;
   const qr = `https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=8&data=${encodeURIComponent(`PICHEA:${b.code}`)}`;
   return (
     <>
@@ -41,6 +46,13 @@ export default async function Reserva({ params }: { params: Promise<{ code: stri
           {l?.address && <p className="sub">{l.address}</p>}
           <p className="sub">Muestra este código al llegar.</p>
         </div>
+        {b.paid && <p className="info">Reserva pagada</p>}
+        {query.error === 'pago' && <p role="alert">No se pudo abrir el pago. Inténtalo de nuevo.</p>}
+        {charge && <form action={payBooking} className="panel">
+          <input type="hidden" name="code" value={b.code}/>
+          <p>Reserva {money(Number(b.amount))} · Servicio Pichea (10 %) {money(charge.fee/100)}</p>
+          <button className="cta" type="submit">Pagar {money(charge.total)}</button>
+        </form>}
         <PrintPass />
       </section>
     </>

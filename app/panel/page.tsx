@@ -14,7 +14,7 @@ export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
 type L = { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
-type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean };
+type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; paid: boolean; checked_in: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
@@ -42,7 +42,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     listings = (data as L[]) || [];
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
-      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
+      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,paid,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
       c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
@@ -184,6 +184,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                         {b.amount ? money(b.amount) : ''}
                         {b.coupon ? ` · cupón ${b.coupon}` : ''}
                         {b.code ? ` · código ${b.code}` : ''}
+                        {b.paid ? ' · Pagada' : ''}
                         {b.checked_in ? ' · ✅ llegó' : ''}
                       </span>
                       {b.note && <div className="info">{b.note}</div>}

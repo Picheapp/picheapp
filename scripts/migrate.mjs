@@ -594,6 +594,8 @@ try {
 
   // Cumplimiento de pagos idempotente: estado y efectos ocurren en una transacción.
   await sql.unsafe(`
+    create unique index if not exists booking_payment_active on public.payments(ref)
+      where kind='booking' and status in ('pending','paid');
     create or replace function public.pichea_apply_payment(p_payment_id uuid, p_provider_ref text default null)
     returns boolean
     language plpgsql
@@ -621,6 +623,9 @@ try {
                featured = true
          where id = v_payment.ref;
         update public.profiles set role = 'business' where id = v_payment.user_id and role = 'user';
+      elsif v_payment.kind = 'booking' then
+        update public.bookings set paid = true where id::text = v_payment.ref and user_id = v_payment.user_id;
+        if not found then raise exception 'Reserva de pago desconocida'; end if;
       elsif v_payment.kind = 'ticket' then
         update public.tickets set status = 'paid' where id = v_payment.ref and status = 'reserved';
       elsif v_payment.kind = 'boost' then
