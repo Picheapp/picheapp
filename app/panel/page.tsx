@@ -98,7 +98,35 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resumen' && (
         <>
-          <Sec>
+          {listings.length === 0 ? (
+            <Sec last>
+              <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
+                Todavía no tienes un negocio. Publícalo gratis o busca el tuyo y tócale “Reclamar este negocio”.
+              </Empty>
+            </Sec>
+          ) : (
+            <Sec title="Pendiente contigo">
+              <div className="panel dash-tasks">
+                <Link href="/panel?tab=reservas" className="menu-row">
+                  <span><b>{pending.length} reserva(s) por confirmar</b><small>Revisa la fecha y responde a tus clientes.</small></span><Icon name="chevron" size={18} />
+                </Link>
+                <Link href="/panel?tab=resenas" className="menu-row">
+                  <span><b>{noReply} reseña(s) sin responder</b><small>Una respuesta ayuda a crear confianza.</small></span><Icon name="chevron" size={18} />
+                </Link>
+                <Link href="/panel?tab=negocios" className="menu-row">
+                  <span><b>Completa la información de tu negocio</b><small>Agrega fotos, horario y detalles para mejorar tu perfil.</small></span><Icon name="chevron" size={18} />
+                </Link>
+                <Link href="/planes" className="menu-row">
+                  <span><b>Haz que más personas te encuentren</b><small>Desde {money(st.plan_pro_price)}/mes.</small></span><Icon name="chevron" size={18} />
+                </Link>
+              </div>
+              <div className="dash-shortcuts">
+                <Link href="/publicar" className="btn-s red">+ Añadir negocio</Link>
+                {listings[0]?.id && <Link href={`/negocio/${encodeURIComponent(listings[0].id)}`} className="btn-s ghost">Ver mi página</Link>}
+              </div>
+            </Sec>
+          )}
+          <Sec title="El rendimiento de tu negocio">
             <Kpis
               items={[
                 { label: 'Visitas al perfil', value: views },
@@ -110,33 +138,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               ]}
             />
           </Sec>
-          <Sec title="Reservas próximos 7 días">
+          <Sec title="Reservas próximos 7 días" last>
             <Bars data={week} />
           </Sec>
-          {listings.length === 0 ? (
-            <Sec last>
-              <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
-                Todavía no tienes un negocio. Publícalo gratis o busca el tuyo y tócale “Reclamar este negocio”.
-              </Empty>
-            </Sec>
-          ) : (
-            <Sec title="Por hacer" last>
-              <div className="panel" style={{ padding: '4px 18px' }}>
-                <Link href="/panel?tab=reservas" className="menu-row">
-                  {pending.length} reserva(s) por confirmar <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/panel?tab=resenas" className="menu-row">
-                  {noReply} reseña(s) sin responder <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/panel?tab=negocios" className="menu-row">
-                  Completa fotos, horario y video <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/planes" className="menu-row">
-                  Destaca tu negocio desde {money(st.plan_pro_price)}/mes <Icon name="chevron" size={18} />
-                </Link>
-              </div>
-            </Sec>
-          )}
         </>
       )}
 
