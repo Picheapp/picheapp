@@ -259,6 +259,11 @@ export default async function BusinessPage({
           </a>
         </div>
 
+        <a className="biz-primary-cta" href={l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : phone ? `tel:+${phone}` : `/reclamar/${l.id}`} target={!l.bookable && wa ? '_blank' : undefined} rel="noopener">
+          <span>{l.bookable ? 'Reservar ahora' : wa ? 'Contactar por WhatsApp' : phone ? 'Llamar al negocio' : 'Completar información'}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+
         <div className="stats">
           {l.verified ? (
             <div className="stat stat-verified">
