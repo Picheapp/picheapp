@@ -6,7 +6,7 @@ Está en vivo en https://picheapp.com. Todo el texto que ve la gente va en **esp
 ## Cómo está hecho
 - **Web:** Next.js 15 (App Router), React 19 y TypeScript. Sin Tailwind: los estilos están en `app/globals.css` y `components/*.css`.
 - **Datos:** Supabase (Postgres, Auth y Storage). Lectura pública en `lib/db.ts` y escrituras con server actions en `app/actions/*.ts`.
-- **Base de datos:** `scripts/migrate.mjs` corre en cada build (`npm run build`). Debe ser idempotente (`if not exists`, `on conflict do nothing`). Los cambios de tablas van ahí.
+- **Base de datos:** `scripts/migrate.mjs` se ejecuta explícitamente fuera del build. Usa primero una base aislada. Nunca ejecutes migraciones contra producción desde Wrangler, Vercel o CI.
 - **App móvil:** `mobile/` tiene un proyecto Capacitor 9 que abre https://picheapp.com dentro de la app. Lo que cambies en la web sale en la app sin subir otra versión.
 
 ## Comandos
@@ -18,8 +18,8 @@ npx next build     # revisa tipos y build sin correr la migración
 Antes de dar algo por terminado, `npx next build` tiene que pasar.
 
 ## Ramas y publicación
-- **`pichea-app-v2` es la rama de producción.** Vercel (proyecto `pichea-app`) publica esa rama en picheapp.com.
-- Trabaja en una rama nueva (`fix/...` o `feature/...`) y abre un Pull Request hacia `pichea-app-v2`. No hagas push directo a producción.
+- La producción pública sigue en el proyecto Vercel `pichea-app`. No cambies sus rutas, variables, base de datos ni dominio para pruebas.
+- Para la beta de Cloudflare Workers, sigue `CLOUDFLARE-BETA.md`. Usa `npm run cf:build`, `npm run cf:check` y `npm run cf:deploy` desde Codex o Claude Code. El último publica solo `pichea-beta`; no es un cambio de DNS.
 - `main` es la versión vieja. No la uses de base.
 
 ## Dónde está cada cosa

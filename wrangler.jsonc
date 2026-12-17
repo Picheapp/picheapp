@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pichea-beta",
+  "main": "cloudflare-worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    "PICHEA_DEPLOYMENT_MODE": "cloudflare-beta",
+    "STRIPE_CHECKOUT_ENABLED": "false",
+    "STRIPE_CONNECT_ENABLED": "false",
+    "PICHEA_CRON_ENABLED": "false"
+  }
+}

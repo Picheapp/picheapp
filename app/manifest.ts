@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#07182B',
     lang: 'es',
     icons: [
-      { src: '/logo-192.png', sizes: '128x128', type: 'image/png' },
-      { src: '/logo.png', sizes: '256x256', type: 'image/png' },
+      { src: '/pwa-icons/192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/pwa-icons/512.png', sizes: '512x512', type: 'image/png' },
       { src: '/logo.png', sizes: '256x256', type: 'image/png', purpose: 'maskable' },
     ],
   };

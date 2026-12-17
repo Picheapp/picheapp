@@ -1,21 +1,17 @@
-// Crea/actualiza las tablas de Pichea en Supabase durante el build de Vercel.
-// Si no hay base de datos conectada, no hace nada (la app usa datos de ejemplo).
-import postgres from 'postgres';
+// Deliberate migration from a controlled runner only; not part of any build.
 import { readFileSync } from 'node:fs';
+import { migrationTarget } from './migration-target.mjs';
 
-const url =
-  process.env.POSTGRES_URL_NON_POOLING ||
-  process.env.POSTGRES_URL ||
-  process.env.DATABASE_URL ||
-  '';
-
-if (!url) {
-  console.log('[migrate] No hay base de datos conectada. Se usan datos de ejemplo.');
-  process.exit(0);
+let url;
+try {
+  ({ url } = migrationTarget(process.argv.slice(2), process.env));
+} catch (err) {
+  console.error(`[migrate] ${err.message}`);
+  process.exit(1);
 }
 
-const clean = url.replace(/[?&]sslmode=[^&]*/g, '').replace(/[?&]supa=[^&]*/g, '');
-const sql = postgres(clean, { ssl: 'require', max: 1, prepare: false, connect_timeout: 20 });
+const { default: postgres } = await import('postgres');
+const sql = postgres(url, { ssl: 'require', max: 1, prepare: false, connect_timeout: 20 });
 
 const seed = [
   ['greenville-restaurant', 'Greenville Restaurant', 'Restaurante', 'restaurantes', 'Puerto Rico', 'Puerto Rico', 'Restaurante destacado en Pichea. Escribe directo para reservar mesa o pedir el menú.', '#E4F2E7', true, false],
@@ -719,7 +715,7 @@ try {
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {
-  console.error('[migrate] Error:', err);
+  console.error('[migrate] Migración incompleta; verifica el esquema antes de reintentar.');
   await sql.end({ timeout: 1 }).catch(() => {});
   process.exit(1);
 }

@@ -1,78 +1,51 @@
-import { db, notify } from '@/lib/auth';
-import type { StripeCheckoutSession } from '@/lib/stripe';
+import { addPoints, db, notify } from '@/lib/auth';
 
-/** Aplica el pago y sus efectos en una sola transacción de Postgres. */
-export async function applyPayment(paymentId: string, providerRef?: string): Promise<boolean> {
-  const c = db();
-  if (!c) throw new Error('Supabase no está configurado para procesar pagos.');
-  const { data, error } = await c.rpc('pichea_apply_payment', {
-    p_payment_id: paymentId,
-    p_provider_ref: providerRef ?? null,
-  });
-  if (error) {
-    console.error('[payments] apply failed:', error.message);
-    throw new Error('No se pudo aplicar el pago.');
-  }
-  return data === true;
-}
-
-/** Solo cumple sesiones pagadas que coinciden con una compra Stripe pendiente en Pichea. */
-export async function applyStripeCheckout(session: StripeCheckoutSession): Promise<boolean> {
-  if (
-    session.status !== 'complete' ||
-    session.mode !== 'payment' ||
-    session.payment_status !== 'paid' ||
-    !session.id ||
-    !session.client_reference_id ||
-    session.metadata?.payment_id !== session.client_reference_id ||
-    session.amount_total == null ||
-    !session.currency ||
-    session.currency.toLowerCase() !== 'usd'
-  ) return false;
-
-  const c = db();
-  if (!c) throw new Error('Supabase no está configurado para procesar pagos.');
-  const { data: payment, error } = await c
-    .from('payments')
-    .select('id,amount,currency,provider,status,provider_ref')
-    .eq('id', session.client_reference_id)
-    .maybeSingle();
-  if (error) {
-    console.error('[payments] checkout lookup failed:', error.message);
-    throw new Error('No se pudo validar el pago.');
-  }
-  if (!payment || payment.provider !== 'stripe') return false;
-
-  if (payment.status === 'paid') return payment.provider_ref === session.id;
-  if (payment.status !== 'pending') return false;
-  if (payment.currency?.toLowerCase() !== session.currency.toLowerCase()) return false;
-  if (Math.round(Number(payment.amount) * 100) !== session.amount_total) return false;
-
-  await applyPayment(payment.id as string, session.id);
-
-  // Another Stripe event or the return page may have won the atomic payment update.
-  const { data: confirmed, error: confirmError } = await c
-    .from('payments')
-    .select('status,provider_ref')
-    .eq('id', payment.id)
-    .maybeSingle();
-  if (confirmError) {
-    console.error('[payments] checkout confirmation failed:', confirmError.message);
-    throw new Error('No se pudo confirmar el pago.');
-  }
-  return confirmed?.status === 'paid' && confirmed.provider_ref === session.id;
-}
-
-
-/** Activa una campaña de anuncio desde hoy por los días comprados. */
-export async function activateAd(id: string) {
+async function ensureRole(userId: string, role: string) {
   const c = db();
   if (!c) return;
-  const { data: ad } = await c.from('ad_campaigns').select('days,owner_id,headline').eq('id', id).maybeSingle();
-  if (!ad) return;
-  const start = new Date().toISOString().slice(0, 10);
-  const end = new Date(Date.now() + Number(ad.days) * 864e5).toISOString().slice(0, 10);
-  await c.from('ad_campaigns').update({ status: 'active', starts: start, ends: end }).eq('id', id);
-  await notify(ad.owner_id as string, `Tu anuncio "${ad.headline}" está activo hasta ${end}`, '/panel/anuncios');
+  const { data } = await c.from('profiles').select('role').eq('id', userId).maybeSingle();
+  if (data && data.role === 'user') await c.from('profiles').update({ role }).eq('id', userId);
 }
 
+/** Confirmación de pagos manuales por un administrador. Stripe se liquida exclusivamente via webhook. */
+export async function applyPayment(paymentId: string) {
+  const c = db();
+  if (!c) return;
+  const { data: p } = await c.from('payments').select('*').eq('id', paymentId).maybeSingle();
+  if (!p || p.provider !== 'manual' || p.status !== 'pending') return false;
+  const { data: updated, error } = await c.from('payments').update({ status: 'paid' })
+    .eq('id', paymentId).eq('provider', 'manual').eq('status', 'pending').select('id').maybeSingle();
+  if (error || !updated) return false;
+  const kind = String(p.kind);
+  if (kind.startsWith('plan:')) {
+    const until = new Date(Date.now() + 30 * 864e5).toISOString();
+    await c.from('listings').update({ plan: kind.slice(5), plan_until: until, featured: true }).eq('id', p.ref);
+    await ensureRole(p.user_id, 'business');
+  }
+  if (kind === 'ticket') await c.from('tickets').update({ status: 'paid' }).eq('id', p.ref);
+  if (kind === 'boost') await c.from('classifieds').update({ boosted: true }).eq('id', p.ref);
+  if (kind === 'ad') await activateAd(p.ref);
+  if (kind === 'order') await c.from('orders').update({ paid: true }).eq('id', p.ref);
+  if (p.user_id) {
+    await addPoints(p.user_id, Math.round(Number(p.amount)));
+    await notify(p.user_id, `Pago recibido: $${p.amount}`, '/perfil?tab=pagos');
+  }
+  return true;
+}
+
+
+/** Activa solo campañas manuales pendientes. Las de Stripe se liquidan por webhook. */
+export async function activateAd(id: string) {
+  const c = db();
+  if (!c) return false;
+  const { data: ad, error: readError } = await c.from('ad_campaigns').select('days,owner_id,headline')
+    .eq('id', id).eq('status', 'pending').eq('stripe_checkout_required', false).maybeSingle();
+  if (readError || !ad) return false;
+  const start = new Date().toISOString().slice(0, 10);
+  const end = new Date(Date.now() + Number(ad.days) * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await c.from('ad_campaigns').update({ status: 'active', starts: start, ends: end })
+    .eq('id', id).eq('status', 'pending').eq('stripe_checkout_required', false).select('id').maybeSingle();
+  if (error || !data) return false;
+  await notify(ad.owner_id as string, `Tu anuncio "${ad.headline}" está activo hasta ${end}`, '/panel/anuncios');
+  return true;
+}

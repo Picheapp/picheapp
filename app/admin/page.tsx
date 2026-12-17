@@ -66,6 +66,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resumen' && (
         <section className="section">
+          <Link href="/admin/operaciones" className="addbar"><span><b>Centro de operaciones</b><small>Estadísticas, módulos, catálogo y colas de revisión.</small></span><span className="addbtn">Abrir</span></Link>
           <Link href="/admin/buscador" className="addbar">
             <span>
               <b>Buscador de negocios</b>

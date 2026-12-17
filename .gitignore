@@ -4,3 +4,9 @@ out
 .vercel
 .env*
 *.tsbuildinfo
+
+# Cloudflare Workers local output and credentials
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*

@@ -1,0 +1,20 @@
+name: Cloudflare Workers build check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  worker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run cf:build
+      - run: npm run cf:check

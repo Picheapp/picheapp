@@ -4,22 +4,31 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/migrate.mjs && next build",
-    "start": "next start"
+    "build": "next build",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test:release-safety": "node --test scripts/migration-target.test.mjs",
+    "start": "next start",
+    "cf:build": "node scripts/check-cloudflare-beta.mjs && opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:check": "wrangler deploy --dry-run --outdir .open-next/dry-run",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
+    "test:operations": "node --experimental-strip-types --test tests/operations.test.mts"
   },
   "dependencies": {
-    "next": "^15.5.7",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.58.0",
+    "cheerio": "^1.0.0",
+    "next": "^15.5.7",
     "postgres": "^3.4.7",
-    "cheerio": "^1.0.0"
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.1",
     "@types/node": "22.10.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "4.175.0"
   }
 }

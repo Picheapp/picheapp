@@ -16,14 +16,31 @@ npm install
 npm run dev
 ```
 
-## Pagos con Stripe
+## Builds y migraciones
 
-Los planes, anuncios, boletos y pedidos usan Stripe Checkout cuando `STRIPE_SECRET_KEY` está configurada. La aplicación confirma las compras en el webhook del servidor; la página de éxito también comprueba la sesión como respaldo.
+`npm run build` compila Next.js sin ejecutar migraciones. Las páginas y recursos
+que consultan Supabase se renderizan al recibir una petición, no al compilar.
+Si Preview todavía apunta a Supabase de producción, no lo uses para pruebas,
+especialmente pagos, usuarios o escrituras. Configura primero variables de
+Supabase de un proyecto aislado de staging (URL y claves anónima y de servidor),
+sin datos de clientes ni claves `live` de Stripe. No cambies las variables de
+producción al separar Preview.
 
-1. Configura `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` como variables privadas en Vercel. No uses el prefijo `NEXT_PUBLIC_`.
-2. En Stripe Workbench, registra `https://<dominio-de-produccion>/api/stripe/webhook` como destino de eventos de tipo Snapshot.
-3. Activa `checkout.session.completed` y `checkout.session.async_payment_succeeded`.
-4. Copia el secreto `whsec_...` de ese endpoint a `STRIPE_WEBHOOK_SECRET` y despliega de nuevo.
+Las migraciones son operaciones manuales que también incluyen carga de datos.
+Revisa el SQL y la carga, y haz una copia verificable antes de cualquier
+ejecución. Usa una terminal controlada fuera de Vercel/CI y carga por un gestor
+de secretos los identificadores `PICHEA_MIGRATION_STAGING_PROJECT_REF` y
+`PICHEA_MIGRATION_PRODUCTION_PROJECT_REF`. Deben ser proyectos distintos.
+Usa una conexión directa `db.<project-ref>.supabase.co:5432/postgres`; la
+herramienta rechaza hosts y ambientes que no coincidan.
 
-El webhook valida `Stripe-Signature` sobre el cuerpo sin modificar. Los pagos confirmados pasan por una función SQL transaccional e idempotente. Para desarrollo, `stripe listen --forward-to localhost:3000/api/stripe/webhook` reenvía eventos y muestra el secreto de firma local.
-
+1. Carga solo `PICHEA_MIGRATION_STAGING_DATABASE_URL` y ejecuta
+   `npm run db:migrate -- staging`. Verifica esquema, permisos, rutas y los
+   flujos de pago en el entorno aislado.
+2. Si se necesita cambiar producción, revisa primero el resultado en staging,
+   el respaldo y el plan de recuperación. Solo con aprobación explícita, carga
+   `PICHEA_MIGRATION_PRODUCTION_DATABASE_URL` en la terminal controlada y ejecuta
+   `npm run db:migrate -- production --confirm-production`. No pongas las URLs
+   de migración en Vercel, el repositorio ni el historial de comandos.
+3. Si falla la migración, inspecciona cambios parciales antes de reintentar.
+   No normalices errores de build reanudando migraciones automáticas.

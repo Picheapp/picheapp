@@ -102,12 +102,12 @@ export function townCoords(town: string): [number, number] | null {
   return null;
 }
 
-/** Acepta solo coordenadas geográficas válidas; nunca desplaza una ubicación real. */
+/** Acepta coordenadas dentro del área de Puerto Rico; nunca desplaza una ubicación real. */
 export function validPoint(lat: unknown, lng: unknown): [number, number] | null {
   if (lat == null || lng == null || lat === '' || lng === '') return null;
   const y = Number(lat);
   const x = Number(lng);
-  if (!Number.isFinite(y) || !Number.isFinite(x) || Math.abs(y) > 90 || Math.abs(x) > 180) return null;
+  if (!Number.isFinite(y) || !Number.isFinite(x) || y < 17.5 || y > 18.7 || x < -68 || x > -65) return null;
   return [y, x];
 }
 

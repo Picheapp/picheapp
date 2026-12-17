@@ -1,6 +1,7 @@
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
 import { listings as sample, type Listing } from './data';
+import { searchDirectory } from './directory-search';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -189,29 +190,27 @@ export async function getListings(opts: { category?: string; featured?: boolean;
     let out = sampleAsDb;
     if (opts.category) out = out.filter((l) => l.category === opts.category);
     if (opts.featured) out = out.filter((l) => l.featured);
-    if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
-    if (opts.q) {
-      const s = opts.q.toLowerCase();
-      out = out.filter((l) => [l.name, l.type, l.category, l.town, l.address].some((f) => f.toLowerCase().includes(s)));
-    }
-    return out;
+    return searchDirectory(out,opts.q,opts.town);
   }
 
-  let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-  if (opts.category) query = query.eq('category', opts.category);
-  if (opts.featured) query = query.eq('featured', true);
-  if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-  if (opts.q) {
-    const s = opts.q.replace(/[%,()]/g, ' ').trim();
-    if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
-  }
-  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
-  if (error || !data) {
-    console.error('getListings', error);
+  // Filter server-side and bound work per request on Workers Free.
+  try {
+    const client = publicClient();
+    let query = client.from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
+    if (opts.category) query = query.eq('category', opts.category);
+    if (opts.featured) query = query.eq('featured', true);
+    const town = opts.town?.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+    const term = opts.q?.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+    if (town) query = query.ilike('town', `%${town}%`);
+    if (term) query = query.or(`name.ilike.%${term}%,type.ilike.%${term}%,town.ilike.%${term}%,address.ilike.%${term}%,category.ilike.%${term}%`);
+    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).order('id').limit(1000);
+    if (error || !data) return [];
+    const rep = await repeatedPhotos();
+    return (data as unknown as Row[]).map(r => sinRepetidas(fromRow(r), rep));
+  } catch {
+    console.error('getListings: data provider unavailable');
     return [];
   }
-  const rep = await repeatedPhotos();
-  return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
 }
 
 export async function getListing(id: string): Promise<DbListing | null> {

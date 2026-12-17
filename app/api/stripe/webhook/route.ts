@@ -1,55 +1,50 @@
-import { NextResponse } from 'next/server';
-import { applyStripeCheckout } from '@/lib/payments';
-import { hasStripeWebhook, verifyStripeSignature, type StripeWebhookEvent } from '@/lib/stripe';
+import { db } from '@/lib/auth';
+import { hasStripeWebhook, stripeMode } from '@/lib/stripe';
+import { verifyStripeSignature, paidCheckoutPayload } from '@/lib/stripe-signature.mjs';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+const limit = 512 * 1024;
 
-const MAX_BODY_BYTES = 1_000_000;
-const PAYMENT_EVENTS = new Set(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
-
-export async function POST(req: Request) {
-  if (!hasStripeWebhook()) {
-    console.error('[stripe] webhook rejected: STRIPE_WEBHOOK_SECRET is missing');
-    return NextResponse.json({ error: 'Webhook no configurado' }, { status: 503 });
-  }
-
-  const contentLength = Number(req.headers.get('content-length') || 0);
-  if (contentLength > MAX_BODY_BYTES) return NextResponse.json({ error: 'Solicitud demasiado grande' }, { status: 413 });
-
-  const raw = await req.text();
-  if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) return NextResponse.json({ error: 'Solicitud demasiado grande' }, { status: 413 });
-
-  if (!verifyStripeSignature(raw, req.headers.get('stripe-signature'))) {
-    return NextResponse.json({ error: 'Firma de Stripe inválida' }, { status: 400 });
-  }
-
-  let event: StripeWebhookEvent;
+export async function POST(request: Request) {
+  const mode = stripeMode();
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!mode || !secret || !hasStripeWebhook()) return new Response(null, { status: 503 });
+  const signature = request.headers.get('stripe-signature');
+  if (!signature) return new Response(null, { status: 400 });
+  const reader = request.body?.getReader();
+  if (!reader) return new Response(null, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let length = 0;
   try {
-    event = JSON.parse(raw) as StripeWebhookEvent;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > limit) {
+        await reader.cancel();
+        return new Response(null, { status: 413 });
+      }
+      chunks.push(value);
+    }
   } catch {
-    return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
+    return new Response(null, { status: 400 });
   }
+  const raw = Buffer.concat(chunks);
+  if (!verifyStripeSignature(raw, signature, secret)) return new Response(null, { status: 400 });
+  let event: unknown;
+  try { event = JSON.parse(raw.toString('utf8')); }
+  catch { return new Response(null, { status: 400 }); }
+  const input = paidCheckoutPayload(event, mode === 'live');
+  if (!input) return new Response(null, { status: 204 });
 
-  if (!event || typeof event.id !== 'string' || typeof event.type !== 'string' || !event.data?.object) {
-    return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
+  const c = db();
+  if (!c) return new Response(null, { status: 503 });
+  const result = await Promise.resolve(c.rpc('pichea_settle_stripe_checkout', input)).catch(() => null);
+  const { data, error } = result ?? { data: null, error: null };
+  if (error || (data !== 'paid' && data !== 'duplicate')) {
+    // Leave failed deliveries visible/retriable in Stripe; never log the payload, signature or customer data.
+    console.error('Stripe checkout fulfillment not applied', error?.code ?? data ?? 'unavailable');
+    return new Response(null, { status: 503 });
   }
-
-  if (!PAYMENT_EVENTS.has(event.type)) return NextResponse.json({ received: true });
-
-  const session = event.data.object;
-  if (!session || typeof session.id !== 'string') return NextResponse.json({ error: 'Sesión inválida' }, { status: 400 });
-
-  // completed puede ser aún "unpaid" para métodos demorados; Stripe enviará async_payment_succeeded.
-  if (session.payment_status !== 'paid') return NextResponse.json({ received: true });
-
-  try {
-    const applied = await applyStripeCheckout(session);
-    if (!applied) console.error(`[stripe] signed event ${event.id} did not match a pending Pichea payment`);
-    return NextResponse.json({ received: true });
-  } catch (error) {
-    console.error('[stripe] webhook processing failed:', error instanceof Error ? error.message : String(error));
-    return NextResponse.json({ error: 'No se pudo procesar el pago' }, { status: 500 });
-  }
+  return new Response(null, { status: 204 });
 }
-

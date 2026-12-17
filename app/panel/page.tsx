@@ -138,6 +138,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               </div>
             </Sec>
           )}
+          <Sec><Link href="/panel/estadisticas" className="addbar"><span><b>Estadísticas del negocio</b><small>Ventas, reservas, pedidos y rendimiento del catálogo.</small></span><span className="addbtn">Abrir</span></Link></Sec>
           <Sec title="El rendimiento de tu negocio">
             <Kpis
               items={[

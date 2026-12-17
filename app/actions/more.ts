@@ -1,13 +1,13 @@
 'use server';
 
 import { canManage } from '@/lib/team';
+import { categories } from '@/lib/data';
+import { validPoint } from '@/lib/towns';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
-import { merchantDestination } from '@/lib/stripe';
-import { saleBreakdown } from '@/lib/serviceFee';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { applyPayment } from '@/lib/payments';
 
@@ -47,7 +47,8 @@ async function geocode(q: string): Promise<{ lat: number; lng: number } | null> 
     const r = await fetch(url, { headers: { 'User-Agent': 'Pichea/1.0 (pichea-app.vercel.app)' }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
     if (!r.ok) return null;
     const j = (await r.json()) as { lat: string; lon: string }[];
-    return j[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon) } : null;
+    const point = j[0] ? validPoint(j[0].lat, j[0].lon) : null;
+    return point ? { lat: point[0], lng: point[1] } : null;
   } catch {
     return null;
   }
@@ -307,11 +308,13 @@ export async function updateListing(f: FormData) {
     patch.week_hours = week.some(Boolean) ? week : null;
     patch.hours = week.some(Boolean) ? weekLines(week as Week).map((x) => `${x.day}: ${x.text}`).join('\n') : null;
   }
+  const category=s(f,'category',60);
+  if(categories.some(c=>c.slug===category)) patch.category=category;
   if (!patch.name) delete patch.name;
   if (photo) Object.assign(patch, { photo_url: photo, photo_credit: null });
 
   // Galería: añade fotos nuevas y quita las marcadas
-  const { data: cur } = await c.from('listings').select('gallery,address,town,lat').eq('id', id).maybeSingle();
+  const { data: cur } = await c.from('listings').select('gallery,address,town,lat,lng').eq('id', id).maybeSingle();
   const remove = new Set(f.getAll('remove_photo').map(String));
   let gallery: string[] = ((cur?.gallery as string[]) || []).filter((g) => !remove.has(g));
   const files = f.getAll('galeria').filter((x) => typeof x === 'object' && (x as File).size > 0).slice(0, 8);
@@ -324,13 +327,22 @@ export async function updateListing(f: FormData) {
   gallery = gallery.slice(0, 12);
   patch.gallery = gallery;
 
-  // Ubicación exacta (OpenStreetMap) cuando cambia la dirección
+  // Coordenadas manuales únicamente con confirmación; si cambia dirección y
+  // falla la geocodificación, retira el punto obsoleto en vez de mostrarlo como real.
   const addr = `${patch.address || ''}, ${patch.town || ''}`;
-  if (patch.address && (addr !== `${cur?.address || ''}, ${cur?.town || ''}` || !cur?.lat)) {
-    const geo = await geocode(addr);
-    if (geo) Object.assign(patch, geo);
+  if(f.get('manual_coords')==='on'){
+    const point=validPoint(s(f,'lat',30),s(f,'lng',30));
+    if(!point) redirect(`/panel/editar/${encodeURIComponent(id)}?error=coords`);
+    Object.assign(patch,{lat:point[0],lng:point[1]});
+  }else if(addr!==`${cur?.address || ''}, ${cur?.town || ''}`||!validPoint(cur?.lat,cur?.lng)){
+    const geo=patch.address?await geocode(addr):null;
+    Object.assign(patch,geo||{lat:null,lng:null});
   }
-  await c.from('listings').update(patch).eq('id', id);
+  const {error}=await c.from('listings').update(patch).eq('id',id);
+  if(error) redirect(`/panel/editar/${encodeURIComponent(id)}?error=guardar`);
+  revalidatePath('/mapa');
+  revalidatePath('/buscar');
+  revalidatePath('/');
   revalidatePath(`/negocio/${id}`);
   redirect(`/panel?tab=negocios&ok=1`);
 }
@@ -521,6 +533,7 @@ export async function classifiedAction(f: FormData) {
   if (action === 'relist') await c.from('classifieds').update({ status: 'pending' }).eq('id', id);
   if (action === 'delete') await c.from('classifieds').delete().eq('id', id);
   if (action === 'boost') {
+    if (hasStripe() && it.owner_id !== se.user.id) redirect('/vender?sinpago=1');
     const st = await getSettings();
     const amount = Number(st.boost_price) || 5;
     const url = await pay(se.user.id, se.user.email, 'boost', id, amount, `Destacar anuncio: ${it.title}`, '/vender');
@@ -713,7 +726,7 @@ export async function buyTicket(f: FormData) {
     .single();
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
   if (amount > 0 && t) {
-    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`, merchantDestination(ev.owner_id));
+    const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
     if (url) redirect(url);
   }
   await addPoints(se.user.id, 5);
@@ -750,16 +763,17 @@ export async function checkinTicket(f: FormData) {
 
 /* ---------------- Pagos y planes ---------------- */
 
-async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string, destination?: string) {
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
   const c = db();
   if (!c) return null;
   const { data: p } = await c
     .from('payments')
-    .insert({ user_id: userId, kind, ref, amount: destination ? saleBreakdown(amount).total : amount, provider: hasStripe() ? 'stripe' : 'manual' })
+    .insert({ user_id: userId, kind, ref, amount, provider: hasStripe() ? 'stripe' : 'manual' })
     .select('id')
     .single();
-  if (!p || !hasStripe()) return null;
-  return createCheckout({ name, amount, destination, paymentId: p.id as string, email, cancelPath });
+  if (!hasStripe()) return null;
+  if (!p) throw new Error('No se pudo iniciar el pago.');
+  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
 }
 
 export async function buyPlan(f: FormData) {
@@ -768,7 +782,7 @@ export async function buyPlan(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const plan = s(f, 'plan', 20) === 'premium' ? 'premium' : 'pro';
   const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
-  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/planes?error=negocio');
+  if (!l || (l.owner_id !== se.user.id && (hasStripe() || !se.isAdmin))) redirect('/planes?error=negocio');
   const st = await getSettings();
   const amount = Number(plan === 'premium' ? st.plan_premium_price : st.plan_pro_price) || 0;
   const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${plan === 'premium' ? 'Premium' : 'Pro'} (30 días) — ${l.name}`, '/planes');
@@ -782,8 +796,13 @@ export async function adminPayment(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
-  if (action === 'paid') await applyPayment(id);
-  if (action === 'refunded' || action === 'failed') await c.from('payments').update({ status: action }).eq('id', id);
+  if (action === 'paid') {
+    if (!await applyPayment(id)) return;
+  } else if (action === 'refunded' || action === 'failed') {
+    const { data, error } = await c.from('payments').update({ status: action }).eq('id', id)
+      .eq('provider', 'manual').select('id').maybeSingle();
+    if (error || !data) return;
+  } else return;
   await audit(se.user.email, `payment.${action}`, id);
   revalidatePath('/admin');
 }
