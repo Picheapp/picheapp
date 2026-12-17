@@ -70,21 +70,24 @@ function understand(q: string) {
   return { town, category, keywords };
 }
 
-type SP = FilterParams & { q?: string; guardada?: string };
+type SP = FilterParams & { q?: string; cat?: string; town?: string; guardada?: string };
 
 export default async function Buscar({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { q = '' } = sp;
   const query = q.trim();
   const smart = query ? understand(query) : null;
-  let found = query ? await getListings({ q: query }) : [];
-  if (smart && found.length === 0 && (smart.town || smart.category)) {
+  const selectedCat = categories.some((c) => c.slug === sp.cat) ? sp.cat : undefined;
+  const selectedTown = Object.keys(TOWNS).find((t) => t.toLowerCase() === (sp.town || '').toLowerCase());
+  const hasManualFilters = Boolean(selectedCat || selectedTown);
+  let found = query || hasManualFilters ? await getListings({ q: query || undefined, category: selectedCat, town: selectedTown }) : [];
+  if (smart && !hasManualFilters && found.length === 0 && (smart.town || smart.category)) {
     found = await getListings({ category: smart.category, town: smart.town, q: smart.keywords || undefined });
     if (found.length === 0 && smart.keywords) found = await getListings({ category: smart.category, town: smart.town });
   }
   // Búsqueda con IA: si no encontramos nada, Pichea AI interpreta la frase (sinónimos, inglés, errores).
   let aiNote: string | null = null;
-  if (query && found.length === 0) {
+  if (query && !hasManualFilters && found.length === 0) {
     const r = aiJson<{ category?: string; town?: string; keywords?: string }>(
       await aiChat(
         [
@@ -108,7 +111,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, sp[k]]));
   const se = query ? await getSession() : null;
   const cats = searchCategories(q);
-  const catLabel = smart?.category ? categories.find((c) => c.slug === smart.category)?.label : null;
+  const catLabel = (selectedCat || smart?.category) ? categories.find((c) => c.slug === (selectedCat || smart?.category))?.label : null;
 
   return (
     <>
@@ -120,6 +123,23 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
           <button type="submit" aria-label="Buscar">
             <Icon name="search" size={18} />
           </button>
+        </form>
+        <form className="search-filters" action="/buscar" method="get">
+          {query && <input type="hidden" name="q" value={query} />}
+          <label><span>Categoría</span>
+            <select name="cat" defaultValue={selectedCat || ''}>
+              <option value="">Todas</option>
+              {categories.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
+            </select>
+          </label>
+          <label><span>Pueblo</span>
+            <select name="town" defaultValue={selectedTown || ''}>
+              <option value="">Todos</option>
+              {Object.keys(TOWNS).sort((a, b) => a.localeCompare(b, 'es')).map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </label>
+          <button className="btn-s navy" type="submit">Aplicar</button>
+          {hasManualFilters && <Link className="search-clear" href={query ? `/buscar?q=${encodeURIComponent(query)}` : '/buscar'}>Quitar</Link>}
         </form>
         {!query && (
           <div className="hscroll" style={{ gap: 8 }}>
@@ -207,7 +227,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
         </section>
       )}
 
-      {q && (
+      {(query || selectedCat || selectedTown) && (
         <section className="section">
           <div className="section-title">
             <h2>Negocios</h2>
@@ -217,10 +237,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
             ratings={ratings}
             sp={filters}
             base="/buscar"
-            keep={{ q }}
+            keep={{ q: query, cat: selectedCat, town: selectedTown }}
             empty={
               <div className="empty">
-                No hay negocios para “{q}” todavía. Prueba en <Link href={`/clasificados?q=${encodeURIComponent(q)}`}>Clasificados</Link> o{' '}
+                {query ? `No hay negocios para “${query}” todavía.` : 'No hay negocios con estos filtros todavía.'} Prueba en <Link href={`/clasificados?q=${encodeURIComponent(q)}`}>Clasificados</Link> o{' '}
                 <Link href="/tareas/nueva">pide un servicio</Link>.
               </div>
             }
