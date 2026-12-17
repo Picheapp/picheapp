@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
+import CatIcon from '@/components/CatIcon';
 import { Chip } from '@/components/Dash';
 import { db, fdate, getSession, money } from '@/lib/auth';
 import { ccat } from '@/lib/market';
@@ -34,7 +35,7 @@ export default async function Clasificado({ params }: { params: Promise<{ id: st
         // eslint-disable-next-line @next/next/no-img-element
         <img src={it.photo_url} alt={it.title} style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block' }} />
       ) : (
-        <div style={{ aspectRatio: '16/9', background: k.bg, color: k.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 900 }}>{k.ab}</div>
+        <div style={{ aspectRatio: '16/9', background: k.bg, color: k.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 900 }}><CatIcon name={k.ic} size={56} /></div>
       )}
       <section className="section" style={{ paddingBottom: 28 }}>
         <div className="row between">

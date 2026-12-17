@@ -5,12 +5,14 @@ import BottomNav from '@/components/BottomNav';
 import DeskFooter from '@/components/DeskFooter';
 import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
+import PageBannerAds from '@/components/PageBannerAds';
 import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
 import '@/components/desktop.css';
 import '@/components/v4.css';
 import '@/components/v5.css';
+import '@/components/v6.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
@@ -73,6 +75,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="app">
             <main className="app-content">
               <SiteBanner />
+              <PageBannerAds />
               {children}
             </main>
             <BottomNav />
