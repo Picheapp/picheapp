@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { Sec } from '@/components/Dash';
+import { Empty, Sec } from '@/components/Dash';
+import { featureOn, db, money } from '@/lib/auth';
 import { CLASSIFIED_CATS } from '@/lib/market';
 
 export const metadata = { title: 'Market — Pichea', description: 'Clasificados, servicios, eventos y más en Puerto Rico.' };
@@ -14,7 +15,18 @@ const HUB = [
   { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ab: 'PRO', bg: '#E3EEF8', fg: '#2b2b2b' },
 ];
 
-export default function Market() {
+export const dynamic = 'force-dynamic';
+
+type Listing = { id: string; title: string; category: string; price: number | null; town: string; photo_url: string | null; boosted: boolean };
+
+export default async function Market() {
+  const enabled = await featureOn('feature_marketplace');
+  const client = enabled ? db() : null;
+  let latest: Listing[] = [];
+  if (client) {
+    const { data } = await client.from('classifieds').select('id,title,category,price,town,photo_url,boosted').eq('status', 'approved').order('boosted', { ascending: false }).order('created_at', { ascending: false }).limit(8);
+    latest = (data as Listing[]) || [];
+  }
   return (
     <>
       <header className="hero">
@@ -57,6 +69,30 @@ export default function Market() {
           ))}
         </div>
       </Sec>
+
+      {enabled && (
+        <Sec title="Recién publicados" right={<Link href="/clasificados">Ver todos</Link>}>
+          {latest.length ? (
+            <div className="market-listings">
+              {latest.map((item) => {
+                const cat = CLASSIFIED_CATS.find((c) => c.slug === item.category) || CLASSIFIED_CATS[CLASSIFIED_CATS.length - 1];
+                return (
+                  <Link key={item.id} href={'/clasificados/' + item.id} className="ccard">
+                    <div className="ph" style={item.photo_url ? { backgroundImage: 'url(' + item.photo_url + ')' } : { background: cat.bg, color: cat.fg }}>{!item.photo_url && cat.ab}</div>
+                    <div className="bd">
+                      {item.boosted && <span className="market-featured-tag">DESTACADO</span>}
+                      <b>{item.title}</b><span>{cat.label} · {item.town}</span>
+                      <strong className="price">{item.price ? money(item.price) : 'Consultar'}</strong>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <Empty cta={{ href: '/vender/nuevo', label: 'Publicar el primer anuncio' }}>Sé de los primeros en publicar en Pichea Market.</Empty>
+          )}
+        </Sec>
+      )}
 
       <Sec last>
         <div className="panel">
