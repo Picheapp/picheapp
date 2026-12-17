@@ -1,6 +1,7 @@
+import Agenda from '@/components/Agenda';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
 import { deleteMyListing, setBookingStatus } from '@/app/actions';
 import { couponAction, createCoupon, replyReview, reportReview } from '@/app/actions/more';
@@ -61,6 +62,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   }
   const st = await getSettings();
   const nameOf = (id: string) => listings.find((l) => l.id === id)?.name || id;
+  const ordered = bookings.slice().sort((a,b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
   const pending = bookings.filter((b) => b.status === 'pending');
   const confirmed = bookings.filter((b) => b.status === 'confirmed');
   const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
@@ -147,7 +149,6 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'reservas' && (
         <>
           <Sec>
-            <MonthCal busy={[...new Set(confirmed.map((b) => b.date))]} pending={[...new Set(pending.map((b) => b.date))]} />
             <div className="row gap-8">
               <Link href="/panel/checkin" className="cta navy" style={{ height: 44, fontSize: 14 }}>
                 Escanear / check-in
@@ -165,11 +166,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             {bookings.length === 0 ? (
               <Empty>Cuando un cliente reserve, aparecerá aquí para que la confirmes. Activa “Acepta reservas” en tu negocio.</Empty>
             ) : (
-              <div className="list">
-                {bookings
-                  .slice()
-                  .sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || a.date.localeCompare(b.date))
-                  .map((b) => (
+              <Agenda today={new Date(Date.now() - 4 * 3600e3).toISOString().slice(0,10)} entries={ordered.map(b => ({date:b.date, end:b.end_date, status:b.status, business:nameOf(b.listing_id)}))}>
+                {ordered.map((b) => (
                     <div key={b.id} className="drow">
                       <div className="top">
                         <span className="t">
@@ -202,7 +200,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                       )}
                     </div>
                   ))}
-              </div>
+              </Agenda>
             )}
           </Sec>
         </>

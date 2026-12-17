@@ -1,3 +1,4 @@
+import PrintPass from '@/components/PrintPass';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import { Chip } from '@/components/Dash';
@@ -40,6 +41,7 @@ export default async function Reserva({ params }: { params: Promise<{ code: stri
           {l?.address && <p className="sub">{l.address}</p>}
           <p className="sub">Muestra este código al llegar.</p>
         </div>
+        <PrintPass />
       </section>
     </>
   );
