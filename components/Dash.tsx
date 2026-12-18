@@ -98,7 +98,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],

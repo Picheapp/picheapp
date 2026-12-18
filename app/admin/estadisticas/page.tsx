@@ -5,6 +5,7 @@ import { db, getSettings, money, requireAdmin } from '@/lib/auth';
 import { categories } from '@/lib/data';
 import { daysBack, prDay, siteStats, statsReady } from '@/lib/stats';
 import { activateV3 } from '@/app/actions/v3';
+import { ADMIN_V3_TABS } from './tabs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Estadísticas — Admin Pichea' };
@@ -17,12 +18,6 @@ const KIND_LABEL: Record<string, string> = {
   order: 'Pedidos de tiendas',
   boost: 'Clasificados destacados',
 };
-
-const ADMIN_TABS = [
-  ['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['negocios', 'Negocios'], ['reclamos', 'Reclamos'], ['clasificados', 'Clasificados'],
-  ['eventos', 'Eventos'], ['resenas', 'Reseñas'], ['reportes', 'Reportes'], ['usuarios', 'Usuarios'], ['reservas', 'Reservas'],
-  ['pagos', 'Pagos'], ['anuncios', 'Anuncios'], ['pedidos', 'Pedidos'], ['importar', 'Importar'],
-].map(([key, label]) => ({ key, label, href: key === 'estadisticas' ? '/admin/estadisticas' : key === 'resumen' ? '/admin' : `/admin?tab=${key}` }));
 
 export default async function AdminStats({ searchParams }: { searchParams: Promise<{ dias?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -118,7 +113,7 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
   return (
     <>
       <DashHero title="Estadísticas" subtitle="Crecimiento, dinero y actividad de Pichea" s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_TABS} />
+      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} />
       {sp.ok && <Notice>Listo: estadísticas, Pichea TV y noticias activadas.</Notice>}
       {sp.error && <Notice kind="err">No se pudo activar: {sp.error}</Notice>}
 

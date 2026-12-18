@@ -5,5 +5,11 @@
       "release/pichea-play-deletion-fix": false,
       "release/pichea-account-deletion": false
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/noticias",
+      "schedule": "0 11 * * *"
+    }
+  ]
 }

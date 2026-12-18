@@ -15,6 +15,10 @@ import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
 import Stories, { type StoryItem } from '@/components/Stories';
 import { createAdminClient } from '@/lib/supabase/server';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
+import NewsCard from '@/components/NewsCard';
+import { getPosts } from '@/lib/news';
 
 export const revalidate = 60;
 
@@ -33,7 +37,7 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, st] = await Promise.all([getListings(), activeAds('home'), getSettings()]);
+  const [all, ads, st, tv, news] = await Promise.all([getListings(), activeAds('home'), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 })]);
   // En el inicio solo salen negocios con foto propia.
   const listings = all.filter(hasPhoto);
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
@@ -131,6 +135,26 @@ export default async function Home() {
                   </span>
                 </div>
               </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {tv.videos.length > 0 && (
+        <section className="section home-tv">
+          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
+        </section>
+      )}
+
+      {news.posts.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Noticias de Puerto Rico</h2>
+            <Link href="/noticias">Ver todas</Link>
+          </div>
+          <div className="hscroll">
+            {news.posts.map((p) => (
+              <NewsCard key={p.id} p={p} />
             ))}
           </div>
         </section>

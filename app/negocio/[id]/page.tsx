@@ -25,6 +25,8 @@ import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
 import { money } from '@/lib/auth';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
 
 export const revalidate = 60;
 
@@ -148,6 +150,7 @@ export default async function BusinessPage({
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
+  const tv = (await getTvVideos({ listingId: l.id })).videos;
 
   return (
     <div>
@@ -368,6 +371,8 @@ export default async function BusinessPage({
             </div>
           </div>
         )}
+
+        {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
         {(l.videos ?? []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
