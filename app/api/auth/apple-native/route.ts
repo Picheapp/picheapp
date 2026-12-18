@@ -1,5 +1,5 @@
 import { handleAppleNative } from '@/lib/apple-native';
-import { appleConfig, appleExchange, sealAppleToken, validateAppleExchangeIdentity } from '@/lib/apple-revocation';
+import { appleConfig, appleConfigProblem, appleExchange, sealAppleToken, validateAppleExchangeIdentity } from '@/lib/apple-revocation';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,8 @@ export async function GET(): Promise<Response> {
         'Cache-Control': 'no-store', 'X-Pichea-Apple-Login': 'ready',
       } });
     } catch {
-      // Do not reveal private configuration or advertise an unready login.
+      // Do not reveal private configuration or advertise an unready login; log only which part is off.
+      console.error('apple-native not ready:', appleConfigProblem() ?? 'unknown');
     }
   }
   return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });

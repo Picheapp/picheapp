@@ -22,6 +22,30 @@ export function validateAppleExchangeIdentity(original: string, exchanged: strin
   if (a.nonce !== wantNonce || (b.nonce !== undefined && b.nonce !== wantNonce)) throw new Error('Invalid Apple identity');
 }
 
+/** Accepts the .p8 as pasted: with or without BEGIN/END lines, Windows line ends or escaped \\n. */
+export function applePem(raw: string): string {
+  let t = raw.replace(/\\n/g, '\n').replace(/\r/g, '').replace(/^["']|["']$/g, '').trim();
+  if (!t) return '';
+  const body = t.replace(/-----(BEGIN|END)[A-Z ]*PRIVATE KEY-----/g, '').replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9+/]+=*$/.test(body)) return '';
+  t = '-----BEGIN PRIVATE KEY-----\n' + (body.match(/.{1,64}/g) ?? []).join('\n') + '\n-----END PRIVATE KEY-----\n';
+  return t;
+}
+
+/** Names which part of the Apple setup is wrong, never its value. */
+export function appleConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
+  if (!/^[A-Za-z0-9.-]{1,255}$/.test(env.APPLE_NATIVE_CLIENT_ID ?? '')) return 'client_id';
+  const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim().replace(/^["']|["']$/g, '');
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) return 'revocation_key_format(len=' + key.length + ')';
+  if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(env.APPLE_NATIVE_CLIENT_SECRET ?? '')) return null;
+  if (!/^[A-Z0-9]{10}$/.test((env.APPLE_TEAM_ID ?? '').trim())) return 'team_id';
+  if (!/^[A-Z0-9]{10}$/.test((env.APPLE_KEY_ID ?? '').trim())) return 'key_id';
+  const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
+  if (!pem) return 'private_key_missing_or_not_base64';
+  try { createPrivateKey(pem); } catch { return 'private_key_unreadable'; }
+  return null;
+}
+
 let cachedSecret: { key: string; value: string; until: number } | null = null;
 
 /** Builds Apple's ES256 client secret from the Sign in with Apple key, so it never expires in Vercel. */
@@ -31,8 +55,8 @@ export function appleClientSecret(env: Record<string, string | undefined> = proc
   const id = env.APPLE_NATIVE_CLIENT_ID ?? '';
   const team = (env.APPLE_TEAM_ID ?? '').trim();
   const kid = (env.APPLE_KEY_ID ?? '').trim();
-  const pem = (env.APPLE_NATIVE_PRIVATE_KEY ?? '').replace(/\\n/g, '\n').trim();
-  if (!/^[A-Z0-9]{10}$/.test(team) || !/^[A-Z0-9]{10}$/.test(kid) || !pem.includes('PRIVATE KEY')) {
+  const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
+  if (!/^[A-Z0-9]{10}$/.test(team) || !/^[A-Z0-9]{10}$/.test(kid) || !pem) {
     throw new Error('Apple authorization unavailable');
   }
   const cacheKey = createHash('sha256').update(id + team + kid + pem).digest('hex');
@@ -48,7 +72,7 @@ export function appleClientSecret(env: Record<string, string | undefined> = proc
 
 export function appleConfig(env = process.env): AppleConfig {
   const id = env.APPLE_NATIVE_CLIENT_ID ?? '';
-  const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim();
+  const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim().replace(/^["']|["']$/g, '');
   if (!/^[A-Za-z0-9.-]{1,255}$/.test(id) || !/^[A-Za-z0-9+/]{43}=$/.test(key)) throw new Error('Apple authorization unavailable');
   let secret: string;
   try { secret = appleClientSecret(env); } catch { throw new Error('Apple authorization unavailable'); }
