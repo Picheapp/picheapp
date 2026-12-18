@@ -1,3 +1,4 @@
+import {T,Tx,LanguageToggle,LocalDate} from '@/components/I18n';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { Empty, Sec } from '@/components/Dash';
@@ -31,12 +32,12 @@ export default async function Eventos() {
     <>
       <header className="hero">
         <div className="row between">
-          <h1 style={{ fontSize: 24 }}>Eventos</h1>
+          <h1 style={{ fontSize: 24 }}><Tx text="Eventos"/></h1><LanguageToggle className="locale-mobile"/>
           <Link href="/panel/evento" className="icon-btn" aria-label="Publicar evento">
             <Icon name="plus" size={20} stroke={2.4} />
           </Link>
         </div>
-        <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}>Conciertos, fiestas y actividades. Los eventos externos enlazan a la página oficial del vendedor.</p>
+        <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}><T es="Conciertos, fiestas y actividades. Los eventos externos enlazan a la página oficial del vendedor." en="Concerts, parties and activities. External events link to the official seller’s website."/></p>
       </header>
       <Sec last>
         {rows.length === 0 ? (
@@ -52,11 +53,11 @@ export default async function Eventos() {
                   {!e.photo_url && 'TIX'}
                 </div>
                 <div className="bd">
-                  <span style={{ color: '#F52235', fontWeight: 800, fontSize: 12, textTransform: 'capitalize' }}>{ftime(e.starts_at)}</span>
+                  <span style={{ color: '#F52235', fontWeight: 800, fontSize: 12, textTransform: 'capitalize' }}><LocalDate value={e.starts_at}/></span>
                   <b style={{ fontSize: 16 }}>{e.title}</b>
                   <span>
                     {e.venue}
-                    {e.town ? ` · ${e.town}` : ''} · {Number(e.price) > 0 ? money(e.price) : 'Gratis'}
+                    {e.town ? ` · ${e.town}` : ''} · {Number(e.price) > 0 ? money(e.price) : <T es="Gratis" en="Free"/>}
                   </span>
                 </div>
               </Link>

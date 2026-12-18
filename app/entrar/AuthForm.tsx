@@ -1,11 +1,14 @@
 'use client';
 
+import {T,Tx,useLocale} from '@/components/I18n';
+import {translate} from '@/lib/i18n';
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/env';
 
 export default function AuthForm({ adminMode = false, next: nextProp }: { adminMode?: boolean; next?: string }) {
+  const {locale}=useLocale();
   const router = useRouter();
   const params = useSearchParams();
   const next = nextProp || params.get('next') || '/perfil';
@@ -34,7 +37,7 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
         setMsg({ ok: false, text: 'No pudimos enviar el email. Espera un minuto e intenta otra vez.' });
         return;
       }
-      setMsg({ ok: true, text: `Si ${email} tiene cuenta, te llegará un email para crear una contraseña nueva. Revisa también Spam.` });
+      setMsg({ ok: true, text: locale==="en"?`If ${email} has an account, you will receive a password reset email. Check spam too.`:`Si ${email} tiene cuenta, te llegará un email para crear una contraseña nueva. Revisa también Spam.` });
       return;
     }
 
@@ -67,7 +70,7 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
       router.push(next);
       router.refresh();
     } else {
-      setMsg({ ok: true, text: `Te enviamos un email a ${email}. Ábrelo y toca el enlace para activar tu cuenta.` });
+      setMsg({ ok: true, text: locale==="en"?`We sent an email to ${email}. Open it and follow the link to activate your account.`:`Te enviamos un email a ${email}. Ábrelo y toca el enlace para activar tu cuenta.` });
     }
   }
 
@@ -108,21 +111,21 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
           <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
           <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
         </svg>
-        Continuar con Google
+        <Tx text="Continuar con Google"/>
       </button>
-      <div className="sub" style={{ textAlign: 'center' }}>o con tu email</div>
+      <div className="sub" style={{ textAlign: 'center' }}><Tx text="o con tu email"/></div>
       {!adminMode && <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'login'} className={`pill-btn${mode === 'login' ? ' on' : ''}`} onClick={() => setMode('login')}>
-          Iniciar sesión
+          <Tx text="Iniciar sesión"/>
         </button>
         <button type="button" role="tab" aria-selected={mode === 'signup'} className={`pill-btn${mode === 'signup' ? ' on' : ''}`} onClick={() => setMode('signup')}>
-          Crear cuenta
+          <Tx text="Crear cuenta"/>
         </button>
       </div>}
 
       {mode === 'signup' && (
         <div className="field">
-          <label htmlFor="name">Tu nombre</label>
+          <label htmlFor="name"><Tx text="Tu nombre"/></label>
           <input id="name" name="name" autoComplete="name" required />
         </div>
       )}
@@ -132,31 +135,31 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
       </div>
       {mode !== 'reset' && (
         <div className="field">
-          <label htmlFor="password">Contraseña</label>
+          <label htmlFor="password"><Tx text="Contraseña"/></label>
           <input id="password" name="password" type="password" minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
         </div>
       )}
       {mode === 'login' && (
         <button type="button" onClick={() => { setMode('reset'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#F52235', fontWeight: 600, cursor: 'pointer', alignSelf: 'flex-end', padding: 0 }}>
-          ¿Olvidaste tu contraseña?
+          <Tx text="¿Olvidaste tu contraseña?"/>
         </button>
       )}
       {mode === 'reset' && (
-        <div className="sub">Escribe tu email y te enviamos un enlace para crear una contraseña nueva.</div>
+        <div className="sub"><Tx text="Escribe tu email y te enviamos un enlace para crear una contraseña nueva."/></div>
       )}
 
       {msg && (
         <div className="info" style={{ background: msg.ok ? '#EAF6EF' : '#FDE2E4', color: msg.ok ? '#1E6B3E' : '#9B1C1C', fontWeight: 600 }}>
-          {msg.text}
+          {translate(msg.text,locale)}
         </div>
       )}
 
       <button type="submit" className="cta" disabled={busy}>
-        {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'reset' ? 'Enviar enlace' : 'Crear mi cuenta'}
+        {translate(busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'reset' ? 'Enviar enlace' : 'Crear mi cuenta',locale)}
       </button>
       {mode === 'reset' && (
         <button type="button" onClick={() => { setMode('login'); setMsg(null); }} style={{ background: 'none', border: 0, color: '#2b2b2b', fontWeight: 600, cursor: 'pointer', padding: 0 }}>
-          ← Volver a entrar
+          <Tx text="← Volver a entrar"/>
         </button>
       )}
     </form>

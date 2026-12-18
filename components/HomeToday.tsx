@@ -33,8 +33,8 @@ export default function HomeToday({plans,day}:{plans:HomePlan[];day:string}) {
           return <Link key={kind} href={card?.href??label.href} className={styles.card}>
             <span className={styles.icon} aria-hidden="true">{label.icon}</span>
             <span className={styles.text}>
-              <small>{label.title}</small>
-              <strong>{card?.name??label.empty}</strong>
+              <small><Tx text={label.title}/></small>
+              <strong>{card?.name??<Tx text={label.empty}/>}</strong>
               {card?.town && <span>{card.town}</span>}
             </span>
           </Link>;
