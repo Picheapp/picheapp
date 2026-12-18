@@ -20,7 +20,7 @@ export async function aiToken(req?: Request): Promise<string> {
   return process.env.VERCEL_OIDC_TOKEN || '';
 }
 
-export async function aiChat(messages: Msg[], opts: { req?: Request; maxTokens?: number; temperature?: number; timeoutMs?: number } = {}): Promise<string | null> {
+export async function aiChat(messages: Msg[], opts: { req?: Request; maxTokens?: number; temperature?: number } = {}): Promise<string | null> {
   const t = await aiToken(opts.req);
   if (!t) return null;
   try {
@@ -28,7 +28,7 @@ export async function aiChat(messages: Msg[], opts: { req?: Request; maxTokens?:
       method: 'POST',
       headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json' },
       body: JSON.stringify({ model: AI_MODEL, max_tokens: opts.maxTokens ?? 600, temperature: opts.temperature ?? 0.4, messages }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 30000),
+      signal: AbortSignal.timeout(30000),
     });
     if (!r.ok) {
       console.warn('Pichea AI', r.status, (await r.text()).slice(0, 300));

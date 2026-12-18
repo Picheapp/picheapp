@@ -94,10 +94,6 @@ export async function useReward(fd:FormData){
  if(!uid(code))done(path,false);
  const r=await c.from('reward_redemptions').update({state:'used',used_at:new Date().toISOString()}).eq('listing_id',id).eq('id',code).eq('state','issued').select('id').maybeSingle();done(path,!!r.data&&!r.error);
 }
-export async function saveVoice(fd:FormData){
- const {c,id}=await merchant(fd,'/panel/recepcionista'),path='/panel/recepcionista?negocio='+encodeURIComponent(id);
- const r=await c.from('voice_settings').upsert({listing_id:id,enabled:t(fd,'enabled')==='yes',greeting:t(fd,'greeting',220),faq:t(fd,'faq',1500)});done(path,!r.error);
-}
 export async function managePortfolio(fd:FormData){
  const {c,id}=await merchant(fd,'/panel/portafolio'),path='/panel/portafolio?negocio='+encodeURIComponent(id),item=t(fd,'item_id');
  if(t(fd,'operation')==='remove'&&uid(item)){const r=await c.from('listing_portfolio').delete().eq('id',item).eq('listing_id',id).select('id').maybeSingle();done(path,!!r.data&&!r.error);}

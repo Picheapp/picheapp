@@ -301,7 +301,6 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'mesas', label: 'Plano de mesas', href: '/panel/mesas' },
   { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },
   { key: 'recompensas', label: 'Recompensas', href: '/panel/recompensas' },
-  { key: 'recepcionista', label: 'Recepción virtual', href: '/panel/recepcionista' },
   { key: 'mensajes', label: 'Mensajes' },
   { key: 'eventos', label: 'Eventos' },
   { key: 'billetera', label: 'Billetera' },

@@ -34,4 +34,6 @@ Las tablas nuevas tienen RLS y solo service_role tiene acceso; las acciones del 
 - Los módulos existentes (Task/Quotes, comparador, anuncios, dashboard, recursos/mesas, reservas, puntos/niveles, favoritos, Pichea AI) se conservan.
 
 ## Actualización fase 2
-Los módulos de feed, Elite, recompensas, plano operativo, CRM, señales de reseñas, portafolio y recepción virtual se implementaron en la fase 2. Véase [OPERATIONS-RELEASE.md](OPERATIONS-RELEASE.md) para límites y pruebas pendientes.
+Los módulos de feed, Elite, recompensas, plano operativo, CRM, señales de reseñas, y portafolio se implementaron en la fase 2. Véase [OPERATIONS-RELEASE.md](OPERATIONS-RELEASE.md) para límites y pruebas pendientes.
+
+Recepción virtual con IA: pospuesta por decisión del titular.

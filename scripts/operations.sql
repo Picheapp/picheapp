@@ -69,19 +69,8 @@ create table if not exists public.reward_redemptions (
 );
 create index if not exists reward_redemptions_user_idx on public.reward_redemptions(user_id);
 create index if not exists reward_redemptions_listing_idx on public.reward_redemptions(listing_id,state);
-create table if not exists public.voice_settings (
- listing_id text primary key references public.listings(id) on delete cascade,
- enabled boolean not null default false, greeting text not null default '' check(length(greeting)<=220),
- faq text not null default '' check(length(faq)<=1500)
-);
-create table if not exists public.voice_usage (
- listing_id text not null references public.listings(id) on delete cascade,
- call_sid text not null, day date not null default (now() at time zone 'America/Puerto_Rico')::date,
- turns int not null default 1, primary key(listing_id,call_sid)
-);
-create index if not exists voice_usage_day_idx on public.voice_usage(listing_id,day);
 do $$ declare t text; begin
- foreach t in array array['floor_tables','crm_contacts','crm_consents','community_posts','community_post_likes','community_post_reports','elite_members','reward_credits','reward_offers','reward_redemptions','voice_settings','voice_usage'] loop
+ foreach t in array array['floor_tables','crm_contacts','crm_consents','community_posts','community_post_likes','community_post_reports','elite_members','reward_credits','reward_offers','reward_redemptions'] loop
  execute format('alter table public.%I enable row level security',t);
  execute format('revoke all on public.%I from public,anon,authenticated',t);
  execute format('grant select,insert,update,delete on public.%I to service_role',t);
@@ -134,18 +123,8 @@ declare o public.reward_offers; balance bigint; result uuid; begin
  insert into public.reward_redemptions(offer_id,listing_id,user_id,title,details,cost) values(o.id,o.listing_id,p_user,o.title,o.details,o.cost) returning id into result;
  return result;
 end $$;
-create or replace function public.track_voice_turn(p_listing text,p_call text)
-returns boolean language plpgsql security invoker set search_path='' as $$
-declare n int; d date:=(now() at time zone 'America/Puerto_Rico')::date; begin
- perform 1 from public.voice_settings where listing_id=p_listing and enabled for update;
- if not found then return false; end if;
- if (select coalesce(sum(turns),0) from public.voice_usage where listing_id=p_listing and day=d)>=100 then return false; end if;
- insert into public.voice_usage(listing_id,call_sid,day) values(p_listing,p_call,d)
- on conflict(listing_id,call_sid) do update set turns=public.voice_usage.turns+1 where public.voice_usage.turns<5 returning turns into n;
- return n is not null;
-end $$;
-revoke all on function public.floor_transition(text,uuid,text,text,uuid,int),public.claim_reward_credits(uuid),public.redeem_reward(uuid,uuid),public.track_voice_turn(text,text) from public,anon,authenticated;
-grant execute on function public.floor_transition(text,uuid,text,text,uuid,int),public.claim_reward_credits(uuid),public.redeem_reward(uuid,uuid),public.track_voice_turn(text,text) to service_role;
+revoke all on function public.floor_transition(text,uuid,text,text,uuid,int),public.claim_reward_credits(uuid),public.redeem_reward(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.floor_transition(text,uuid,text,text,uuid,int),public.claim_reward_credits(uuid),public.redeem_reward(uuid,uuid) to service_role;
 -- Un aviso interno por fecha de seguimiento, sin enviar mensajes externos.
 alter table public.crm_contacts add column if not exists notified_for date;
 create or replace function public.crm_due_notices()

@@ -7,7 +7,6 @@
 - /admin/comunidad: moderación humana de experiencias y membresías; señales heurísticas calculadas sobre hasta 1,500 reseñas recientes (texto largo repetido, ráfagas y concentración de calificaciones). No es un detector concluyente de fraude y no oculta reseñas.
 - /recompensas y /panel/recompensas: créditos no monetarios por reservas confirmadas con check-in, distintos de puntos existentes. Inventario transaccional, códigos privados de un solo uso. Condiciones del beneficio definidas por cada comercio. Se excluye reclamar/canjear en negocios propios; no se descuenta de dinero ni se procesa pago.
 - /panel/portafolio: hasta 30 proyectos con foto de la galería del negocio; se omiten del perfil fotos que ya no estén en la galería.
-- /panel/recepcionista: configura saludo y FAQ. Webhook firmado de Twilio /api/voice/reception/[id]. Responde solo datos configurados y puede usar AI Gateway para clasificar intención; no confirma disponibilidad, reservas, pagos ni deriva llamadas. El servicio queda inactivo si falta TWILIO_AUTH_TOKEN o VOICE_WEBHOOK_BASE_URL (origen HTTPS exacto). No se adquirió número ni se probaron llamadas reales. Confirmar términos/costes y aviso de procesamiento de voz con el proveedor antes de activar. Límites: cinco interacciones por llamada, cien por negocio/día.
 - Menús agrupados, tarjetas adaptables, plano navegable, integración en Explorar, Perfil, Panel y Admin.
 
 ## Migraciones
@@ -19,5 +18,10 @@ Ejecutar scripts/community.sql (fase anterior), scripts/operations.sql y scripts
 - Publicar experiencia, revisar como admin, reportar, retirar y desactivar autor. Verificar like único y solicitud Elite.
 - Crear oferta de prueba, reclamar check-in, intentar canjes simultáneos, validar código una sola vez, intentar código de otro comercio y comprobar saldo/stock.
 - Comprobar portafolio después de retirar una imagen de la galería.
-- Probar rutas con dos roles, escritorio y móvil. Probar firma inválida y configurar número Twilio de prueba solo con aprobación del titular.
-- Pendiente de integraciones externas: envío automático de WhatsApp/SMS (proveedor, plantillas aprobadas, números verificados y permisos), llamadas reales, disponibilidad externa confirmada y recomendaciones personalizadas. No activar costes automáticamente.
+- Probar rutas con dos roles, escritorio y móvil.
+- Pendiente de integraciones externas: envío automático de WhatsApp/SMS (proveedor, plantillas aprobadas, números verificados y permisos), disponibilidad externa confirmada y recomendaciones personalizadas. No activar costes automáticamente.
+
+La recepción virtual con IA queda fuera de esta versión por decisión del titular. No conectar proveedores telefónicos. Las tablas de la preparación previa se conservan sin acceso y sin uso.
+
+## Tiempo en el inicio
+Puerto Rico completo es la opción predeterminada (también al llamar /api/weather sin un pueblo). El resumen utiliza las observaciones recientes de las estaciones oficiales disponibles, con rango en Fahrenheit y desglose regional. Indica explícitamente que las estaciones son principalmente costeras y que no hay lectura para una región cuando falta información; no infiere la temperatura de todo el territorio. El usuario puede seleccionar un pueblo específico o usar su ubicación voluntariamente; la selección de ubicación general del inicio no cambia el tiempo por defecto.

@@ -4,7 +4,7 @@ type Definition = readonly [label: string, keys: readonly string[]];
 const menus: Record<string, readonly Definition[]> = {
   '/panel': [
     ['Vista general', ['resumen', 'estadisticas', 'ai']],
-    ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'mesas', 'recepcionista', 'eventos']],
+    ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'mesas', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
     ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
   ],
