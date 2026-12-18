@@ -24,7 +24,8 @@ import Store from './Store';
 import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
-import { money } from '@/lib/auth';
+import { getSettings, money } from '@/lib/auth';
+import { hasStripe } from '@/lib/stripe';
 import TvSlider from '@/components/TvSlider';
 import { getTvVideos } from '@/lib/tv';
 import { publicOffers } from '@/lib/offers';
@@ -156,7 +157,7 @@ export default async function BusinessPage({
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
-  const [tv, offers, deals, sponsored] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => [])]);
+  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
 
   return (
     <div>
@@ -349,6 +350,8 @@ export default async function BusinessPage({
             extras: l.extras || [],
             weekHours: l.limit_to_hours ? weekOf(l) : null,
             resources,
+            services: (l.services || []).slice(0, 30),
+            onlinePay: st.booking_online_pay === 'on' && hasStripe(),
           }}
           busy={busy}
           taken={taken}

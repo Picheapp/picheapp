@@ -7,8 +7,8 @@ import { createClassified } from '@/app/actions/more';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Nuevo anuncio — Pichea' };
 
-export default async function NuevoAnuncio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function NuevoAnuncio({ searchParams }: { searchParams: Promise<{ error?: string; cat?: string }> }) {
+  const { error, cat } = await searchParams;
   const se = await requireSession('/vender/nuevo');
   return (
     <>
@@ -23,7 +23,7 @@ export default async function NuevoAnuncio({ searchParams }: { searchParams: Pro
           <div className="row gap-8">
             <div className="field" style={{ flex: 1 }}>
               <label htmlFor="category">Categoría</label>
-              <select id="category" name="category" defaultValue="articulos">
+              <select id="category" name="category" defaultValue={CLASSIFIED_CATS.some((c) => c.slug === cat) ? cat : 'articulos'}>
                 {CLASSIFIED_CATS.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.label}

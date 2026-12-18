@@ -48,7 +48,7 @@ export default async function AnuncioLead({ params, searchParams }: { params: Pr
         <form action={submitAdLead} className="form panel">
           <h2 style={{ margin: 0, fontSize: 20 }}>Pide información</h2>
           <p className="sub" style={{ marginTop: -6 }}>Deja tus datos y {name} te contacta.</p>
-          {sp.error && <div className="notice err">Escribe tu nombre y un teléfono válido.</div>}
+          {sp.error && <div className="wz-err" role="alert">Escribe tu nombre y un teléfono válido.</div>}
           <input type="hidden" name="id" value={ad.id} />
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1 }} />
           <div className="field">

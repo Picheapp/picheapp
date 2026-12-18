@@ -16,6 +16,7 @@ import '@/components/v4.css';
 import '@/components/v5.css';
 import '@/components/v6.css';
 import '@/components/admock.css';
+import '@/components/wizard.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 

@@ -861,10 +861,11 @@ export async function saveSettings(f: FormData) {
     'feature_chat',
     'feature_reviews',
     'maintenance',
+    'booking_online_pay',
   ];
   const rows = keys.map((k) => ({
     key: k,
-    value: k.startsWith('feature_') || k === 'maintenance' ? (f.get(k) === 'on' ? 'on' : 'off') : s(f, k, 300),
+    value: k.startsWith('feature_') || k === 'maintenance' || k === 'booking_online_pay' ? (f.get(k) === 'on' ? 'on' : 'off') : s(f, k, 300),
   }));
   await c.from('settings').upsert(rows);
   await audit(se.user.email, 'settings.save');

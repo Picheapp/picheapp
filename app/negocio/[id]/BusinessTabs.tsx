@@ -28,6 +28,9 @@ type Props = {
     extras?: { name: string; price: number }[];
     weekHours?: ([string, string] | null)[] | null;
     resources?: { id: string; name: string; kind: string }[];
+    services?: { name: string; price: number | null; duration?: string; description?: string }[];
+    /** Pichea cobra la reserva con tarjeta (ajuste del admin). */
+    onlinePay?: boolean;
   };
   /** días ocupados (confirmados) */
   busy?: string[];
@@ -55,7 +58,7 @@ function makeDays(): Day[] {
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button className="cta navy" type="submit" disabled={pending} style={{ height: 50, fontSize: 15 }}>
+    <button className="cta grad" type="submit" disabled={pending} style={{ height: 50, fontSize: 15, flex: 1 }}>
       {pending ? 'Enviando…' : label}
     </button>
   );
@@ -81,6 +84,16 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
   const [picked, setPicked] = useState<number[]>([]);
   const extras = listing.extras || [];
   const extrasTotal = picked.reduce((n, i) => n + Number(extras[i]?.price || 0), 0);
+  const services = (listing.services || []).filter((x) => x && x.name);
+  const [svc, setSvc] = useState(-1);
+  const [step, setStep] = useState(0);
+  const [guests, setGuests] = useState(2);
+  const [resId, setResId] = useState('');
+  const [note, setNote] = useState('');
+  const [coupon, setCoupon] = useState('');
+  const [pay, setPay] = useState<'place' | 'card'>('place');
+  const [bkErr, setBkErr] = useState('');
+  const STEPS = ['Qué', 'Cuándo', 'Tus datos', 'Pagar'];
 
   useEffect(() => {
     const d = makeDays();
@@ -110,20 +123,29 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
   }, [mode, day, days, busy]);
   useEffect(() => setNights((n) => Math.min(n, maxNights)), [maxNights]);
 
+  const svcPrice = svc >= 0 && services[svc]?.price != null ? Number(services[svc].price) : null;
   const base =
-    mode === 'range' ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : listing.priceFrom ?? null;
+    mode === 'range' ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : svcPrice ?? listing.priceFrom ?? null;
+  function next(n: number) {
+    setBkErr('');
+    if (n > step) {
+      if (step === 0 && services.length > 0 && svc < 0) return setBkErr('Escoge un servicio.');
+      if (step === 1 && !iso) return setBkErr('Escoge una fecha.');
+      if (step === 1 && mode === 'slot' && !time) return setBkErr('Escoge una hora.');
+    }
+    setStep(n);
+    document.getElementById('reservar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   const estimate = base || extrasTotal ? (base || 0) + extrasTotal : null;
 
-  const label =
-    !days[day]
-      ? 'Reservar'
-      : mode === 'slot'
-        ? time
-          ? `Reservar ${days[day].label}, ${fmtSlot(time)}`
-          : 'Escoge una hora'
-        : mode === 'range'
-          ? `Reservar ${nights} ${nights === 1 ? 'noche' : 'noches'}${estimate ? ` · ${money(estimate)}` : ''}`
-          : `Reservar para el ${days[day].label}`;
+  const when = !days[day]
+    ? ''
+    : mode === 'slot'
+      ? `${days[day].label}${time ? `, ${fmtSlot(time)}` : ''}`
+      : mode === 'range'
+        ? `Desde el ${days[day].label}, ${nights} ${nights === 1 ? 'noche' : 'noches'}`
+        : days[day].label;
+  const label = pay === 'card' && listing.onlinePay && estimate ? `Pagar ${money(estimate)}` : 'Confirmar reserva';
 
   return (
     <>
@@ -136,119 +158,202 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
       </div>
 
       {tab === 'Reservar' && (
-        <form id="reservar" action={createBooking} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form id="reservar" action={createBooking} className="bk">
           <input type="hidden" name="listing_id" value={listing.id} />
           <input type="hidden" name="date" value={iso} />
           {mode === 'slot' && <input type="hidden" name="time" value={time} />}
-          <span style={{ fontSize: 15, fontWeight: 800 }}>{mode === 'range' ? 'Fecha de llegada / recogido' : 'Escoge tu fecha'}</span>
-          <div className="hscroll" style={{ gap: 8 }}>
-            {days.map((d, i) => {
-              const off = busy.includes(d.iso);
-              return (
-                <button
-                  type="button"
-                  key={d.iso}
-                  className={`day${day === i ? ' on' : ''}`}
-                  style={{ width: 62, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined }}
-                  disabled={off}
-                  title={off ? 'No disponible' : undefined}
-                  onClick={() => setDay(i)}
-                >
-                  <small>{d.dow}</small>
-                  <strong>{d.num}</strong>
-                </button>
-              );
-            })}
+          {mode === 'range' && <input type="hidden" name="nights" value={nights} />}
+          <input type="hidden" name="guests" value={guests} />
+          <input type="hidden" name="resource_id" value={resId} />
+          <input type="hidden" name="note" value={note} />
+          <input type="hidden" name="coupon" value={coupon} />
+          <input type="hidden" name="pay" value={pay} />
+          {svc >= 0 && <input type="hidden" name="service" value={services[svc]?.name || ''} />}
+          {picked.map((i) => (
+            <input key={i} type="hidden" name={`extra_${i}`} value="on" />
+          ))}
+
+          <div className="bk-steps" aria-label="Pasos de la reserva">
+            {STEPS.map((x, i) => (
+              <button type="button" key={x} className={i === step ? 'on' : i < step ? 'done' : ''} disabled={i > step} onClick={() => i < step && next(i)} aria-current={i === step ? 'step' : undefined}>
+                <i>{i < step ? '✓' : i + 1}</i>
+                {x}
+              </button>
+            ))}
           </div>
 
-          {mode === 'slot' && (
-            <>
-              <span style={{ fontSize: 15, fontWeight: 800 }}>Hora</span>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
-                {slots.map((s) => {
-                  const off = takenToday.includes(s);
-                  return (
-                    <button
-                      type="button"
-                      key={s}
-                      disabled={off}
-                      onClick={() => setTime(s)}
-                      className={`pill-btn${time === s ? ' on' : ''}`}
-                      style={{ height: 40, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined, padding: 0 }}
-                    >
-                      {fmtSlot(s)}
+          {/* Paso 1: qué */}
+          <div className="bk-step" hidden={step !== 0}>
+            {services.length > 0 && (
+              <>
+                <span className="bk-title">¿Qué servicio quieres?</span>
+                <div className="bk-svcs">
+                  {services.map((x, i) => (
+                    <button type="button" key={i} className={`bk-svc${svc === i ? ' on' : ''}`} aria-pressed={svc === i} onClick={() => setSvc(i)}>
+                      <span>
+                        <b>{x.name}</b>
+                        {(x.duration || x.description) && <small>{[x.duration, x.description].filter(Boolean).join(' · ')}</small>}
+                      </span>
+                      <span className="p">{x.price != null ? money(Number(x.price)) : 'Consultar'}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          <div className="row gap-8">
-            {mode === 'range' ? (
-              <div className="field" style={{ width: 120 }}>
-                <label htmlFor="nights">Noches / días</label>
-                <input id="nights" name="nights" type="number" min={1} max={maxNights} value={nights} onChange={(e) => setNights(Math.max(1, Math.min(maxNights, Number(e.target.value) || 1)))} />
-              </div>
-            ) : null}
-            <div className="field" style={{ width: mode === 'range' ? 100 : 110 }}>
-              <label htmlFor="guests">Personas</label>
-              <input id="guests" name="guests" type="number" min={1} max={50} defaultValue={2} />
-            </div>
-            {listing.resources && listing.resources.length > 0 && (
-              <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="resource_id">Con</label>
-                <select id="resource_id" name="resource_id" defaultValue="">
-                  <option value="">Cualquiera</option>
-                  {listing.resources.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
                   ))}
-                </select>
+                </div>
+              </>
+            )}
+            <div className="row gap-8">
+              <div className="field" style={{ width: 120 }}>
+                <label htmlFor="bk_guests">Personas</label>
+                <input id="bk_guests" type="number" min={1} max={50} value={guests} onChange={(e) => setGuests(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+              </div>
+              {listing.resources && listing.resources.length > 0 && (
+                <div className="field" style={{ flex: 1 }}>
+                  <label htmlFor="bk_res">Con</label>
+                  <select id="bk_res" value={resId} onChange={(e) => setResId(e.target.value)}>
+                    <option value="">Cualquiera</option>
+                    {listing.resources.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+            {extras.length > 0 && (
+              <div className="panel" style={{ gap: 8, padding: 14 }}>
+                <span style={{ fontSize: 14, fontWeight: 800 }}>Extras</span>
+                {extras.map((x, i) => (
+                  <label key={i} className="row between" style={{ fontSize: 14, fontWeight: 600 }}>
+                    <span className="row gap-8">
+                      <input type="checkbox" checked={picked.includes(i)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i] : p.filter((n) => n !== i)))} style={{ width: 18, height: 18 }} />
+                      {x.name}
+                    </span>
+                    <span>+{money(Number(x.price))}</span>
+                  </label>
+                ))}
               </div>
             )}
-            <div className="field" style={{ flex: 1 }}>
-              <label htmlFor="coupon">Cupón</label>
-              <input id="coupon" name="coupon" placeholder="Opcional" maxLength={30} style={{ textTransform: 'uppercase' }} />
-            </div>
           </div>
-          {extras.length > 0 && (
-            <div className="panel" style={{ gap: 8, padding: 14 }}>
-              <span style={{ fontSize: 14, fontWeight: 800 }}>Extras</span>
-              {extras.map((x, i) => (
-                <label key={i} className="row between" style={{ fontSize: 14, fontWeight: 600 }}>
-                  <span className="row gap-8">
-                    <input
-                      type="checkbox"
-                      name={`extra_${i}`}
-                      checked={picked.includes(i)}
-                      onChange={(e) => setPicked((p) => (e.target.checked ? [...p, i] : p.filter((n) => n !== i)))}
-                      style={{ width: 18, height: 18 }}
-                    />
-                    {x.name}
+
+          {/* Paso 2: cuándo */}
+          <div className="bk-step" hidden={step !== 1}>
+            <span className="bk-title">{mode === 'range' ? '¿Qué día llegas o recoges?' : '¿Qué día?'}</span>
+            <div className="hscroll" style={{ gap: 8 }}>
+              {days.map((d, i) => {
+                const off = busy.includes(d.iso);
+                return (
+                  <button
+                    type="button"
+                    key={d.iso}
+                    className={`day${day === i ? ' on' : ''}`}
+                    style={{ width: 62, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined }}
+                    disabled={off}
+                    title={off ? 'No disponible' : undefined}
+                    onClick={() => setDay(i)}
+                  >
+                    <small>{d.dow}</small>
+                    <strong>{d.num}</strong>
+                  </button>
+                );
+              })}
+            </div>
+            {mode === 'slot' && (
+              <>
+                <span className="bk-title">¿A qué hora?</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
+                  {slots.map((sl) => {
+                    const off = takenToday.includes(sl);
+                    return (
+                      <button
+                        type="button"
+                        key={sl}
+                        disabled={off}
+                        onClick={() => setTime(sl)}
+                        className={`pill-btn${time === sl ? ' on' : ''}`}
+                        style={{ height: 40, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined, padding: 0 }}
+                      >
+                        {fmtSlot(sl)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {mode === 'range' && (
+              <div className="field" style={{ width: 140 }}>
+                <label htmlFor="bk_nights">Noches / días</label>
+                <input id="bk_nights" type="number" min={1} max={maxNights} value={nights} onChange={(e) => setNights(Math.max(1, Math.min(maxNights, Number(e.target.value) || 1)))} />
+              </div>
+            )}
+          </div>
+
+          {/* Paso 3: tus datos */}
+          <div className="bk-step" hidden={step !== 2}>
+            <span className="bk-title">Algo que el negocio deba saber</span>
+            <div className="field">
+              <label htmlFor="bk_note">Nota (opcional)</label>
+              <textarea id="bk_note" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'slot' ? 'Ej. corte y barba, llego con mi hijo…' : 'Detalles de tu reserva…'} />
+            </div>
+            <div className="field">
+              <label htmlFor="bk_coupon">Cupón</label>
+              <input id="bk_coupon" value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} placeholder="Opcional" maxLength={30} />
+            </div>
+            <span className="sub">La reserva queda a tu nombre. Si no has entrado a tu cuenta, te lo pedimos al confirmar.</span>
+          </div>
+
+          {/* Paso 4: pagar */}
+          <div className="bk-step" hidden={step !== 3}>
+            <span className="bk-title">Revisa y confirma</span>
+            <div className="bk-sum">
+              {svc >= 0 && <div className="wz-row"><span>Servicio</span><b>{services[svc]?.name}</b></div>}
+              <div className="wz-row"><span>Cuándo</span><b>{when}</b></div>
+              <div className="wz-row"><span>Personas</span><b>{guests}</b></div>
+              {resId && <div className="wz-row"><span>Con</span><b>{listing.resources?.find((r) => r.id === resId)?.name}</b></div>}
+              {picked.length > 0 && <div className="wz-row"><span>Extras</span><b>{picked.map((i) => extras[i]?.name).join(', ')}</b></div>}
+              {coupon && <div className="wz-row"><span>Cupón</span><b>{coupon} (se aplica al confirmar)</b></div>}
+              {estimate ? (
+                <div className="bk-total">
+                  <span>{mode === 'range' || svcPrice != null ? 'Total' : 'Desde'}</span>
+                  <span>{money(estimate)}</span>
+                </div>
+              ) : null}
+            </div>
+            <div className="bk-pay" role="radiogroup" aria-label="Cómo pagas">
+              <label className={`bk-svc${pay === 'place' ? ' on' : ''}`}>
+                <span>
+                  <b>Pagar en el negocio</b>
+                  <small>Pagas directo al llegar o cuando te confirmen</small>
+                </span>
+                <input type="radio" name="bk_pay" checked={pay === 'place'} onChange={() => setPay('place')} />
+              </label>
+              {listing.onlinePay && estimate ? (
+                <label className={`bk-svc${pay === 'card' ? ' on' : ''}`}>
+                  <span>
+                    <b>Pagar ahora con tarjeta</b>
+                    <small>Pago seguro y tu reserva queda pagada</small>
                   </span>
-                  <span>+{money(Number(x.price))}</span>
+                  <input type="radio" name="bk_pay" checked={pay === 'card'} onChange={() => setPay('card')} />
                 </label>
-              ))}
+              ) : null}
             </div>
-          )}
-          <div className="field">
-            <label htmlFor="note">Nota (opcional)</label>
-            <input id="note" name="note" placeholder={mode === 'slot' ? 'Servicio que necesitas…' : 'Detalles…'} maxLength={500} />
+            <span className="sub" style={{ textAlign: 'center' }}>Recibes un código QR para el check-in.</span>
           </div>
-          {estimate ? (
-            <div className="info" style={{ fontWeight: 700 }}>
-              {mode === 'range'
-                ? `Estimado: ${money(estimate)} (${nights} × ${money(listing.priceDay || 0)}${listing.priceWeekend ? `, vie/sáb ${money(listing.priceWeekend)}` : ''}${extrasTotal ? ` + extras ${money(extrasTotal)}` : ''})`
-                : `${base ? 'Desde' : 'Extras:'} ${money(estimate)}`}
-              . Pagas directo al negocio al confirmar.
-            </div>
-          ) : null}
-          <Submit label={label} />
-          <span className="sub" style={{ textAlign: 'center' }}>
-            Recibes un código QR para el check-in.
-          </span>
+
+          {bkErr && <div className="wz-err" role="alert">{bkErr}</div>}
+          <div className="bk-nav">
+            {step > 0 && (
+              <button type="button" className="wz-back" onClick={() => next(step - 1)}>
+                ← Atrás
+              </button>
+            )}
+            {step < STEPS.length - 1 ? (
+              <button type="button" className="cta grad" onClick={() => next(step + 1)}>
+                Siguiente →
+              </button>
+            ) : (
+              <Submit label={label} />
+            )}
+          </div>
         </form>
       )}
 
