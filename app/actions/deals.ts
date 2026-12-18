@@ -1,5 +1,6 @@
 'use server';
 
+import { notifyFans } from '@/lib/fans';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { addPoints, audit, code, db, notify, requireAdmin, requireSession } from '@/lib/auth';
@@ -95,6 +96,10 @@ export async function dealAdminAction(f: FormData) {
   const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : action === 'pause' ? 'paused' : null;
   if (status) {
     await c!.from('deals').update({ status }).eq('id', d!.id);
+    if (status === 'approved' && d!.status !== 'approved') {
+      const name = (d as unknown as { listings?: { name?: string } | null }).listings?.name;
+      await notifyFans(d!.listing_id, `${name || 'Un negocio que sigues'} tiene una oferta nueva: ${d!.title}`, `/ofertas/${d!.id}`, d!.owner_id);
+    }
     if (d!.owner_id && status !== 'paused') await notify(d!.owner_id, status === 'approved' ? `Tu oferta "${d!.title}" ya está a la venta en Pichea` : `Tu oferta "${d!.title}" no fue aprobada`, '/panel/ofertas');
   }
   await audit(se.user.email, `oferta: ${action}`, d!.id);
