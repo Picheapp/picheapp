@@ -34,16 +34,18 @@ export function applePem(raw: string): string {
 
 /** Names which part of the Apple setup is wrong, never its value. */
 export function appleConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
-  if (!/^[A-Za-z0-9.-]{1,255}$/.test(env.APPLE_NATIVE_CLIENT_ID ?? '')) return 'client_id';
+  const out: string[] = [];
+  if (!/^[A-Za-z0-9.-]{1,255}$/.test(env.APPLE_NATIVE_CLIENT_ID ?? '')) out.push('client_id');
   const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim().replace(/^["']|["']$/g, '');
-  if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) return 'revocation_key_format(len=' + key.length + ')';
-  if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(env.APPLE_NATIVE_CLIENT_SECRET ?? '')) return null;
-  if (!/^[A-Z0-9]{10}$/.test((env.APPLE_TEAM_ID ?? '').trim())) return 'team_id';
-  if (!/^[A-Z0-9]{10}$/.test((env.APPLE_KEY_ID ?? '').trim())) return 'key_id';
-  const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
-  if (!pem) return 'private_key_missing_or_not_base64';
-  try { createPrivateKey(pem); } catch { return 'private_key_unreadable'; }
-  return null;
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) out.push('revocation_key_format(len=' + key.length + ')');
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(env.APPLE_NATIVE_CLIENT_SECRET ?? '')) {
+    if (!/^[A-Z0-9]{10}$/.test((env.APPLE_TEAM_ID ?? '').trim())) out.push('team_id');
+    if (!/^[A-Z0-9]{10}$/.test((env.APPLE_KEY_ID ?? '').trim())) out.push('key_id');
+    const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
+    if (!pem) out.push('private_key_missing_or_not_base64');
+    else { try { createPrivateKey(pem); } catch { out.push('private_key_unreadable'); } }
+  }
+  return out.length ? out.join(',') : null;
 }
 
 let cachedSecret: { key: string; value: string; until: number } | null = null;
