@@ -41,16 +41,6 @@ private struct PicheaStartView: View {
                 .background(Color.black.ignoresSafeArea())
                 .accessibilityHidden(isCoveringApp)
                 .allowsHitTesting(!isCoveringApp)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if canOfferAppleLogin && !isCoveringApp && appleLogin.isLoginPage {
-                        appleSignInButton
-                            .frame(maxWidth: 460)
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .frame(maxWidth: .infinity)
-                            .background(Color.black)
-                    }
-                }
 
             if showsOpening {
                 ZStack {
