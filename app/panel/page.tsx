@@ -8,13 +8,17 @@ import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
 import { manageableIds } from '@/lib/team';
+import { BigStats } from '@/components/Charts';
+import { completeness, type CompletableListing } from '@/lib/completeness';
+import { listingStats, pctChange } from '@/lib/stats';
+import { couponPublic } from '@/app/actions/offers';
 
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
+type L = CompletableListing & { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
 type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean };
-type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean };
+type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
 type Conv = { id: string; subject: string; last_at: string };
@@ -35,7 +39,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   if (c) {
     const { data } = await c
       .from('listings')
-      .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable')
+      .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
     listings = (data as L[]) || [];
@@ -45,7 +49,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
       c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
-      c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active').eq('owner_id', se.user.id).order('created_at', { ascending: false }),
+      c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active,public,title').eq('owner_id', se.user.id).order('created_at', { ascending: false }).then(async (r) => (r.error ? await c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active').eq('owner_id', se.user.id).order('created_at', { ascending: false }) : r)),
     ]);
     coupons = (cp.data as Cp[]) || [];
     bookings = (b.data as B[]) || [];
@@ -60,6 +64,27 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     }
   }
   const st = await getSettings();
+  const ids7 = listings.map((l) => l.id);
+  const [s7, prodCounts, sales30] = await Promise.all([
+    tab === 'resumen' ? listingStats(ids7, 7) : Promise.resolve(null),
+    (async () => {
+      const m: Record<string, number> = {};
+      if (!c || !ids7.length || tab !== 'resumen') return m;
+      const { data } = await c.from('products').select('listing_id').in('listing_id', ids7).eq('active', true);
+      for (const p of (data as { listing_id: string }[]) || []) m[p.listing_id] = (m[p.listing_id] || 0) + 1;
+      return m;
+    })(),
+    (async () => {
+      if (!c || !ids7.length || tab !== 'resumen') return 0;
+      const since30 = new Date(Date.now() - 30 * 864e5).toISOString();
+      const [o, inv] = await Promise.all([
+        c.from('orders').select('total').in('listing_id', ids7).eq('paid', true).gte('created_at', since30),
+        c.from('invoices').select('total').in('listing_id', ids7).eq('status', 'paid').gte('created_at', since30),
+      ]);
+      const b = bookings.filter((x) => x.status === 'confirmed' && x.created_at >= since30).reduce((n, x) => n + Number(x.amount || 0), 0);
+      return b + ((o.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0) + ((inv.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0);
+    })(),
+  ]);
   const nameOf = (id: string) => listings.find((l) => l.id === id)?.name || id;
   const pending = bookings.filter((b) => b.status === 'pending');
   const confirmed = bookings.filter((b) => b.status === 'confirmed');
@@ -68,12 +93,6 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const clicks = listings.reduce((n, l) => n + (l.clicks || 0), 0);
   const noReply = reviews.filter((r) => !r.reply).length;
 
-  // reservas por día (próximos 7)
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() + i * 864e5);
-    const iso = d.toISOString().slice(0, 10);
-    return { label: d.toLocaleDateString('es-PR', { weekday: 'narrow' }), value: bookings.filter((b) => b.date === iso && b.status !== 'cancelled').length };
-  });
 
   return (
     <>
@@ -99,19 +118,27 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'resumen' && (
         <>
           <Sec>
-            <Kpis
+            <BigStats
               items={[
-                { label: 'Visitas al perfil', value: views },
-                { label: 'Clics de contacto', value: clicks },
-                { label: 'Reservas nuevas', value: pending.length, color: pending.length ? '#F52235' : undefined },
-                { label: 'Confirmadas', value: confirmed.length, color: '#1E6B3E' },
-                { label: 'Calificación', value: avg ? avg.toFixed(1) + ' ★' : '—', hint: `${reviews.length} reseñas` },
-                { label: 'Conversaciones', value: convs.length },
+                {
+                  label: 'Visitas (7 días)',
+                  value: (s7?.ready ? s7.totalViews : views).toLocaleString('es-PR'),
+                  hint: s7?.ready ? pctChange(s7.totalViews, s7.prevViews) : 'Total de siempre',
+                  good: s7 ? s7.totalViews >= s7.prevViews : undefined,
+                },
+                {
+                  label: 'Contactos (7 días)',
+                  value: (s7?.ready ? s7.totalContacts : clicks).toLocaleString('es-PR'),
+                  hint: s7?.ready ? pctChange(s7.totalContacts, s7.prevContacts) : 'Llamadas, WhatsApp y más',
+                  good: s7 ? s7.totalContacts >= s7.prevContacts : undefined,
+                },
+                { label: 'Ventas (30 días)', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
+                { label: 'Reseñas', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
               ]}
             />
-          </Sec>
-          <Sec title="Reservas próximos 7 días">
-            <Bars data={week} />
+            <Link href="/panel/estadisticas" className="btn-s ghost" style={{ alignSelf: 'flex-start' }}>
+              Ver todas las estadísticas
+            </Link>
           </Sec>
           {listings.length === 0 ? (
             <Sec last>
@@ -120,22 +147,68 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               </Empty>
             </Sec>
           ) : (
-            <Sec title="Por hacer" last>
-              <div className="panel" style={{ padding: '4px 18px' }}>
-                <Link href="/panel?tab=reservas" className="menu-row">
-                  {pending.length} reserva(s) por confirmar <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/panel?tab=resenas" className="menu-row">
-                  {noReply} reseña(s) sin responder <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/panel?tab=negocios" className="menu-row">
-                  Completa fotos, horario y video <Icon name="chevron" size={18} />
-                </Link>
-                <Link href="/planes" className="menu-row">
-                  Destaca tu negocio desde {money(st.plan_pro_price)}/mes <Icon name="chevron" size={18} />
-                </Link>
-              </div>
-            </Sec>
+            <>
+              <Sec title="Qué hacer hoy">
+                <div className="panel" style={{ padding: '4px 18px' }}>
+                  {pending.length > 0 && (
+                    <Link href="/panel?tab=reservas" className="menu-row">
+                      Confirma {pending.length} reserva(s) <Icon name="chevron" size={18} />
+                    </Link>
+                  )}
+                  {noReply > 0 && (
+                    <Link href="/panel?tab=resenas" className="menu-row">
+                      Responde {noReply} reseña(s) <Icon name="chevron" size={18} />
+                    </Link>
+                  )}
+                  {convs.length > 0 && (
+                    <Link href="/panel?tab=mensajes" className="menu-row">
+                      Revisa tus mensajes ({convs.length}) <Icon name="chevron" size={18} />
+                    </Link>
+                  )}
+                  <Link href="/panel/ai?t=post" className="menu-row">
+                    ✨ Crea el post de hoy con Pichea AI <Icon name="chevron" size={18} />
+                  </Link>
+                  {listings.some((l) => l.plan === 'free') && (
+                    <Link href="/planes" className="menu-row">
+                      Destaca tu negocio desde {money(st.plan_pro_price)}/mes <Icon name="chevron" size={18} />
+                    </Link>
+                  )}
+                </div>
+              </Sec>
+              <Sec title="Tu perfil" last>
+                <div className="list">
+                  {listings.map((l) => {
+                    const cp = completeness(l, { products: prodCounts[l.id] || 0 });
+                    const missing = cp.steps.filter((x) => !x.done);
+                    return (
+                      <div key={l.id} className="drow">
+                        <div className="top">
+                          <span className="t">{l.name}</span>
+                          <b style={{ color: cp.pct === 100 ? '#1E6B3E' : 'var(--text)' }}>{cp.pct}%</b>
+                        </div>
+                        <div className="st-progress" role="progressbar" aria-valuenow={cp.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Perfil de ${l.name} completo al ${cp.pct}%`}>
+                          <i style={{ width: `${cp.pct}%` }} />
+                        </div>
+                        {missing.length === 0 ? (
+                          <span className="m">Tu perfil está completo. Los perfiles completos reciben más contactos.</span>
+                        ) : (
+                          <>
+                            <span className="m">Te falta:</span>
+                            <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
+                              {missing.slice(0, 5).map((x) => (
+                                <Link key={x.key} href={x.href} className="btn-s ghost">
+                                  + {x.label}
+                                </Link>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </Sec>
+            </>
           )}
         </>
       )}
@@ -247,6 +320,19 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resenas' && (
         <Sec title="Reseñas" right={avg ? <span className="row gap-8"><Stars n={avg} /> {avg.toFixed(1)}</span> : undefined} last>
+          <div className="info">
+            <b>Reseñas de Google:</b> Google no deja contestarlas desde otra app sin conectar tu perfil de empresa. Copia la reseña, pégala en{' '}
+            <Link href="/panel/ai?t=respuesta">Pichea AI</Link> para que te escriba la respuesta y contéstala en Google.
+            {listings.filter((l) => l.google_url).map((l) => (
+              <span key={l.id}>
+                {' '}
+                <a href={l.google_url!} target="_blank" rel="noopener">
+                  Abrir reseñas de {l.name} en Google
+                </a>
+                .
+              </span>
+            ))}
+          </div>
           {reviews.length === 0 ? (
             <Empty>Pide a tus clientes que te dejen una reseña en tu perfil de Pichea.</Empty>
           ) : (
@@ -268,11 +354,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                       {r.reply ? 'Editar' : 'Responder'}
                     </button>
                   </form>
-                  {r.status === 'approved' && (
-                    <div className="acts">
-                      <ActBtn action={reportReview} fields={{ id: r.id }} label="Reportar" kind="ghost" />
-                    </div>
-                  )}
+                  <div className="acts">
+                    {!r.reply && r.body && (
+                      <Link href={`/panel/ai?t=respuesta&texto=${encodeURIComponent(r.body.slice(0, 1200))}`} className="btn-s ghost">
+                        ✨ Respuesta con Pichea AI
+                      </Link>
+                    )}
+                    {r.status === 'approved' && <ActBtn action={reportReview} fields={{ id: r.id }} label="Reportar" kind="ghost" />}
+                  </div>
                 </div>
               ))}
             </div>
@@ -366,6 +455,13 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   <input id="expires" name="expires" type="date" />
                 </div>
               </div>
+              <div className="field">
+                <label htmlFor="title">Título de la oferta (opcional)</label>
+                <input id="title" name="title" maxLength={80} placeholder="Ej: 2x1 en cortes los martes" />
+              </div>
+              <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
+                <input type="checkbox" name="public" /> Enseñarlo como oferta en mi perfil (los clientes lo guardan con QR y ganan puntos)
+              </label>
               <button className="cta" type="submit" style={{ height: 48, fontSize: 15 }}>
                 Crear cupón
               </button>
@@ -375,7 +471,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             {coupons.map((cp) => (
               <div key={cp.id} className="drow">
                 <div className="top">
-                  <span className="t" style={{ letterSpacing: 1 }}>{cp.code}</span>
+                  <span className="t" style={{ letterSpacing: 1 }}>
+                    {cp.code}
+                    {cp.public ? ' · en tu perfil' : ''}
+                  </span>
                   <Chip status={cp.active ? 'approved' : 'cancelled'} label={cp.active ? `${cp.percent}% activo` : 'Pausado'} />
                 </div>
                 <span className="m">
@@ -384,6 +483,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 </span>
                 <div className="acts">
                   <ActBtn action={couponAction} fields={{ id: cp.id, action: 'toggle' }} label={cp.active ? 'Pausar' : 'Activar'} kind="ghost" />
+                  {cp.public !== undefined && <ActBtn action={couponPublic} fields={{ id: cp.id, title: cp.title || '' }} label={cp.public ? 'Quitar de mi perfil' : 'Enseñar en mi perfil'} kind="ghost" />}
                   <ActBtn action={couponAction} fields={{ id: cp.id, action: 'delete' }} label="Borrar" kind="ghost" />
                 </div>
               </div>

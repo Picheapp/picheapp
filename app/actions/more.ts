@@ -376,7 +376,10 @@ export async function createCoupon(f: FormData) {
     { listing_id: listing, owner_id: se.user.id, code: codeTxt, percent, max_uses: Number(f.get('max_uses')) || null, expires: /^\d{4}-\d{2}-\d{2}$/.test(exp) ? exp : null, active: true },
     { onConflict: 'listing_id,code' },
   );
+  // Pichea 3: oferta pública en el perfil (columna nueva; si no existe todavía, se ignora).
+  if (f.get('public') === 'on') await c.from('coupons').update({ public: true, title: s(f, 'title', 80) || null }).eq('listing_id', listing).eq('code', codeTxt);
   revalidatePath('/panel');
+  revalidatePath(`/negocio/${listing}`);
   redirect('/panel?tab=cupones&ok=1');
 }
 

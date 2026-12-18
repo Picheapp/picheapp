@@ -6,6 +6,7 @@ Está en vivo en https://picheapp.com. Todo el texto que ve la gente va en **esp
 ## Cómo está hecho
 - **Web:** Next.js 15 (App Router), React 19 y TypeScript. Sin Tailwind: los estilos están en `app/globals.css` y `components/*.css`.
 - **Datos:** Supabase (Postgres, Auth y Storage). Lectura pública en `lib/db.ts` y escrituras con server actions en `app/actions/*.ts`.
+- **Tablas de Pichea 3** (estadísticas, TV, noticias, ofertas): `lib/schema-v3.ts`. Solo crean cosas nuevas y se activan con el botón Activar en `/admin/estadisticas`. El código funciona sin ellas (muestra los totales de siempre).
 - **Base de datos:** `scripts/migrate.mjs` corre en cada build (`npm run build`). Debe ser idempotente (`if not exists`, `on conflict do nothing`). Los cambios de tablas van ahí.
 - **App móvil:** `mobile/` tiene un proyecto Capacitor 9 que abre https://picheapp.com dentro de la app. Lo que cambies en la web sale en la app sin subir otra versión.
 
@@ -32,6 +33,11 @@ Antes de dar algo por terminado, `npx next build` tiene que pasar.
 | Añadir negocio | `app/publicar/ListingForm.tsx` (sube las fotos y los videos directo a Supabase Storage) y `createListing` en `app/actions/index.ts` |
 | Paneles | `/panel` (negocio), `/perfil`, `/vender`, `/admin` y `/sistema`. El menú es `DTabs` en `components/Dash.tsx` |
 | Categorías | `lib/data.ts` (`categories`) |
+| Estadísticas | `lib/stats.ts` (tabla `pichea_events`), `/panel/estadisticas`, `/admin/estadisticas`, conteo en `components/Hit.tsx` y `app/api/hit` |
+| Pichea TV | `lib/tv.ts` (tabla `tv_videos`), `components/TvSlider.tsx`, `/tv`, `/admin/tv` |
+| Noticias y blog | `lib/news.ts` (tabla `posts`, bot con RSS + Pichea AI, cita la fuente, todo entra pendiente), `/noticias`, `/admin/noticias`, cron `/api/cron/noticias` |
+| Ofertas pagadas y cupones con QR | `lib/deals.ts`, `lib/offers.ts`, `app/actions/deals.ts`, `app/actions/offers.ts`, `/ofertas`, `/panel/ofertas`, `/admin/ofertas`, check-in en `/panel/checkin` |
+| Pichea AI para negocios | `/panel/ai` y `app/api/ai/negocio` |
 | Estilos más nuevos | `components/v5.css`, que se carga último y gana sobre los demás |
 | App iPhone y Android | `mobile/` (ver `mobile/LEEME-SUBIR-A-LAS-TIENDAS.md`) |
 

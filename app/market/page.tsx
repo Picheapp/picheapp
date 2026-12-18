@@ -1,17 +1,18 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import CatIcon from '@/components/CatIcon';
 import { Sec } from '@/components/Dash';
 import { CLASSIFIED_CATS } from '@/lib/market';
 
 export const metadata = { title: 'Market — Pichea', description: 'Clasificados, servicios, eventos y más en Puerto Rico.' };
 
 const HUB = [
-  { href: '/clasificados', title: 'Clasificados', text: 'Autos, casas, artículos y empleos', ab: 'CL', bg: '#E0F4FA', fg: '#0F6E8C' },
-  { href: '/tareas', title: 'Servicios', text: 'Pide cotizaciones a profesionales', ab: 'PRO', bg: '#E4F2E7', fg: '#1E6B3E' },
-  { href: '/eventos', title: 'Eventos', text: 'Boletos con código QR', ab: 'TIX', bg: '#F1E8FD', fg: '#6B21A8' },
-  { href: '/mapa', title: 'Mapa', text: 'Negocios cerca de ti', ab: 'MAP', bg: '#FFF4D6', fg: '#8A5A00' },
-  { href: '/tv', title: 'Pichea TV', text: 'Videos de negocios y lugares', ab: 'TV', bg: '#FDE8D8', fg: '#9A3412' },
-  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ab: 'PRO', bg: '#E3EEF8', fg: '#2b2b2b' },
+  { href: '/clasificados', title: 'Clasificados', text: 'Autos, casas, artículos y empleos', ic: 'cart', bg: '#E0F4FA', fg: '#0F6E8C' },
+  { href: '/tareas', title: 'Servicios', text: 'Pide cotizaciones a profesionales', ic: 'wrench', bg: '#E4F2E7', fg: '#1E6B3E' },
+  { href: '/eventos', title: 'Eventos', text: 'Boletos con código QR', ic: 'ticket', bg: '#F1E8FD', fg: '#6B21A8' },
+  { href: '/mapa', title: 'Mapa', text: 'Negocios cerca de ti', ic: 'pin', bg: '#FFF4D6', fg: '#8A5A00' },
+  { href: '/tv', title: 'Pichea TV', text: 'Videos de negocios y lugares', ic: 'tv', bg: '#FDE8D8', fg: '#9A3412' },
+  { href: '/planes', title: 'Para negocios', text: 'Destaca tu negocio', ic: 'briefcase', bg: '#E3EEF8', fg: '#2b2b2b' },
 ];
 
 export default function Market() {
@@ -37,7 +38,9 @@ export default function Market() {
         <div className="hub">
           {HUB.map((h) => (
             <Link key={h.href} href={h.href}>
-              <i style={{ background: h.bg, color: h.fg }}>{h.ab}</i>
+              <i style={{ background: h.bg, color: h.fg }}>
+                <CatIcon name={h.ic} size={22} />
+              </i>
               <b>{h.title}</b>
               <span>{h.text}</span>
             </Link>
@@ -50,7 +53,7 @@ export default function Market() {
           {CLASSIFIED_CATS.slice(0, 8).map((s) => (
             <Link key={s.slug} href={`/clasificados?cat=${s.slug}`} className="cat-chip">
               <span className="cat-icon" style={{ background: s.bg, color: s.fg }}>
-                {s.ab}
+                <CatIcon name={s.ic} size={26} />
               </span>
               <span className="cat-label">{s.label}</span>
             </Link>
