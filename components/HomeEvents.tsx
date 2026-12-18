@@ -1,3 +1,4 @@
+import { T,Tx } from './I18n';
 import Link from 'next/link';
 import { editorialPhotos } from '@/app/cartelera/editorial-photos';
 import { sortUpcomingEvents } from '@/app/cartelera/editorial-list';
@@ -13,8 +14,8 @@ export default function HomeEvents({ events }: { events:Native[] }) {
   return (
     <section className="section" aria-labelledby="home-events-title">
       <div className="section-title">
-        <h2 id="home-events-title">Eventos y conciertos</h2>
-        <Link href="/eventos">Ver todos</Link>
+        <h2 id="home-events-title"><Tx text="Eventos y conciertos"/></h2>
+        <Link href="/eventos"><Tx text="Ver todos"/></Link>
       </div>
       {rows.length ? <div className="hscroll">
         {rows.map(row => {
@@ -23,9 +24,9 @@ export default function HomeEvents({ events }: { events:Native[] }) {
             return <Link key={'native-'+e.id} href={'/eventos/'+encodeURIComponent(e.id)} className="ev-card">
               <div className="ev-ph" role={e.photo_url ? 'img' : undefined} aria-label={e.photo_url ? e.title : undefined}
                 style={e.photo_url ? {backgroundImage:`url(${e.photo_url})`} : {display:'grid',placeItems:'center',color:'white'}}>
-                {!e.photo_url && <span aria-hidden="true">Evento</span>}
+                {!e.photo_url && <span aria-hidden="true"><Tx text="Evento"/></span>}
               </div>
-              <div className="ev-body"><span>En Pichea</span><b>{e.title}</b><span>{ftime(e.starts_at)}</span>
+              <div className="ev-body"><span><Tx text="En Pichea"/></span><b>{e.title}</b><span>{ftime(e.starts_at)}</span>
                 {(e.town || e.venue) && <span>{e.town || e.venue}</span>}
               </div>
             </Link>;

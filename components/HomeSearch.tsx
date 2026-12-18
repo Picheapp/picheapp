@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { TOWNS } from '@/lib/towns';
 import { bonito, cercano } from './LocationChip';
+import { T,useLocale } from './I18n';
 import Icon from './Icon';
 
 const KEY = 'pichea-ubicacion';
@@ -26,6 +27,7 @@ const POPULAR: { label: string; href: string }[] = [
 /** Buscador del inicio con selector de pueblo y búsquedas populares. */
 export default function HomeSearch({ placeholder }: { placeholder: string }) {
   const router = useRouter();
+  const {locale}=useLocale();
   const [town, setTown] = useState('');
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -87,8 +89,8 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
           <path d="m6 9 6 6 6-6" />
         </svg>
         <select aria-label="Pueblo" value={TOWN_LIST.includes(town) ? town : ''} onChange={(e) => pickTown(e.target.value)}>
-          <option value="">Todo Puerto Rico</option>
-          <option value="__aqui">📍 Usar mi ubicación</option>
+          <option value=""><T es="Todo Puerto Rico" en="All Puerto Rico"/></option>
+          <option value="__aqui">📍 <T es="Usar mi ubicación" en="Use my location"/></option>
           {TOWN_LIST.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -96,17 +98,17 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
           ))}
         </select>
       </label>
-      <input name="q" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={placeholder} aria-label="Buscar" autoComplete="off" enterKeyHint="search" />
+      <input name="q" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={locale==="en"?"Search businesses, services and more…":placeholder} aria-label="Buscar" autoComplete="off" enterKeyHint="search" />
       <Link href="/buscar" className="search-filter" aria-label="Filtros">
         <Icon name="sliders" size={18} />
       </Link>
       {open && !q && (
         <div className="hs-pop" role="listbox" aria-label="Búsquedas populares">
-          <b>Lo más buscado</b>
+          <b><T es="Lo más buscado" en="Popular searches"/></b>
           <div>
             {POPULAR.map((p) => (
               <Link key={p.href} href={p.href} className="hs-sug" onClick={() => setOpen(false)}>
-                {p.label}
+                {locale==="en"?({"🟢 Abierto ahora":"🟢 Open now","🏖️ Playas":"🏖️ Beaches","💈 Barberías":"💈 Barbershops","🎉 Eventos":"🎉 Events","🏷️ Ofertas":"🏷️ Offers","📅 Con reservas":"📅 Bookable"} as Record<string,string>)[p.label]||p.label:p.label}
               </Link>
             ))}
           </div>

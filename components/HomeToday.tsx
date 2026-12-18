@@ -1,4 +1,5 @@
 'use client';
+import { T,Tx } from './I18n';
 
 import Link from 'next/link';
 import { useEffect,useState } from 'react';
@@ -24,7 +25,7 @@ export default function HomeToday({plans,day}:{plans:HomePlan[];day:string}) {
   const cards=pickHomePlans(plans,town,today);
   return (
     <section className="section" aria-labelledby="home-today-title">
-      <div className="section-title"><h2 id="home-today-title">¿Qué hacemos hoy?</h2></div>
+      <div className="section-title"><h2 id="home-today-title"><Tx text="¿Qué hacemos hoy?"/></h2></div>
       <div className={styles.grid}>
         {(['eat','out','free'] as const).map(kind=>{
           const card=cards.find(c=>c.kind===kind);

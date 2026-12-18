@@ -27,3 +27,9 @@ La recepción virtual con IA queda fuera de esta versión por decisión del titu
 Puerto Rico completo es la opción predeterminada (también al llamar /api/weather sin un pueblo). El resumen utiliza las observaciones recientes de las estaciones oficiales disponibles, con rango en Fahrenheit y desglose regional. Indica explícitamente que las estaciones son principalmente costeras y que no hay lectura para una región cuando falta información; no infiere la temperatura de todo el territorio. El usuario puede seleccionar un pueblo específico o usar su ubicación voluntariamente; la selección de ubicación general del inicio no cambia el tiempo por defecto.
 
 La sección de tiempo aparece cerrada inicialmente como una barra compacta con ubicación, temperatura/rango observado y flecha. El usuario puede desplegarla para consultar estaciones por región, actualizar la selección de municipio y usar geolocalización voluntaria.
+
+## Discovery modules and ES/EN
+- Public /radar: approved events, active offers and posted-hour open businesses. Municipality and date filters.
+- Signed-in /trip, /perfil/calendario, /perfil/alertas: private trips, agenda (includes bookings and tickets), opt-in alerts; no route optimization or external delivery. Vercel cron /api/cron/alertas at 8 AM PR, requires CRON_SECRET in production.
+- /perfil/reclamaciones, /panel/reputacion, /admin/reclamaciones: cases associated with user's actual booking or order; private messages, merchant/team scope, admin resolution, no automatic financial adjustment. Database migration scripts/discovery.sql applied with RLS and server-only grants, status changes atomic.
+- ES/EN toggle in shared navigation and new pages, persisted locally. Legacy pages and authored business content may remain Spanish. No external translation service.

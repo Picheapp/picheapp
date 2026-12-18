@@ -1,3 +1,4 @@
+import { T,Tx } from './I18n';
 import Link from 'next/link';
 import { pickHomeWeekendEvents, type HomeWeekendEvent } from '@/lib/home-weekend';
 import './home-discovery.css';
@@ -9,8 +10,8 @@ export default function HomeWeekend({ events }: { events:HomeWeekendEvent[] }) {
   return (
     <section className="section home-discovery" aria-labelledby="home-weekend-title">
       <div className="section-title">
-        <h2 id="home-weekend-title">Este fin de semana</h2>
-        <Link href="/fin-de-semana">Ver planes</Link>
+        <h2 id="home-weekend-title"><Tx text="Este fin de semana"/></h2>
+        <Link href="/fin-de-semana"><Tx text="Ver planes"/></Link>
       </div>
       <p className="home-discovery-context">Eventos en Puerto Rico · viernes a domingo.</p>
       {upcoming.length ? <ul className="home-discovery-grid">{upcoming.map(e => <li key={e.id}>
@@ -18,7 +19,7 @@ export default function HomeWeekend({ events }: { events:HomeWeekendEvent[] }) {
           <time className="home-discovery-chip" dateTime={e.starts_at}>{date.format(new Date(e.starts_at))}</time>
           <b>{e.title}</b>
           {(e.venue || e.town) && <span>{[e.venue,e.town].filter(Boolean).join(' · ')}</span>}
-          <span className="home-discovery-action">Ver evento y boletos</span>
+          <span className="home-discovery-action"><Tx text="Ver evento y boletos"/></span>
         </Link>
       </li>)}</ul> : <p className="home-discovery-empty">No hay eventos confirmados para mostrar este fin de semana.</p>}
     </section>

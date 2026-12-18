@@ -6,17 +6,17 @@ const menus: Record<string, readonly Definition[]> = {
     ['Vista general', ['resumen', 'estadisticas', 'ai']],
     ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'mesas', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
-    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
+    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'reputacion', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
     ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos', 'comunidad']],
-    ['Directorio y moderación', ['negocios', 'reclamos', 'resenas', 'reportes', 'usuarios', 'importar']],
+    ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
   '/perfil': [
-    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
-    ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos']],
+    ['Mi actividad', ['resumen', 'notificaciones', 'alertas', 'calendario', 'trip', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
+    ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos', 'reclamaciones']],
     ['Mi cuenta', ['ajustes', 'contacto']],
   ],
   '/vender': [

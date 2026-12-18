@@ -1,4 +1,5 @@
 'use client';
+import { T,Tx } from './I18n';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -36,8 +37,8 @@ export default function HomeNearbyOffers({ offers }: { offers:HomeOffer[] }) {
   return (
     <section className="section home-discovery" aria-labelledby="home-nearby-offers">
       <div className="section-title">
-        <h2 id="home-nearby-offers">Ofertas cerca de ti</h2>
-        <Link href="/ofertas">Ver todas</Link>
+        <h2 id="home-nearby-offers"><Tx text="Ofertas cerca de ti"/></h2>
+        <Link href="/ofertas"><Tx text="Ver todas"/></Link>
       </div>
       <p className="home-discovery-context">{point ? `Cerca de ${town} · ubicación aproximada` : 'En Puerto Rico · selecciona tu pueblo arriba para ver ofertas cerca.'}</p>
       {cards.length ? <ul className="home-discovery-grid">{cards.map(o => <li key={o.id}>

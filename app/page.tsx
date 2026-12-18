@@ -1,3 +1,4 @@
+import { T,Tx,LanguageToggle } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
@@ -92,8 +93,8 @@ export default async function Home() {
     return (
       <section className="section" key={r.title}>
         <div className="section-title">
-          <h2>{r.title}</h2>
-          <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
+          <h2><Tx text={r.title}/></h2>
+          <Link href={`/explorar/${r.cats[0]}`}><Tx text="Ver todos"/></Link>
         </div>
         <div className="hscroll">
           {items.map(l => <ListingCard key={l.id} l={l} />)}
@@ -111,7 +112,7 @@ export default async function Home() {
             <span className="logo-word">PICHEA</span>
           </div>
           <div className="row gap-8">
-            <ThemeToggle className="round-btn" />
+            <LanguageToggle className="locale-mobile"/><ThemeToggle className="round-btn" />
             <Link href="/mensajes" className="round-btn" aria-label="Mensajes">
               <Icon name="chat" size={20} />
             </Link>
@@ -125,14 +126,15 @@ export default async function Home() {
           <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />
         </div>
         <nav className="hq-row" aria-label="Accesos rápidos">
+          <Link href="/radar" className="hq-pill">Pichea Radar</Link><Link href="/trip" className="hq-pill">Pichea Trip</Link><Link href="/perfil/alertas" className="hq-pill"><T es="Alertas" en="Alerts"/></Link>
           <Link href="/asistente" className="ai-pill">
-            ✨ Pregúntale a Pichea AI
+            ✨ <T es="Pregúntale a Pichea AI" en="Ask Pichea AI"/>
           </Link>
-          <Link href="/mapa?cerca=1" className="hq-pill">📍 Cerca de mí</Link>
-          <Link href="/ofertas" className="hq-pill">🏷️ Ofertas de hoy</Link>
-          <Link href="/fin-de-semana" className="hq-pill">🎉 Este fin de semana</Link>
+          <Link href="/mapa?cerca=1" className="hq-pill">📍 <T es="Cerca de mí" en="Near me"/></Link>
+          <Link href="/ofertas" className="hq-pill">🏷️ <T es="Ofertas de hoy" en="Today’s offers"/></Link>
+          <Link href="/fin-de-semana" className="hq-pill">🎉 <Tx text="Este fin de semana"/></Link>
           <Link href="/tv" className="hq-pill">▶ Pichea TV</Link>
-          <Link href="/buscar?r=1" className="hq-pill">📅 Reservar</Link>
+          <Link href="/buscar?r=1" className="hq-pill">📅 <T es="Reservar" en="Book"/></Link>
         </nav>
       </header>
 
@@ -164,40 +166,44 @@ export default async function Home() {
 
       <section className="section">
         <div className="hub">
+          <Link href="/radar"><i style={{background:"#EDF2F7",color:"#365775"}}><Icon name="pin" size={22}/></i><b>Pichea Radar</b><span><T es="Descubre qué hacer" en="Discover things to do"/></span></Link>
+          <Link href="/trip"><i style={{background:"#E4F2E7",color:"#1E6B3E"}}><CatIcon name="book" size={22}/></i><b>Pichea Trip</b><span><T es="Planifica tus salidas" en="Plan your outings"/></span></Link>
+          <Link href="/perfil/calendario"><i style={{background:"#F1E8FD",color:"#6B21A8"}}><CatIcon name="ticket" size={22}/></i><b><T es="Calendario" en="Calendar"/></b><span><T es="Tus citas y eventos" en="Your bookings & events"/></span></Link>
+          <Link href="/perfil/alertas"><i style={{background:"#FFF4D6",color:"#8A5A00"}}><Icon name="bell" size={22}/></i><b><T es="Alertas" en="Alerts"/></b><span><T es="No te pierdas nada" en="Never miss an update"/></span></Link>
           <Link href="/mapa">
             <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
               <Icon name="pin" size={22} />
             </i>
-            <b>Mapa</b>
-            <span>Negocios cerca de ti</span>
+            <b><Tx text="Mapa"/></b>
+            <span><T es="Negocios cerca de ti" en="Businesses near you"/></span>
           </Link>
           <Link href="/tareas">
             <i style={{ background: '#E4F2E7', color: '#1E6B3E' }}>
               <CatIcon name="wrench" size={22} />
             </i>
-            <b>Servicios</b>
-            <span>Pide cotizaciones gratis</span>
+            <b><Tx text="Servicios"/></b>
+            <span><T es="Pide cotizaciones gratis" en="Request free quotes"/></span>
           </Link>
           <Link href="/eventos">
             <i style={{ background: '#F1E8FD', color: '#6B21A8' }}>
               <CatIcon name="ticket" size={22} />
             </i>
-            <b>Eventos</b>
-            <span>Boletos con QR</span>
+            <b><Tx text="Eventos"/></b>
+            <span><T es="Boletos con QR" en="QR tickets"/></span>
           </Link>
           <Link href="/clasificados">
             <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>
               <CatIcon name="percent" size={22} />
             </i>
-            <b>Clasificados</b>
-            <span>Compra y vende</span>
+            <b><Tx text="Clasificados"/></b>
+            <span><T es="Compra y vende" en="Buy and sell"/></span>
           </Link>
         </div>
       </section>
 
       {renderListingRow(ROWS[0]) ?? (
         <section className="section">
-          <div className="section-title"><h2>Dónde comer</h2><Link href="/explorar/restaurantes">Ver todos</Link></div>
+          <div className="section-title"><h2><Tx text="Dónde comer"/></h2><Link href="/explorar/restaurantes"><Tx text="Ver todos"/></Link></div>
         </section>
       )}
       {st.feature_events !== 'off' && <HomeEvents events={events} />}
@@ -217,10 +223,10 @@ export default async function Home() {
         <section className="section">
           <Link href="/publicar" className="addbar">
             <span>
-              <b>¿Tienes un negocio?</b>
-              <small>Publícalo gratis: negocio, servicio, propiedad y más</small>
+              <b><Tx text="¿Tienes un negocio?"/></b>
+              <small><T es="Publícalo gratis: negocio, servicio, propiedad y más" en="List your business, service, property and more for free"/></small>
             </span>
-            <span className="addbtn">Publicar gratis</span>
+            <span className="addbtn"><Tx text="Publicar gratis"/></span>
           </Link>
         </section>
       )}
@@ -229,8 +235,8 @@ export default async function Home() {
       {news.posts.length > 0 && (
         <section className="section">
           <div className="section-title">
-            <h2>Noticias de Puerto Rico</h2>
-            <Link href="/noticias">Ver todas</Link>
+            <h2><Tx text="Noticias de Puerto Rico"/></h2>
+            <Link href="/noticias"><Tx text="Ver todas"/></Link>
           </div>
           <div className="hscroll">
             {news.posts.map((p) => (
@@ -242,8 +248,8 @@ export default async function Home() {
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">
-          <h3>Maneja tu negocio en Pichea</h3>
-          <p>Facturas, ventas, reservas, tienda, historias y reseñas en un solo panel.</p>
+          <h3><Tx text="Maneja tu negocio en Pichea"/></h3>
+          <p><T es="Facturas, ventas, reservas, tienda, historias y reseñas en un solo panel." en="Invoices, sales, bookings, shop, stories and reviews in one dashboard."/></p>
           <Link href="/negocios" className="cta" style={{ height: 48, fontSize: 15 }}>
             Entrar como negocio
           </Link>

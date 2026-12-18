@@ -58,6 +58,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
           { key: 'negocios', label: 'Negocios', badge: pendL },
           { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
+          { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
           { key: 'clasificados', label: 'Clasificados', badge: pendCls },
           { key: 'eventos', label: 'Eventos', badge: pendEv },
           { key: 'resenas', label: 'Reseñas', badge: reported },

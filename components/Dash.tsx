@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Tx,LanguageToggle } from './I18n';
 import Icon from './Icon';
 import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
@@ -35,7 +36,7 @@ export function Chip({ status, label }: { status: string; label?: string }) {
   const s = STATUS_CHIP[status] || { label: status, bg: '#ECEFF3', fg: '#4A5568' };
   return (
     <span className="chip" style={{ background: s.bg, color: s.fg }}>
-      {label || s.label}
+      <Tx text={label || s.label}/>
     </span>
   );
 }
@@ -55,7 +56,7 @@ export function RoleChips({ s, active }: { s: Session; active: string }) {
         .filter((i) => i.show)
         .map((i) => (
           <Link key={i.href} href={i.href} className={active === i.href ? 'on' : ''}>
-            {i.label}
+            <Tx text={i.label}/>
           </Link>
         ))}
     </div>
@@ -87,11 +88,11 @@ export function DashHero({
             </Link>
           )}
           <div style={{ minWidth: 0 }}>
-            <h1>{title}</h1>
+            <h1><Tx text={title}/></h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
         </div>
-        {action}
+        <div className="row gap-8"><LanguageToggle className="locale-mobile"/>{action}</div>
       </div>
       {s && active && <RoleChips s={s} active={active} />}
     </header>
@@ -99,7 +100,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], ofertas: ['c', 'percent'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  reputacion: ['i','star'], reclamaciones: ['c','hand'], calendario: ['c','book'], alertas: ['i','bell'], trip: ['i','pin'], resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], ofertas: ['c', 'percent'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
@@ -119,16 +120,16 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
   const links = (entries: DashboardTab[]) => entries.map((t) => (
     <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
       {!sub && <TabIcon k={t.key} />}
-      <span className="dt-l">{t.label}</span>
+      <span className="dt-l"><Tx text={t.label}/></span>
       {t.badge ? <em>{t.badge}</em> : null}
     </Link>
   ));
   return (
     <nav className={sub ? 'dtabs dsub' : groups ? 'dtabs side dt-grouped' : 'dtabs side'} aria-label="Secciones">
-      {!sub && <span className="dt-head">Menú</span>}
+      {!sub && <span className="dt-head"><Tx text="Menú"/></span>}
       {groups ? groups.map((group) => (
         <div key={group.label} className="dt-group" role="group" aria-label={group.label}>
-          <span className="dt-group-title" aria-hidden="true">{group.label}</span>
+          <span className="dt-group-title" aria-hidden="true"><Tx text={group.label}/></span>
           <div className="dt-group-items">{links(group.tabs)}</div>
         </div>
       )) : links(tabs)}
@@ -142,7 +143,7 @@ export function Kpis({ items }: { items: { label: string; value: ReactNode; hint
       {items.map((k) => (
         <div key={k.label} className="kpi">
           <b style={k.color ? { color: k.color } : undefined}>{k.value}</b>
-          <span>{k.label}</span>
+          <span><Tx text={k.label}/></span>
           {k.hint && <small style={{ color: 'var(--muted)' }}>{k.hint}</small>}
         </div>
       ))}
@@ -170,7 +171,7 @@ export function Sec({ title, right, children, last }: { title?: string; right?: 
     <section className="section" style={last ? { paddingBottom: 28 } : undefined}>
       {title && (
         <div className="section-title">
-          <h2>{title}</h2>
+          <h2><Tx text={title}/></h2>
           {right}
         </div>
       )}
@@ -297,6 +298,7 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
   { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
   { key: 'resenas', label: 'Reseñas' },
+  { key: 'reputacion', label: 'Centro de reputación', href: '/panel/reputacion' },
   { key: 'comunidad', label: 'Comunidad y turnos', href: '/panel/comunidad' },
   { key: 'mesas', label: 'Plano de mesas', href: '/panel/mesas' },
   { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },

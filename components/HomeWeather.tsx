@@ -1,4 +1,5 @@
 'use client';
+import { T } from './I18n';
 
 import { useEffect, useRef, useState } from 'react';
 import { ISLAND_WEATHER_ID, nearbyWeatherTown, weatherPreference, weatherTowns } from '@/lib/weather-towns';
@@ -85,7 +86,7 @@ export default function HomeWeather() {
       <details className="home-weather">
         <summary className="home-weather-summary">
           <svg className="home-weather-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2m13.7-5.7 1.4-1.4"/><path d="M8 12a4 4 0 0 1 7.8-1.2M8 19a3 3 0 0 1 0-6 4.5 4.5 0 1 1 8.5 1.1A2.5 2.5 0 1 1 19 19Z"/></svg>
-          <span id="home-weather-title" className="home-weather-title">Tiempo <span aria-hidden="true">·</span> {statewide?'Puerto Rico':town?.name||'Puerto Rico'}</span>
+          <span id="home-weather-title" className="home-weather-title"><T es="Tiempo" en="Weather"/> <span aria-hidden="true">·</span> {statewide?'Puerto Rico':town?.name||'Puerto Rico'}</span>
           <strong className="home-weather-compact-temperature" aria-live="polite">{compactTemperature}</strong>
           <svg className="home-weather-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
@@ -115,14 +116,14 @@ export default function HomeWeather() {
               <small>Estación: {reading.station} · {formatTime.format(new Date(reading.observedAt))}</small>
             </div>
           </div>}
-          {error && <p>{error}{!loading && !reading && !summary && <> <button type="button" className="home-weather-retry" onClick={()=>setAttempt(n=>n+1)}>Reintentar</button></>}</p>}
+          {error && <p>{error}{!loading && !reading && !summary && <> <button type="button" className="home-weather-retry" onClick={()=>setAttempt(n=>n+1)}><T es="Reintentar" en="Retry"/></button></>}</p>}
         </div>
         <div className="home-weather-controls">
-          <label><span>Ver tiempo de</span><select value={selection.town} onChange={e=>chooseTown(e.target.value)} aria-label="Región o pueblo de Puerto Rico">
+          <label><span><T es="Ver tiempo de" en="Weather for"/></span><select value={selection.town} onChange={e=>chooseTown(e.target.value)} aria-label="Región o pueblo de Puerto Rico">
             <option value={ISLAND_WEATHER_ID}>Puerto Rico completo</option>
             {weatherTowns.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
           </select></label>
-          <button type="button" onClick={locate} disabled={locating}>Usar mi ubicación</button>
+          <button type="button" onClick={locate} disabled={locating}><T es="Usar mi ubicación" en="Use my location"/></button>
         </div>
         <a className="home-weather-source" href="https://aviationweather.gov/data/api/" target="_blank" rel="noreferrer">Fuente: NOAA / NWS</a>
         </div>

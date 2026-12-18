@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { LocaleProvider,T } from '@/components/I18n';
+import '@/components/discovery.css';
 import BottomNav from '@/components/BottomNav';
 import DeskFooter from '@/components/DeskFooter';
 import DeskHeader from '@/components/DeskHeader';
@@ -59,7 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
       </head>
-      <body>
+      <body><LocaleProvider>
         <VisitHit />
         <DeskHeader />
         <div className="desk-bg">
@@ -68,16 +70,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <img src="/logo-192.png" alt="Pichea" width={40} height={40} style={{ borderRadius: 11, background: "#000", objectFit: "cover" }} />
               <span className="logo-word">PICHEA</span>
             </div>
-            <h2>Encuentra todo en la isla.</h2>
+            <h2><T es="Encuentra todo en la isla." en="Find everything on the island."/></h2>
             <p>
-              Negocios verificados, servicios, alquileres, eventos y marketplace de Puerto Rico. Instálala en tu
-              teléfono: abre esta página y toca “Añadir a pantalla de inicio”.
+              <T es="Negocios verificados, servicios, alquileres, eventos y marketplace de Puerto Rico. Instala Pichea desde el menú de tu teléfono." en="Verified businesses, services, rentals, events and marketplace in Puerto Rico. Install Pichea from your phone’s menu."/>
             </p>
             <a className="pill" href="/publicar">
-              Publica tu negocio
+              <T es="Publica tu negocio" en="List your business"/>
             </a>
             <a className="to-desk" href="/?app=0">
-              Ver la versión de computadora
+              <T es="Ver la versión de computadora" en="View desktop version"/>
             </a>
           </aside>
           <div className="app">
@@ -92,7 +93,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SiteAdFull />
         </div>
         <DeskFooter />
-      </body>
+      </LocaleProvider></body>
     </html>
   );
 }

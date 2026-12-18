@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { T,Tx,LanguageToggle } from '@/components/I18n';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
 import { ListingRow } from '@/components/ListingCard';
 import { db, fdate, ftime, getSession, money, ROLE_LABEL } from '@/lib/auth';
@@ -29,22 +30,22 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   if (!se) {
     return (
       <>
-        <header className="hero" style={{ paddingBottom: 28 }}>
+        <header className="hero" style={{ paddingBottom: 28 }}><LanguageToggle className="locale-mobile"/>
           <div className="row gap-12">
             <span style={{ width: 60, height: 60, borderRadius: 20, background: '#2b2b2b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="user" size={28} />
             </span>
             <div>
-              <div style={{ fontSize: 20, fontWeight: 800 }}>Bienvenido a Pichea</div>
-              <div className="loc">Entra para guardar, chatear, reservar y vender</div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}><Tx text="Bienvenido a Pichea"/></div>
+              <div className="loc"><T es="Entra para guardar, chatear, reservar y vender" en="Sign in to save, chat, book and sell"/></div>
             </div>
           </div>
           <div className="row gap-8">
             <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15 }}>
-              Iniciar sesión
+              <Tx text="Iniciar sesión"/>
             </Link>
             <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15, background: '#000' }}>
-              Crear cuenta
+              <Tx text="Crear cuenta"/>
             </Link>
           </div>
           <Link href="/negocios" className="cta" style={{ height: 44, fontSize: 14, background: '#2b2b2b' }}>
@@ -53,7 +54,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         </header>
         <Sec last>
           <div className="panel">
-            <h3>Instala Pichea</h3>
+            <h3><Tx text="Instala Pichea"/></h3>
             <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
           </div>
         </Sec>
@@ -113,6 +114,10 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         tab={tab}
         tabs={[
           { key: 'resumen', label: 'Resumen' },
+          { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
+          { key: 'trip', label: 'Pichea Trip', href: '/trip' },
+          { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
+          { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
           { key: 'notificaciones', label: 'Avisos', badge: unread },
           { key: 'reservas', label: 'Reservas', badge: upcoming.length },
           { key: 'favoritos', label: 'Favoritos' },
@@ -400,7 +405,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
               </button>
             </form>
             <div className="panel">
-              <h3>Instala Pichea</h3>
+              <h3><Tx text="Instala Pichea"/></h3>
               <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
             </div>
             {se.isAdmin && (
