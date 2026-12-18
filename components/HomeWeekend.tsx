@@ -1,27 +1,42 @@
-import { T,Tx } from './I18n';
+import { T,Tx,LocalDate } from './I18n';
 import Link from 'next/link';
-import { pickHomeWeekendEvents, type HomeWeekendEvent } from '@/lib/home-weekend';
+import { weekendEventRows, type HomeEditorialEvent, type HomeWeekendEvent } from '@/lib/home-weekend';
 import './home-discovery.css';
 
-const date = new Intl.DateTimeFormat('es-PR',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Puerto_Rico'});
-
-export default function HomeWeekend({ events }: { events:HomeWeekendEvent[] }) {
-  const upcoming=pickHomeWeekendEvents(events);
+export default function HomeWeekend({ events, editorial=[], full=false }: { events:HomeWeekendEvent[];editorial?:HomeEditorialEvent[];full?:boolean }) {
+  const rows=weekendEventRows(events,editorial);
+  const upcoming=full?rows:rows.slice(0,6);
+  // Keep the home feed useful, and retain the full-page fallback.
+  if (!upcoming.length&&!full) return null;
   return (
     <section className="section home-discovery" aria-labelledby="home-weekend-title">
       <div className="section-title">
-        <h2 id="home-weekend-title"><Tx text="Este fin de semana"/></h2>
-        <Link href="/fin-de-semana"><Tx text="Ver planes"/></Link>
+        <h2 id="home-weekend-title"><T es={full?'Eventos este fin de semana':'Este fin de semana'} en={full?'Events this weekend':'This weekend'}/></h2>
+        <Link href={full?'/eventos':'/fin-de-semana'}><T es={full?'Ver todos':'Ver planes'} en={full?'See all':'See plans'}/></Link>
       </div>
-      <p className="home-discovery-context">Eventos en Puerto Rico · viernes a domingo.</p>
-      {upcoming.length ? <ul className="home-discovery-grid">{upcoming.map(e => <li key={e.id}>
-        <Link className="home-discovery-card" href={'/eventos/'+encodeURIComponent(e.id)}>
-          <time className="home-discovery-chip" dateTime={e.starts_at}>{date.format(new Date(e.starts_at))}</time>
-          <b>{e.title}</b>
-          {(e.venue || e.town) && <span>{[e.venue,e.town].filter(Boolean).join(' · ')}</span>}
-          <span className="home-discovery-action"><Tx text="Ver evento y boletos"/></span>
-        </Link>
-      </li>)}</ul> : <p className="home-discovery-empty">No hay eventos confirmados para mostrar este fin de semana.</p>}
+      {upcoming.length ? <ul className={full?'home-discovery-grid':'home-discovery-grid home-discovery-scroll'}>{upcoming.map(row => {
+        if (row.kind==='editorial') {
+          const e=row.event;
+          return <li key={'editorial-'+e.slug}>
+            <Link className="home-discovery-card" href={'/cartelera/'+encodeURIComponent(e.slug)}>
+              <span className="home-discovery-chip"><T es="Evento externo" en="External event"/> · {e.source}</span>
+              <b>{e.title}</b>
+              <span>{e.town} · {e.venue}</span>
+              <span>{e.date}{e.time?' · '+e.time:''}</span>
+              <span className="home-discovery-action"><T es="Ver horarios y boletos" en="See schedule and tickets"/></span>
+            </Link>
+          </li>;
+        }
+        const e=row.event;
+        return <li key={'native-'+e.id}>
+          <Link className="home-discovery-card" href={'/eventos/'+encodeURIComponent(e.id)}>
+            <span className="home-discovery-chip"><LocalDate value={e.starts_at}/></span>
+            <b>{e.title}</b>
+            {(e.venue || e.town) && <span>{[e.venue,e.town].filter(Boolean).join(' · ')}</span>}
+            <span className="home-discovery-action"><Tx text="Ver evento y boletos"/></span>
+          </Link>
+        </li>;
+      })}</ul> : <p className="home-discovery-empty"><T es="No hay eventos publicados para este fin de semana. Consulta la cartelera." en="No events are published for this weekend. Browse all events."/></p>}
     </section>
   );
 }

@@ -27,6 +27,8 @@ import HomeWeekend from '@/components/HomeWeekend';
 import { homeOfferCards } from '@/lib/home-offer-cards';
 import { prDay, type HomePlan } from '@/lib/home-today';
 import { liveDeals } from '@/lib/deals';
+import { events as editorialEvents } from '@/app/cartelera/events';
+import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend';
 
 export const revalidate = 60;
 
@@ -82,9 +84,13 @@ export default async function Home() {
     proposed.add(slot);
     plans.push({ id:l.id, name:l.name, town:l.town, kind, href:`/negocio/${encodeURIComponent(l.id)}` });
   }
-  const day = prDay(new Date());
-  const todayEvents = events.filter(e => prDay(new Date(e.starts_at)) === day);
+  const now = new Date();
+  const day = prDay(now);
+  const eventsEnabled = st.feature_events !== 'off';
+  const todayEvents = eventsEnabled ? events.filter(e => prDay(new Date(e.starts_at)) === day && Date.parse(e.starts_at)>=now.getTime()) : [];
+  const externalToday = eventsEnabled ? pickEditorialEventsInWindow(editorialEvents,homeTodayWindow(now)) : [];
   plans.unshift(...todayEvents.map(e => ({ id:e.id, name:e.title, town:e.town || '', kind:'out' as const, href:`/eventos/${encodeURIComponent(e.id)}`, day })));
+  plans.unshift(...externalToday.map(e=>({id:'editorial-'+e.slug,name:e.title,town:e.town,kind:'out' as const,href:'/cartelera/'+encodeURIComponent(e.slug),day,note:'Consulta horarios'})));
   plans.push(...todayEvents.filter(e => e.price === 0).map(e => ({ id:e.id, name:e.title, town:e.town || '', kind:'free' as const, href:`/eventos/${encodeURIComponent(e.id)}`, day })));
   const renderListingRow = (r: typeof ROWS[number]) => {
     const items = listings.filter(l => r.cats.includes(l.category)).slice(0, 12);
@@ -200,9 +206,6 @@ export default async function Home() {
         )}
       </section>
 
-      <HomeToday plans={plans} day={day} />
-      <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
-      <HomeWeekend events={events} />
       {listings.some(l => ROWS[1].cats.includes(l.category)) && (
         <section className="section">
           <Link href="/publicar" className="addbar">
@@ -215,6 +218,10 @@ export default async function Home() {
         </section>
       )}
       {ROWS.slice(1).map(renderListingRow)}
+
+      {eventsEnabled && <HomeWeekend events={events} editorial={editorialEvents}/>}
+      <HomeToday plans={plans} day={day} />
+      <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
 
       {news.posts.length > 0 && (
         <section className="section">
