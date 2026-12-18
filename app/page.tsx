@@ -1,10 +1,9 @@
-import { T,Tx,LanguageToggle } from '@/components/I18n';
+import { T,Tx } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
 import CatIcon from '@/components/CatIcon';
 import NearYou from '@/components/NearYou';
-import ThemeToggle from '@/components/ThemeToggle';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
@@ -106,21 +105,6 @@ export default async function Home() {
   return (
     <>
       <header className="home-top">
-        <div className="row between home-brand">
-          <div className="logo">
-            <img src="/logo-192.png" alt="Pichea" width={38} height={38} style={{ borderRadius: 11, background: "#000", objectFit: "cover" }} />
-            <span className="logo-word">PICHEA</span>
-          </div>
-          <div className="row gap-8">
-            <LanguageToggle className="locale-mobile"/><ThemeToggle className="round-btn" />
-            <Link href="/mensajes" className="round-btn" aria-label="Mensajes">
-              <Icon name="chat" size={20} />
-            </Link>
-            <Link href="/perfil?tab=notificaciones" className="round-btn" aria-label="Notificaciones">
-              <Icon name="bell" size={20} />
-            </Link>
-          </div>
-        </div>
         <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
           <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />

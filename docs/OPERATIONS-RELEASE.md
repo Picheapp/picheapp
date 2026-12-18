@@ -38,3 +38,9 @@ La sección de tiempo aparece cerrada inicialmente como una barra compacta con u
 - Mantener la cabecera y la navegación de marca negras en modo claro y oscuro. Nueva hoja final con tokens emparejados de fondo/texto para controles, selector ES/EN y superficies de contenido.
 - Accesos rápidos después del slider: alineación inicial al mismo margen del banner, sin sangría adicional, deslizamiento horizontal; AI y Cerca de mí primero. Corrige los estilos antiguos que podían ocultar el interruptor de tema en escritorio tras incorporar ES/EN.
 - Pruebas estáticas de regresión y contraste: `tests/theme-regression.test.mjs`. Requiere QA visual del despliegue cuando se reactive la cuota de Vercel.
+
+## Navegación móvil
+- Cabecera global negra exclusiva de móvil/modo app: logo, menú hamburguesa y avatar circular enlazado a /perfil. No modifica la navegación de escritorio ni el botón inferior de perfil.
+- Avatar real desde la metadata de Supabase Auth (avatar_url/picture HTTPS), iniciales o icono si no hay foto. Las vistas públicas siguen cacheables: no se introduce lectura de sesión en el layout de servidor.
+- Menú modal nativo con secciones, cierre por navegación/Escape, acceso a ajustes del perfil, mensajes/avisos, idioma ES/EN, selector de tema y módulos añadidos. Sin cambiar roles ni autorización.
+- Pruebas: `tests/mobile-navigation.test.mjs`; el navegador Chromium local no está instalado por completo y Vercel sigue limitado. Falta validación visual de la aplicación compilada.

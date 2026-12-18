@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { LocaleProvider,T } from '@/components/I18n';
 import '@/components/discovery.css';
 import BottomNav from '@/components/BottomNav';
+import MobileHeader from '@/components/MobileHeader';
 import DeskFooter from '@/components/DeskFooter';
 import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
@@ -23,6 +24,7 @@ import '@/components/shine.css';
 import '@/components/aied.css';
 import '@/components/operations.css';
 import '@/components/theme.css';
+import '@/components/mobile-navigation.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
@@ -83,6 +85,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </a>
           </aside>
           <div className="app">
+            <MobileHeader />
             <main className="app-content">
               <SiteAdBar />
               <SiteBanner />
