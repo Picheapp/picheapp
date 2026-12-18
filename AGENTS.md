@@ -43,7 +43,7 @@ Antes de dar algo por terminado, `npx next build` tiene que pasar.
 
 ## Reglas del producto
 - **Fotos:** en el inicio solo salen negocios con foto propia. No uses fotos genéricas por categoría. Si la misma foto sale en negocios distintos, `lib/db.ts` la quita (`repeatedPhotos`). En la búsqueda salen todos los negocios, primero los que tienen foto.
-- **Mapa:** usa `lat` y `lng` reales. Si no hay, usa el centro del pueblo y márcalo como "aproximado". Nunca muevas puntos al azar.
+- **Mapa:** usa `lat` y `lng` reales. El GPS real de los negocios viejos está en `lib/listing-coords.json` y `scripts/migrate.mjs` lo aplica en cada build: no borres ese paso. Si no hay, usa el centro del pueblo y márcalo como "aproximado". Nunca muevas puntos al azar.
 - **Marca:** rojo `#F52235`, negro `#000`, letra Inter. El encabezado del inicio y de los paneles es negro.
 - **Google Places:** solo dentro del tope gratis (`lib/importer/google.ts`). No guardes datos de Google fuera del `place_id`.
 
