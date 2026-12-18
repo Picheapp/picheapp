@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const [appPath,bridgePath,entitlementPath] = process.argv.slice(2);
+const app = readFileSync(appPath, 'utf8'), bridge = readFileSync(bridgePath, 'utf8');
+assert.match(app,/SignInWithAppleButton/,"Use the native Apple sign-in control");
+assert.match(app,/Continuar como invitado/);
+assert.match(app,/PicheaNativeAppleLoginEnabled/,"Do not expose Apple sign in before production prerequisites");
+assert.match(bridge,/SHA256\.hash/,"Hash an independent nonce before invoking Apple");
+assert.match(bridge,/url\.host == "picheapp\.com"/,"Release token only to the first-party secure origin");
+assert.match(bridge,/redirect: 'error'/,"Do not follow token exchange redirects");
+assert.match(bridge,/callAsyncJavaScript/,"Keep the session in the same WebView");
+assert.doesNotMatch(bridge,/print\(|NSLog\(/,"Do not log tokens or provider errors");
+assert.match(readFileSync(entitlementPath,'utf8'),/com\.apple\.developer\.applesignin/);
+console.log('Native Apple sign-in configuration checks passed');

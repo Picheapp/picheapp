@@ -1,5 +1,6 @@
 import SwiftUI
 import Capacitor
+import AuthenticationServices
 
 @main
 struct CapacitorApp: App {
@@ -25,17 +26,29 @@ private struct PicheaStartView: View {
     @State private var logoAtRest = false
     @State private var showsPrivacy = false
     @State private var shouldOpenSignIn = false
+    @StateObject private var appleLogin = AppleLoginCoordinator()
     @AccessibilityFocusState private var welcomeHeadingFocused: Bool
 
     private var isCoveringApp: Bool { showsOpening || !didFinishWelcome }
+    private static let appleLoginEnabled = Bundle.main.object(forInfoDictionaryKey: "PicheaNativeAppleLoginEnabled") as? Bool == true
     private static let privacyPolicy = URL(string: "https://picheapp.com/privacidad")!
 
     var body: some View {
         ZStack {
-            CapacitorView(shouldOpenSignIn: shouldOpenSignIn)
+            CapacitorView(shouldOpenSignIn: shouldOpenSignIn, appleLogin: appleLogin)
                 .background(Color.black.ignoresSafeArea())
                 .accessibilityHidden(isCoveringApp)
                 .allowsHitTesting(!isCoveringApp)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if Self.appleLoginEnabled && !isCoveringApp && appleLogin.isLoginPage {
+                        appleSignInButton
+                            .frame(maxWidth: 460)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity)
+                            .background(Color.black)
+                    }
+                }
 
             if showsOpening {
                 ZStack {
@@ -57,6 +70,14 @@ private struct PicheaStartView: View {
         }
         .background(Color.black.ignoresSafeArea())
         .sheet(isPresented: $showsPrivacy) { privacy }
+        .onChange(of: appleLogin.didSignIn) { didSignIn in
+            if didSignIn { didFinishWelcome = true }
+        }
+        .alert("No pudimos iniciar sesión con Apple", isPresented: $appleLogin.showsSignInError) {
+            Button("Cerrar", role: .cancel) {}
+        } message: {
+            Text("Vuelve a intentarlo o entra con tu correo.")
+        }
     }
 
     private var welcome: some View {
@@ -77,6 +98,7 @@ private struct PicheaStartView: View {
                         .font(.body)
                         .foregroundStyle(Color.white.opacity(0.82))
                     VStack(spacing: 12) {
+                        if Self.appleLoginEnabled { appleSignInButton }
                         Button {
                             shouldOpenSignIn = true
                             didFinishWelcome = true
@@ -109,6 +131,13 @@ private struct PicheaStartView: View {
         .foregroundStyle(.white)
         .onAppear { welcomeHeadingFocused = true }
         .accessibilityIdentifier("pichea-first-welcome")
+    }
+
+    private var appleSignInButton: some View {
+        SignInWithAppleButton(.signIn, onRequest: appleLogin.configure, onCompletion: appleLogin.complete)
+            .signInWithAppleButtonStyle(.white)
+            .frame(height: 54)
+            .disabled(!appleLogin.isFirstPartyReady || appleLogin.isExchanging)
     }
 
     private var privacy: some View {
