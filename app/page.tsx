@@ -40,8 +40,10 @@ const ROWS = [
 
 export default async function Home() {
   const [all, ads, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
-  // En el inicio solo salen negocios con foto propia.
-  const listings = all.filter(hasPhoto);
+  // En el inicio solo salen negocios con foto propia, y una sola vez cada uno aunque esté repetido en el directorio.
+  const keyOf = (l: { name: string; town?: string | null }) => `${l.name}|${l.town || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|[^a-z0-9|]/g, '');
+  const seenKey = new Set<string>();
+  const listings = all.filter(hasPhoto).filter((l) => (seenKey.has(keyOf(l)) ? false : (seenKey.add(keyOf(l)), true)));
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
   let events: HomeEv[] = [];
   let stories: StoryItem[] = [];
@@ -142,6 +144,80 @@ export default async function Home() {
         </section>
       )}
 
+      {ads.length > 0 && (
+        <section className="section">
+          <AdBanners ads={ads} />
+        </section>
+      )}
+
+      <section className="section">
+        <NearYou picks={picks} />
+      </section>
+
+      <section className="section">
+        <div className="hub">
+          <Link href="/mapa">
+            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
+              <Icon name="pin" size={22} />
+            </i>
+            <b>Mapa</b>
+            <span>Negocios cerca de ti</span>
+          </Link>
+          <Link href="/tareas">
+            <i style={{ background: '#E4F2E7', color: '#1E6B3E' }}>
+              <CatIcon name="wrench" size={22} />
+            </i>
+            <b>Servicios</b>
+            <span>Pide cotizaciones gratis</span>
+          </Link>
+          <Link href="/eventos">
+            <i style={{ background: '#F1E8FD', color: '#6B21A8' }}>
+              <CatIcon name="ticket" size={22} />
+            </i>
+            <b>Eventos</b>
+            <span>Boletos con QR</span>
+          </Link>
+          <Link href="/clasificados">
+            <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>
+              <CatIcon name="percent" size={22} />
+            </i>
+            <b>Clasificados</b>
+            <span>Compra y vende</span>
+          </Link>
+        </div>
+      </section>
+
+      {ROWS.map((r, i) => {
+        const items = listings.filter((l) => r.cats.includes(l.category)).slice(0, 12);
+        if (items.length === 0) return null;
+        return (
+          <Fragment key={r.title}>
+            <section className="section">
+              <div className="section-title">
+                <h2>{r.title}</h2>
+                <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
+              </div>
+              <div className="hscroll">
+                {items.map((l) => (
+                  <ListingCard key={l.id} l={l} />
+                ))}
+              </div>
+            </section>
+            {i === 1 && (
+              <section className="section">
+                <Link href="/publicar" className="addbar">
+                  <span>
+                    <b>¿Tienes un negocio?</b>
+                    <small>Publícalo gratis: negocio, servicio, propiedad y más</small>
+                  </span>
+                  <span className="addbtn">Publicar gratis</span>
+                </Link>
+              </section>
+            )}
+          </Fragment>
+        );
+      })}
+
       <section className="section">
         <Link href="/fin-de-semana" className="addbar">
           <span>
@@ -185,94 +261,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      {ads.length > 0 && (
-        <section className="section">
-          <AdBanners ads={ads} />
-        </section>
-      )}
-
-      <section className="section">
-        <NearYou picks={picks} />
-      </section>
-
-      <section className="section">
-        <div className="hub">
-          <Link href="/mapa">
-            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
-              <Icon name="pin" size={22} />
-            </i>
-            <b>Mapa</b>
-            <span>Negocios cerca de ti</span>
-          </Link>
-          <Link href="/tareas">
-            <i style={{ background: '#E4F2E7', color: '#1E6B3E' }}>
-              <CatIcon name="wrench" size={22} />
-            </i>
-            <b>Servicios</b>
-            <span>Pide cotizaciones gratis</span>
-          </Link>
-          <Link href="/eventos">
-            <i style={{ background: '#F1E8FD', color: '#6B21A8' }}>
-              <CatIcon name="ticket" size={22} />
-            </i>
-            <b>Eventos</b>
-            <span>Boletos con QR</span>
-          </Link>
-          <Link href="/tv">
-            <i style={{ background: '#FDE2E4', color: '#9B1C1C' }}>
-              <CatIcon name="mic" size={22} />
-            </i>
-            <b>Pichea TV</b>
-            <span>Entrevistas y podcasts</span>
-          </Link>
-          <Link href="/ofertas">
-            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
-              <CatIcon name="percent" size={22} />
-            </i>
-            <b>Ofertas</b>
-            <span>Paga menos con tu QR</span>
-          </Link>
-          <Link href="/clasificados">
-            <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>
-              <CatIcon name="percent" size={22} />
-            </i>
-            <b>Clasificados</b>
-            <span>Compra y vende</span>
-          </Link>
-        </div>
-      </section>
-
-      {ROWS.map((r, i) => {
-        const items = listings.filter((l) => r.cats.includes(l.category)).slice(0, 12);
-        if (items.length === 0) return null;
-        return (
-          <Fragment key={r.title}>
-            <section className="section">
-              <div className="section-title">
-                <h2>{r.title}</h2>
-                <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
-              </div>
-              <div className="hscroll">
-                {items.map((l) => (
-                  <ListingCard key={l.id} l={l} />
-                ))}
-              </div>
-            </section>
-            {i === 1 && (
-              <section className="section">
-                <Link href="/publicar" className="addbar">
-                  <span>
-                    <b>¿Tienes un negocio?</b>
-                    <small>Publícalo gratis: negocio, servicio, propiedad y más</small>
-                  </span>
-                  <span className="addbtn">Publicar gratis</span>
-                </Link>
-              </section>
-            )}
-          </Fragment>
-        );
-      })}
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">
