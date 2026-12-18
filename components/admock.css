@@ -7,8 +7,9 @@
 .am-phone.small .am-screen { border-radius: 17px; }
 .am-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 10px 6px; background: #000; color: #fff; }
 .am-phone.small .am-top { padding: 12px 7px 4px; }
-.am-top b { font-size: 9px; letter-spacing: .5px; }
+.am-phone .am-top b { font-size: 9px; letter-spacing: .5px; }
 .am-phone.small .am-top b { font-size: 6px; }
+.am-phone.small .am-cap { font-size: 5px; }
 .am-top i { width: 22px; height: 8px; border-radius: 4px; background: #F52235; }
 .am-hero-wrap { background: #000; padding: 4px 8px 10px; display: flex; flex-direction: column; gap: 6px; border-radius: 0 0 14px 14px; }
 .am-hero-wrap.dim .am-hero { opacity: .55; }
@@ -25,7 +26,7 @@
 .am-line { display: block; height: 6px; border-radius: 3px; background: #e2e5ea; }
 .am-photo { display: block; height: 70px; border-radius: 10px; background: #d5d9df; }
 .am-phone.small .am-photo { height: 40px; }
-.am-cap { font-size: 7px; font-weight: 800; color: #555; margin-top: 2px; }
+.am-phone .am-cap { font-size: 7px; font-weight: 800; color: #555; margin-top: 2px; }
 .am-nav { display: flex; justify-content: space-around; align-items: center; padding: 6px 8px 10px; background: #fff; border-top: 1px solid #eee; margin-top: auto; }
 .am-nav i { width: 10px; height: 10px; border-radius: 3px; background: #d5d9df; }
 .am-nav i.plus { width: 16px; height: 16px; border-radius: 6px; background: #F52235; }
@@ -33,7 +34,7 @@
 .am-phone.small .am-nav i.plus { width: 11px; height: 11px; }
 
 /* El anuncio: siempre en rojo Pichea con borde que late, para que se vea dónde va. */
-.am-ad { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; border-radius: 10px; padding: 7px; color: #fff; background: linear-gradient(135deg, #F52235, #b5121f); background-size: cover; background-position: center; outline: 2px solid #F52235; outline-offset: 2px; animation: am-pulse 1.8s ease-in-out infinite; overflow: hidden; isolation: isolate; }
+.am-ad { position: relative; display: flex; flex-direction: column; text-align: left; align-items: stretch; justify-content: flex-end; gap: 2px; border-radius: 10px; padding: 7px; color: #fff; background: linear-gradient(135deg, #F52235, #b5121f); background-size: cover; background-position: center; outline: 2px solid #F52235; outline-offset: 2px; animation: am-pulse 1.8s ease-in-out infinite; overflow: hidden; isolation: isolate; }
 .am-ad.img::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0,0,0,.8), rgba(0,0,0,.25)); }
 .am-k, .am-t, .am-s, .am-b { flex: none; }
 .am-phone.small .am-k, .am-phone.small .am-s { display: none; }
