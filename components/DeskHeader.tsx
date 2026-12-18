@@ -48,10 +48,10 @@ export default function DeskHeader() {
 
         <div className="dhead-actions">
           <LanguageToggle/><ThemeToggle className="dhead-ic" />
-          <Link href="/mensajes" className="dhead-ic" aria-label="Mensajes" title="Mensajes">
+          <Link href="/mensajes" className="dhead-ic dhead-message" aria-label="Mensajes" title="Mensajes">
             <Icon name="chat" size={20} />
           </Link>
-          <Link href="/perfil?tab=notificaciones" className="dhead-ic" aria-label="Notificaciones" title="Notificaciones">
+          <Link href="/perfil?tab=notificaciones" className="dhead-ic dhead-notice" aria-label="Notificaciones" title="Notificaciones">
             <Icon name="bell" size={20} />
           </Link>
           <Link href="/perfil" className="dhead-ic" aria-label="Mi perfil" title="Mi perfil">

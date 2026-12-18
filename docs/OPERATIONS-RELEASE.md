@@ -33,3 +33,8 @@ La sección de tiempo aparece cerrada inicialmente como una barra compacta con u
 - Signed-in /trip, /perfil/calendario, /perfil/alertas: private trips, agenda (includes bookings and tickets), opt-in alerts; no route optimization or external delivery. Vercel cron /api/cron/alertas at 8 AM PR, requires CRON_SECRET in production.
 - /perfil/reclamaciones, /panel/reputacion, /admin/reclamaciones: cases associated with user's actual booking or order; private messages, merchant/team scope, admin resolution, no automatic financial adjustment. Database migration scripts/discovery.sql applied with RLS and server-only grants, status changes atomic.
 - ES/EN toggle in shared navigation and new pages, persisted locally. Legacy pages and authored business content may remain Spanish. No external translation service.
+
+## Corrección de tema y accesos rápidos
+- Mantener la cabecera y la navegación de marca negras en modo claro y oscuro. Nueva hoja final con tokens emparejados de fondo/texto para controles, selector ES/EN y superficies de contenido.
+- Accesos rápidos después del slider: alineación inicial al mismo margen del banner, sin sangría adicional, deslizamiento horizontal; AI y Cerca de mí primero. Corrige los estilos antiguos que podían ocultar el interruptor de tema en escritorio tras incorporar ES/EN.
+- Pruebas estáticas de regresión y contraste: `tests/theme-regression.test.mjs`. Requiere QA visual del despliegue cuando se reactive la cuota de Vercel.

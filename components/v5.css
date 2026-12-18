@@ -1,7 +1,7 @@
 /* ===== Pichea 2.5: header del home negro, sidebar de dashboards, tienda, factura ===== */
 
-/* --- Home: solo una franja negra arriba (logo y botones); el resto blanco --- */
-.home-top { background: #fff; box-shadow: 0 1px 0 var(--line); padding-left: 24px; padding-right: 24px; }
+/* --- Home: cabecera negra de marca en ambos modos --- */
+.home-top { background: #000; color: #fff; box-shadow: none; padding-left: 24px; padding-right: 24px; }
 .home-top > .home-brand {
   background: #000;
   margin: calc(-14px - env(safe-area-inset-top)) -24px 4px;
@@ -10,17 +10,10 @@
 }
 .home-top > .home-brand .logo-word { color: #fff !important; }
 .home-top > .home-brand .round-btn { background: #1f1f1f; color: #fff; border-color: #2e2e2e; box-shadow: none; }
-.home-top h1 { color: #141414; }
-.home-top .home-lead { color: #666; }
-.home-top .ai-pill { background: #f4f4f5; color: #141414; border-color: var(--line); }
-html.dark .home-top { background: #000; box-shadow: none; }
-html.dark .home-top h1 { color: #f2f2f2; }
-html.dark .home-top .ai-pill { background: #1f1f1f; color: #fff; border-color: #2e2e2e; }
+.home-top h1 { color: #fff; }
+.home-top .home-lead { color: #cfcfcf; }
 @media (min-width: 1024px) {
-  /* En computadora la barra negra de arriba ya es la franja: el inicio queda blanco */
   html:not(.app-mode) .home-top > .home-brand { display: none; }
-  html:not(.app-mode) .home-top { background: #fff !important; }
-  html.dark:not(.app-mode) .home-top { background: #141414 !important; }
 }
 
 /* --- Dark mode: negro y grises --- */

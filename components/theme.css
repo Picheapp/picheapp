@@ -1,0 +1,152 @@
+/* Final theme contract: the brand header stays black in both modes.
+   Content surfaces follow the saved preference, not the header palette. */
+:root {
+  color-scheme: light;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --ink: #141414;
+  --control-surface: #f4f4f5;
+  --control-ink: #141414;
+  --control-muted: #555555;
+  --header-bg: #000000;
+  --header-ink: #ffffff;
+  --header-muted: #cfcfcf;
+  --header-control: #1f1f1f;
+  --header-line: #444444;
+}
+html.dark {
+  color-scheme: dark;
+  --card: #141414;
+  --surface: #141414;
+  --ink: #f2f2f2;
+  --control-surface: #222222;
+  --control-ink: #f2f2f2;
+  --control-muted: #b1b1b1;
+}
+/* Brand surfaces do not inherit the light or dark page's foreground. */
+html .home-top, html.dark .home-top,
+html .hero, html.dark .hero,
+html .dash-hero, html.dark .dash-hero {
+  background: var(--header-bg);
+  color: var(--header-ink);
+}
+html .home-top h1, html .home-top .logo-word,
+html .hero h1, html .dash-hero h1 {
+  color: var(--header-ink);
+}
+html .home-top .home-lead, html .hero .loc,
+html .dash-hero p, html .home-top .loc {
+  color: var(--header-muted);
+}
+html .home-top > .home-brand .round-btn,
+html .home-top .hq-row .hq-pill,
+html .home-top .hq-row .ai-pill {
+  background: var(--header-control);
+  color: var(--header-ink);
+  border-color: var(--header-line);
+}
+html .home-top > .home-banner + .hq-row {
+  justify-content: flex-start;
+  align-self: stretch;
+  margin-inline: 0;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+html .home-top .hq-row > a { flex: 0 0 auto; }
+html .home-top .hq-row > a:focus-visible,
+html .home-top .round-btn:focus-visible,
+html .dhead .dhead-ic:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+/* A consistently dark language selector on black headers;
+   white selected segment must always have dark lettering. */
+html :is(.home-brand,.dhead,.hero,.dash-hero) .language-toggle {
+  background: var(--header-control);
+  color: var(--header-ink);
+  border-color: var(--header-line);
+}
+html :is(.home-brand,.dhead,.hero,.dash-hero) .language-toggle button[aria-pressed="true"],
+html.dark :is(.home-brand,.dhead,.hero,.dash-hero) .language-toggle button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #141414;
+}
+html .topbar .language-toggle {
+  background: var(--card);
+  color: var(--text);
+}
+html .language-toggle button:focus-visible { outline: 2px solid #2684ff; outline-offset: 1px; }
+
+/* Light search fields use dark text; dark fields use light text.
+   Popover headings and options must remain legible independently. */
+html .home-top .search-v3 {
+  background: var(--card);
+  color: var(--control-muted);
+  border-color: var(--card);
+}
+html .home-top .search-v3 input { color: var(--control-ink); }
+html .home-top .search-v3 input::placeholder { color: var(--control-muted); opacity: 1; }
+html .home-top .hs-town,
+html .home-top .search-filter {
+  background: var(--control-surface);
+  color: var(--control-ink);
+  border-color: var(--line);
+}
+html .home-top .hs-pop {
+  background: var(--card);
+  color: var(--control-ink);
+  border: 1px solid var(--line);
+}
+html .home-top .hs-pop > b { color: var(--control-muted); }
+html .home-top .hs-sug { background: var(--control-surface); color: var(--control-ink); }
+html .home-top .hs-town select option {
+  background: var(--card);
+  color: var(--control-ink);
+}
+html.dark .search { background: var(--control-surface); color: var(--control-ink); }
+html.dark .search input { color: var(--control-ink); }
+html.dark .search input::placeholder { color: var(--control-muted); opacity: 1; }
+html.dark .bnav a { color: #bdbdbd; }
+html.dark .bnav a.on { color: #ff6875; }
+html.dark .section-title a { color: #ff6875; }
+/* Common content surfaces that previously used unpaired hard-coded colors. */
+html.dark .ops-card input:not([type=checkbox]),
+html.dark .ops-card select, html.dark .ops-card textarea, html.dark .ops-picker select {
+  background: var(--control-surface);
+  color: var(--control-ink);
+  border-color: #444444;
+}
+html.dark .ops-photo-picker, html.dark .ops-place { border-color: var(--line); }
+html.dark .ops-place span { color: #ff8792; }
+html.dark .claim { color: #231b0a; }
+html.dark .cat-badge { background: #ffffff; }
+html.dark .credit { color: var(--muted); }
+
+@media (min-width: 1024px) {
+  html:not(.app-mode) .dhead {
+    background: var(--header-bg);
+    color: var(--header-ink);
+  }
+  html:not(.app-mode) .dhead .logo-word,
+  html:not(.app-mode) .dhead-nav a.on { color: var(--header-ink); }
+  html:not(.app-mode) .dhead-nav a { color: var(--header-muted); }
+  html:not(.app-mode) .dhead-search,
+  html:not(.app-mode) .dhead-ic {
+    background: var(--header-control);
+    color: var(--header-ink);
+  }
+  html:not(.app-mode) .dhead-search input { color: var(--header-ink); }
+  html:not(.app-mode) .dhead-search input::placeholder { color: #cccccc; opacity: 1; }
+  html:not(.app-mode) .dhead-actions .theme-control { display: flex; flex: 0 0 auto; }
+  html:not(.app-mode) .dtabs.side .dt-head { color: #b8b8b8; }
+}
+
+/* Keep all three actions and language switch inside very narrow phone screens. */
+@media (max-width: 360px) {
+  html .home-top { padding-inline: 16px; }
+  html .home-top > .home-brand { margin-inline: -16px; padding-inline: 16px; }
+  html .home-top > .home-brand .logo-word { font-size: 17px; }
+  html .home-top > .home-brand .round-btn { width: 32px; height: 32px; flex-shrink: 0; }
+}

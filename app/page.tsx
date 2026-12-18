@@ -126,11 +126,11 @@ export default async function Home() {
           <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />
         </div>
         <nav className="hq-row" aria-label="Accesos rápidos">
-          <Link href="/radar" className="hq-pill">Pichea Radar</Link><Link href="/trip" className="hq-pill">Pichea Trip</Link><Link href="/perfil/alertas" className="hq-pill"><T es="Alertas" en="Alerts"/></Link>
           <Link href="/asistente" className="ai-pill">
             ✨ <T es="Pregúntale a Pichea AI" en="Ask Pichea AI"/>
           </Link>
           <Link href="/mapa?cerca=1" className="hq-pill">📍 <T es="Cerca de mí" en="Near me"/></Link>
+          <Link href="/radar" className="hq-pill">Pichea Radar</Link><Link href="/trip" className="hq-pill">Pichea Trip</Link><Link href="/perfil/alertas" className="hq-pill"><T es="Alertas" en="Alerts"/></Link>
           <Link href="/ofertas" className="hq-pill">🏷️ <T es="Ofertas de hoy" en="Today’s offers"/></Link>
           <Link href="/fin-de-semana" className="hq-pill">🎉 <Tx text="Este fin de semana"/></Link>
           <Link href="/tv" className="hq-pill">▶ Pichea TV</Link>
