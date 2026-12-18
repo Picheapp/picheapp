@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   capture:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,10 @@ jobs:
           set -euo pipefail
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
-          sdkmanager --install "platforms;android-37" "system-images;android-36;google_apis;x86_64" "emulator" "platform-tools"
-          echo no | avdmanager create avd --force --name pichea-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_7
+          SDK_TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          test -x "$SDK_TOOLS/sdkmanager"
+          "$SDK_TOOLS/sdkmanager" --install "platforms;android-37" "system-images;android-36;google_apis;x86_64" "emulator" "platform-tools"
+          echo no | "$SDK_TOOLS/avdmanager" create avd --force --name pichea-api36 --package "system-images;android-36;google_apis;x86_64" --device pixel_7
       - name: Build diagnostic APK
         working-directory: mobile
         run: |
