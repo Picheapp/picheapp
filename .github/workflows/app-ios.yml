@@ -132,7 +132,7 @@ jobs:
               xcrun simctl terminate "$device" com.picheapp.picheapp 2>/dev/null || true
               xcrun simctl install "$device" "$app"
               xcrun simctl launch "$device" com.picheapp.picheapp
-              sleep 8
+              if [[ "$title" == 01-inicio ]]; then sleep 25; else sleep 12; fi
               xcrun simctl io "$device" screenshot "$RUNNER_TEMP/PicheaCaptures/$label-$title.png"
             done
             xcrun simctl shutdown "$device"
