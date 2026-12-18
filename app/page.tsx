@@ -204,6 +204,26 @@ export default async function Home() {
               </div>
             </section>
             {i === 1 && (
+              <>
+              <section className="section wknd-wrap">
+                <Link href="/fin-de-semana" className="wknd-pill">
+                  <span className="wknd-ic" aria-hidden="true">✨</span>
+                  <span className="wknd-tx">
+                    <b>¿Qué hacer este fin de semana?</b>
+                    <small>Eventos, lugares y Pichea TV</small>
+                  </span>
+                  <span className="wknd-go" aria-hidden="true">→</span>
+                </Link>
+              </section>
+
+              {tv.videos.length > 0 && (
+                <section className="section home-tv">
+                  <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
+                </section>
+              )}
+              </>
+            )}
+            {i === 1 && (
               <section className="section">
                 <Link href="/publicar" className="addbar">
                   <span>
@@ -217,22 +237,6 @@ export default async function Home() {
           </Fragment>
         );
       })}
-
-      <section className="section">
-        <Link href="/fin-de-semana" className="addbar">
-          <span>
-            <b>¿Qué hacer este fin de semana?</b>
-            <small>Eventos, Pichea TV, noticias y lugares para salir</small>
-          </span>
-          <span className="addbtn">Ver planes</span>
-        </Link>
-      </section>
-
-      {tv.videos.length > 0 && (
-        <section className="section home-tv">
-          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
-        </section>
-      )}
 
       {deals.deals.length > 0 && (
         <section className="section">
