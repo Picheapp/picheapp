@@ -32,13 +32,27 @@ export function applePem(raw: string): string {
   return t;
 }
 
+// Apple verifies the signature. Avoid advertising a stale or mismatched secret,
+// and fall back to signing a fresh one if a Sign in with Apple key is available.
+function configuredSecret(env: Record<string, string | undefined>, now: number) {
+  const token = env.APPLE_NATIVE_CLIENT_SECRET?.trim();
+  if (!token || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
+  try {
+    const payload = claims(token);
+    if (payload.aud === 'https://appleid.apple.com' && payload.sub === env.APPLE_NATIVE_CLIENT_ID?.trim() &&
+        typeof payload.exp === 'number' && payload.exp > now / 1000 + 60) return token;
+  } catch { /* Malformed JWT. */ }
+  return null;
+}
+
 /** Names which part of the Apple setup is wrong, never its value. */
 export function appleConfigProblem(env: Record<string, string | undefined> = process.env): string | null {
   const out: string[] = [];
-  if (!/^[A-Za-z0-9.-]{1,255}$/.test(env.APPLE_NATIVE_CLIENT_ID ?? '')) out.push('client_id');
+  if (!/^[A-Za-z0-9.-]{1,255}$/.test(env.APPLE_NATIVE_CLIENT_ID?.trim() ?? '')) out.push('client_id');
   const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim().replace(/^["']|["']$/g, '');
   if (!/^[A-Za-z0-9+/]{43}=$/.test(key)) out.push('revocation_key_format(len=' + key.length + ')');
-  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(env.APPLE_NATIVE_CLIENT_SECRET ?? '')) {
+  if (!configuredSecret(env, Date.now())) {
+    if (env.APPLE_NATIVE_CLIENT_SECRET) out.push('invalid_or_expired_secret');
     if (!/^[A-Z0-9]{10}$/.test((env.APPLE_TEAM_ID ?? '').trim())) out.push('team_id');
     if (!/^[A-Z0-9]{10}$/.test((env.APPLE_KEY_ID ?? '').trim())) out.push('key_id');
     const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
@@ -52,9 +66,9 @@ let cachedSecret: { key: string; value: string; until: number } | null = null;
 
 /** Builds Apple's ES256 client secret from the Sign in with Apple key, so it never expires in Vercel. */
 export function appleClientSecret(env: Record<string, string | undefined> = process.env, now = Date.now()): string {
-  const given = env.APPLE_NATIVE_CLIENT_SECRET ?? '';
-  if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(given)) return given;
-  const id = env.APPLE_NATIVE_CLIENT_ID ?? '';
+  const given = configuredSecret(env, now);
+  if (given) return given;
+  const id = env.APPLE_NATIVE_CLIENT_ID?.trim() ?? '';
   const team = (env.APPLE_TEAM_ID ?? '').trim();
   const kid = (env.APPLE_KEY_ID ?? '').trim();
   const pem = applePem(env.APPLE_NATIVE_PRIVATE_KEY ?? '');
@@ -73,7 +87,7 @@ export function appleClientSecret(env: Record<string, string | undefined> = proc
 }
 
 export function appleConfig(env = process.env): AppleConfig {
-  const id = env.APPLE_NATIVE_CLIENT_ID ?? '';
+  const id = env.APPLE_NATIVE_CLIENT_ID?.trim() ?? '';
   const key = (env.APPLE_REVOCATION_KEY_V1 ?? '').trim().replace(/^["']|["']$/g, '');
   if (!/^[A-Za-z0-9.-]{1,255}$/.test(id) || !/^[A-Za-z0-9+/]{43}=$/.test(key)) throw new Error('Apple authorization unavailable');
   let secret: string;

@@ -5,6 +5,7 @@ import AuthForm from '@/app/entrar/AuthForm';
 import { getSession } from '@/lib/auth';
 import { hasSupabase } from '@/lib/supabase/env';
 import { signOutAdmin } from '@/app/actions';
+import { safeNext } from '@/lib/social-login';
 
 export const metadata = { title: 'Entrar al admin — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 /** Entrada del panel de administración. Solo entran las cuentas con rol de administrador. */
 export default async function AdminEntrar({ searchParams }: { searchParams: Promise<{ next?: string; noadmin?: string }> }) {
   const sp = await searchParams;
-  const next = sp.next && sp.next.startsWith('/') && !sp.next.startsWith('//') ? sp.next : '/admin';
+  const next = safeNext(sp.next || '/admin');
   const se = await getSession().catch(() => null);
   if (se?.isAdmin && !se.profile.banned) redirect(next);
 
@@ -45,7 +46,7 @@ export default async function AdminEntrar({ searchParams }: { searchParams: Prom
             <h2 className="adm-title">Entrar al admin</h2>
             <p className="adm-sub">Usa tu cuenta de administrador de Pichea.</p>
             <Suspense fallback={null}>
-              <AuthForm adminMode />
+              <AuthForm adminMode next={next} />
             </Suspense>
             <Link href="/" className="adm-back">Volver a Pichea</Link>
           </>
