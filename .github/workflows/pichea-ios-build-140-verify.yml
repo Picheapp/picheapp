@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     defaults:
       run:
@@ -27,6 +27,13 @@ jobs:
           test -s ios/App/App/Assets.xcassets/OpeningLogo.imageset/OpeningLogo.jpeg
           node tests/verify-apple.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ios/App/App/App.entitlements
           node --test ../tests/apple-native.test.mjs
+      - name: Verify Xcode 27 and iOS SDK 27
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: $sdk"
+          [[ "$sdk" == 27.* ]]
       - run: npm ci
       - run: npx cap sync ios
       - name: Compile and verify the 140 device build without uploading
@@ -37,6 +44,10 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx com.picheapp.picheapp
           /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist" | grep -Fx 6.5.0
           /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist" | grep -Fx 140
+          /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$app/Info.plist" | grep -E '^iphoneos27[.]'
+          /usr/libexec/PlistBuddy -c 'Print NSLocationAlwaysAndWhenInUseUsageDescription' "$app/Info.plist" | grep -F 'Cerca de mí'
+          /usr/libexec/PlistBuddy -c 'Print NSLocationWhenInUseUsageDescription' "$app/Info.plist" | grep -F 'Cerca de mí'
+          if /usr/libexec/PlistBuddy -c 'Print UIBackgroundModes' "$app/Info.plist" 2>/dev/null | grep -q -w location; then exit 1; fi
           test -s "$app/Assets.car"
           test -f "$app/Capacitor_Capacitor.bundle/PrivacyInfo.xcprivacy"
           node -e 'if(require(process.argv[1]).plugins.StatusBar.overlaysWebView !== true)process.exit(1)' "$app/capacitor.config.json"

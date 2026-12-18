@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Pichea usa tu ubicación para mostrarte negocios, playas y eventos cerca de ti.</string>
+	<string>PICHEA usa tu ubicación para mostrarte negocios, playas y eventos cerca de ti cuando usas «Cerca de mí». No usamos tu ubicación en segundo plano.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>PICHEA usa tu ubicación para mostrarte negocios, playas y eventos cerca de ti cuando usas «Cerca de mí». No usamos tu ubicación en segundo plano.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Pichea usa la cámara para que subas fotos y videos de tu negocio.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
