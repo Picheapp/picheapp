@@ -35,7 +35,7 @@ import DealCard from '@/components/DealCard';
 import { activeAds, adHref } from '@/lib/ads';
 import { CTA_LABEL } from '@/lib/adFormats';
 import { getCommunity, reviewSignals, publicAuthors } from '@/lib/community';
-import Community, { ReportContent } from './Community';
+import Community, { ReportContent, CommunityNotice } from './Community';
 import ReviewMedia from './ReviewMedia';
 import { getReviewMedia } from '@/lib/review-media';
 import { voteHelpful } from '@/app/actions/community';
@@ -157,7 +157,8 @@ export default async function BusinessPage({
 
   const img = listingImage(l);
   const cat = categories.find((c) => c.slug === l.category);
-  const taskCategory = TASK_CATS.find(c=>c.slug === l.category.replace('electricistas','electricista').replace('plomeros','plomero').replace('mecanicos','mecanico'));
+  const taskAliases: Record<string,string> = {contratistas:'handyman','servicios-digitales':'digital',dj:'eventos',electricistas:'electricista',plomeros:'plomero',mecanicos:'mecanico'};
+  const taskCategory = TASK_CATS.find(c=>c.slug === (taskAliases[l.category] || l.category)) || (cat?.section==='servicios' ? TASK_CATS.find(c=>c.slug==='otros') : undefined);
   const week = weekOf(l);
   const phone = digits(l.phone);
   const wa = digits(l.whatsapp) || phone;
@@ -523,6 +524,7 @@ export default async function BusinessPage({
               ))}
             </div>
           )}
+          {comunidad?.startsWith('archivo') && <CommunityNotice code={comunidad}/>}
           {resena === 'ok' && (
             <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>
               ¡Gracias! Tu reseña se publicó.

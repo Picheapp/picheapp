@@ -51,7 +51,7 @@ export const SIN_BANNER = ['admin', 'sistema', 'panel', 'entrar', 'auth', 'factu
 /** True en páginas de trabajo, pago o impresión, donde no van anuncios. */
 export const noAdsHere = (path: string) => {
   const seg = path.split('/')[1] || '';
-  return SIN_BANNER.includes(seg) || (seg === 'vender' && path !== '/vender') || path.endsWith('/nueva') || path.endsWith('/nuevo');
+  return SIN_BANNER.includes(seg) || seg === 'comunidad' || path.startsWith('/perfil/') || (seg === 'vender' && path !== '/vender') || path.endsWith('/nueva') || path.endsWith('/nuevo');
 };
 
 /** Banner arriba de cada página: anuncios pagados (Ads Manager) que rotan con un mensaje de Pichea para esa sección. */

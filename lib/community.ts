@@ -32,20 +32,16 @@ export async function reviewSignals(listingId: string, reviews: {id:string; user
   if (!c || !reviews.length) return {};
   const se = await getSession();
   const uid = se && !se.profile.banned ? se.user.id : null;
-  const [bookings, votes] = await Promise.all([
+  const ids=reviews.map(r=>r.id);
+  const [bookings, counts, ownVotes] = await Promise.all([
     c.from('bookings').select('user_id,date').eq('listing_id',listingId).eq('checked_in',true).eq('status','confirmed').in('user_id',reviews.map(r=>r.user_id)).limit(1000),
-    Promise.all(reviews.map(async r => {
-      const [total, ownVote] = await Promise.all([
-        c.from('review_helpful').select('review_id',{count:'exact',head:true}).eq('review_id',r.id),
-        uid ? c.from('review_helpful').select('review_id').eq('review_id',r.id).eq('user_id',uid).maybeSingle() : Promise.resolve({data:null}),
-      ]);
-      return [r.id,{count:total.count ?? 0,voted:Boolean(ownVote.data),available:!total.error}] as const;
-    })),
+    c.from('review_helpful_counts').select('review_id,votes').in('review_id',ids),
+    uid ? c.from('review_helpful').select('review_id').eq('user_id',uid).in('review_id',ids) : Promise.resolve({data:[]}),
   ]);
-  const byId = new Map(votes);
+  const byId = new Map((counts.data || []).map(c=>[c.review_id,Number(c.votes)]));
+  const voted = new Set((ownVotes.data||[]).map(v=>v.review_id));
   return Object.fromEntries(reviews.map(r=>{
-    const v=byId.get(r.id);
-    return [r.id,{verified:Boolean(bookings.data?.some(b=>b.user_id===r.user_id && b.date <= prDate(new Date(r.created_at)))),count:v?.count ?? 0,voted:v?.voted ?? false,own:uid===r.user_id}];
+    return [r.id,{verified:Boolean(bookings.data?.some(b=>b.user_id===r.user_id && b.date <= prDate(new Date(r.created_at)))),count:byId.get(r.id) ?? 0,voted:voted.has(r.id),own:uid===r.user_id}];
   }));
 }
 

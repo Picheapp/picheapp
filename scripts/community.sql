@@ -109,3 +109,8 @@ begin
     alter policy bookings_insert_own on public.bookings with check (user_id = auth.uid() and status = 'pending' and checked_in = false);
   end if;
 end $$;
+-- Una consulta agregada por ficha evita una solicitud a la base por reseña.
+create or replace view public.review_helpful_counts with (security_invoker = true) as
+select review_id, count(*)::bigint as votes from public.review_helpful group by review_id;
+revoke all on public.review_helpful_counts from public, anon, authenticated;
+grant select on public.review_helpful_counts to service_role;
