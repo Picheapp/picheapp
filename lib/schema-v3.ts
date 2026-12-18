@@ -1,4 +1,4 @@
-// Tablas nuevas de Pichea 3: estadísticas, Pichea TV y noticias/blog.
+// Tablas nuevas de Pichea 3: estadísticas, Pichea TV, noticias/blog, ofertas y anuncios.
 // Solo crean cosas nuevas (if not exists). No borran ni cambian datos que ya existen.
 // Se activan desde /admin?tab=estadisticas con el botón "Activar", o corriendo scripts/migrate.mjs.
 
@@ -106,6 +106,28 @@ export const SCHEMA_V3 = `
   create index if not exists deal_vouchers_deal_idx on public.deal_vouchers (deal_id, status);
   create index if not exists deal_vouchers_user_idx on public.deal_vouchers (user_id, created_at desc);
   alter table public.deal_vouchers enable row level security;
+
+  -- Anuncios: formatos, formas de pago (día, vistas, clics, WhatsApp, clientes) y clientes que dejan sus datos.
+  alter table if exists public.ad_campaigns add column if not exists format text;
+  alter table if exists public.ad_campaigns add column if not exists model text not null default 'day';
+  alter table if exists public.ad_campaigns add column if not exists rate numeric;
+  alter table if exists public.ad_campaigns add column if not exists cta text not null default 'visit';
+  alter table if exists public.ad_campaigns add column if not exists sub text;
+  alter table if exists public.ad_campaigns add column if not exists wa_clicks int not null default 0;
+  alter table if exists public.ad_campaigns add column if not exists leads int not null default 0;
+  create table if not exists public.ad_leads (
+    id uuid primary key default gen_random_uuid(),
+    campaign_id uuid not null,
+    listing_id text not null,
+    name text not null,
+    phone text not null,
+    email text,
+    message text,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists ad_leads_campaign_idx on public.ad_leads (campaign_id, created_at desc);
+  create index if not exists ad_leads_listing_idx on public.ad_leads (listing_id, created_at desc);
+  alter table public.ad_leads enable row level security;
 `;
 
 /** Corre el esquema nuevo con la conexión de Postgres del proyecto. Devuelve un error legible o null. */

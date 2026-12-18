@@ -31,6 +31,8 @@ import { publicOffers } from '@/lib/offers';
 import { claimOffer } from '@/app/actions/offers';
 import { liveDeals } from '@/lib/deals';
 import DealCard from '@/components/DealCard';
+import { activeAds, adHref } from '@/lib/ads';
+import { CTA_LABEL } from '@/lib/adFormats';
 
 export const revalidate = 60;
 
@@ -154,7 +156,7 @@ export default async function BusinessPage({
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
-  const [tv, offers, deals] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals)]);
+  const [tv, offers, deals, sponsored] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => [])]);
 
   return (
     <div>
@@ -449,6 +451,24 @@ export default async function BusinessPage({
             </div>
           </div>
         )}
+
+        {sponsored.map((a) => (
+          <div key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Te puede interesar</span>
+            <a href={adHref(a)} className="ad-listing">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {(a.image_url || a.photo) && <img src={(a.image_url || a.photo) as string} alt="" loading="lazy" />}
+              <div style={{ minWidth: 0 }}>
+                <span className="k">Patrocinado · {a.name}</span>
+                <b>{a.headline}</b>
+                {a.sub && <span>{a.sub}</span>}
+                <span style={{ display: 'block', color: '#F52235', fontWeight: 800, marginTop: 4 }}>{CTA_LABEL[a.cta] || 'Ver más'} →</span>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/ad?v=${a.id}`} alt="" width={1} height={1} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+            </a>
+          </div>
+        ))}
 
         <div id="resenas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="row between">
