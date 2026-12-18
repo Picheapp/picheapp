@@ -6,7 +6,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
-import LocationChip from '@/components/LocationChip';
+import HomeSearch from '@/components/HomeSearch';
 import { ListingCard, ListingRow } from '@/components/ListingCard';
 import { categories } from '@/lib/data';
 import { getListings, hasPhoto } from '@/lib/db';
@@ -15,6 +15,12 @@ import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
 import Stories, { type StoryItem } from '@/components/Stories';
 import { createAdminClient } from '@/lib/supabase/server';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
+import NewsCard from '@/components/NewsCard';
+import { getPosts } from '@/lib/news';
+import DealCard from '@/components/DealCard';
+import { liveDeals } from '@/lib/deals';
 
 export const revalidate = 60;
 
@@ -33,9 +39,11 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, st] = await Promise.all([getListings(), activeAds('home'), getSettings()]);
-  // En el inicio solo salen negocios con foto propia.
-  const listings = all.filter(hasPhoto);
+  const [all, ads, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
+  // En el inicio solo salen negocios con foto propia, y una sola vez cada uno aunque esté repetido en el directorio.
+  const keyOf = (l: { name: string; town?: string | null }) => `${l.name}|${l.town || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|[^a-z0-9|]/g, '');
+  const seenKey = new Set<string>();
+  const listings = all.filter(hasPhoto).filter((l) => (seenKey.has(keyOf(l)) ? false : (seenKey.add(keyOf(l)), true)));
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
   let events: HomeEv[] = [];
   let stories: StoryItem[] = [];
@@ -79,20 +87,20 @@ export default async function Home() {
             </Link>
           </div>
         </div>
-        <LocationChip />
-        <form className="search search-v3" action="/buscar" role="search">
-          <Icon name="search" size={20} />
-          <input name="q" placeholder={st.home_search} aria-label="Buscar" />
-          <Link href="/buscar" className="search-filter" aria-label="Filtros">
-            <Icon name="sliders" size={18} />
-          </Link>
-        </form>
+        <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
           <HeroSlider />
         </div>
-        <Link href="/asistente" className="ai-pill">
-          ✨ Pregúntale a Pichea AI
-        </Link>
+        <nav className="hq-row" aria-label="Accesos rápidos">
+          <Link href="/asistente" className="ai-pill">
+            ✨ Pregúntale a Pichea AI
+          </Link>
+          <Link href="/mapa?cerca=1" className="hq-pill">📍 Cerca de mí</Link>
+          <Link href="/ofertas" className="hq-pill">🏷️ Ofertas de hoy</Link>
+          <Link href="/fin-de-semana" className="hq-pill">🎉 Este fin de semana</Link>
+          <Link href="/tv" className="hq-pill">▶ Pichea TV</Link>
+          <Link href="/buscar?r=1" className="hq-pill">📅 Reservar</Link>
+        </nav>
       </header>
 
       <section className="section home-cats">
@@ -196,6 +204,15 @@ export default async function Home() {
               </div>
             </section>
             {i === 1 && (
+              <>
+              {tv.videos.length > 0 && (
+                <section className="section home-tv">
+                  <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
+                </section>
+              )}
+              </>
+            )}
+            {i === 1 && (
               <section className="section">
                 <Link href="/publicar" className="addbar">
                   <span>
@@ -209,6 +226,34 @@ export default async function Home() {
           </Fragment>
         );
       })}
+
+      {deals.deals.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Ofertas</h2>
+            <Link href="/ofertas">Ver todas</Link>
+          </div>
+          <div className="hscroll">
+            {deals.deals.map((d) => (
+              <DealCard key={d.id} d={d} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {news.posts.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Noticias de Puerto Rico</h2>
+            <Link href="/noticias">Ver todas</Link>
+          </div>
+          <div className="hscroll">
+            {news.posts.map((p) => (
+              <NewsCard key={p.id} p={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">

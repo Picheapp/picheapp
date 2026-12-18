@@ -3,8 +3,9 @@
 import CatIcon from '@/components/CatIcon';
 
 import { useEffect, useRef, useState } from 'react';
+import { openState, type Week } from '@/lib/hours';
 
-export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean };
+export type Pin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean; week?: Week | null };
 
 type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; bindPopup: (h: string) => LeafletLayer };
 type Bounds = { contains: (ll: [number, number]) => boolean };
@@ -46,6 +47,13 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
   const [me, setMe] = useState<[number, number] | null>(null);
   const [radius, setRadius] = useState(10);
   const [inView, setInView] = useState<string[]>([]);
+  const [openNow, setOpenNow] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const isOpen = (p: Pin) => Boolean(p.week && openState(p.week, new Date())?.open);
 
   useEffect(() => {
     let alive = true;
@@ -77,13 +85,14 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     if (!ready || !L || !map.current) return;
     layers.current.forEach((l) => l.remove());
     layers.current = pins
-      .filter((p) => !cat || p.cat === cat)
+      .filter((p) => (!cat || p.cat === cat) && (!openNow || isOpen(p)))
       .map((p) =>
         L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
           .addTo(map.current)
           .bindPopup(`<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="/negocio/${encodeURIComponent(p.id)}">Ver negocio →</a>`),
       );
-  }, [ready, cat, pins]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cat, pins, openNow, tick]);
 
   function locate() {
     navigator.geolocation?.getCurrentPosition((pos) => {
@@ -93,6 +102,17 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     });
   }
 
+  // Desde "Cerca de mí" en el inicio: abierto ahora y centrado donde estás.
+  const auto = useRef(false);
+  useEffect(() => {
+    if (!ready || auto.current) return;
+    if (new URLSearchParams(window.location.search).get('cerca') !== '1') return;
+    auto.current = true;
+    setOpenNow(true);
+    locate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   const km = (a: [number, number], b: [number, number]) => {
     const R = 6371;
     const dLat = ((b[0] - a[0]) * Math.PI) / 180;
@@ -100,7 +120,7 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(x));
   };
-  const visible = pins.filter((p) => !cat || p.cat === cat);
+  const visible = pins.filter((p) => (!cat || p.cat === cat) && (!openNow || isOpen(p)));
   const results = me
     ? visible
         .map((p) => ({ p, d: km(me, [p.lat, p.lng]) }))
@@ -131,6 +151,9 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
       <div className="row gap-8">
         <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
           📍 Cerca de mí
+        </button>
+        <button type="button" className={openNow ? 'cta' : 'cta navy'} style={{ height: 46, fontSize: 14, background: openNow ? '#1E6B3E' : undefined }} onClick={() => setOpenNow(!openNow)} aria-pressed={openNow}>
+          {openNow ? '🟢 Abierto ahora' : '🕒 Abierto ahora'}
         </button>
         {me && (
           <select className="pill-btn" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radio" style={{ height: 46 }}>

@@ -8,6 +8,7 @@ import { tcat } from '@/lib/market';
 import { fmtSlot } from '@/lib/booking';
 import { signOut, setBookingStatus } from '@/app/actions';
 import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/more';
+import { levelOf } from '@/lib/offers';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -146,7 +147,24 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
               <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
-              <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), boletos (+5) y compras ($1 = 1 pt).</span>
+              {(() => {
+                const lv = levelOf(se.profile.points);
+                return (
+                  <>
+                    <span style={{ fontSize: 14, fontWeight: 800 }}>
+                      Nivel {lv.name}
+                      {lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}
+                    </span>
+                    {lv.next && (
+                      <div className="st-progress" style={{ background: '#333' }}>
+                        <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
+                      </div>
+                    )}
+                    <span style={{ fontSize: 12, color: '#c9d4e3' }}>{lv.perk}</span>
+                  </>
+                );
+              })()}
+              <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt).</span>
             </div>
           </Sec>
           <Sec>

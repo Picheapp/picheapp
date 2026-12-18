@@ -3,6 +3,7 @@ import Icon from '@/components/Icon';
 import TopBar from '@/components/TopBar';
 import CategoryChip from '@/components/CategoryChip';
 import Results from '@/components/Results';
+import { SearchHit } from '@/components/Hit';
 import { categories, searchCategories } from '@/lib/data';
 import { getListings, getRatings } from '@/lib/db';
 import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
@@ -113,6 +114,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   return (
     <>
       <TopBar title="Buscar" />
+      {query && <SearchHit q={query} town={smart?.town || null} ids={found.slice(0, 24).map((l) => l.id)} />}
       <section className="section">
         <form className="search soft" action="/buscar" role="search">
           <Icon name="search" size={18} />
