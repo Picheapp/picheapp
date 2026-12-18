@@ -102,13 +102,12 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     });
   }
 
-  // Desde "Cerca de mí" en el inicio: abierto ahora y centrado donde estás.
+  // Desde "Cerca de mí" en el inicio: centrar sin activar filtros.
   const auto = useRef(false);
   useEffect(() => {
     if (!ready || auto.current) return;
     if (new URLSearchParams(window.location.search).get('cerca') !== '1') return;
     auto.current = true;
-    setOpenNow(true);
     locate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -169,6 +168,13 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
         <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : 'En esta zona del mapa'}</h2>
         <span className="sub">{results.length}</span>
       </div>
+      {ready && results.length === 0 && (
+        <p className="sub" role="status">
+          {openNow
+            ? 'No hay negocios con horario abierto en esta zona. Desactiva «Abierto ahora» para ver todos.'
+            : 'No hay negocios en esta zona con los filtros actuales.'}
+        </p>
+      )}
       <div className="list">
         {results.slice(0, 40).map(({ p, d }) => (
           <a key={p.id} href={`/negocio/${encodeURIComponent(p.id)}`} className="drow">
