@@ -50,6 +50,15 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
               <input id="title" name="title" maxLength={160} />
             </div>
             <div className="field">
+              <label htmlFor="show">Programa</label>
+              <input id="show" name="show" list="shows" maxLength={80} placeholder="Ej: CEO Podcast" />
+              <datalist id="shows">
+                {[...new Set(videos.map((v) => v.show).filter(Boolean))].map((x) => (
+                  <option key={x!} value={x!} />
+                ))}
+              </datalist>
+            </div>
+            <div className="field">
               <label htmlFor="listing">Negocio entrevistado (opcional)</label>
               <input id="listing" name="listing" placeholder="Nombre del negocio o enlace de su perfil en Pichea" />
             </div>
@@ -73,6 +82,7 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
                 <div style={{ minWidth: 0 }}>
                   <div className="t">{v.title}</div>
                   <div className="m">
+                    {v.show ? `${v.show} · ` : ''}
                     {v.featured ? 'En el inicio' : 'Solo en Pichea TV'}
                     {v.listing ? (
                       <>
@@ -91,6 +101,14 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
                     <input type="hidden" name="id" value={v.id} />
                     <input type="hidden" name="action" value="listing" />
                     <input name="listing" defaultValue={v.listing?.name || ''} placeholder="Negocio (nombre o enlace)" aria-label="Negocio" />
+                    <button className="btn-s" type="submit">
+                      Guardar
+                    </button>
+                  </form>
+                  <form action={tvAction} className="inline-form">
+                    <input type="hidden" name="id" value={v.id} />
+                    <input type="hidden" name="action" value="show" />
+                    <input name="show" list="shows" defaultValue={v.show || ''} placeholder="Programa" aria-label="Programa" />
                     <button className="btn-s" type="submit">
                       Guardar
                     </button>

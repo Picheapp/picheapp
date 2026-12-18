@@ -72,3 +72,26 @@ html.dark .dtabs { background: #000; }
   .st-card b { font-size: 24px; }
   .st-hrow { grid-template-columns: minmax(80px, 42%) 1fr auto; }
 }
+
+/* Ofertas en el perfil del negocio */
+.offer-card { flex-shrink: 0; width: 170px; background: linear-gradient(135deg, #fff5f5 0%, #fff 100%); border: 1.5px dashed var(--red); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.offer-pct { font-size: 30px; font-weight: 900; color: var(--red); line-height: 1; }
+.offer-t { font-size: 14px; font-weight: 700; }
+.offer-x { font-size: 12px; color: var(--muted); }
+.offer-card .btn-s { margin-top: 6px; }
+html.dark .offer-card { background: #1a0d0f; }
+
+/* Ofertas pagadas */
+.deal-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; color: var(--text); min-width: 0; }
+.hscroll .deal-card { width: 230px; flex-shrink: 0; }
+.deal-ph { aspect-ratio: 4 / 3; background: linear-gradient(135deg, #f52235, #000) center / cover no-repeat; position: relative; }
+.deal-off { position: absolute; top: 10px; left: 10px; background: var(--red); color: #fff; font-weight: 900; font-size: 14px; padding: 4px 9px; border-radius: 999px; }
+.deal-bd { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
+.deal-bd b { font-size: 15px; line-height: 1.3; }
+.deal-biz { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
+.deal-price { font-size: 18px; font-weight: 900; color: var(--red); display: flex; gap: 8px; align-items: baseline; }
+.deal-price s { font-size: 13px; color: var(--muted); font-weight: 600; }
+.deal-meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+.deal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .deal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+html.dark .deal-card { background: #141414; border-color: #2a2a2a; color: #f2f2f2; }

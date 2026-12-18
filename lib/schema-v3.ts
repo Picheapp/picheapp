@@ -28,6 +28,7 @@ export const SCHEMA_V3 = `
     sort int not null default 0,
     created_at timestamptz not null default now()
   );
+  alter table public.tv_videos add column if not exists show text;
   create index if not exists tv_videos_listing_idx on public.tv_videos (listing_id);
   alter table public.tv_videos enable row level security;
 
@@ -52,6 +53,59 @@ export const SCHEMA_V3 = `
   create index if not exists posts_status_idx on public.posts (status, published_at desc);
   create unique index if not exists posts_source_url_idx on public.posts (source_url) where source_url is not null;
   alter table public.posts enable row level security;
+
+  alter table public.coupons add column if not exists public boolean not null default false;
+  alter table public.coupons add column if not exists title text;
+  create table if not exists public.coupon_claims (
+    id uuid primary key default gen_random_uuid(),
+    coupon_id uuid not null references public.coupons(id) on delete cascade,
+    listing_id text not null references public.listings(id) on delete cascade,
+    user_id uuid not null references auth.users(id) on delete cascade,
+    code text not null unique,
+    redeemed_at timestamptz,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists coupon_claims_user_idx on public.coupon_claims (user_id, created_at desc);
+  alter table public.coupon_claims enable row level security;
+
+  create table if not exists public.deals (
+    id uuid primary key default gen_random_uuid(),
+    listing_id text not null references public.listings(id) on delete cascade,
+    owner_id uuid references auth.users(id) on delete set null,
+    title text not null,
+    description text not null default '',
+    terms text not null default '',
+    price numeric not null check (price > 0),
+    value numeric,
+    photo_url text,
+    quantity int,
+    sold int not null default 0,
+    max_per_user int not null default 5,
+    ends_at timestamptz not null,
+    redeem_until date,
+    status text not null default 'pending' check (status in ('pending','approved','rejected','paused')),
+    created_at timestamptz not null default now()
+  );
+  create index if not exists deals_status_idx on public.deals (status, ends_at);
+  create index if not exists deals_listing_idx on public.deals (listing_id);
+  alter table public.deals enable row level security;
+
+  create table if not exists public.deal_vouchers (
+    id uuid primary key default gen_random_uuid(),
+    deal_id uuid not null references public.deals(id) on delete cascade,
+    listing_id text not null references public.listings(id) on delete cascade,
+    user_id uuid not null references auth.users(id) on delete cascade,
+    code text not null unique,
+    qty int not null default 1,
+    amount numeric not null,
+    payment_id uuid references public.payments(id) on delete set null,
+    status text not null default 'pending' check (status in ('pending','paid','redeemed','cancelled')),
+    redeemed_at timestamptz,
+    created_at timestamptz not null default now()
+  );
+  create index if not exists deal_vouchers_deal_idx on public.deal_vouchers (deal_id, status);
+  create index if not exists deal_vouchers_user_idx on public.deal_vouchers (user_id, created_at desc);
+  alter table public.deal_vouchers enable row level security;
 `;
 
 /** Corre el esquema nuevo con la conexión de Postgres del proyecto. Devuelve un error legible o null. */

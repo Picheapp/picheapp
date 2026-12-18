@@ -23,7 +23,7 @@ export async function activateV3(f: FormData) {
   const c = db();
   if (c) {
     const { count } = await c.from('tv_videos').select('id', { count: 'exact', head: true });
-    if (!count) await c.from('tv_videos').insert(DEFAULT_TV.map((v) => ({ url: v.url, youtube_id: v.youtube_id, title: v.title, featured: true, sort: v.sort })));
+    if (!count) await c.from('tv_videos').insert(DEFAULT_TV.map((v) => ({ url: v.url, youtube_id: v.youtube_id, title: v.title, show: v.show || null, featured: true, sort: v.sort })));
   }
   await audit(se.user.email, 'activar Pichea 3 (estadísticas, TV, noticias)');
   revalidatePath('/');
@@ -54,7 +54,7 @@ export async function addTvVideo(f: FormData) {
   const title = s(f, 'title', 160) || (await youtubeTitle(yid!)) || 'Entrevista de Pichea TV';
   const { data: first } = await c!.from('tv_videos').select('sort').order('sort').limit(1);
   const sort = ((first as { sort: number }[] | null)?.[0]?.sort ?? 1) - 1;
-  const { error } = await c!.from('tv_videos').insert({ url: cleanYoutube(yid!), youtube_id: yid, title, description: s(f, 'description', 500) || null, listing_id, featured: f.get('featured') === 'on', sort });
+  const { error } = await c!.from('tv_videos').insert({ url: cleanYoutube(yid!), youtube_id: yid, title, description: s(f, 'description', 500) || null, show: s(f, 'show', 80) || null, listing_id, featured: f.get('featured') === 'on', sort });
   if (error) redirect(`/admin/tv?error=${encodeURIComponent(error.message.slice(0, 120))}`);
   await audit(se.user.email, 'añadir video Pichea TV', yid!);
   revalidatePath('/');
@@ -87,6 +87,7 @@ export async function tvAction(f: FormData) {
     if (text && !lid) redirect('/admin/tv?error=negocio');
     await c!.from('tv_videos').update({ listing_id: lid }).eq('id', id);
   }
+  if (action === 'show') await c!.from('tv_videos').update({ show: s(f, 'show', 80) || null }).eq('id', id);
   if (action === 'delete') await c!.from('tv_videos').delete().eq('id', id);
   await audit(se.user.email, `Pichea TV: ${action}`, id);
   revalidatePath('/');

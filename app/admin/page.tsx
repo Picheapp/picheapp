@@ -52,6 +52,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
           { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
           { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
+          { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
           { key: 'negocios', label: 'Negocios', badge: pendL },
           { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
           { key: 'clasificados', label: 'Clasificados', badge: pendCls },

@@ -2,12 +2,12 @@
 // Los videos se manejan en /admin/tv (tabla tv_videos). Mientras la tabla está vacía, salen los episodios por defecto.
 import { createAdminClient } from '@/lib/supabase/server';
 
-export type TvVideo = { id: string; youtube_id: string; url: string; title: string; description: string | null; listing_id: string | null; featured: boolean; sort: number; listing?: { id: string; name: string; photo_url: string | null } | null };
+export type TvVideo = { id: string; youtube_id: string; url: string; title: string; description: string | null; show?: string | null; listing_id: string | null; featured: boolean; sort: number; listing?: { id: string; name: string; photo_url: string | null } | null };
 
 export const DEFAULT_TV: TvVideo[] = [
-  { id: 'def-1', youtube_id: 'kIZj2pjRLM0', url: 'https://youtu.be/kIZj2pjRLM0', title: 'Episodio 1: CEO Podcast', description: null, listing_id: null, featured: true, sort: 0 },
-  { id: 'def-2', youtube_id: 'QumiBaSZlrk', url: 'https://youtu.be/QumiBaSZlrk', title: 'Hablando de Negocios Podcast', description: null, listing_id: null, featured: true, sort: 1 },
-  { id: 'def-3', youtube_id: 'jTgovwi8058', url: 'https://youtu.be/jTgovwi8058', title: 'Hablando de Negocios Podcast', description: null, listing_id: null, featured: true, sort: 2 },
+  { id: 'def-1', youtube_id: 'kIZj2pjRLM0', url: 'https://youtu.be/kIZj2pjRLM0', title: 'Episodio 1: CEO Podcast', show: 'CEO Podcast', description: null, listing_id: null, featured: true, sort: 0 },
+  { id: 'def-2', youtube_id: 'QumiBaSZlrk', url: 'https://youtu.be/QumiBaSZlrk', title: 'Hablando de Negocios Podcast', show: 'Hablando de Negocios', description: null, listing_id: null, featured: true, sort: 1 },
+  { id: 'def-3', youtube_id: 'jTgovwi8058', url: 'https://youtu.be/jTgovwi8058', title: 'Hablando de Negocios Podcast', show: 'Hablando de Negocios', description: null, listing_id: null, featured: true, sort: 2 },
 ];
 
 /** Saca el id de 11 letras de un enlace de YouTube (youtu.be, watch?v=, shorts, embed, live). */
@@ -40,7 +40,7 @@ type Row = Omit<TvVideo, 'listing'> & { listings?: { id: string; name: string; p
 export async function getTvVideos(opts: { onlyFeatured?: boolean; listingId?: string } = {}): Promise<{ videos: TvVideo[]; fromDb: boolean }> {
   const c = createAdminClient();
   if (c) {
-    let q = c.from('tv_videos').select('id,youtube_id,url,title,description,listing_id,featured,sort,listings(id,name,photo_url)').order('sort').order('created_at', { ascending: false }).limit(40);
+    let q = c.from('tv_videos').select('id,youtube_id,url,title,description,show,listing_id,featured,sort,listings(id,name,photo_url)').order('sort').order('created_at', { ascending: false }).limit(40);
     if (opts.onlyFeatured) q = q.eq('featured', true);
     if (opts.listingId) q = q.eq('listing_id', opts.listingId);
     const { data, error } = await q;
@@ -53,4 +53,14 @@ export async function getTvVideos(opts: { onlyFeatured?: boolean; listingId?: st
     }
   }
   return { videos: opts.listingId ? [] : DEFAULT_TV, fromDb: false };
+}
+
+/** Agrupa los videos por programa, en el orden en que salen. */
+export function byShow(videos: TvVideo[]): { show: string; videos: TvVideo[] }[] {
+  const m = new Map<string, TvVideo[]>();
+  for (const v of videos) {
+    const k = (v.show || '').trim() || 'Entrevistas';
+    m.set(k, [...(m.get(k) || []), v]);
+  }
+  return [...m.entries()].map(([show, vs]) => ({ show, videos: vs }));
 }

@@ -3,10 +3,10 @@ import TopBar from '@/components/TopBar';
 import { Empty, Sec } from '@/components/Dash';
 import { getListings } from '@/lib/db';
 import TvSlider from '@/components/TvSlider';
-import { getTvVideos } from '@/lib/tv';
+import { byShow, getTvVideos } from '@/lib/tv';
 
 export const revalidate = 300;
-export const metadata = { title: 'Pichea TV — Pichea', description: 'Videos de negocios y lugares de Puerto Rico.' };
+export const metadata = { title: 'Pichea TV — Pichea', description: 'Entrevistas, podcasts y videos de negocios de Puerto Rico.' };
 
 function yt(url: string | null | undefined) {
   const m = (url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
@@ -18,12 +18,21 @@ export default async function TV() {
   const tv = (await getTvVideos()).videos;
   return (
     <>
-      <TopBar title="Pichea TV" back="/market" />
-      {tv.length > 0 && (
-        <Sec>
-          <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Entrevistas y podcasts" more={null} />
+      <TopBar title="Pichea TV" back="/" />
+      <Sec>
+        <div className="panel" style={{ background: 'linear-gradient(135deg,#000 0%,#2b0508 100%)', color: '#fff', border: 0 }}>
+          <span className="tv-badge" style={{ alignSelf: 'flex-start' }}>
+            TV
+          </span>
+          <h2 style={{ margin: 0, fontSize: 24 }}>Pichea TV</h2>
+          <p style={{ margin: 0, color: '#d4d4d4' }}>Entrevistas y podcasts con los negocios y la gente que mueve a Puerto Rico.</p>
+        </div>
+      </Sec>
+      {byShow(tv).map((g) => (
+        <Sec key={g.show}>
+          <TvSlider items={g.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title={g.show} more={null} />
         </Sec>
-      )}
+      ))}
       <Sec title="Videos de los negocios" last>
         {vids.length === 0 ? (
           <Empty cta={{ href: '/panel?tab=negocios', label: 'Añadir video a mi negocio' }}>

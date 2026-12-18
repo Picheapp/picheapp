@@ -98,7 +98,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], ofertas: ['c', 'percent'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
@@ -282,6 +282,7 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'pagina', label: 'Mi página', href: '/panel/pagina' },
   { key: 'facturas', label: 'Facturas', href: '/panel/facturas' },
   { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
+  { key: 'ofertas', label: 'Ofertas pagadas', href: '/panel/ofertas' },
   { key: 'cupones', label: 'Cupones' },
   { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },

@@ -27,7 +27,10 @@ export default async function PagoExito({ searchParams }: { searchParams: Promis
       } else if (String(p?.kind || '').startsWith('plan:')) next = '/panel?tab=plan';
       else if (p?.kind === 'boost') next = '/vender?tab=anuncios';
       else if (p?.kind === 'ad') next = '/panel/anuncios';
-      else if (p?.kind === 'order' && c) {
+      else if (p?.kind === 'deal' && c) {
+        const { data: v } = await c.from('deal_vouchers').select('code').eq('id', p.ref).maybeSingle();
+        if (v) next = `/mi-oferta/${v.code}`;
+      } else if (p?.kind === 'order' && c) {
         const { data: o } = await c.from('orders').select('code').eq('id', p.ref).maybeSingle();
         if (o) next = `/pedido/${o.code}`;
       }
