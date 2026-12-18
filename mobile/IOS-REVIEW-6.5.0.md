@@ -1,0 +1,14 @@
+# PICHEA iOS 6.5.0: preparación de App Review
+
+- Ficha existente: Apple ID 1562496001, bundle `com.picheapp.picheapp`, equipo Pichea LLC. No se crea otra ficha.
+- Borrador 6.5.0 en App Store Connect. La versión pública continúa en 6.4.6. TestFlight mostraba 6.4.6 (137), sin un 6.5.0; volver a consultar y elegir 138 o el siguiente número libre antes de firmar.
+- [Validación macOS](https://github.com/Picheapp/picheapp/actions/runs/50201565868): Xcode 26.6, SDK de iOS 26.5, compilación Release de dispositivo sin firma. El identificador coincidió y se encontró `Capacitor_Capacitor.bundle/PrivacyInfo.xcprivacy`. No es un archivo firmado ni un envío a Apple. Confirmar estas verificaciones en el archivo firmado antes de subirlo.
+- La versión apunta a `https://picheapp.com`. Revisar iPhone y iPad instalados, autenticación y retorno a la app, permisos al usarlos, navegación, respuesta a fallos de conexión y actualización desde 6.4.6. Guardar capturas reales iPhone 1206×2622 e iPad 2064×2752 (el proyecto admite iPad); las plantillas no cuentan como capturas.
+- App Store Connect: verificar que el enlace de soporte sea una página HTTPS pública con contacto real. La política es https://picheapp.com/privacidad. Actualizar App Privacy a partir de un inventario de datos de la app, la web y los SDK; no copiar las declaraciones antiguas. Revisar clasificación de edad para mensajes, contenido de usuarios y ofertas, incluyendo las nuevas preguntas de Apple sobre ubicación y citas.
+- [App Review](https://developer.apple.com/app-store/review/guidelines/):
+  - 2.1 y 4.2: entregar un build probado y explicar las funciones que aportan más que un sitio web. Proveer una cuenta de prueba sin fricción cuando haga falta, por los campos privados de App Review (nunca en GitHub).
+  - 1.2: comprobar filtros y moderación, reportar publicaciones y mensajes, bloqueo efectivo de usuarios abusivos y contacto visible. Los reportes de anuncios no cubren por sí solos los mensajes privados.
+  - 4.8: si Google sigue siendo una opción de acceso a la cuenta principal, verificar y habilitar una opción equivalente que cumpla los requisitos de Apple. No quitar Google a usuarios existentes sin una alternativa comprobada.
+  - 5.1.1(v): demostrar desde Perfil → Ajustes la solicitud de eliminación y verificar su cumplimiento real con una cuenta desechable. No borrar una cuenta real para la prueba.
+  - 3.1.1 y 3.1.3: separar reservas, servicios o bienes físicos de planes, anuncios destacados y otras compras digitales; verificar la regla aplicable a cada tienda antes de habilitarlas en iOS. No declarar que todos los pagos de Stripe están exentos.
+- [Requisitos del SDK](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/) · [SDK de terceros](https://developer.apple.com/support/third-party-SDK-requirements/) · [Capturas](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
