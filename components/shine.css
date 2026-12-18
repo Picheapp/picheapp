@@ -68,3 +68,8 @@ html.dark .wknd-pill { background: linear-gradient(#141414, #141414) padding-box
   50% { background-position: 0 0, 100% 50%; }
 }
 @media (prefers-reduced-motion: reduce) { .wknd-pill, .wknd-ic { animation: none !important; } }
+
+/* Banner del inicio: se puede deslizar con el dedo */
+.home-banner .slider { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.home-banner .slider:active { cursor: grabbing; }
+.home-banner .slider img { -webkit-user-drag: none; pointer-events: none; }
