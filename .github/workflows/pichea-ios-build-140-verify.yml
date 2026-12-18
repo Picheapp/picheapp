@@ -61,7 +61,7 @@ jobs:
           xcrun simctl list devices available --json | node -e '
             const fs=require("node:fs");
             const items=Object.values(JSON.parse(fs.readFileSync(0,"utf8")).devices).flat();
-            const phone=["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 16 Pro Max","iPhone 16 Pro"].map(n=>items.find(d=>d.isAvailable&&d.name===n)).find(Boolean) ?? items.find(d=>d.isAvailable && /^iPhone\\b/.test(d.name));
+            const phone=["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 16 Pro Max","iPhone 16 Pro"].map(n=>items.find(d=>d.isAvailable&&d.name===n)).find(Boolean) ?? items.find(d=>d.isAvailable && d.name.startsWith("iPhone "));
             if(!phone) throw Error("No available iPhone simulator: "+items.map(d=>d.name).join(", "));
             console.log("iphone "+phone.udid);
             const pad=items.find(d=>d.isAvailable&&/^iPad Pro 13.inch/.test(d.name));
