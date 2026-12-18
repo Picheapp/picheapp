@@ -1,7 +1,7 @@
-name: PICHEA iOS 6.5.0 build 140 (verification only)
+name: PICHEA iOS 6.5.0 build 141 (verification only)
 on:
   push:
-    branches: [release/ios-pichea-650-build-140]
+    branches: [fix/apple-ios-boton-junto-a-google]
     paths:
       - 'mobile/ios/**'
       - '.github/workflows/pichea-ios-build-140-verify.yml'
@@ -24,6 +24,9 @@ jobs:
       - name: Verify the opening and onboarding configuration
         run: |
           node tests/verify-opening.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ios/App/App/Base.lproj/LaunchScreen.storyboard capacitor.config.json
+          ! grep -F '.safeAreaInset(edge: .bottom' ios/App/App/App.swift
+          grep -F 'message.frameInfo.isMainFrame' ios/App/App/CapacitorView.swift
+          grep -F 'controller.performRequests()' ios/App/App/CapacitorView.swift
           test -s ios/App/App/Assets.xcassets/OpeningLogo.imageset/OpeningLogo.jpeg
           node tests/verify-apple.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ios/App/App/App.entitlements
           node tests/verify-apple-availability.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ../app/api/auth/apple-native/route.ts
@@ -38,14 +41,14 @@ jobs:
           [[ "$sdk" == 27.* ]]
       - run: npm ci
       - run: npx cap sync ios
-      - name: Compile and verify the 140 device build without uploading
+      - name: Compile and verify the 141 device build without uploading
         run: |
           set -euo pipefail
-          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device140" CURRENT_PROJECT_VERSION=140 CODE_SIGNING_ALLOWED=NO build
-          app="$RUNNER_TEMP/Device140/Build/Products/Release-iphoneos/App.app"
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device141" CURRENT_PROJECT_VERSION=141 CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/Device141/Build/Products/Release-iphoneos/App.app"
           /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx com.picheapp.picheapp
           /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist" | grep -Fx 6.5.0
-          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist" | grep -Fx 140
+          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Info.plist" | grep -Fx 141
           /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$app/Info.plist" | grep -E '^iphoneos27[.]'
           /usr/libexec/PlistBuddy -c 'Print NSLocationAlwaysAndWhenInUseUsageDescription' "$app/Info.plist" | grep -F 'Cerca de mí'
           /usr/libexec/PlistBuddy -c 'Print NSLocationWhenInUseUsageDescription' "$app/Info.plist" | grep -F 'Cerca de mí'
@@ -53,45 +56,3 @@ jobs:
           test -s "$app/Assets.car"
           test -f "$app/Capacitor_Capacitor.bundle/PrivacyInfo.xcprivacy"
           node -e 'if(require(process.argv[1]).plugins.StatusBar.overlaysWebView !== true)process.exit(1)' "$app/capacitor.config.json"
-      - name: Capture native welcome and normal launch
-        run: |
-          set -euo pipefail
-          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Sim140" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CURRENT_PROJECT_VERSION=140 CODE_SIGNING_ALLOWED=NO build
-          app="$RUNNER_TEMP/Sim140/Build/Products/Release-iphonesimulator/App.app"
-          out="$RUNNER_TEMP/Opening140"
-          mkdir -p "$out"
-          xcrun simctl list devices available --json | node -e '
-            const fs=require("node:fs");
-            const items=Object.values(JSON.parse(fs.readFileSync(0,"utf8")).devices).flat();
-            const phone=["iPhone 18 Pro Max","iPhone 18 Pro","iPhone 17 Pro Max","iPhone 17 Pro","iPhone 16 Pro Max","iPhone 16 Pro"].map(n=>items.find(d=>d.isAvailable&&d.name===n)).find(Boolean) ?? items.find(d=>d.isAvailable && d.name.startsWith("iPhone "));
-            if(!phone) throw Error("No available iPhone simulator: "+items.map(d=>d.name).join(", "));
-            console.log("iphone "+phone.udid);
-            const pad=items.find(d=>d.isAvailable&&/^iPad Pro 13.inch/.test(d.name));
-            if(pad)console.log("ipad "+pad.udid);
-          ' > "$RUNNER_TEMP/opening-sims"
-          while read -r label device; do
-            xcrun simctl boot "$device"
-            xcrun simctl bootstatus "$device" -b
-            xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || true
-            if ! /usr/libexec/PlistBuddy -c 'Print PicheaNativeAppleLoginEnabled' "$app/Info.plist" >/dev/null 2>&1; then
-              /usr/libexec/PlistBuddy -c 'Add :PicheaNativeAppleLoginEnabled bool true' "$app/Info.plist"
-            fi
-            xcrun simctl install "$device" "$app"
-            xcrun simctl launch "$device" com.picheapp.picheapp
-            sleep 5
-            xcrun simctl io "$device" screenshot "$out/$label-welcome.png"
-            if [[ "$label" == "iphone" ]]; then
-              xcrun simctl terminate "$device" com.picheapp.picheapp 2>/dev/null || true
-              xcrun simctl launch "$device" com.picheapp.picheapp -pichea.didFinishWelcome YES
-              sleep 25
-              xcrun simctl io "$device" screenshot "$out/$label-returning.png"
-            fi
-            xcrun simctl shutdown "$device"
-          done < "$RUNNER_TEMP/opening-sims"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pichea-ios-140-verification
-          path: ${{ runner.temp }}/Opening140/
-          if-no-files-found: warn
-          retention-days: 3
