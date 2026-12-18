@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { applyStripeCheckout } from '@/lib/payments';
+import { applyPlanRenewal, applyStripeCheckout, notifyPlanPaymentFailed, type StripeInvoice } from '@/lib/payments';
 import { hasStripeWebhook, verifyStripeSignature, type StripeWebhookEvent } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -33,6 +33,19 @@ export async function POST(req: Request) {
 
   if (!event || typeof event.id !== 'string' || typeof event.type !== 'string' || !event.data?.object) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
+  }
+
+  if (event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
+    const inv = event.data.object as unknown as StripeInvoice;
+    if (!inv || typeof inv.id !== 'string') return NextResponse.json({ error: 'Factura inválida' }, { status: 400 });
+    try {
+      if (event.type === 'invoice.paid') await applyPlanRenewal(inv);
+      else await notifyPlanPaymentFailed(inv);
+      return NextResponse.json({ received: true });
+    } catch (error) {
+      console.error('[stripe] invoice processing failed:', error instanceof Error ? error.message : String(error));
+      return NextResponse.json({ error: 'No se pudo procesar la factura' }, { status: 500 });
+    }
   }
 
   if (!PAYMENT_EVENTS.has(event.type)) return NextResponse.json({ received: true });

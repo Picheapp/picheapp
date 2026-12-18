@@ -4,6 +4,7 @@ import { Notice, Sec } from '@/components/Dash';
 import { db, getSession, getSettings, money } from '@/lib/auth';
 import { hasStripe } from '@/lib/stripe';
 import { buyPlan } from '@/app/actions/more';
+import { PLAN_PERKS } from '@/lib/plans';
 import './plans.css';
 
 export const dynamic = 'force-dynamic';
@@ -20,9 +21,9 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
     mine = (data as typeof mine) || [];
   }
   const plans = [
-    { key: 'free', name: 'Gratis', price: 0, perks: ['Perfil del negocio', 'Mensajes y reservas', 'Reseñas de clientes', 'Estadísticas básicas'] },
-    { key: 'pro', name: 'Pro', price: Number(st.plan_pro_price), perks: ['Todo lo gratis', 'Sale como Destacado', 'Primero en búsquedas y categorías', 'Video en Pichea TV', 'Insignia ⭐ Recomendado'] },
-    { key: 'premium', name: 'Premium', price: Number(st.plan_premium_price), perks: ['Todo lo de Pro', 'Banner en el inicio', 'Eventos y boletos sin comisión', 'Soporte prioritario', 'Contenido de Pichea Agency'] },
+    { key: 'free', name: 'Gratis', price: 0, perks: PLAN_PERKS.free },
+    { key: 'pro', name: 'Pro', price: Number(st.plan_pro_price), perks: PLAN_PERKS.pro },
+    { key: 'premium', name: 'Premium', price: Number(st.plan_premium_price), perks: PLAN_PERKS.premium },
   ];
   const checkout = hasStripe();
   const selectedBusiness = mine.find(m => m.id === sp.negocio)?.id || mine[0]?.id;
@@ -38,7 +39,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
             <h2 id="planes-title">Dale más visibilidad a tu negocio</h2>
             <p>Destaca en Pichea y haz que más personas descubran lo que ofreces.</p>
             <a href="#comparar-planes" className="cta plans-primary">Comparar planes <span aria-hidden="true">↓</span></a>
-            <p className="plans-note">Los planes pagados duran 30 días. Tú decides si renuevas.</p>
+            <p className="plans-note">Los planes pagados se cobran cada mes. Cancelas cuando quieras desde tu panel.</p>
           </div>
           <figure className="plans-photo">
             <img src="/planes/pichea-planes-storefront.webp" alt="Imagen ilustrativa de una cafetería de fachada terracota y puertas verdes, inspirada en Puerto Rico" width={1440} height={960} fetchPriority="high" />
@@ -58,7 +59,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
                   <div>
                     <span className="plans-tier">{p.key === 'pro' ? 'Para destacar' : p.key === 'premium' ? 'Más visibilidad' : 'Para empezar'}</span>
                     <h3>{p.name}</h3>
-                    <p className="plans-price">{!paid ? 'Gratis' : priceReady ? money(p.price) : 'No disponible'}{paid && priceReady && <span> / 30 días</span>}</p>
+                    <p className="plans-price">{!paid ? 'Gratis' : priceReady ? money(p.price) : 'No disponible'}{paid && priceReady && <span> / mes</span>}</p>
                   </div>
                   <ul className="plans-perks">
                     {p.perks.map(x => <li key={x}>{x}</li>)}
@@ -79,14 +80,14 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
                       <select id={`plans-business-${p.key}`} name="listing_id" defaultValue={selectedBusiness}>
                         {mine.map(m => <option key={m.id} value={m.id}>{m.name}{m.plan !== 'free' ? ` (${m.plan})` : ''}</option>)}
                       </select>
-                      <button className="cta plans-select" type="submit">{checkout ? `Pagar ${money(p.price)} por ${p.name}` : `Solicitar plan ${p.name}`}</button>
+                      <button className="cta plans-select" type="submit">{checkout ? `Suscribirme a ${p.name} por ${money(p.price)}/mes` : `Solicitar plan ${p.name}`}</button>
                     </form>
                   )}
                 </article>
               );
             })}
           </div>
-          <p className="plans-disclaimer">Los planes pagados duran 30 días y no se renuevan automáticamente.</p>
+          <p className="plans-disclaimer">Se cobra cada mes con tarjeta por Stripe. Si cancelas, el plan sigue hasta el final del mes pagado.</p>
         </section>
       </Sec>
     </>
