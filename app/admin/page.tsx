@@ -49,6 +49,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         tab={tab}
         tabs={[
           { key: 'resumen', label: 'Resumen' },
+          { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
           { key: 'negocios', label: 'Negocios', badge: pendL },
           { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
           { key: 'clasificados', label: 'Clasificados', badge: pendCls },

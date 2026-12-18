@@ -151,7 +151,7 @@ export default async function BusinessPage({
 
   return (
     <div>
-      <Hit id={l.id} />
+      <Hit id={l.id} town={l.town} web={web} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

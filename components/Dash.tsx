@@ -97,7 +97,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  resumen: ['i', 'grid'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
@@ -273,6 +273,7 @@ export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: s
 /** Pestañas del panel de negocio (compartidas con las páginas Tienda, Recursos, Equipo, Anuncios). */
 export const PANEL_TABS: { key: string; label: string; href?: string; badge?: number }[] = [
   { key: 'resumen', label: 'Resumen' },
+  { key: 'estadisticas', label: 'Estadísticas', href: '/panel/estadisticas' },
   { key: 'ventas', label: 'Ventas', href: '/panel/ventas' },
   { key: 'reservas', label: 'Reservas' },
   { key: 'negocios', label: 'Negocios' },
