@@ -165,8 +165,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                       Revisa tus mensajes ({convs.length}) <Icon name="chevron" size={18} />
                     </Link>
                   )}
-                  <Link href="/panel/ai?t=post" className="menu-row">
-                    ✨ Crea el post de hoy con Pichea AI <Icon name="chevron" size={18} />
+                  <Link href="/panel/ai" className="menu-row">
+                    ✨ Mejora tu página y tus fotos con Pichea AI <Icon name="chevron" size={18} />
                   </Link>
                   {listings.some((l) => l.plan === 'free') && (
                     <Link href="/planes" className="menu-row">
@@ -321,8 +321,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'resenas' && (
         <Sec title="Reseñas" right={avg ? <span className="row gap-8"><Stars n={avg} /> {avg.toFixed(1)}</span> : undefined} last>
           <div className="info">
-            <b>Reseñas de Google:</b> Google no deja contestarlas desde otra app sin conectar tu perfil de empresa. Copia la reseña, pégala en{' '}
-            <Link href="/panel/ai?t=respuesta">Pichea AI</Link> para que te escriba la respuesta y contéstala en Google.
+            <b>Reseñas de Google:</b> Google no deja contestarlas desde otra app sin conectar tu perfil de empresa. Contéstalas desde Google.
             {listings.filter((l) => l.google_url).map((l) => (
               <span key={l.id}>
                 {' '}
@@ -355,11 +354,6 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                     </button>
                   </form>
                   <div className="acts">
-                    {!r.reply && r.body && (
-                      <Link href={`/panel/ai?t=respuesta&texto=${encodeURIComponent(r.body.slice(0, 1200))}`} className="btn-s ghost">
-                        ✨ Respuesta con Pichea AI
-                      </Link>
-                    )}
                     {r.status === 'approved' && <ActBtn action={reportReview} fields={{ id: r.id }} label="Reportar" kind="ghost" />}
                   </div>
                 </div>

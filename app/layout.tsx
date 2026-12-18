@@ -15,6 +15,7 @@ import '@/components/v4.css';
 import '@/components/v5.css';
 import '@/components/v6.css';
 import '@/components/shine.css';
+import '@/components/aied.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 

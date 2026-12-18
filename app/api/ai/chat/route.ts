@@ -11,7 +11,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 /** POST { messages }: Pichea AI contesta usando negocios y eventos reales del directorio. */
 export async function POST(req: Request) {
   const b = (await req.json().catch(() => ({}))) as { messages?: Msg[] };
-  const msgs = (b.messages || []).filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-10).map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
+  const msgs = (b.messages || []).filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-10).map((m) => ({ role: m.role, content: String(m.content).slice(0, 1500) }));
   const last = [...msgs].reverse().find((m) => m.role === 'user')?.content || '';
   if (!last) return NextResponse.json({ reply: '¿Qué estás buscando?' });
 
