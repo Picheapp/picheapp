@@ -25,6 +25,32 @@ on:
 permissions:
   contents: read
 jobs:
+  signing-configuration:
+    if: github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Comprobar si están configurados los cuatro secretos de firma
+        env:
+          TEAM_CONFIGURED: ${{ secrets.APPLE_TEAM_ID != '' }}
+          KEY_CONFIGURED: ${{ secrets.ASC_KEY_ID != '' }}
+          ISSUER_CONFIGURED: ${{ secrets.ASC_ISSUER_ID != '' }}
+          PRIVATE_KEY_CONFIGURED: ${{ secrets.ASC_KEY_P8_BASE64 != '' }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for pair in "APPLE_TEAM_ID:$TEAM_CONFIGURED" "ASC_KEY_ID:$KEY_CONFIGURED" "ASC_ISSUER_ID:$ISSUER_CONFIGURED" "ASC_KEY_P8_BASE64:$PRIVATE_KEY_CONFIGURED"; do
+            if [[ "${pair#*:}" != true ]]; then
+              echo "::warning::Falta el secreto ${pair%%:*}"
+              missing=1
+            fi
+          done
+          if [[ "$missing" == 1 ]]; then
+            echo 'La firma todavía no está configurada. No se inició ningún envío.'
+          else
+            echo 'Los cuatro secretos de firma están configurados. No se leyó ni mostró ningún valor.'
+          fi
   validate:
     if: github.event_name == 'push' && github.ref_type == 'branch'
     runs-on: macos-26
