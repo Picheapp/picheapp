@@ -45,7 +45,7 @@ function promoFor(path: string): Promo {
 }
 
 /** Secciones donde no va banner: el inicio ya tiene su carrusel, y las páginas de trabajo, pago o impresión no lo necesitan. */
-const SIN_BANNER = ['admin', 'sistema', 'panel', 'entrar', 'auth', 'factura', 'boleto', 'pedido', 'reserva', 'pago', 'mensajes', 'asistente', 'privacidad', 'creditos'];
+const SIN_BANNER = ['admin', 'sistema', 'panel', 'entrar', 'auth', 'factura', 'boleto', 'pedido', 'reserva', 'pago', 'mensajes', 'asistente', 'privacidad', 'creditos', 'cupon', 'mi-oferta'];
 
 /** Banner arriba de cada página: anuncios pagados (Ads Manager) que rotan con un mensaje de Pichea para esa sección. */
 export default function PageBanner({ ads = [] }: { ads?: BannerAd[] }) {
