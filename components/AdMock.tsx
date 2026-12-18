@@ -9,7 +9,7 @@ export default function AdMock({ format, headline, sub, image, name, cta = 'visi
   const btn = CTA_LABEL[cta] || 'Ver más';
   const bg = image ? { backgroundImage: `url(${image})` } : undefined;
   const Ad = ({ cls }: { cls: string }) => (
-    <div className={`am-ad ${cls}${image ? ' img' : ''}`} style={bg}>
+    <div className={`am-ad v-${cls}${image ? ' img' : ''}`} style={bg}>
       <span className="am-k">Patrocinado{name ? ` · ${name}` : ''}</span>
       <span className="am-t">{title}</span>
       {sub && cls !== 'bar' && <span className="am-s">{sub}</span>}

@@ -44,21 +44,21 @@
 .am-b { align-self: flex-start; margin-top: 3px; font-size: 7px; font-weight: 800; background: #fff; color: #F52235; padding: 2px 6px; border-radius: 5px; }
 .am-phone.small .am-t { font-size: 7px; }
 .am-phone.small .am-b { font-size: 5px; }
-.am-ad.hero { height: 96px; }
-.am-phone.small .am-ad.hero { height: 56px; }
-.am-ad.page { height: 46px; justify-content: center; }
-.am-ad.card { height: 62px; }
-.am-phone.small .am-ad.card { height: 38px; }
-.am-ad.bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 4px; border-radius: 0; padding: 14px 8px 4px; outline-offset: -2px; height: auto; }
-.am-phone.small .am-ad.bar { padding: 10px 5px 3px; }
-.am-ad.bar .am-k { display: none; }
-.am-ad.bar .am-t { font-size: 7px; -webkit-line-clamp: 1; }
-.am-ad.bar .am-b { margin: 0; flex: none; }
+.am-ad.v-hero { height: 96px; }
+.am-phone.small .am-ad.v-hero { height: 56px; }
+.am-ad.v-page { height: 46px; justify-content: center; }
+.am-ad.v-card { height: 62px; }
+.am-phone.small .am-ad.v-card { height: 38px; }
+.am-ad.v-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 4px; border-radius: 0; padding: 14px 8px 4px; outline-offset: -2px; height: auto; }
+.am-phone.small .am-ad.v-bar { padding: 10px 5px 3px; }
+.am-ad.v-bar .am-k { display: none; }
+.am-ad.v-bar .am-t { font-size: 7px; -webkit-line-clamp: 1; }
+.am-ad.v-bar .am-b { margin: 0; flex: none; }
 .am-full { position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.55); padding: 26px 10px 14px; display: flex; }
 .am-phone.small .am-full { padding: 16px 6px 9px; }
-.am-ad.full { flex: 1; justify-content: flex-end; padding: 12px; }
-.am-ad.full .am-t { font-size: 14px; -webkit-line-clamp: 3; }
-.am-phone.small .am-ad.full .am-t { font-size: 9px; }
+.am-ad.v-full { flex: 1; justify-content: flex-end; padding: 12px; }
+.am-ad.v-full .am-t { font-size: 14px; -webkit-line-clamp: 3; }
+.am-phone.small .am-ad.v-full .am-t { font-size: 9px; }
 .am-x { position: absolute; top: 30px; right: 16px; z-index: 6; width: 16px; height: 16px; border-radius: 50%; background: #fff; color: #111; font-size: 8px; display: grid; place-items: center; font-weight: 900; }
 .am-phone.small .am-x { top: 19px; right: 10px; width: 11px; height: 11px; font-size: 6px; }
 @keyframes am-pulse { 0%, 100% { outline-color: rgba(245,34,53,1); } 50% { outline-color: rgba(245,34,53,.25); } }
