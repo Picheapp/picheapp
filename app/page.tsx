@@ -1,6 +1,5 @@
 import HomeWeather from '@/components/HomeWeather';
 import Link from 'next/link';
-import { Fragment } from 'react';
 import CatIcon from '@/components/CatIcon';
 import NearYou from '@/components/NearYou';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -21,7 +20,11 @@ import TvSlider from '@/components/TvSlider';
 import { getTvVideos } from '@/lib/tv';
 import NewsCard from '@/components/NewsCard';
 import { getPosts } from '@/lib/news';
-import DealCard from '@/components/DealCard';
+import HomeToday from '@/components/HomeToday';
+import HomeNearbyOffers from '@/components/HomeNearbyOffers';
+import HomeWeekend from '@/components/HomeWeekend';
+import { homeOfferCards } from '@/lib/home-offer-cards';
+import { prDay, type HomePlan } from '@/lib/home-today';
 import { liveDeals } from '@/lib/deals';
 
 export const revalidate = 60;
@@ -41,7 +44,7 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, heroAds, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), activeAds('hero', undefined, 2), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
+  const [all, ads, heroAds, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), activeAds('hero', undefined, 2), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 36 })]);
   // En el inicio solo salen negocios con foto propia, y una sola vez cada uno aunque esté repetido en el directorio.
   const keyOf = (l: { name: string; town?: string | null }) => `${l.name}|${l.town || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|[^a-z0-9|]/g, '');
   const seenKey = new Set<string>();
@@ -58,7 +61,7 @@ export default async function Home() {
       .gte('starts_at', new Date().toISOString())
       .lte('starts_at', new Date(Date.now() + 8 * 864e5).toISOString())
       .order('starts_at')
-      .limit(10);
+      .limit(48);
     events = (evs as HomeEv[]) || [];
     const { data } = await adb.from('stories').select('id,url,kind,caption,listing_id,listings(name,photo_url)').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(30);
     const seen = new Set<string>();
@@ -70,6 +73,35 @@ export default async function Home() {
   const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
   const seenPick = new Set(promoted.map((l) => l.id));
   const picks = [...promoted, ...listings.filter((l) => l.featured && !seenPick.has(l.id))].slice(0, 12);
+
+  const plans: HomePlan[] = [];
+  const proposed = new Set<string>();
+  for (const l of listings) {
+    const kind = l.category === 'restaurantes' ? 'eat' : l.category === 'vida-nocturna' ? 'out' : null;
+    const slot = `${kind}|${l.town}`;
+    if (!kind || proposed.has(slot)) continue;
+    proposed.add(slot);
+    plans.push({ id:l.id, name:l.name, town:l.town, kind, href:`/negocio/${encodeURIComponent(l.id)}` });
+  }
+  const day = prDay(new Date());
+  const todayEvents = events.filter(e => prDay(new Date(e.starts_at)) === day);
+  plans.unshift(...todayEvents.map(e => ({ id:e.id, name:e.title, town:e.town || '', kind:'out' as const, href:`/eventos/${encodeURIComponent(e.id)}`, day })));
+  plans.push(...todayEvents.filter(e => e.price === 0).map(e => ({ id:e.id, name:e.title, town:e.town || '', kind:'free' as const, href:`/eventos/${encodeURIComponent(e.id)}`, day })));
+  const renderListingRow = (r: typeof ROWS[number]) => {
+    const items = listings.filter(l => r.cats.includes(l.category)).slice(0, 12);
+    if (!items.length) return null;
+    return (
+      <section className="section" key={r.title}>
+        <div className="section-title">
+          <h2>{r.title}</h2>
+          <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
+        </div>
+        <div className="hscroll">
+          {items.map(l => <ListingCard key={l.id} l={l} />)}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <>
@@ -191,59 +223,28 @@ export default async function Home() {
         </div>
       </section>
 
-      {ROWS.map((r, i) => {
-        const items = listings.filter((l) => r.cats.includes(l.category)).slice(0, 12);
-        if (items.length === 0) return null;
-        return (
-          <Fragment key={r.title}>
-            <section className="section">
-              <div className="section-title">
-                <h2>{r.title}</h2>
-                <Link href={`/explorar/${r.cats[0]}`}>Ver todos</Link>
-              </div>
-              <div className="hscroll">
-                {items.map((l) => (
-                  <ListingCard key={l.id} l={l} />
-                ))}
-              </div>
-            </section>
-            {i === 1 && (
-              <>
-              {tv.videos.length > 0 && (
-                <section className="section home-tv">
-                  <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
-                </section>
-              )}
-              </>
-            )}
-            {i === 1 && (
-              <section className="section">
-                <Link href="/publicar" className="addbar">
-                  <span>
-                    <b>¿Tienes un negocio?</b>
-                    <small>Publícalo gratis: negocio, servicio, propiedad y más</small>
-                  </span>
-                  <span className="addbtn">Publicar gratis</span>
-                </Link>
-              </section>
-            )}
-          </Fragment>
-        );
-      })}
+      {ROWS.slice(0, 2).map(renderListingRow)}
+      <HomeToday plans={plans} day={day} />
+      <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
+      <HomeWeekend events={events} />
 
-      {deals.deals.length > 0 && (
-        <section className="section">
-          <div className="section-title">
-            <h2>Ofertas</h2>
-            <Link href="/ofertas">Ver todas</Link>
-          </div>
-          <div className="hscroll">
-            {deals.deals.map((d) => (
-              <DealCard key={d.id} d={d} />
-            ))}
-          </div>
+      {tv.videos.length > 0 && (
+        <section className="section home-tv">
+          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
         </section>
       )}
+      {listings.some(l => ROWS[1].cats.includes(l.category)) && (
+        <section className="section">
+          <Link href="/publicar" className="addbar">
+            <span>
+              <b>¿Tienes un negocio?</b>
+              <small>Publícalo gratis: negocio, servicio, propiedad y más</small>
+            </span>
+            <span className="addbtn">Publicar gratis</span>
+          </Link>
+        </section>
+      )}
+      {ROWS.slice(2).map(renderListingRow)}
 
       {news.posts.length > 0 && (
         <section className="section">
