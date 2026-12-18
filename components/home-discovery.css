@@ -11,3 +11,5 @@
 html.dark .home-discovery-card,html.dark .home-discovery-empty { background:#202633; border-color:#414d61; }
 html.dark .home-discovery-context,html.dark .home-discovery-card span:not(.home-discovery-chip),html.dark .home-discovery-card time:not(.home-discovery-chip),html.dark .home-discovery-empty { color:#c0cce0; }
 @media(max-width:620px) { .home-discovery-grid{grid-template-columns:1fr;} .home-discovery-card{padding:11px 13px;} }
+
+@media(max-width:620px) { .home-discovery-scroll{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(210px,72%);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 0 5px;} .home-discovery-scroll::-webkit-scrollbar{display:none;} .home-discovery-scroll li{scroll-snap-align:start;} .home-discovery-scroll li:only-child{min-width:100%;} }
