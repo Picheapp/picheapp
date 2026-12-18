@@ -1,6 +1,7 @@
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
 import { listings as sample, type Listing } from './data';
+import { activePlan } from './plans';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -13,6 +14,7 @@ export type DbListing = Listing & {
   website?: string | null;
   video_url?: string | null;
   plan?: string;
+  plan_until?: string | null;
   views?: number;
   clicks?: number;
   price_from?: number | null;
@@ -61,6 +63,7 @@ type Row = {
   website: string | null;
   video_url: string | null;
   plan: string;
+  plan_until?: string | null;
   views: number;
   clicks: number;
   price_from: number | null;
@@ -89,7 +92,7 @@ type Row = {
 export type Service = { name: string; price: number | null; duration?: string; description?: string };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,plan_until,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -101,7 +104,8 @@ export function fromRow(r: Row): DbListing {
     address: r.address,
     about: r.about,
     bg: r.bg,
-    featured: r.featured,
+    // A paid plan turns on featured; once the plan lapses the listing stops being featured too.
+    featured: r.featured && !(['pro', 'premium'].includes(r.plan) && activePlan(r.plan, r.plan_until) === 'free'),
     bookable: r.bookable,
     verified: r.verified,
     photo_url: r.photo_url,
@@ -114,7 +118,8 @@ export function fromRow(r: Row): DbListing {
     hours: r.hours,
     website: r.website,
     video_url: r.video_url,
-    plan: r.plan,
+    plan: activePlan(r.plan, r.plan_until),
+    plan_until: r.plan_until ?? null,
     views: r.views,
     clicks: r.clicks,
     price_from: r.price_from,

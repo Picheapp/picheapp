@@ -72,6 +72,13 @@ export default async function Home() {
   }
   const main = categories.filter((c) => c.section === 'principal');
   const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
+  // Premium: hasta 3 negocios con foto en el banner del inicio, en orden distinto cada hora.
+  const hourSeed = Math.floor(Date.now() / 36e5);
+  const premiumHero = listings
+    .filter((l) => l.plan === 'premium' && l.photo_url)
+    .sort((a, b) => ((a.id.length * 31 + hourSeed) % 7) - ((b.id.length * 31 + hourSeed) % 7))
+    .slice(0, 3)
+    .map((l) => ({ id: l.id, kicker: l.name.toUpperCase(), title: l.about ? l.about.slice(0, 70) : `${l.type} en ${l.town}`, cta: 'Ver negocio', href: `/negocio/${encodeURIComponent(l.id)}`, img: l.photo_url as string }));
   const seenPick = new Set(promoted.map((l) => l.id));
   const picks = [...promoted, ...listings.filter((l) => l.featured && !seenPick.has(l.id))].slice(0, 12);
 
@@ -113,7 +120,10 @@ export default async function Home() {
       <header className="home-top">
         <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
-          <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />
+          <HeroSlider
+            ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))}
+            premium={premiumHero}
+          />
         </div>
         <nav className="hq-row" aria-label="Accesos rápidos">
           <Link href="/asistente" className="ai-pill">
