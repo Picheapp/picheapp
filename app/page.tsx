@@ -6,7 +6,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
-import LocationChip from '@/components/LocationChip';
+import HomeSearch from '@/components/HomeSearch';
 import { ListingCard, ListingRow } from '@/components/ListingCard';
 import { categories } from '@/lib/data';
 import { getListings, hasPhoto } from '@/lib/db';
@@ -87,20 +87,20 @@ export default async function Home() {
             </Link>
           </div>
         </div>
-        <LocationChip />
-        <form className="search search-v3" action="/buscar" role="search">
-          <Icon name="search" size={20} />
-          <input name="q" placeholder={st.home_search} aria-label="Buscar" />
-          <Link href="/buscar" className="search-filter" aria-label="Filtros">
-            <Icon name="sliders" size={18} />
-          </Link>
-        </form>
+        <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
           <HeroSlider />
         </div>
-        <Link href="/asistente" className="ai-pill">
-          ✨ Pregúntale a Pichea AI
-        </Link>
+        <nav className="hq-row" aria-label="Accesos rápidos">
+          <Link href="/asistente" className="ai-pill">
+            ✨ Pregúntale a Pichea AI
+          </Link>
+          <Link href="/mapa?cerca=1" className="hq-pill">📍 Cerca de mí</Link>
+          <Link href="/ofertas" className="hq-pill">🏷️ Ofertas de hoy</Link>
+          <Link href="/fin-de-semana" className="hq-pill">🎉 Este fin de semana</Link>
+          <Link href="/tv" className="hq-pill">▶ Pichea TV</Link>
+          <Link href="/buscar?r=1" className="hq-pill">📅 Reservar</Link>
+        </nav>
       </header>
 
       <section className="section home-cats">
@@ -205,17 +205,6 @@ export default async function Home() {
             </section>
             {i === 1 && (
               <>
-              <section className="section wknd-wrap">
-                <Link href="/fin-de-semana" className="wknd-pill">
-                  <span className="wknd-ic" aria-hidden="true">✨</span>
-                  <span className="wknd-tx">
-                    <b>¿Qué hacer este fin de semana?</b>
-                    <small>Eventos, lugares y Pichea TV</small>
-                  </span>
-                  <span className="wknd-go" aria-hidden="true">→</span>
-                </Link>
-              </section>
-
               {tv.videos.length > 0 && (
                 <section className="section home-tv">
                   <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />

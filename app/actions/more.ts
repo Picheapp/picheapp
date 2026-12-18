@@ -5,6 +5,7 @@ import { canManage } from '@/lib/team';
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
+import { notifyFans } from '@/lib/fans';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { applyPayment } from '@/lib/payments';
@@ -655,7 +656,11 @@ export async function adminEvent(f: FormData) {
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
   const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
-  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title').maybeSingle();
+  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title,listing_id,listings(name)').maybeSingle();
+  if (ev && status === 'approved') {
+    const name = (ev as unknown as { listings?: { name?: string } | null }).listings?.name;
+    await notifyFans(ev.listing_id as string | null, `${name || 'Un negocio que sigues'} tiene un evento nuevo: ${ev.title}`, `/eventos/${id}`, ev.owner_id as string);
+  }
   if (ev) await notify(ev.owner_id as string, `Tu evento "${ev.title}": ${STATUS_TEXT[status]}`, '/panel?tab=eventos');
   await audit(se.user.email, `event.${action}`, id);
   revalidatePath('/admin');

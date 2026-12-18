@@ -102,6 +102,17 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     });
   }
 
+  // Desde "Cerca de mí" en el inicio: abierto ahora y centrado donde estás.
+  const auto = useRef(false);
+  useEffect(() => {
+    if (!ready || auto.current) return;
+    if (new URLSearchParams(window.location.search).get('cerca') !== '1') return;
+    auto.current = true;
+    setOpenNow(true);
+    locate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   const km = (a: [number, number], b: [number, number]) => {
     const R = 6371;
     const dLat = ((b[0] - a[0]) * Math.PI) / 180;

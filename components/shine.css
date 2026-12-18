@@ -73,3 +73,25 @@ html.dark .wknd-pill { background: linear-gradient(#141414, #141414) padding-box
 .home-banner .slider { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .home-banner .slider:active { cursor: grabbing; }
 .home-banner .slider img { -webkit-user-drag: none; pointer-events: none; }
+
+/* ===== Arriba del inicio: saludo, buscador con pueblo, sugerencias y píldoras ===== */
+.hs-hi { margin: 2px 2px -2px; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; color: #fff; }
+.hs-box { position: relative; height: 56px; padding-left: 6px; gap: 6px; }
+.hs-box input { font-size: 16px; min-width: 0; }
+.hs-town { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border-radius: 12px; background: #f4f4f5; color: #141414; font-size: 13px; font-weight: 800; max-width: 42%; cursor: pointer; }
+.hs-town span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-town svg:first-child { color: #f52235; flex: none; }
+.hs-town select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
+html.dark .hs-town { background: #262626; color: #f2f2f2; }
+.hs-pop { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; background: #fff; border-radius: 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22); padding: 12px; color: #141414; }
+.hs-pop > b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b6b6b; margin: 2px 4px 8px; }
+.hs-pop > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.hs-sug { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 999px; background: #f4f4f5; font-size: 13.5px; font-weight: 700; color: #141414; }
+html.dark .hs-pop { background: #1a1a1a; color: #f2f2f2; }
+html.dark .hs-sug { background: #262626; color: #f2f2f2; }
+.hq-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -24px; padding: 0 24px 2px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.hq-row::-webkit-scrollbar { display: none; }
+.hq-row > a { flex: none; scroll-snap-align: start; }
+.hq-row .ai-pill { align-self: center; }
+.hq-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.18); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.hq-pill:active { transform: scale(0.97); }
