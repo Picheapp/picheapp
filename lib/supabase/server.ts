@@ -1,10 +1,10 @@
 import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './env';
 
 /** Cliente con la sesión del usuario (cookies). */
-export async function createClient() {
+export async function createClient(defer?: (write: () => void) => void) {
   if (!hasSupabase) return null;
   const cookieStore = await cookies();
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -13,6 +13,11 @@ export async function createClient() {
         return cookieStore.getAll();
       },
       setAll(cookiesToSet) {
+        if (defer) {
+          const batch: { name: string; value: string; options: CookieOptions }[] = cookiesToSet;
+          defer(() => batch.forEach(({ name, value, options }) => cookieStore.set(name, value, options)));
+          return;
+        }
         try {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {

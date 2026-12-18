@@ -47,7 +47,9 @@ final class AppleLoginCoordinator: ObservableObject {
         case .success(let authorization):
             guard let nonce, let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let data = credential.identityToken, let idToken = String(data: data, encoding: .utf8),
-                  !idToken.isEmpty, let webView, Self.isFirstParty(webView.url) else {
+                  !idToken.isEmpty, let codeData = credential.authorizationCode,
+                  let authorizationCode = String(data: codeData, encoding: .utf8),
+                  !authorizationCode.isEmpty, let webView, Self.isFirstParty(webView.url) else {
                 showsSignInError = true
                 return
             }
@@ -61,11 +63,11 @@ final class AppleLoginCoordinator: ObservableObject {
                         const r = await fetch('/api/auth/apple-native', {
                             method: 'POST', redirect: 'error', credentials: 'same-origin',
                             headers: {'Content-Type':'application/json'},
-                            body: JSON.stringify({idToken, nonce})
+                            body: JSON.stringify({idToken, nonce, authorizationCode})
                         });
                         return r.status;
                         """,
-                        arguments: ["idToken": idToken, "nonce": nonce],
+                        arguments: ["idToken": idToken, "nonce": nonce, "authorizationCode": authorizationCode],
                         in: nil, contentWorld: .defaultClient)
                     guard (status as? NSNumber)?.intValue == 200, Self.isFirstParty(webView.url) else {
                         showsSignInError = true
