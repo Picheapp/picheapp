@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import type { DbListing, Rating } from '@/lib/db';
 import { categories } from '@/lib/data';
+import { FEATURES } from '@/lib/features';
 import { activeCount, applyFilters, myPoint, PAGE_SIZE, type FilterParams } from '@/lib/filters';
 import { ListingRow } from './ListingCard';
 import NearMeButton from './NearMeButton';
@@ -64,6 +65,13 @@ function FilterForm({ base, keep, sp, id }: { base: string; keep: Record<string,
           <option value="3">3 estrellas o más</option>
           <option value="4">4 estrellas o más</option>
           <option value="4.5">4.5 estrellas o más</option>
+        </select>
+      </div>
+      <div className="fgroup">
+        <label className="flabel" htmlFor={`${id}-amen`}>Comodidades y formas de pago</label>
+        <select id={`${id}-amen`} name="amen" defaultValue={sp.amen || ''}>
+          <option value="">Cualquiera</option>
+          {FEATURES.map(feature => <option key={feature.slug} value={feature.slug}>{feature.label}</option>)}
         </select>
       </div>
       <div className="fgroup">
@@ -156,6 +164,9 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
           {chip('e', '★ 4+', '4')}
           {chip('v', 'Verificados')}
           {chip('r', 'Con reservas')}
+          {chip('amen', 'Estacionamiento', 'parking')}
+          {chip('amen', 'Pet friendly', 'mascotas')}
+          {chip('amen', 'ATH Móvil', 'ath')}
         </div>
         <details className="filters-sheet">
           <summary className="pill-btn">

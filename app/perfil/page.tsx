@@ -116,6 +116,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           { key: 'notificaciones', label: 'Avisos', badge: unread },
           { key: 'reservas', label: 'Reservas', badge: upcoming.length },
           { key: 'favoritos', label: 'Favoritos' },
+          { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
+          { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
           { key: 'boletos', label: 'Boletos' },
           { key: 'tareas', label: 'Servicios' },
           { key: 'resenas', label: 'Reseñas' },
@@ -185,6 +187,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
               <div className="panel" style={{ padding: '4px 18px' }}>
                 {[
                   ['/mensajes', 'Mensajes'],
+                  ['/perfil/colecciones', 'Mis colecciones y visitas'],
+                  ['/perfil/comunidad', 'Mi perfil comunitario'],
                   ['/tareas/nueva', 'Pedir un servicio'],
                   ['/vender/nuevo', 'Vender algo'],
                   ['/eventos', 'Ver eventos'],

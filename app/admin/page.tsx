@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { signedReviewMedia } from '@/lib/review-media';
+import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
+import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
@@ -418,7 +421,23 @@ async function Eventos({ c }: { c: C }) {
 async function Resenas({ c }: { c: C }) {
   const { data } = await c.from('reviews').select('id,listing_id,user_name,rating,body,status,created_at,listings(name)').order('status', { ascending: false }).order('created_at', { ascending: false }).limit(80);
   const rows = (data as unknown as { id: string; listing_id: string; user_name: string; rating: number; body: string; status: string; created_at: string; listings: { name: string } | null }[]) || [];
+  const {data:media} = await c.from('review_media').select('id,review_id,object_path,mime_type,state').order('created_at',{ascending:false}).limit(100);
+  const attachments=await signedReviewMedia(media||[]);
+  const byReview=new Map(attachments.map(a=>[a.review_id,a]));
   return (
+    <>
+    <Sec title="Archivos de clientes">
+      {attachments.length===0 && <Empty>No hay archivos para moderar.</Empty>}
+      {attachments.map(a=><div key={a.id} className="panel">
+        <b>Adjunto {a.state==='pending'?'pendiente':a.state==='approved'?'publicado':'oculto'}</b>
+        <DisplayReviewMedia media={a}/>
+        <div className="acts">
+          {a.state!=='approved' && <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'approve'}} label="Aprobar" kind="green"/>}
+          {a.state==='approved' && <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'hide'}} label="Ocultar" kind="ghost"/>}
+          <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'delete'}} label="Eliminar archivo" kind="red"/>
+        </div>
+      </div>)}
+    </Sec>
     <Sec title="Reseñas" last>
       {rows.length === 0 ? (
         <Empty>No hay reseñas.</Empty>
@@ -434,6 +453,7 @@ async function Resenas({ c }: { c: C }) {
               </div>
               <Stars n={r.rating} size={13} />
               {r.body && <span className="m">{r.body}</span>}
+              {byReview.has(r.id) && <span className="sub">Tiene un archivo adjunto</span>}
               <div className="acts">
                 {r.status !== 'hidden' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'hide' }} label="Ocultar" kind="ghost" />}
                 {r.status !== 'approved' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'restore' }} label="Restaurar" kind="green" />}
@@ -444,6 +464,7 @@ async function Resenas({ c }: { c: C }) {
         </div>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -577,16 +598,26 @@ function Importar({ ok, error }: { ok?: string; error?: string }) {
 async function Reportes({ c }: { c: C }) {
   const { data } = await c.from('reports').select('*').order('status', { ascending: true }).order('created_at', { ascending: false }).limit(100);
   const rows = (data as { id: string; kind: string; ref: string; reason: string; details: string | null; status: string; created_at: string }[]) || [];
+  const questionIds = rows.filter(r=>r.kind==='question').map(r=>r.ref);
+  const reviewIds = rows.filter(r=>r.kind==='review').map(r=>r.ref);
+  const [questions,reviews] = await Promise.all([
+    questionIds.length ? c.from('community_questions').select('id,listing_id,question,answer,state').in('id',questionIds) : Promise.resolve({data:[]}),
+    reviewIds.length ? c.from('reviews').select('id,listing_id,body,status').in('id',reviewIds) : Promise.resolve({data:[]}),
+  ]);
   return (
     <Sec title="Reportes de usuarios" last>
       {rows.length === 0 ? (
         <Empty>No hay reportes.</Empty>
       ) : (
         <div className="list">
-          {rows.map((r) => (
+          {rows.map((r) => {
+            const question = questions.data?.find(q=>q.id===r.ref);
+            const review = reviews.data?.find(q=>q.id===r.ref);
+            const community = question || review;
+            return (
             <div key={r.id} className="drow">
               <div className="top">
-                <Link href={r.kind === 'listing' ? `/negocio/${r.ref}` : `/clasificados/${r.ref}`} className="t">
+                <Link href={community ? `/negocio/${community.listing_id}#${question?'preguntas':'resenas'}` : r.kind === 'listing' ? `/negocio/${r.ref}` : r.kind==='classified' ? `/clasificados/${r.ref}` : '/admin?tab=reportes'} className="t">
                   {r.reason}
                 </Link>
                 <Chip status={r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'done' : 'cancelled'} label={r.status === 'open' ? 'Abierto' : r.status === 'resolved' ? 'Resuelto' : 'Descartado'} />
@@ -595,14 +626,17 @@ async function Reportes({ c }: { c: C }) {
                 {r.kind} · {r.ref} · {fdate(r.created_at)}
               </span>
               {r.details && <div className="info">{r.details}</div>}
+              {question && <div className="info"><b>{question.question}</b><p>{question.answer}</p></div>}
+              {review && <div className="info">{review.body}</div>}
               {r.status === 'open' && (
                 <div className="acts">
+                  {community && <ActBtn action={moderateCommunityReport} fields={{id:r.id}} label="Ocultar contenido" kind="red"/>}
                   <ActBtn action={adminReport} fields={{ id: r.id, action: 'resolve' }} label="Resuelto" kind="green" />
                   <ActBtn action={adminReport} fields={{ id: r.id, action: 'dismiss' }} label="Descartar" kind="ghost" />
                 </div>
               )}
             </div>
-          ))}
+          );})}
         </div>
       )}
     </Sec>

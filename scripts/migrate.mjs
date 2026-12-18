@@ -671,6 +671,9 @@ try {
   }
   console.log(`[migrate] ${real.length} negocios públicos cargados.`);
 
+  await sql.unsafe(readFileSync(new URL('./community.sql', import.meta.url), 'utf8'));
+  console.log('[migrate] Comunidad, colecciones y lista de espera listas.');
+
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {

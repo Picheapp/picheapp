@@ -1,4 +1,5 @@
 import type { DbListing, Rating } from './db';
+import { FEATURES } from './features';
 import { openState, weekOf } from './hours';
 import { townCoords, validPoint } from './towns';
 
@@ -9,6 +10,7 @@ export type FilterParams = {
   r?: string; // con reservas
   f?: string; // con fotos
   e?: string; // estrellas mínimas
+  amen?: string; // característica indicada por el negocio
   pmin?: string;
   pmax?: string;
   lat?: string;
@@ -18,7 +20,7 @@ export type FilterParams = {
   p?: string; // página
 };
 
-export const FILTER_KEYS: (keyof FilterParams)[] = ['ab', 'v', 'r', 'f', 'e', 'pmin', 'pmax', 'lat', 'lng', 'km', 'o', 'p'];
+export const FILTER_KEYS: (keyof FilterParams)[] = ['ab', 'v', 'r', 'f', 'e', 'amen', 'pmin', 'pmax', 'lat', 'lng', 'km', 'o', 'p'];
 export const PAGE_SIZE = 24;
 
 export type Hit = { l: DbListing; rating?: Rating; km: number | null; coords: [number, number] | null };
@@ -69,6 +71,7 @@ export function applyFilters(list: DbListing[], ratings: Record<string, Rating>,
   if (sp.v) hits = hits.filter((h) => h.l.verified);
   if (sp.r) hits = hits.filter((h) => h.l.bookable);
   if (sp.f) hits = hits.filter((h) => h.l.photo_url || (h.l.gallery && h.l.gallery.length));
+  if (sp.amen && FEATURES.some(f => f.slug === sp.amen)) hits = hits.filter(h => h.l.features?.includes(sp.amen!));
   if (minStars) hits = hits.filter((h) => (h.rating?.avg || 0) >= minStars);
   if (pmin != null) hits = hits.filter((h) => (priceOf(h.l) ?? -1) >= pmin);
   if (pmax != null) hits = hits.filter((h) => {
@@ -92,5 +95,5 @@ export function applyFilters(list: DbListing[], ratings: Record<string, Rating>,
 
 /** Cuántos filtros hay puestos (sin contar orden ni página). */
 export function activeCount(sp: FilterParams) {
-  return (['ab', 'v', 'r', 'f', 'e', 'pmin', 'pmax', 'lat'] as const).filter((k) => sp[k]).length;
+  return (['ab', 'v', 'r', 'f', 'e', 'amen', 'pmin', 'pmax', 'lat'] as const).filter((k) => sp[k]).length;
 }

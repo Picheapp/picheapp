@@ -1,6 +1,8 @@
 'use server';
 
 import { canManage } from '@/lib/team';
+import { REVIEW_BUCKET } from '@/lib/review-media';
+import { validRating } from '@/lib/community-rules';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
@@ -90,23 +92,22 @@ export async function readNotifications() {
 export async function addReview(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const se = await requireSession(`/negocio/${id}`);
-  const rating = Math.max(1, Math.min(5, Number(f.get('rating') || 0)));
-  if (!rating) redirect(`/negocio/${id}?error=rating#resenas`);
+  const rating = Number(f.get('rating'));
+  if (!validRating(rating)) redirect(`/negocio/${id}?error=rating#resenas`);
   const c = must(db());
-  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).eq('status','approved').maybeSingle();
   if (!l) redirect('/');
-  if (l.owner_id === se.user.id) redirect(`/negocio/${id}?error=propio#resenas`);
-  const { data: prev } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
-  await c
-    .from('reviews')
-    .upsert(
-      { listing_id: id, user_id: se.user.id, user_name: se.name, rating, body: s(f, 'body', 1200), status: 'approved', r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') },
-      { onConflict: 'listing_id,user_id' },
-    );
-  if (!prev) await addPoints(se.user.id, 10);
-  await notify(l.owner_id as string | null, `Nueva reseña de ${rating}★ en ${l.name}`, '/panel?tab=resenas');
+  if (await canManage(id, se)) redirect(`/negocio/${id}?error=propio#resenas`);
+  const payload = { user_name: se.name, rating, body: s(f, 'body', 1200), r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') };
+  // La inserción idempotente impide premiar dos veces si se envían dos formularios a la vez.
+  const created = await c.from('reviews').upsert({ ...payload, listing_id:id, user_id:se.user.id, status:'approved' }, { onConflict:'listing_id,user_id',ignoreDuplicates:true }).select('id,status').maybeSingle();
+  if (created.error) redirect(`/negocio/${id}?error=review#resenas`);
+  const saved = created.data ? created : await c.from('reviews').update(payload).eq('listing_id',id).eq('user_id',se.user.id).select('id,status').maybeSingle();
+  if (saved.error || !saved.data) redirect(`/negocio/${id}?error=review#resenas`);
+  if (created.data) await addPoints(se.user.id, 10);
+  if (saved.data.status === 'approved') await notify(l.owner_id as string | null, `Nueva reseña de ${rating}★ en ${l.name}`, '/panel?tab=resenas');
   revalidatePath(`/negocio/${id}`);
-  redirect(`/negocio/${id}?resena=ok#resenas`);
+  redirect(`/negocio/${id}?resena=${saved.data.status==='approved'?'ok':'revision'}#resenas`);
 }
 
 export async function replyReview(f: FormData) {
@@ -125,6 +126,8 @@ export async function reportReview(f: FormData) {
   const se = await requireSession('/panel?tab=resenas');
   const c = must(db());
   const id = s(f, 'id', 60);
+  const { data: review } = await c.from('reviews').select('listing_id').eq('id', id).maybeSingle();
+  if (!review || !(await canManage(review.listing_id, se))) return;
   await c.from('reviews').update({ status: 'reported' }).eq('id', id);
   await audit(se.user.email, 'review.report', id);
   await notifyAdmins('Una reseña fue reportada', '/admin?tab=resenas');
@@ -813,7 +816,14 @@ export async function adminReview(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
-  if (action === 'delete') await c.from('reviews').delete().eq('id', id);
+  if (action === 'delete') {
+    const {data:media,error:lookupError}=await c.from('review_media').select('id,object_path').eq('review_id',id).maybeSingle();
+    if(media){
+      const {error}=await c.storage.from(REVIEW_BUCKET).remove([media.object_path]);
+      if(error)return;
+    } else if(lookupError && !['42P01','PGRST205'].includes(lookupError.code)) return;
+    await c.from('reviews').delete().eq('id', id);
+  }
   else await c.from('reviews').update({ status: action === 'hide' ? 'hidden' : 'approved' }).eq('id', id);
   await audit(se.user.email, `review.${action}`, id);
   revalidatePath('/admin');

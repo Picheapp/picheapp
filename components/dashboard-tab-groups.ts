@@ -6,7 +6,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Vista general', ['resumen', 'estadisticas', 'ai']],
     ['Negocio y agenda', ['negocios', 'pagina', 'reservas', 'recursos', 'equipo', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
-    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'mensajes']],
+    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'comunidad', 'mensajes']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
@@ -15,7 +15,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
   '/perfil': [
-    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'resenas', 'busquedas']],
+    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'colecciones', 'comunidad', 'resenas', 'busquedas']],
     ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos']],
     ['Mi cuenta', ['ajustes']],
   ],

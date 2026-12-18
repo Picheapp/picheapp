@@ -296,6 +296,7 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
   { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
   { key: 'resenas', label: 'Reseñas' },
+  { key: 'comunidad', label: 'Comunidad y turnos', href: '/panel/comunidad' },
   { key: 'mensajes', label: 'Mensajes' },
   { key: 'eventos', label: 'Eventos' },
   { key: 'billetera', label: 'Billetera' },
