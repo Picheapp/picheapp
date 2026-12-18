@@ -2,7 +2,7 @@ import { feat } from '@/lib/features';
 import './pichea.css';
 import Link from 'next/link';
 import type { DbListing as Listing } from '@/lib/db';
-import { categories, categoryPhoto } from '@/lib/data';
+import { categories } from '@/lib/data';
 import Icon from './Icon';
 import CatIcon from './CatIcon';
 import OpenBadge from './OpenBadge';
@@ -20,7 +20,7 @@ function initials(name: string) {
 }
 
 export function listingImage(l: Listing) {
-  return l.photo_url || categoryPhoto(l.category) || null;
+  return l.photo_url || null;
 }
 
 function Media({ l, className }: { l: Listing; className: string }) {

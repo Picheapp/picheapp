@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { T,Tx,LanguageToggle } from '@/components/I18n';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
 import { ListingRow } from '@/components/ListingCard';
 import { db, fdate, ftime, getSession, money, ROLE_LABEL } from '@/lib/auth';
@@ -8,6 +9,8 @@ import { tcat } from '@/lib/market';
 import { fmtSlot } from '@/lib/booking';
 import { signOut, setBookingStatus } from '@/app/actions';
 import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/more';
+import { levelOf } from '@/lib/offers';
+import styles from './profile-layout.module.css';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -27,22 +30,22 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   if (!se) {
     return (
       <>
-        <header className="hero" style={{ paddingBottom: 28 }}>
+        <header className="hero" style={{ paddingBottom: 28 }}><LanguageToggle className="locale-mobile"/>
           <div className="row gap-12">
             <span style={{ width: 60, height: 60, borderRadius: 20, background: '#2b2b2b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="user" size={28} />
             </span>
             <div>
-              <div style={{ fontSize: 20, fontWeight: 800 }}>Bienvenido a Pichea</div>
-              <div className="loc">Entra para guardar, chatear, reservar y vender</div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}><Tx text="Bienvenido a Pichea"/></div>
+              <div className="loc"><T es="Entra para guardar, chatear, reservar y vender" en="Sign in to save, chat, book and sell"/></div>
             </div>
           </div>
           <div className="row gap-8">
             <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15 }}>
-              Iniciar sesión
+              <Tx text="Iniciar sesión"/>
             </Link>
             <Link href="/entrar" className="cta" style={{ height: 48, fontSize: 15, background: '#000' }}>
-              Crear cuenta
+              <Tx text="Crear cuenta"/>
             </Link>
           </div>
           <Link href="/negocios" className="cta" style={{ height: 44, fontSize: 14, background: '#2b2b2b' }}>
@@ -51,7 +54,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         </header>
         <Sec last>
           <div className="panel">
-            <h3>Instala Pichea</h3>
+            <h3><Tx text="Instala Pichea"/></h3>
             <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
           </div>
         </Sec>
@@ -105,29 +108,23 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   const unread = notifs.filter((n) => !n.read).length;
 
   return (
-    <>
-      <DashHero
-        title={`Hola, ${se.name}`}
-        subtitle={`${ROLE_LABEL[se.profile.role]} · ${se.user.email}`}
-        s={se}
-        active="/perfil"
-        action={
-          <Link href="/mensajes" className="icon-btn" aria-label="Mensajes" style={{ position: 'relative' }}>
-            <Icon name="chat" size={20} />
-            {unreadMsgs > 0 && (
-              <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
-            )}
-          </Link>
-        }
-      />
+    <div className={styles.layout}>
       <DTabs
         base="/perfil"
         tab={tab}
         tabs={[
           { key: 'resumen', label: 'Resumen' },
+          { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
+          { key: 'trip', label: 'Pichea Trip', href: '/trip' },
+          { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
+          { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
           { key: 'notificaciones', label: 'Avisos', badge: unread },
           { key: 'reservas', label: 'Reservas', badge: upcoming.length },
           { key: 'favoritos', label: 'Favoritos' },
+          { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
+          { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
+          { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
+          { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
           { key: 'boletos', label: 'Boletos' },
           { key: 'tareas', label: 'Servicios' },
           { key: 'resenas', label: 'Reseñas' },
@@ -136,259 +133,296 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           { key: 'ajustes', label: 'Ajustes' },
         ]}
       />
-      {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
-      {sp.ok && <Notice>Cambios guardados.</Notice>}
-      {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
-
-      {tab === 'resumen' && (
-        <>
-          <Sec>
-            <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
-              <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
-              <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), boletos (+5) y compras ($1 = 1 pt).</span>
-            </div>
-          </Sec>
-          <Sec>
-            <Kpis
-              items={[
-                { label: 'Próximas reservas', value: upcoming.length },
-                { label: 'Favoritos', value: favs.length },
-                { label: 'Mensajes sin leer', value: unreadMsgs, color: unreadMsgs ? '#F52235' : undefined },
-                { label: 'Boletos', value: tickets.filter((t) => t.status !== 'cancelled').length },
-                { label: 'Servicios pedidos', value: tasks.length },
-                { label: 'Reseñas escritas', value: reviews.length },
-              ]}
-            />
-          </Sec>
-          <Sec title="Accesos rápidos" last>
-            <div className="panel" style={{ padding: '4px 18px' }}>
-              {[
-                ['/mensajes', 'Mensajes'],
-                ['/tareas/nueva', 'Pedir un servicio'],
-                ['/vender/nuevo', 'Vender algo'],
-                ['/eventos', 'Ver eventos'],
-                ['/mapa', 'Mapa de negocios'],
-                ['/publicar', 'Publicar mi negocio'],
-              ].map(([h, l]) => (
-                <Link key={h} href={h} className="menu-row">
-                  {l}
-                  <Icon name="chevron" size={18} />
-                </Link>
-              ))}
-            </div>
-          </Sec>
-        </>
-      )}
-
-      {tab === 'notificaciones' && (
-        <Sec title="Avisos" right={unread > 0 ? <form action={readNotifications}><button className="btn-s ghost" type="submit">Marcar leídos</button></form> : undefined} last>
-          {notifs.length === 0 ? (
-            <Empty>No tienes avisos todavía.</Empty>
-          ) : (
-            <div className="list">
-              {notifs.map((n) => (
-                <Link key={n.id} href={n.href || '/perfil'} className="drow" style={n.read ? undefined : { borderColor: '#F52235' }}>
-                  <span className="t" style={{ fontSize: 14, fontWeight: n.read ? 600 : 800 }}>{n.text}</span>
-                  <span className="m">{ftime(n.created_at)}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'reservas' && (
-        <Sec title="Mis reservas" last>
-          {bookings.length === 0 ? (
-            <Empty cta={{ href: '/explorar', label: 'Buscar negocios' }}>Todavía no tienes reservas.</Empty>
-          ) : (
-            <div className="list">
-              {bookings.map((b) => (
-                <div key={b.id} className="drow">
-                  <div className="top">
-                    <Link href={`/negocio/${b.listing_id}`} className="t">{b.listings?.name || 'Negocio'}</Link>
-                    <Chip status={b.status} />
-                  </div>
-                  <span className="m">
-                    {fdate(b.date, { weekday: 'long', day: 'numeric', month: 'long' })}
-                    {b.time ? ` · ${fmtSlot(b.time)}` : ''}
-                    {b.nights ? ` · ${b.nights} noche(s)` : ''} · {b.guests} persona(s)
-                    {b.amount ? ` · ${money(b.amount)}` : ''}
-                  </span>
-                  {b.status !== 'cancelled' && b.date >= today && (
-                    <div className="acts">
-                      {b.code && (
-                        <Link href={`/reserva/${b.code}`} className="btn-s">
-                          Ver QR
-                        </Link>
-                      )}
-                      <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'cancelled' }} label="Cancelar" kind="ghost" />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'favoritos' && (
-        <Sec title="Favoritos" last>
-          {favs.length === 0 ? (
-            <Empty cta={{ href: '/explorar', label: 'Explorar' }}>Toca el corazón en un negocio para guardarlo aquí.</Empty>
-          ) : (
-            <div className="list">
-              {favs.map((l) => (
-                <ListingRow key={l.id} l={l} />
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'boletos' && (
-        <Sec title="Mis boletos" last>
-          {tickets.length === 0 ? (
-            <Empty cta={{ href: '/eventos', label: 'Ver eventos' }}>No tienes boletos todavía.</Empty>
-          ) : (
-            <div className="list">
-              {tickets.map((t) => (
-                <Link key={t.id} href={`/boleto/${t.code}`} className="drow">
-                  <div className="top">
-                    <span className="t">{t.events?.title || 'Evento'}</span>
-                    <Chip status={t.status} />
-                  </div>
-                  <span className="m">
-                    {t.events ? ftime(t.events.starts_at) : ''} · {t.qty} boleto(s) · código {t.code}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'tareas' && (
-        <Sec title="Servicios que pedí" right={<Link href="/tareas/nueva">+ Pedir</Link>} last>
-          {tasks.length === 0 ? (
-            <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Pide lo que necesites y recibe cotizaciones.</Empty>
-          ) : (
-            <div className="list">
-              {tasks.map((t) => (
-                <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
-                  <div className="top">
-                    <span className="t">{t.title}</span>
-                    <Chip status={t.status} />
-                  </div>
-                  <span className="m">
-                    {tcat(t.category)} · {fdate(t.created_at)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'resenas' && (
-        <Sec title="Mis reseñas" last>
-          {reviews.length === 0 ? (
-            <Empty>Cuando reseñes un negocio, aparecerá aquí.</Empty>
-          ) : (
-            <div className="list">
-              {reviews.map((r) => (
-                <Link key={r.id} href={`/negocio/${r.listing_id}#resenas`} className="drow">
-                  <div className="top">
-                    <span className="t">{r.listings?.name}</span>
-                    <Stars n={r.rating} size={13} />
-                  </div>
-                  {r.body && <span className="m">{r.body}</span>}
-                  {r.reply && <span className="m">↳ Respuesta: {r.reply}</span>}
-                </Link>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'busquedas' && (
-        <Sec title="Búsquedas guardadas" last>
-          {searches.length === 0 ? (
-            <Empty cta={{ href: '/buscar', label: 'Buscar' }}>Guarda una búsqueda para volver a ella con un toque.</Empty>
-          ) : (
-            <div className="list">
-              {searches.map((x) => (
-                <div key={x.id} className="drow">
-                  <div className="top">
-                    <Link href={`/buscar?q=${encodeURIComponent(x.query)}`} className="t">
-                      🔎 {x.query}
-                    </Link>
-                    <ActBtn action={deleteSearch} fields={{ id: x.id }} label="Quitar" kind="ghost" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'pagos' && (
-        <Sec title="Pagos" last>
-          {pays.length === 0 ? (
-            <Empty>No tienes pagos.</Empty>
-          ) : (
-            <div className="list">
-              {pays.map((p) => (
-                <div key={p.id} className="drow">
-                  <div className="top">
-                    <span className="t">{p.kind.startsWith('plan:') ? `Plan ${p.kind.slice(5)}` : p.kind === 'ticket' ? 'Boletos' : p.kind === 'boost' ? 'Anuncio destacado' : p.kind}</span>
-                    <span className="price">{money(p.amount)}</span>
-                  </div>
-                  <div className="acts">
-                    <Chip status={p.status} />
-                    <span className="m">
-                      {fdate(p.created_at)} · {p.provider}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Sec>
-      )}
-
-      {tab === 'ajustes' && (
-        <Sec title="Mi información" last>
-          <form action={updateProfile} className="form panel">
-            <div className="field">
-              <label htmlFor="full_name">Nombre</label>
-              <input id="full_name" name="full_name" defaultValue={se.profile.full_name || ''} maxLength={80} />
-            </div>
-            <div className="field">
-              <label htmlFor="phone">Teléfono</label>
-              <input id="phone" name="phone" type="tel" defaultValue={se.profile.phone || ''} maxLength={30} />
-            </div>
-            <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15 }}>
-              Guardar
-            </button>
-          </form>
-          <div className="panel">
-            <h3>Instala Pichea</h3>
-            <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
-          </div>
-          {se.isAdmin && (
-            <Link href="/admin" className="cta navy" style={{ height: 52, fontSize: 15, width: '100%' }}>
-              Panel de administración
+      <div className={styles.content}>
+        <DashHero
+          title={`Hola, ${se.name}`}
+          subtitle={`${ROLE_LABEL[se.profile.role]} · ${se.user.email}`}
+          s={se}
+          active="/perfil"
+          action={
+            <Link href="/mensajes" className="icon-btn" aria-label="Mensajes" style={{ position: 'relative' }}>
+              <Icon name="chat" size={20} />
+              {unreadMsgs > 0 && (
+                <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
+              )}
             </Link>
-          )}
-          <form action={signOut}>
-            <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15, width: '100%' }}>
-              Cerrar sesión
-            </button>
-          </form>
-        </Sec>
-      )}
-    </>
+          }
+        />
+        {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
+        {sp.ok && <Notice>Cambios guardados.</Notice>}
+        {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
+
+        {tab === 'resumen' && (
+          <>
+            <Sec>
+              <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
+                <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
+                {(() => {
+                  const lv = levelOf(se.profile.points);
+                  return (
+                    <>
+                      <span style={{ fontSize: 14, fontWeight: 800 }}>
+                        Nivel {lv.name}
+                        {lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}
+                      </span>
+                      {lv.next && (
+                        <div className="st-progress" style={{ background: '#333' }}>
+                          <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
+                        </div>
+                      )}
+                      <span style={{ fontSize: 12, color: '#c9d4e3' }}>{lv.perk}</span>
+                    </>
+                  );
+                })()}
+                <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt).</span>
+              </div>
+            </Sec>
+            <Sec>
+              <Kpis
+                items={[
+                  { label: 'Próximas reservas', value: upcoming.length },
+                  { label: 'Favoritos', value: favs.length },
+                  { label: 'Mensajes sin leer', value: unreadMsgs, color: unreadMsgs ? '#F52235' : undefined },
+                  { label: 'Boletos', value: tickets.filter((t) => t.status !== 'cancelled').length },
+                  { label: 'Servicios pedidos', value: tasks.length },
+                  { label: 'Reseñas escritas', value: reviews.length },
+                ]}
+              />
+            </Sec>
+            <Sec title="Accesos rápidos" last>
+              <div className="panel" style={{ padding: '4px 18px' }}>
+                {[
+                  ['/mensajes', 'Mensajes'],
+                  ['/perfil/colecciones', 'Mis colecciones y visitas'],
+                  ['/perfil/comunidad', 'Mi perfil comunitario'],
+                  ['/tareas/nueva', 'Pedir un servicio'],
+                  ['/vender/nuevo', 'Vender algo'],
+                  ['/eventos', 'Ver eventos'],
+                  ['/mapa', 'Mapa de negocios'],
+                  ['/publicar', 'Publicar mi negocio'],
+                ].map(([h, l]) => (
+                  <Link key={h} href={h} className="menu-row">
+                    {l}
+                    <Icon name="chevron" size={18} />
+                  </Link>
+                ))}
+              </div>
+            </Sec>
+          </>
+        )}
+
+        {tab === 'notificaciones' && (
+          <Sec title="Avisos" right={unread > 0 ? <form action={readNotifications}><button className="btn-s ghost" type="submit">Marcar leídos</button></form> : undefined} last>
+            {notifs.length === 0 ? (
+              <Empty>No tienes avisos todavía.</Empty>
+            ) : (
+              <div className="list">
+                {notifs.map((n) => (
+                  <Link key={n.id} href={n.href || '/perfil'} className="drow" style={n.read ? undefined : { borderColor: '#F52235' }}>
+                    <span className="t" style={{ fontSize: 14, fontWeight: n.read ? 600 : 800 }}>{n.text}</span>
+                    <span className="m">{ftime(n.created_at)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'reservas' && (
+          <Sec title="Mis reservas" last>
+            {bookings.length === 0 ? (
+              <Empty cta={{ href: '/explorar', label: 'Buscar negocios' }}>Todavía no tienes reservas.</Empty>
+            ) : (
+              <div className="list">
+                {bookings.map((b) => (
+                  <div key={b.id} className="drow">
+                    <div className="top">
+                      <Link href={`/negocio/${b.listing_id}`} className="t">{b.listings?.name || 'Negocio'}</Link>
+                      <Chip status={b.status} />
+                    </div>
+                    <span className="m">
+                      {fdate(b.date, { weekday: 'long', day: 'numeric', month: 'long' })}
+                      {b.time ? ` · ${fmtSlot(b.time)}` : ''}
+                      {b.nights ? ` · ${b.nights} noche(s)` : ''} · {b.guests} persona(s)
+                      {b.amount ? ` · ${money(b.amount)}` : ''}
+                    </span>
+                    {b.status !== 'cancelled' && b.date >= today && (
+                      <div className="acts">
+                        {b.code && (
+                          <Link href={`/reserva/${b.code}`} className="btn-s">
+                            Ver QR
+                          </Link>
+                        )}
+                        <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'cancelled' }} label="Cancelar" kind="ghost" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'favoritos' && (
+          <Sec title="Favoritos" last>
+            {favs.length === 0 ? (
+              <Empty cta={{ href: '/explorar', label: 'Explorar' }}>Toca el corazón en un negocio para guardarlo aquí.</Empty>
+            ) : (
+              <div className="list">
+                {favs.map((l) => (
+                  <ListingRow key={l.id} l={l} />
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'boletos' && (
+          <Sec title="Mis boletos" last>
+            {tickets.length === 0 ? (
+              <Empty cta={{ href: '/eventos', label: 'Ver eventos' }}>No tienes boletos todavía.</Empty>
+            ) : (
+              <div className="list">
+                {tickets.map((t) => (
+                  <Link key={t.id} href={`/boleto/${t.code}`} className="drow">
+                    <div className="top">
+                      <span className="t">{t.events?.title || 'Evento'}</span>
+                      <Chip status={t.status} />
+                    </div>
+                    <span className="m">
+                      {t.events ? ftime(t.events.starts_at) : ''} · {t.qty} boleto(s) · código {t.code}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'tareas' && (
+          <Sec title="Servicios que pedí" right={<Link href="/tareas/nueva">+ Pedir</Link>} last>
+            {tasks.length === 0 ? (
+              <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Pide lo que necesites y recibe cotizaciones.</Empty>
+            ) : (
+              <div className="list">
+                {tasks.map((t) => (
+                  <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
+                    <div className="top">
+                      <span className="t">{t.title}</span>
+                      <Chip status={t.status} />
+                    </div>
+                    <span className="m">
+                      {tcat(t.category)} · {fdate(t.created_at)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'resenas' && (
+          <Sec title="Mis reseñas" last>
+            {reviews.length === 0 ? (
+              <Empty>Cuando reseñes un negocio, aparecerá aquí.</Empty>
+            ) : (
+              <div className="list">
+                {reviews.map((r) => (
+                  <Link key={r.id} href={`/negocio/${r.listing_id}#resenas`} className="drow">
+                    <div className="top">
+                      <span className="t">{r.listings?.name}</span>
+                      <Stars n={r.rating} size={13} />
+                    </div>
+                    {r.body && <span className="m">{r.body}</span>}
+                    {r.reply && <span className="m">↳ Respuesta: {r.reply}</span>}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'busquedas' && (
+          <Sec title="Búsquedas guardadas" last>
+            {searches.length === 0 ? (
+              <Empty cta={{ href: '/buscar', label: 'Buscar' }}>Guarda una búsqueda para volver a ella con un toque.</Empty>
+            ) : (
+              <div className="list">
+                {searches.map((x) => (
+                  <div key={x.id} className="drow">
+                    <div className="top">
+                      <Link href={`/buscar?q=${encodeURIComponent(x.query)}`} className="t">
+                        🔎 {x.query}
+                      </Link>
+                      <ActBtn action={deleteSearch} fields={{ id: x.id }} label="Quitar" kind="ghost" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'pagos' && (
+          <Sec title="Pagos" last>
+            {pays.length === 0 ? (
+              <Empty>No tienes pagos.</Empty>
+            ) : (
+              <div className="list">
+                {pays.map((p) => (
+                  <div key={p.id} className="drow">
+                    <div className="top">
+                      <span className="t">{p.kind.startsWith('plan:') ? `Plan ${p.kind.slice(5)}` : p.kind === 'ticket' ? 'Boletos' : p.kind === 'boost' ? 'Anuncio destacado' : p.kind}</span>
+                      <span className="price">{money(p.amount)}</span>
+                    </div>
+                    <div className="acts">
+                      <Chip status={p.status} />
+                      <span className="m">
+                        {fdate(p.created_at)} · {p.provider}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'ajustes' && (
+          <Sec title="Mi información" last>
+            <form action={updateProfile} className="form panel">
+              <div className="field">
+                <label htmlFor="full_name">Nombre</label>
+                <input id="full_name" name="full_name" defaultValue={se.profile.full_name || ''} maxLength={80} />
+              </div>
+              <div className="field">
+                <label htmlFor="phone">Teléfono</label>
+                <input id="phone" name="phone" type="tel" defaultValue={se.profile.phone || ''} maxLength={30} />
+              </div>
+              <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15 }}>
+                Guardar
+              </button>
+            </form>
+            <div className="panel">
+              <h3><Tx text="Instala Pichea"/></h3>
+              <p>En iPhone: toca Compartir → “Añadir a pantalla de inicio”. En Android: menú ⋮ → “Instalar app”.</p>
+            </div>
+            {se.isAdmin && (
+              <Link href="/admin" className="cta navy" style={{ height: 52, fontSize: 15, width: '100%' }}>
+                Panel de administración
+              </Link>
+            )}
+            <p><Link href="/eliminar-cuenta">Eliminar mi cuenta de PICHEA</Link></p>
+            <form action={signOut}>
+              <button className="cta navy" type="submit" style={{ height: 48, fontSize: 15, width: '100%' }}>
+                Cerrar sesión
+              </button>
+            </form>
+          </Sec>
+        )}
+      </div>
+    </div>
   );
 }
+

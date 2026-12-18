@@ -6,7 +6,7 @@ import { TOWNS } from '@/lib/towns';
 const KEY = 'pichea-ubicacion';
 const MINUS = new Set(['de', 'del', 'la', 'las', 'los']);
 
-function bonito(s: string) {
+export function bonito(s: string) {
   return s
     .split(' ')
     .map((w, i) => (i > 0 && MINUS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
@@ -14,7 +14,7 @@ function bonito(s: string) {
 }
 
 // Pueblo o sector más cercano a un punto.
-function cercano(lat: number, lng: number) {
+export function cercano(lat: number, lng: number) {
   let best = '';
   let d = Infinity;
   for (const [name, [a, b]] of Object.entries(TOWNS)) {

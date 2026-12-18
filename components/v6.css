@@ -103,13 +103,13 @@
   html:not(.app-mode) .dhead .logo-word { display: none; }
   html:not(.app-mode) .dhead-nav a { padding: 8px 8px; font-size: 13px; }
   html:not(.app-mode) .dhead-search { flex: 1 1 110px; padding: 0 10px; }
-  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(2),
-  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(3) { display: none; }
+  html:not(.app-mode) .dhead-actions .dhead-message,
+  html:not(.app-mode) .dhead-actions .dhead-notice { display: none; }
   html:not(.app-mode) .biz-perks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1280px) and (max-width: 1439px) {
-  html:not(.app-mode) .dhead-actions .dhead-ic:nth-child(2) { display: none; }
+  html:not(.app-mode) .dhead-actions .dhead-message { display: none; }
   html:not(.app-mode) .dhead-search { max-width: 220px; }
 }
 

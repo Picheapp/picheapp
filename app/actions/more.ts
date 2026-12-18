@@ -1,10 +1,13 @@
 'use server';
 
 import { canManage } from '@/lib/team';
+import { REVIEW_BUCKET } from '@/lib/review-media';
+import { validRating } from '@/lib/community-rules';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
+import { notifyFans } from '@/lib/fans';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { applyPayment } from '@/lib/payments';
@@ -89,23 +92,22 @@ export async function readNotifications() {
 export async function addReview(f: FormData) {
   const id = s(f, 'listing_id', 100);
   const se = await requireSession(`/negocio/${id}`);
-  const rating = Math.max(1, Math.min(5, Number(f.get('rating') || 0)));
-  if (!rating) redirect(`/negocio/${id}?error=rating#resenas`);
+  const rating = Number(f.get('rating'));
+  if (!validRating(rating)) redirect(`/negocio/${id}?error=rating#resenas`);
   const c = must(db());
-  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).eq('status','approved').maybeSingle();
   if (!l) redirect('/');
-  if (l.owner_id === se.user.id) redirect(`/negocio/${id}?error=propio#resenas`);
-  const { data: prev } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
-  await c
-    .from('reviews')
-    .upsert(
-      { listing_id: id, user_id: se.user.id, user_name: se.name, rating, body: s(f, 'body', 1200), status: 'approved', r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') },
-      { onConflict: 'listing_id,user_id' },
-    );
-  if (!prev) await addPoints(se.user.id, 10);
-  await notify(l.owner_id as string | null, `Nueva reseña de ${rating}★ en ${l.name}`, '/panel?tab=resenas');
+  if (await canManage(id, se)) redirect(`/negocio/${id}?error=propio#resenas`);
+  const payload = { user_name: se.name, rating, body: s(f, 'body', 1200), r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') };
+  // La inserción idempotente impide premiar dos veces si se envían dos formularios a la vez.
+  const created = await c.from('reviews').upsert({ ...payload, listing_id:id, user_id:se.user.id, status:'approved' }, { onConflict:'listing_id,user_id',ignoreDuplicates:true }).select('id,status').maybeSingle();
+  if (created.error) redirect(`/negocio/${id}?error=review#resenas`);
+  const saved = created.data ? created : await c.from('reviews').update(payload).eq('listing_id',id).eq('user_id',se.user.id).select('id,status').maybeSingle();
+  if (saved.error || !saved.data) redirect(`/negocio/${id}?error=review#resenas`);
+  if (created.data) await addPoints(se.user.id, 10);
+  if (saved.data.status === 'approved') await notify(l.owner_id as string | null, `Nueva reseña de ${rating}★ en ${l.name}`, '/panel?tab=resenas');
   revalidatePath(`/negocio/${id}`);
-  redirect(`/negocio/${id}?resena=ok#resenas`);
+  redirect(`/negocio/${id}?resena=${saved.data.status==='approved'?'ok':'revision'}#resenas`);
 }
 
 export async function replyReview(f: FormData) {
@@ -124,6 +126,8 @@ export async function reportReview(f: FormData) {
   const se = await requireSession('/panel?tab=resenas');
   const c = must(db());
   const id = s(f, 'id', 60);
+  const { data: review } = await c.from('reviews').select('listing_id').eq('id', id).maybeSingle();
+  if (!review || !(await canManage(review.listing_id, se))) return;
   await c.from('reviews').update({ status: 'reported' }).eq('id', id);
   await audit(se.user.email, 'review.report', id);
   await notifyAdmins('Una reseña fue reportada', '/admin?tab=resenas');
@@ -376,7 +380,10 @@ export async function createCoupon(f: FormData) {
     { listing_id: listing, owner_id: se.user.id, code: codeTxt, percent, max_uses: Number(f.get('max_uses')) || null, expires: /^\d{4}-\d{2}-\d{2}$/.test(exp) ? exp : null, active: true },
     { onConflict: 'listing_id,code' },
   );
+  // Pichea 3: oferta pública en el perfil (columna nueva; si no existe todavía, se ignora).
+  if (f.get('public') === 'on') await c.from('coupons').update({ public: true, title: s(f, 'title', 80) || null }).eq('listing_id', listing).eq('code', codeTxt);
   revalidatePath('/panel');
+  revalidatePath(`/negocio/${listing}`);
   redirect('/panel?tab=cupones&ok=1');
 }
 
@@ -652,7 +659,11 @@ export async function adminEvent(f: FormData) {
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
   const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
-  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title').maybeSingle();
+  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title,listing_id,listings(name)').maybeSingle();
+  if (ev && status === 'approved') {
+    const name = (ev as unknown as { listings?: { name?: string } | null }).listings?.name;
+    await notifyFans(ev.listing_id as string | null, `${name || 'Un negocio que sigues'} tiene un evento nuevo: ${ev.title}`, `/eventos/${id}`, ev.owner_id as string);
+  }
   if (ev) await notify(ev.owner_id as string, `Tu evento "${ev.title}": ${STATUS_TEXT[status]}`, '/panel?tab=eventos');
   await audit(se.user.email, `event.${action}`, id);
   revalidatePath('/admin');
@@ -775,9 +786,17 @@ export async function adminListing(f: FormData) {
   const id = s(f, 'id', 100);
   const action = s(f, 'action', 20);
   const patch: Record<string, unknown> = {};
-  if (action === 'approve') Object.assign(patch, { status: 'approved', verified: true });
+  if (action === 'approve') patch.status = 'approved';
   if (action === 'reject') patch.status = 'rejected';
-  if (action === 'feature') patch.featured = f.get('value') === 'true';
+  if (action === 'feature') {
+    const featured = f.get('value') === 'true';
+    if (featured) {
+      const { data: listing } = await c.from('listings').select('plan,plan_until').eq('id', id).maybeSingle();
+      const paidPlanActive = ['pro', 'premium'].includes(String(listing?.plan)) && !!listing?.plan_until && new Date(String(listing.plan_until)).getTime() > Date.now();
+      if (!paidPlanActive) return;
+    }
+    patch.featured = featured;
+  }
   if (action === 'verify') patch.verified = f.get('value') === 'true';
   if (action === 'delete') {
     await c.from('listings').delete().eq('id', id);
@@ -797,7 +816,14 @@ export async function adminReview(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
-  if (action === 'delete') await c.from('reviews').delete().eq('id', id);
+  if (action === 'delete') {
+    const {data:media,error:lookupError}=await c.from('review_media').select('id,object_path').eq('review_id',id).maybeSingle();
+    if(media){
+      const {error}=await c.storage.from(REVIEW_BUCKET).remove([media.object_path]);
+      if(error)return;
+    } else if(lookupError && !['42P01','PGRST205'].includes(lookupError.code)) return;
+    await c.from('reviews').delete().eq('id', id);
+  }
   else await c.from('reviews').update({ status: action === 'hide' ? 'hidden' : 'approved' }).eq('id', id);
   await audit(se.user.email, `review.${action}`, id);
   revalidatePath('/admin');
@@ -850,10 +876,11 @@ export async function saveSettings(f: FormData) {
     'feature_chat',
     'feature_reviews',
     'maintenance',
+    'booking_online_pay',
   ];
   const rows = keys.map((k) => ({
     key: k,
-    value: k.startsWith('feature_') || k === 'maintenance' ? (f.get(k) === 'on' ? 'on' : 'off') : s(f, k, 300),
+    value: k.startsWith('feature_') || k === 'maintenance' || k === 'booking_online_pay' ? (f.get(k) === 'on' ? 'on' : 'off') : s(f, k, 300),
   }));
   await c.from('settings').upsert(rows);
   await audit(se.user.email, 'settings.save');
@@ -865,3 +892,4 @@ export async function whoami() {
   const se = await getSession();
   return se ? { id: se.user.id, admin: se.isAdmin } : null;
 }
+

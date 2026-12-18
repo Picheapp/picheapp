@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Tx } from './I18n';
 import Icon from './Icon';
 
 const items = [
@@ -29,7 +30,7 @@ export default function BottomNav() {
             ) : (
               <Icon name={it.icon} size={24} />
             )}
-            {it.label}
+            <Tx text={it.label}/>
           </Link>
         );
       })}

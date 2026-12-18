@@ -1,6 +1,6 @@
 import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
 import { db, ftime, getSettings, requireSys, ROLE_LABEL, type Role } from '@/lib/auth';
-import { hasStripe } from '@/lib/stripe';
+import { hasStripe, hasStripeWebhook } from '@/lib/stripe';
 import { saveSettings, setRole } from '@/app/actions/more';
 import { Conexiones, Dinero, Marca, Moderacion, Respaldo, SaludExtra, Usuarios } from './Extra';
 
@@ -46,6 +46,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     ['Llave de servicio Supabase', Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY), 'Necesaria para paneles y moderación'],
     ['ADMIN_EMAILS', Boolean(process.env.ADMIN_EMAILS), process.env.ADMIN_EMAILS ? 'Configurado' : 'Falta'],
     ['Stripe (pagos con tarjeta)', hasStripe(), hasStripe() ? 'Activo' : 'Añade STRIPE_SECRET_KEY en Vercel'],
+    ['Stripe (webhook de pagos)', hasStripeWebhook(), hasStripeWebhook() ? 'Confirmación automática activa' : 'Añade STRIPE_WEBHOOK_SECRET en Vercel'],
     ['URL del sitio', true, process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || 'pichea-app.vercel.app'],
     ['Región', true, process.env.VERCEL_REGION || 'iad1'],
   ] as const;
@@ -190,6 +191,9 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
                 <input type="checkbox" name={k} defaultChecked={st[k] === 'on'} style={{ width: 20, height: 20 }} /> {label}
               </label>
             ))}
+            <label className="row gap-8" style={{ fontWeight: 600, fontSize: 14 }}>
+              <input type="checkbox" name="booking_online_pay" defaultChecked={st.booking_online_pay === 'on'} style={{ width: 20, height: 20 }} /> Cobrar reservas con tarjeta en Pichea (el cliente puede pagar en el último paso; Pichea recibe el dinero y luego le paga al negocio)
+            </label>
             <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14, color: '#9B1C1C' }}>
               <input type="checkbox" name="maintenance" defaultChecked={st.maintenance === 'on'} style={{ width: 20, height: 20 }} /> Modo mantenimiento (muestra aviso en toda la app)
             </label>
@@ -227,3 +231,4 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     </>
   );
 }
+

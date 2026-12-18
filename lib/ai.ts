@@ -3,7 +3,8 @@
 import { headers } from 'next/headers';
 
 export const AI_MODEL = process.env.PICHEA_AI_MODEL || 'anthropic/claude-haiku-5.5';
-export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+export type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+export type Msg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
 
 export async function aiToken(req?: Request): Promise<string> {
   if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;

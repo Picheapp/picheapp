@@ -1,0 +1,52 @@
+/* The mobile navigation is part of the app shell, not duplicated on Home. */
+.mobile-head {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  background:#000; color:#fff; padding:calc(10px + env(safe-area-inset-top)) 24px 10px;
+  flex-shrink:0; min-width:0; width:100%; z-index:40;
+}
+.mobile-head-logo {display:flex;align-items:center;gap:8px;min-width:0}
+.mobile-head-logo img {width:38px;height:38px;object-fit:cover;border-radius:11px;flex-shrink:0}
+.mobile-head-logo span {font-size:22px;font-weight:900;letter-spacing:-.6px;color:#fff}
+.mobile-head-actions {display:flex;align-items:center;gap:10px;flex-shrink:0}
+.mobile-menu-trigger,.mobile-profile-link {
+  display:grid;place-items:center;width:42px;height:42px;border:1px solid #454545;border-radius:50%;
+  padding:0;background:#1f1f1f;color:#fff;cursor:pointer;flex-shrink:0;
+}
+.mobile-avatar {display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;flex-shrink:0;color:#fff;background:#303030}
+.mobile-avatar img {width:100%;height:100%;object-fit:cover}
+.mobile-avatar b {font-size:15px;font-weight:800;letter-spacing:.1px}
+.mobile-head :is(button,a):focus-visible,.mobile-menu-dialog :is(button,a):focus-visible {outline:2px solid #5598ff;outline-offset:2px}
+.mobile-menu-dialog {
+  position:fixed; inset:0 0 0 auto; margin:0; padding:0; border:0;
+  width:min(390px,94vw); max-width:none; height:100dvh; max-height:none;
+  background:var(--card,#fff);color:var(--text,#141414);
+  box-shadow:-12px 0 48px #0005; overflow:auto; overscroll-behavior:contain;
+}
+.mobile-menu-dialog::backdrop {background:#0009}
+.mobile-menu-dialog:not([open]) {display:none}
+.mobile-menu-panel {padding:calc(17px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom)); min-height:100%; display:flex;flex-direction:column;gap:16px}
+.mobile-menu-top {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mobile-menu-top h2 {margin:0;font-size:22px;font-weight:850;color:var(--text)}
+.mobile-menu-close,.mobile-menu-theme {border:1px solid var(--line);background:var(--control-surface,#f4f4f5);color:var(--text);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;flex-shrink:0;font-size:25px}
+.mobile-menu-theme {font-size:17px}
+.mobile-menu-account {display:flex;align-items:center;gap:12px;background:var(--control-surface,#f4f4f5);border:1px solid var(--line);padding:12px;border-radius:16px;min-width:0}
+.mobile-menu-account .mobile-avatar {width:45px;height:45px}
+.mobile-menu-account>span:not(.mobile-avatar) {display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.mobile-menu-account b {font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobile-menu-account small {font-size:12px;color:var(--muted)}
+.mobile-menu-preferences {display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 2px}
+.mobile-menu-preferences>div {display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:var(--text);font-size:13px;font-weight:700}
+.mobile-menu-links {display:grid;gap:12px}
+.mobile-menu-links section {display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:10px}
+.mobile-menu-links h3 {color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.2px;margin:0 0 4px 10px}
+.mobile-menu-links a {display:flex;align-items:center;gap:12px;padding:10px;min-height:43px;border-radius:10px;font-size:14px;font-weight:650;line-height:1.35;color:var(--text)}
+.mobile-menu-links a span {flex:1}
+.mobile-menu-links a svg:last-child {color:var(--muted);flex-shrink:0}
+.mobile-menu-links a:hover,.mobile-menu-links a[aria-current=page] {background:var(--control-surface,#f4f4f5)}
+.mobile-menu-links a[aria-current=page] svg:first-child {color:var(--red)}
+/* The language control now lives in the global menu, not multiple page headers. */
+.locale-mobile {display:none}
+@media(max-width:1023px) { html .home-top {padding-top:4px} }
+html.app-mode .home-top {padding-top:4px}
+@media(min-width:1024px) {html:not(.app-mode) .mobile-head {display:none}}
+@media(max-width:360px) {.mobile-head{padding-inline:16px}.mobile-head-logo span{font-size:19px}.mobile-menu-preferences{gap:8px}}

@@ -24,7 +24,23 @@ import Store from './Store';
 import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
-import { money } from '@/lib/auth';
+import { getSettings, money } from '@/lib/auth';
+import { hasStripe } from '@/lib/stripe';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
+import { publicOffers } from '@/lib/offers';
+import { claimOffer } from '@/app/actions/offers';
+import { liveDeals } from '@/lib/deals';
+import DealCard from '@/components/DealCard';
+import { activeAds, adHref } from '@/lib/ads';
+import { CTA_LABEL } from '@/lib/adFormats';
+import { getCommunity, reviewSignals, publicAuthors } from '@/lib/community';
+import Community, { ReportContent, CommunityNotice } from './Community';
+import ReviewMedia from './ReviewMedia';
+import { getReviewMedia } from '@/lib/review-media';
+import { voteHelpful } from '@/app/actions/community';
+import { TASK_CATS } from '@/lib/market';
+import styles from './community.module.css';
 
 export const revalidate = 60;
 
@@ -54,7 +70,7 @@ function youtubeId(url: string | null | undefined) {
   return m ? m[1] : null;
 }
 
-type Review = { id: string; user_name: string | null; rating: number; body: string; reply: string | null; created_at: string; r_service: number | null; r_quality: number | null; r_price: number | null };
+type Review = { id: string; user_id: string; user_name: string | null; rating: number; body: string; reply: string | null; created_at: string; r_service: number | null; r_quality: number | null; r_price: number | null };
 
 const ERR: Record<string, string> = {
   fecha: 'Escoge una fecha válida.',
@@ -62,6 +78,7 @@ const ERR: Record<string, string> = {
   sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
   propio: 'No puedes reseñar tu propio negocio.',
   rating: 'Escoge de 1 a 5 estrellas.',
+  review: 'No pudimos guardar tu reseña. Intenta de nuevo.',
   hora: 'Escoge una hora disponible.',
   ocupado: 'Esa fecha u hora ya está ocupada. Escoge otra.',
   cupon: 'Ese cupón no es válido o expiró.',
@@ -76,10 +93,10 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; resena?: string; reportado?: string }>;
+  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string }>;
 }) {
   const { id } = await params;
-  const { error, resena, reportado } = await searchParams;
+  const { error, resena, reportado, comunidad } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
 
@@ -103,7 +120,7 @@ export default async function BusinessPage({
   if (db) {
     const today = new Date().toISOString().slice(0, 10);
     const [r, b] = await Promise.all([
-      db.from('reviews').select('id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
+      db.from('reviews').select('id,user_id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
       l.bookable
         ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
         : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
@@ -125,6 +142,10 @@ export default async function BusinessPage({
     if (l.bookable && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
     busy = [...new Set(busy)];
   }
+  const [community, signals, authors] = await Promise.all([getCommunity(id), reviewSignals(id, reviews), publicAuthors(reviews.map(r=>r.user_id))]);
+  const portfolioResult=db?await db.from("listing_portfolio").select("id,title,category,description,photo_url").eq("listing_id",id).order("created_at",{ascending:false}).limit(30):null;
+  const portfolio=(portfolioResult?.data||[]).filter(p=>[l.photo_url,...(l.gallery||[])].includes(p.photo_url));
+  const media = await getReviewMedia(reviews.map(r=>r.id), reviews.filter(r=>signals[r.id]?.own).map(r=>r.id));
   const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
   const crit = (k: 'r_service' | 'r_quality' | 'r_price') => {
     const v = reviews.map((r) => r[k]).filter((x): x is number => typeof x === 'number');
@@ -138,6 +159,8 @@ export default async function BusinessPage({
 
   const img = listingImage(l);
   const cat = categories.find((c) => c.slug === l.category);
+  const taskAliases: Record<string,string> = {contratistas:'handyman','servicios-digitales':'digital',dj:'eventos',electricistas:'electricista',plomeros:'plomero',mecanicos:'mecanico'};
+  const taskCategory = TASK_CATS.find(c=>c.slug === (taskAliases[l.category] || l.category)) || (cat?.section==='servicios' ? TASK_CATS.find(c=>c.slug==='otros') : undefined);
   const week = weekOf(l);
   const phone = digits(l.phone);
   const wa = digits(l.whatsapp) || phone;
@@ -148,10 +171,11 @@ export default async function BusinessPage({
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
+  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
 
   return (
     <div>
-      <Hit id={l.id} />
+      <Hit id={l.id} town={l.town} web={web} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -170,7 +194,7 @@ export default async function BusinessPage({
           }).replace(/</g, '\\u003c'),
         }}
       />
-      <div className="biz-hero" style={{ background: cat?.bg || l.bg, overflow: 'hidden' }}>
+      <div className={`biz-hero ${styles.profileHero}`} style={{ background: cat?.bg || l.bg, overflow: 'hidden' }}>
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt={l.name} className="cover" />
@@ -187,7 +211,7 @@ export default async function BusinessPage({
         </div>
       </div>
 
-      <div className="biz-sheet">
+      <div className={`biz-sheet ${styles.profileSheet}`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="kind">
             {l.type}
@@ -210,6 +234,14 @@ export default async function BusinessPage({
           {week ? <OpenBadge week={week} /> : null}
         </div>
 
+        <nav className={styles.sectionNav} aria-label="Secciones del negocio">
+          <a href="#informacion">Información</a>
+          {community.ready && <a href="#comunidad">Mis lugares</a>}
+          {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
+          {portfolio.length>0&&<a href="#portafolio">Portafolio</a>}
+          <a href="#resenas">Reseñas</a>
+          {community.ready && <a href="#preguntas">Preguntas</a>}
+        </nav>
         <div className="qacts">
           <a className="qact" href={phone ? `tel:+${phone}` : `/reclamar/${l.id}`}>
             <span>
@@ -320,6 +352,7 @@ export default async function BusinessPage({
           </div>
         )}
 
+        <div id="informacion" style={{scrollMarginTop:90}}>
         <BusinessTabs
           listing={{
             id: l.id,
@@ -340,10 +373,36 @@ export default async function BusinessPage({
             extras: l.extras || [],
             weekHours: l.limit_to_hours ? weekOf(l) : null,
             resources,
+            services: (l.services || []).slice(0, 30),
+            onlinePay: st.booking_online_pay === 'on' && hasStripe(),
           }}
           busy={busy}
           taken={taken}
         />
+        </div>
+
+        {(offers.length > 0 || deals.length > 0) && (
+          <div id="ofertas" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Ofertas</span>
+            <div className="hscroll" style={{ gap: 10 }}>
+              {deals.map((d) => (
+                <DealCard key={d.id} d={d} showBiz={false} />
+              ))}
+              {offers.map((o) => (
+                <form key={o.id} action={claimOffer} className="offer-card">
+                  <input type="hidden" name="listing_id" value={l.id} />
+                  <input type="hidden" name="coupon_id" value={o.id} />
+                  <b className="offer-pct">{o.percent}%</b>
+                  <span className="offer-t">{o.title || 'de descuento'}</span>
+                  {o.expires && <span className="offer-x">Hasta {new Date(o.expires + 'T12:00:00').toLocaleDateString('es-PR', { day: 'numeric', month: 'short' })}</span>}
+                  <button className="btn-s red" type="submit">
+                    Obtener cupón
+                  </button>
+                </form>
+              ))}
+            </div>
+          </div>
+        )}
 
         {stories.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -368,6 +427,8 @@ export default async function BusinessPage({
             </div>
           </div>
         )}
+
+        {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
         {(l.videos ?? []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -418,7 +479,31 @@ export default async function BusinessPage({
           </div>
         )}
 
-        <div id="resenas" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {sponsored.map((a) => (
+          <div key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Te puede interesar</span>
+            <a href={adHref(a)} className="ad-listing">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {(a.image_url || a.photo) && <img src={(a.image_url || a.photo) as string} alt="" loading="lazy" />}
+              <div style={{ minWidth: 0 }}>
+                <span className="k">Patrocinado · {a.name}</span>
+                <b>{a.headline}</b>
+                {a.sub && <span>{a.sub}</span>}
+                <span style={{ display: 'block', color: '#F52235', fontWeight: 800, marginTop: 4 }}>{CTA_LABEL[a.cta] || 'Ver más'} →</span>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/ad?v=${a.id}`} alt="" width={1} height={1} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+            </a>
+          </div>
+        ))}
+
+        {taskCategory && <div className={styles.quoteCallout}>
+          <div><h3>¿Necesitas presupuestos?</h3><p>Describe tu trabajo y recibe cotizaciones de profesionales en Pichea.</p></div>
+          <Link className={styles.primary} href={`/tareas/nueva?category=${encodeURIComponent(taskCategory.slug)}&town=${encodeURIComponent(l.town)}`}>Pedir cotizaciones</Link>
+        </div>}
+        {portfolio.length>0&&<div id="portafolio" style={{scrollMarginTop:90}}><h2 style={{fontSize:19,marginBottom:12}}>Trabajos realizados</h2><div className="ops-grid">{portfolio.map(item=><article className="ops-card" key={item.id}><img src={item.photo_url} alt={item.title} className="ops-portfolio-photo" loading="lazy"/><span className="ops-pill">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}</article>)}</div></div>}
+        <Community id={l.id} owner={Boolean(l.owner_id)} data={community} code={comunidad}/>
+        <div id="resenas" style={{ scrollMarginTop:90, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="row between">
             <span style={{ fontSize: 16, fontWeight: 800 }}>Reseñas</span>
             {reviews.length > 0 && (
@@ -443,24 +528,40 @@ export default async function BusinessPage({
               ))}
             </div>
           )}
+          {comunidad?.startsWith('archivo') && <CommunityNotice code={comunidad}/>}
           {resena === 'ok' && (
             <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>
-              ¡Gracias! Tu reseña se publicó y ganaste 10 puntos Pichea.
+              ¡Gracias! Tu reseña se publicó.
             </div>
           )}
+          {resena==='revision'&&<div className="info">Tu edición se guardó. La reseña continúa bajo revisión.</div>}
           {reviews.length === 0 && <div className="info">Todavía no hay reseñas. ¡Sé el primero!</div>}
           {reviews.map((r) => (
             <div key={r.id} className="info" style={{ background: '#fff', border: '1px solid #E6EAF0', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row between">
-                <strong>{r.user_name || 'Cliente'}</strong>
+                <strong>{authors[r.user_id] ? <Link href={'/comunidad/'+authors[r.user_id].id}>{authors[r.user_id].alias}</Link> : r.user_name || 'Cliente'}</strong>
                 <Stars n={r.rating} size={13} />
               </div>
-              {r.body && <span>{r.body}</span>}
+              <div className={styles.reviewMeta}>
+                <time dateTime={r.created_at}>{new Date(r.created_at).toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico',day:'numeric',month:'short',year:'numeric'})}</time>
+                {signals[r.id]?.verified && <span className={styles.verified}><Icon name="check" size={13}/> Reserva registrada</span>}
+              </div>
+              {r.body && <span style={{overflowWrap:'anywhere'}}>{r.body}</span>}
+              {community.ready && <ReviewMedia id={l.id} own={Boolean(signals[r.id]?.own)} media={media[r.id]}/>}
               {r.reply && (
                 <span style={{ background: '#F5F7FA', borderRadius: 10, padding: '8px 10px', fontSize: 13 }}>
                   <strong>Respuesta del negocio:</strong> {r.reply}
                 </span>
               )}
+              {community.ready && <div className={styles.reviewActions}>
+                {community.signedIn && !signals[r.id]?.own ? <form action={voteHelpful}>
+                  <input type="hidden" name="listing_id" value={l.id}/>
+                  <input type="hidden" name="review_id" value={r.id}/>
+                  <input type="hidden" name="operation" value={signals[r.id]?.voted?'remove':'add'}/>
+                  <button aria-pressed={Boolean(signals[r.id]?.voted)} className={styles.vote} type="submit">{signals[r.id]?.voted?'✓ Útil':'¿Fue útil?'} · {signals[r.id]?.count ?? 0}</button>
+                </form> : <span className="sub">{signals[r.id]?.count ?? 0} votos útiles</span>}
+              </div>}
+              {community.signedIn && !signals[r.id]?.own && <ReportContent listingId={l.id} refId={r.id} kind="review"/>}
             </div>
           ))}
           <form action={addReview} className="panel" style={{ gap: 10 }}>

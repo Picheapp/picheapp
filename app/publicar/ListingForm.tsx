@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createListing } from '@/app/actions';
 import { createClient } from '@/lib/supabase/client';
@@ -14,21 +15,72 @@ const MB = 1024 * 1024;
 function Submit({ busy }: { busy: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="cta" disabled={pending || busy}>
-      {busy ? 'Subiendo archivos…' : pending ? 'Publicando…' : 'Enviar a revisión'}
+    <button type="submit" className="cta grad" disabled={pending || busy} style={{ flex: 1 }}>
+      {busy ? 'Subiendo archivos…' : pending ? 'Publicando…' : 'Publicar mi negocio'}
     </button>
   );
 }
+
+/** Tipos de publicación. Los de negocio siguen en este formulario; evento, Market, empleo y oferta van a su propio formulario. */
+const TYPES = [
+  { key: 'local', icon: '🏪', name: 'Negocio local', desc: 'Restaurante, tienda, barbería, gimnasio, bar…', cats: ['restaurantes', 'compras', 'vida-nocturna', 'barberias', 'belleza', 'gimnasios', 'supermercados', 'farmacias', 'dealers'] },
+  { key: 'servicio', icon: '🛠️', name: 'Servicio', desc: 'Electricista, plomero, abogado, clases, DJ…', section: 'servicios' },
+  { key: 'alquiler', icon: '🏠', name: 'Alquiler o estadía', desc: 'Casa, apartamento, carros, botes, equipos', cats: ['alquileres', 'botes'] },
+  { key: 'lugar', icon: '🌴', name: 'Atracción o lugar', desc: 'Tours, playas, museos, para la familia', cats: ['atracciones', 'playas', 'museos', 'familia'] },
+  { key: 'evento', icon: '🎟️', name: 'Evento', desc: 'Fiesta, concierto o actividad con boletos QR', href: '/panel/evento' },
+  { key: 'market', icon: '🛍️', name: 'Producto en Market', desc: 'Vende algo: carro, casa, artículo', href: '/vender/nuevo' },
+  { key: 'empleo', icon: '💼', name: 'Empleo', desc: 'Publica una plaza de trabajo', href: '/vender/nuevo?cat=empleos' },
+  { key: 'oferta', icon: '🏷️', name: 'Oferta o cupón', desc: 'Para un negocio que ya está en Pichea', href: '/panel/ofertas' },
+] as { key: string; icon: string; name: string; desc: string; cats?: string[]; section?: string; href?: string }[];
+
+const STEPS = ['Tipo', 'Datos', 'Ubicación', 'Contacto', 'Fotos', 'Redes', 'Revisar'];
 
 export default function ListingForm({
   categories,
   initialCategory,
   userId,
 }: {
-  categories: { slug: string; label: string }[];
+  categories: { slug: string; label: string; section?: string }[];
   initialCategory?: string;
   userId: string;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const firstType = initialCategory ? TYPES.find((t) => t.cats?.includes(initialCategory) || (t.section && categories.find((c) => c.slug === initialCategory)?.section === t.section))?.key : undefined;
+  const [step, setStep] = useState(firstType ? 1 : 0);
+  const [tipo, setTipo] = useState(firstType || '');
+  const [cat, setCat] = useState(initialCategory || '');
+  const [allCats, setAllCats] = useState(false);
+  const [err, setErr] = useState('');
+  const [summary, setSummary] = useState<Record<string, string>>({});
+  const t = TYPES.find((x) => x.key === tipo);
+  const shown = allCats || !t ? categories : categories.filter((c) => (t.cats ? t.cats.includes(c.slug) : c.section === t.section));
+  const val = (k: string) => String(new FormData(formRef.current || undefined).get(k) || '').trim();
+  function go(n: number) {
+    setErr('');
+    if (n > step) {
+      if (step === 0 && !tipo) return setErr('Escoge qué vas a publicar.');
+      if (step === 1 && (!val('nombre') || !cat)) return setErr('Escribe el nombre y escoge la categoría.');
+      if (step === 2 && !val('pueblo')) return setErr('Escribe el pueblo.');
+      if (step === 3 && !val('telefono') && !val('whatsapp')) return setErr('Pon un teléfono o WhatsApp para que te contacten.');
+    }
+    if (n === STEPS.length - 1) {
+      const f = new FormData(formRef.current || undefined);
+      const o: Record<string, string> = {};
+      f.forEach((v, k) => {
+        if (typeof v === 'string' && v.trim() && !o[k]) o[k] = v.trim();
+      });
+      setSummary(o);
+    }
+    setStep(n);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  // Enter en un campo pasa al siguiente paso, no publica antes de tiempo.
+  function onKey(e: KeyboardEvent<HTMLFormElement>) {
+    if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && step < STEPS.length - 1) {
+      e.preventDefault();
+      go(step + 1);
+    }
+  }
   const [main, setMain] = useState<Up | null>(null);
   const [fotos, setFotos] = useState<Up[]>([]);
   const [videos, setVideos] = useState<Up[]>([]);
@@ -125,18 +177,150 @@ export default function ListingForm({
     </div>
   );
 
-  return (
-    <form className="form lform" action={createListing}>
-      <div className="panel">
-        <h3>Tu negocio en Pichea</h3>
-        <p>Llena lo que tengas. Mientras más completo, más clientes te encuentran. Lo revisamos y lo publicamos, normalmente el mismo día.</p>
-      </div>
+  const catLabel = categories.find((c) => c.slug === cat)?.label || '';
+  const Row = ({ k, v }: { k: string; v?: string }) => (v ? <div className="wz-row"><span>{k}</span><b>{v}</b></div> : null);
 
-      {/* 1. Fotos y videos */}
-      <fieldset className="lstep">
-        <legend>
-          <b>1</b> Fotos y videos
-        </legend>
+  return (
+    <form ref={formRef} className="form lform wz" action={createListing} onKeyDown={onKey}>
+      <div className="wz-head">
+        <div className="wz-count">
+          Paso {step + 1} de {STEPS.length} · <b>{STEPS[step]}</b>
+        </div>
+        <div className="wz-bar" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <i key={s} className={i <= step ? 'on' : ''} />
+          ))}
+        </div>
+      </div>
+      <input type="hidden" name="categoria" value={cat} />
+      <input type="hidden" name="tipo" value={tipo} />
+
+      {/* Paso 1: qué publica */}
+      <fieldset className="lstep" hidden={step !== 0}>
+        <legend>¿Qué quieres publicar?</legend>
+        <div className="wz-types">
+          {TYPES.map((x) =>
+            x.href ? (
+              <Link key={x.key} href={x.href} className="wz-type">
+                <span className="ic">{x.icon}</span>
+                <b>{x.name}</b>
+                <small>{x.desc}</small>
+                <span className="go">Abrir →</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                key={x.key}
+                className={`wz-type${tipo === x.key ? ' on' : ''}`}
+                aria-pressed={tipo === x.key}
+                onClick={() => {
+                  setTipo(x.key);
+                  setAllCats(false);
+                  const list = categories.filter((c) => (x.cats ? x.cats.includes(c.slug) : c.section === x.section));
+                  if (!list.some((c) => c.slug === cat)) setCat(list[0]?.slug || '');
+                  setErr('');
+                  setStep(1);
+                }}
+              >
+                <span className="ic">{x.icon}</span>
+                <b>{x.name}</b>
+                <small>{x.desc}</small>
+              </button>
+            ),
+          )}
+        </div>
+      </fieldset>
+
+      {/* Paso 2: datos */}
+      <fieldset className="lstep" hidden={step !== 1}>
+        <legend>Cuéntanos de tu {t?.key === 'servicio' ? 'servicio' : t?.key === 'alquiler' ? 'alquiler' : t?.key === 'lugar' ? 'lugar' : 'negocio'}</legend>
+        <div className="field">
+          <label htmlFor="nombre">Nombre *</label>
+          <input id="nombre" name="nombre" maxLength={120} placeholder={t?.key === 'servicio' ? 'Ej. Rivera Electric' : 'Ej. El Mofongo Sabroso'} />
+        </div>
+        <div className="field">
+          <label>Categoría *</label>
+          <div className="wz-cats">
+            {shown.map((c) => (
+              <button type="button" key={c.slug} className={`wz-chip${cat === c.slug ? ' on' : ''}`} aria-pressed={cat === c.slug} onClick={() => setCat(c.slug)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {!allCats && (
+            <button type="button" className="wz-link" onClick={() => setAllCats(true)}>
+              Ver todas las categorías
+            </button>
+          )}
+        </div>
+        <div className="field">
+          <label htmlFor="detalles">Sobre tu {t?.key === 'servicio' ? 'servicio' : 'negocio'}</label>
+          <textarea id="detalles" name="detalles" rows={4} placeholder="Qué ofreces, qué te hace diferente…" />
+        </div>
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="horario">Horario</label>
+            <input id="horario" name="horario" placeholder="L–V 9am–6pm, S 10am–2pm" />
+          </div>
+          <div className="field">
+            <label htmlFor="precio">{t?.key === 'alquiler' ? 'Precio por día ($)' : 'Precio desde ($)'}</label>
+            <input id="precio" name="precio" inputMode="decimal" placeholder="Ej. 15" />
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Paso 3: ubicación */}
+      <fieldset className="lstep" hidden={step !== 2}>
+        <legend>¿Dónde queda?</legend>
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="pueblo">Pueblo *</label>
+            <input id="pueblo" name="pueblo" placeholder="Ej. Bayamón" />
+          </div>
+          <div className="field">
+            <label htmlFor="direccion">{t?.key === 'servicio' ? 'Dirección (opcional si vas a casa del cliente)' : 'Dirección'}</label>
+            <input id="direccion" name="direccion" placeholder="Calle, número, carretera…" />
+          </div>
+        </div>
+        <button type="button" className={`btn-s ${gps ? 'green' : 'ghost'}`} onClick={ubicar}>
+          {gps ? '✓ Ubicación exacta guardada' : '📍 Estoy en el negocio: usar mi ubicación'}
+        </button>
+        <small className="sub">{gpsMsg || 'Así sales en el punto exacto del mapa.'}</small>
+        {gps && (
+          <>
+            <input type="hidden" name="lat" value={gps.lat} />
+            <input type="hidden" name="lng" value={gps.lng} />
+          </>
+        )}
+      </fieldset>
+
+      {/* Paso 4: contacto */}
+      <fieldset className="lstep" hidden={step !== 3}>
+        <legend>¿Cómo te contactan?</legend>
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="telefono">Teléfono</label>
+            <input id="telefono" name="telefono" type="tel" placeholder="787 / 939" />
+          </div>
+          <div className="field">
+            <label htmlFor="whatsapp">WhatsApp</label>
+            <input id="whatsapp" name="whatsapp" type="tel" placeholder="Si es otro número" />
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="website">Página web</label>
+          <input id="website" name="website" inputMode="url" placeholder="minegocio.com" />
+        </div>
+        <label className="panel" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+          <input type="checkbox" name="reservas" defaultChecked={t?.key === 'alquiler'} style={{ width: 22, height: 22 }} />
+          <span style={{ fontWeight: 700, fontSize: 14 }}>Quiero recibir reservas y citas por Pichea</span>
+        </label>
+      </fieldset>
+
+      {/* Paso 5: fotos y videos */}
+      <fieldset className="lstep" hidden={step !== 4}>
+        <legend>Fotos y videos</legend>
+        <p className="sub" style={{ margin: 0 }}>Los negocios con fotos reciben muchas más visitas. Puedes saltar este paso y añadirlas luego.</p>
         <button type="button" className="up-main" onClick={() => mainRef.current?.click()} style={main ? { backgroundImage: `url(${main.preview})` } : undefined}>
           {!main && (
             <span>
@@ -198,94 +382,10 @@ export default function ListingForm({
         )}
       </fieldset>
 
-      {/* 2. Información */}
-      <fieldset className="lstep">
-        <legend>
-          <b>2</b> Información
-        </legend>
-        <div className="field">
-          <label htmlFor="nombre">Nombre del negocio *</label>
-          <input id="nombre" name="nombre" required maxLength={120} />
-        </div>
-        <div className="field">
-          <label htmlFor="categoria">Categoría *</label>
-          <select id="categoria" name="categoria" defaultValue={initialCategory || categories[0]?.slug}>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="detalles">Sobre tu negocio</label>
-          <textarea id="detalles" name="detalles" rows={4} placeholder="Qué ofreces, qué te hace diferente…" />
-        </div>
-        <div className="grid2">
-          <div className="field">
-            <label htmlFor="horario">Horario</label>
-            <input id="horario" name="horario" placeholder="L–V 9am–6pm, S 10am–2pm" />
-          </div>
-          <div className="field">
-            <label htmlFor="precio">Precio desde ($)</label>
-            <input id="precio" name="precio" inputMode="decimal" placeholder="Ej. 15" />
-          </div>
-        </div>
-      </fieldset>
-
-      {/* 3. Ubicación */}
-      <fieldset className="lstep">
-        <legend>
-          <b>3</b> Ubicación
-        </legend>
-        <div className="grid2">
-          <div className="field">
-            <label htmlFor="pueblo">Pueblo *</label>
-            <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" />
-          </div>
-          <div className="field">
-            <label htmlFor="direccion">Dirección</label>
-            <input id="direccion" name="direccion" placeholder="Calle, número, carretera…" />
-          </div>
-        </div>
-        <button type="button" className={`btn-s ${gps ? 'green' : 'ghost'}`} onClick={ubicar}>
-          {gps ? '✓ Ubicación exacta guardada' : '📍 Estoy en el negocio: usar mi ubicación'}
-        </button>
-        <small className="sub">{gpsMsg || 'Así sales en el punto exacto del mapa.'}</small>
-        {gps && (
-          <>
-            <input type="hidden" name="lat" value={gps.lat} />
-            <input type="hidden" name="lng" value={gps.lng} />
-          </>
-        )}
-      </fieldset>
-
-      {/* 4. Contacto */}
-      <fieldset className="lstep">
-        <legend>
-          <b>4</b> Contacto
-        </legend>
-        <div className="grid2">
-          <div className="field">
-            <label htmlFor="telefono">Teléfono</label>
-            <input id="telefono" name="telefono" type="tel" placeholder="787 / 939" />
-          </div>
-          <div className="field">
-            <label htmlFor="whatsapp">WhatsApp</label>
-            <input id="whatsapp" name="whatsapp" type="tel" placeholder="Si es otro número" />
-          </div>
-        </div>
-        <div className="field">
-          <label htmlFor="website">Página web</label>
-          <input id="website" name="website" inputMode="url" placeholder="minegocio.com" />
-        </div>
-      </fieldset>
-
-      {/* 5. Google y redes */}
-      <fieldset className="lstep">
-        <legend>
-          <b>5</b> Google y redes sociales
-        </legend>
+      {/* Paso 6: Google y redes */}
+      <fieldset className="lstep" hidden={step !== 5}>
+        <legend>Google y redes sociales</legend>
+        <p className="sub" style={{ margin: 0 }}>Opcional. Así la gente ve tus reseñas de Google y te sigue.</p>
         <div className="field">
           <label htmlFor="google_url">Enlace de Google (Maps o perfil de negocio)</label>
           <input id="google_url" name="google_url" inputMode="url" placeholder="https://maps.app.goo.gl/…" />
@@ -306,11 +406,44 @@ export default function ListingForm({
         </div>
       </fieldset>
 
-      <label className="panel" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
-        <input type="checkbox" name="reservas" style={{ width: 22, height: 22 }} />
-        <span style={{ fontWeight: 700, fontSize: 14 }}>Quiero recibir reservas y citas por Pichea</span>
-      </label>
-      <Submit busy={busy} />
+      {/* Paso 7: revisar */}
+      <fieldset className="lstep" hidden={step !== 6}>
+        <legend>Revisa y publica</legend>
+        <div className="wz-sum">
+          {main?.preview && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={main.preview} alt="" />
+          )}
+          <Row k="Tipo" v={t?.name} />
+          <Row k="Nombre" v={summary.nombre} />
+          <Row k="Categoría" v={catLabel} />
+          <Row k="Pueblo" v={summary.pueblo} />
+          <Row k="Dirección" v={summary.direccion} />
+          <Row k="Teléfono" v={summary.telefono} />
+          <Row k="WhatsApp" v={summary.whatsapp} />
+          <Row k="Horario" v={summary.horario} />
+          <Row k="Precio desde" v={summary.precio ? `$${summary.precio}` : undefined} />
+          <Row k="Fotos" v={`${(main?.url ? 1 : 0) + fotos.filter((u) => u.url).length}${videos.length ? ` · ${videos.length} videos` : ''}`} />
+          <Row k="Reservas" v={summary.reservas ? 'Sí' : 'No'} />
+        </div>
+        <p className="sub" style={{ margin: 0 }}>Lo revisamos y lo publicamos, normalmente el mismo día. Después lo editas cuando quieras desde tu panel.</p>
+      </fieldset>
+
+      {err && <div className="wz-err" role="alert">{err}</div>}
+      <div className="wz-nav">
+        {step > 0 && (
+          <button type="button" className="wz-back" onClick={() => go(step - 1)}>
+            ← Atrás
+          </button>
+        )}
+        {step === 0 ? null : step < STEPS.length - 1 ? (
+          <button type="button" className="cta grad" style={{ flex: 1 }} onClick={() => go(step + 1)}>
+            {step === 4 && !main && !fotos.length ? 'Saltar por ahora →' : step === 5 ? 'Revisar →' : 'Siguiente →'}
+          </button>
+        ) : (
+          <Submit busy={busy} />
+        )}
+      </div>
     </form>
   );
 }

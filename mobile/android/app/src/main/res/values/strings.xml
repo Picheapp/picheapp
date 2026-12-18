@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pichea</string>
+    <string name="title_activity_main">Pichea</string>
+    <string name="package_name">com.pichea.app</string>
+    <string name="custom_url_scheme">com.pichea.app</string>
+</resources>

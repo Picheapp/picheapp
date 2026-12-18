@@ -1,4 +1,5 @@
 'use client';
+import { T,Tx } from './I18n';
 
 import { useState } from 'react';
 import type { DbListing } from '@/lib/db';
@@ -14,7 +15,7 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          const r = await fetch(`/api/near?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`);
+          const r = await fetch(`/api/near?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}&foto=1`);
           setNear((await r.json()) as (DbListing & { d: number })[]);
           setState('idle');
         } catch {
@@ -29,7 +30,7 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
   return (
     <>
       <div className="section-title">
-        <h2>{near ? '📍 Cerca de ti' : 'Recomendados'}</h2>
+        <h2>{near ? <T es="📍 Cerca de ti" en="📍 Near you"/> : <Tx text="Recomendados"/>}</h2>
         {near ? (
           <button type="button" className="link-btn" onClick={() => setNear(null)}>
             Ver recomendados
