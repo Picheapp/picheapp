@@ -5,6 +5,7 @@ import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
 import './dash.css';
 import './stats.css';
+import { dashboardTabGroups, type DashboardTab } from './dashboard-tab-groups';
 
 export const STATUS_CHIP: Record<string, { label: string; bg: string; fg: string }> = {
   pending: { label: 'Pendiente', bg: '#FFF4D6', fg: '#8A5A00' },
@@ -113,17 +114,24 @@ function TabIcon({ k }: { k: string }) {
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: { key: string; label: string; badge?: number; href?: string }[]; tab: string; sub?: boolean }) {
+export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean }) {
+  const groups = sub ? null : dashboardTabGroups(base, tabs);
+  const links = (entries: DashboardTab[]) => entries.map((t) => (
+    <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
+      {!sub && <TabIcon k={t.key} />}
+      <span className="dt-l">{t.label}</span>
+      {t.badge ? <em>{t.badge}</em> : null}
+    </Link>
+  ));
   return (
-    <nav className={sub ? 'dtabs dsub' : 'dtabs side'} aria-label="Secciones">
+    <nav className={sub ? 'dtabs dsub' : groups ? 'dtabs side dt-grouped' : 'dtabs side'} aria-label="Secciones">
       {!sub && <span className="dt-head">Menú</span>}
-      {tabs.map((t) => (
-        <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
-          {!sub && <TabIcon k={t.key} />}
-          <span className="dt-l">{t.label}</span>
-          {t.badge ? <em>{t.badge}</em> : null}
-        </Link>
-      ))}
+      {groups ? groups.map((group) => (
+        <div key={group.label} className="dt-group" role="group" aria-label={group.label}>
+          <span className="dt-group-title" aria-hidden="true">{group.label}</span>
+          <div className="dt-group-items">{links(group.tabs)}</div>
+        </div>
+      )) : links(tabs)}
     </nav>
   );
 }

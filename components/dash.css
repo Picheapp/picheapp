@@ -195,3 +195,17 @@ html.dark .dtabs { background: var(--bg); }
 .theme-btn { position: fixed; top: 12px; right: 12px; z-index: 70; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: rgba(16,45,75,.85); color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 @media (max-width: 900px) { .theme-btn { top: auto; bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom)); right: 14px; width: 38px; height: 38px; } }
 
+
+/* Labeled dashboard menus; small sub-tabs retain their existing single row. */
+.dtabs.side.dt-grouped { align-items: flex-start; gap: 12px; }
+.dt-grouped .dt-group { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; padding-inline-end: 12px; }
+.dt-grouped .dt-group + .dt-group { border-inline-start: 1px solid var(--line); padding-inline-start: 12px; }
+.dt-grouped .dt-group-title { color: var(--muted); font-size: 11px; font-weight: 800; line-height: 16px; padding-inline: 2px; white-space: nowrap; }
+.dt-grouped .dt-group-items { display: flex; gap: 6px; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .dtabs.side.dt-grouped { align-items: stretch; gap: 7px; }
+  html:not(.app-mode) .dt-grouped .dt-group { flex: 0 0 auto; min-width: 0; padding: 0 0 5px; }
+  html:not(.app-mode) .dt-grouped .dt-group + .dt-group { border-inline-start: 0; border-block-start: 1px solid #ffffff22; padding-block-start: 7px; }
+  html:not(.app-mode) .dt-grouped .dt-group-title { color: #b8b8c3; padding-inline: 12px; white-space: normal; }
+  html:not(.app-mode) .dt-grouped .dt-group-items { flex-direction: column; gap: 2px; }
+}

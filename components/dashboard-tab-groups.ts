@@ -1,0 +1,45 @@
+export type DashboardTab = { key: string; label: string; badge?: number; href?: string };
+type Definition = readonly [label: string, keys: readonly string[]];
+
+const menus: Record<string, readonly Definition[]> = {
+  '/panel': [
+    ['Vista general', ['resumen', 'estadisticas', 'ai']],
+    ['Negocio y agenda', ['negocios', 'pagina', 'reservas', 'recursos', 'equipo', 'eventos']],
+    ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
+    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'mensajes']],
+  ],
+  '/admin': [
+    ['Vista general', ['resumen', 'estadisticas']],
+    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos']],
+    ['Directorio y moderación', ['negocios', 'reclamos', 'resenas', 'reportes', 'usuarios', 'importar']],
+    ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
+  ],
+  '/perfil': [
+    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'resenas', 'busquedas']],
+    ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos']],
+    ['Mi cuenta', ['ajustes']],
+  ],
+  '/vender': [
+    ['Vista general', ['resumen']],
+    ['Ventas', ['anuncios', 'mensajes']],
+  ],
+  '/sistema': [
+    ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes']],
+    ['Acceso y moderación', ['usuarios', 'roles', 'moderacion']],
+    ['Control y respaldo', ['dinero', 'auditoria', 'respaldo']],
+  ],
+};
+
+export function dashboardTabGroups<T extends DashboardTab>(base: string, tabs: readonly T[]): { label: string; tabs: T[] }[] | null {
+  const panel = '/' + base.split('/')[1];
+  const rules = menus[panel];
+  if (!rules) return null;
+  const labels = new Map(rules.map(([label]) => [label, [] as T[]]));
+  const byKey = new Map(rules.flatMap(([label, keys]) => keys.map((key) => [key, label] as const)));
+  for (const entry of tabs) {
+    const label = byKey.get(entry.key) ?? 'Más opciones';
+    if (!labels.has(label)) labels.set(label, []);
+    labels.get(label)?.push(entry);
+  }
+  return [...labels].filter(([, group]) => group.length).map(([label, group]) => ({ label, tabs: group }));
+}
