@@ -674,6 +674,8 @@ try {
   await sql.unsafe(readFileSync(new URL('./community.sql', import.meta.url), 'utf8'));
   console.log('[migrate] Comunidad, colecciones y lista de espera listas.');
 
+  await sql.unsafe(readFileSync(new URL('./operations.sql', import.meta.url), 'utf8'));
+  await sql.unsafe(readFileSync(new URL('./portfolio.sql', import.meta.url), 'utf8'));
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {

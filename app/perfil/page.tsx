@@ -118,6 +118,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           { key: 'favoritos', label: 'Favoritos' },
           { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
           { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
+          { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
+          { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
           { key: 'boletos', label: 'Boletos' },
           { key: 'tareas', label: 'Servicios' },
           { key: 'resenas', label: 'Reseñas' },

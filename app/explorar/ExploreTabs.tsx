@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import type { Category } from '@/lib/data';
@@ -58,6 +59,7 @@ export default function ExploreTabs({ categories }: { categories: Category[] }) 
         </div>
       </header>
 
+      <section className="section"><div className="ops-discovery"><Link href="/comunidad"><b>Comunidad Pichea</b><span>Experiencias de locales</span></Link><Link href="/recompensas"><b>Pichea Rewards</b><span>Beneficios por tus visitas</span></Link></div></section>
       {groups.length === 0 ? (
         <div className="empty">No encontramos “{q}”. Prueba con otra palabra.</div>
       ) : (

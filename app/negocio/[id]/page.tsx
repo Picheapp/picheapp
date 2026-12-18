@@ -143,6 +143,8 @@ export default async function BusinessPage({
     busy = [...new Set(busy)];
   }
   const [community, signals, authors] = await Promise.all([getCommunity(id), reviewSignals(id, reviews), publicAuthors(reviews.map(r=>r.user_id))]);
+  const portfolioResult=db?await db.from("listing_portfolio").select("id,title,category,description,photo_url").eq("listing_id",id).order("created_at",{ascending:false}).limit(30):null;
+  const portfolio=(portfolioResult?.data||[]).filter(p=>[l.photo_url,...(l.gallery||[])].includes(p.photo_url));
   const media = await getReviewMedia(reviews.map(r=>r.id), reviews.filter(r=>signals[r.id]?.own).map(r=>r.id));
   const avg = reviews.length ? reviews.reduce((a, b) => a + b.rating, 0) / reviews.length : 0;
   const crit = (k: 'r_service' | 'r_quality' | 'r_price') => {
@@ -236,6 +238,7 @@ export default async function BusinessPage({
           <a href="#informacion">Información</a>
           {community.ready && <a href="#comunidad">Mis lugares</a>}
           {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
+          {portfolio.length>0&&<a href="#portafolio">Portafolio</a>}
           <a href="#resenas">Reseñas</a>
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
@@ -498,6 +501,7 @@ export default async function BusinessPage({
           <div><h3>¿Necesitas presupuestos?</h3><p>Describe tu trabajo y recibe cotizaciones de profesionales en Pichea.</p></div>
           <Link className={styles.primary} href={`/tareas/nueva?category=${encodeURIComponent(taskCategory.slug)}&town=${encodeURIComponent(l.town)}`}>Pedir cotizaciones</Link>
         </div>}
+        {portfolio.length>0&&<div id="portafolio" style={{scrollMarginTop:90}}><h2 style={{fontSize:19,marginBottom:12}}>Trabajos realizados</h2><div className="ops-grid">{portfolio.map(item=><article className="ops-card" key={item.id}><img src={item.photo_url} alt={item.title} className="ops-portfolio-photo" loading="lazy"/><span className="ops-pill">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}</article>)}</div></div>}
         <Community id={l.id} owner={Boolean(l.owner_id)} data={community} code={comunidad}/>
         <div id="resenas" style={{ scrollMarginTop:90, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="row between">

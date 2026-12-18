@@ -18,11 +18,12 @@ export default async function PublicProfile({params,searchParams}:{params:Promis
     se ? c.from('community_follows').select('profile_id').eq('follower_id',se.user.id).eq('profile_id',id).maybeSingle():Promise.resolve({data:null}),
     c.from('reviews').select('id,listing_id,rating,body,created_at,listings!inner(name,status)').eq('user_id',profile.user_id).eq('status','approved').eq('listings.status','approved').order('created_at',{ascending:false}).limit(30),
   ]);
+  const elite=await c.from("elite_members").select("state").eq("profile_id",id).eq("state","approved").maybeSingle();
   const rows=reviews.data as unknown as {id:string;listing_id:string;rating:number;body:string;created_at:string;listings:{name:string}}[]|null;
-  return <><TopBar title="Comunidad" back="/explorar"/>
+  return <><TopBar title="Comunidad" back="/comunidad"/>
     <Sec>
       <div className="panel" style={{gap:16,padding:22}}>
-        <div className="row gap-12"><span aria-hidden="true" style={{width:64,height:64,borderRadius:20,background:'#F52235',color:'white',display:'grid',placeItems:'center',flexShrink:0,fontSize:26,fontWeight:900}}>{profile.alias.trim().slice(0,1).toUpperCase()}</span><div style={{minWidth:0}}><h1 style={{fontSize:26,margin:0,overflowWrap:'anywhere'}}>{profile.alias}</h1><span className="sub">{followerCount.count||0} seguidores</span></div></div>
+        <div className="row gap-12"><span aria-hidden="true" style={{width:64,height:64,borderRadius:20,background:'#F52235',color:'white',display:'grid',placeItems:'center',flexShrink:0,fontSize:26,fontWeight:900}}>{profile.alias.trim().slice(0,1).toUpperCase()}</span><div style={{minWidth:0}}><h1 style={{fontSize:26,margin:0,overflowWrap:'anywhere'}}>{profile.alias}</h1>{elite.data&&<span className="ops-elite">Pichea Elite</span>}<span className="sub">{followerCount.count||0} seguidores</span></div></div>
         {profile.bio && <p style={{overflowWrap:'anywhere'}}>{profile.bio}</p>}
         {comunidad&&<Notice kind={comunidad==='actualizado'?'ok':'err'}>{comunidad==='actualizado'?'Cambios guardados.':'No se pudo completar la acción.'}</Notice>}
         {se?.user.id===profile.user_id?<Link href="/perfil/comunidad" className="btn-s ghost">Editar mi perfil</Link>:se&&!se.profile.banned?<form action={followProfile}><input type="hidden" name="profile_id" value={id}/><input type="hidden" name="operation" value={following.data?'remove':'add'}/><button type="submit" className="cta">{following.data?'Dejar de seguir':'Seguir'}</button></form>:<Link href={'/entrar?next='+encodeURIComponent('/comunidad/'+id)} className="cta">Entrar para seguir</Link>}

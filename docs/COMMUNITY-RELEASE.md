@@ -32,3 +32,6 @@ Las tablas nuevas tienen RLS y solo service_role tiene acceso; las acciones del 
 - Portafolio de trabajos con categorías, disponibilidad real hoy y filtros combinables de múltiples comodidades.
 - IA para itinerarios con disponibilidad de terceros confirmada, radar en tiempo real, personalización y recomendaciones sociales.
 - Los módulos existentes (Task/Quotes, comparador, anuncios, dashboard, recursos/mesas, reservas, puntos/niveles, favoritos, Pichea AI) se conservan.
+
+## Actualización fase 2
+Los módulos de feed, Elite, recompensas, plano operativo, CRM, señales de reseñas, portafolio y recepción virtual se implementaron en la fase 2. Véase [OPERATIONS-RELEASE.md](OPERATIONS-RELEASE.md) para límites y pruebas pendientes.

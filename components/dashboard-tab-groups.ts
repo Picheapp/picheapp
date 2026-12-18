@@ -4,20 +4,20 @@ type Definition = readonly [label: string, keys: readonly string[]];
 const menus: Record<string, readonly Definition[]> = {
   '/panel': [
     ['Vista general', ['resumen', 'estadisticas', 'ai']],
-    ['Negocio y agenda', ['negocios', 'pagina', 'reservas', 'recursos', 'equipo', 'eventos']],
+    ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'mesas', 'recepcionista', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
-    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'comunidad', 'mensajes']],
+    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
-    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos']],
+    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos', 'comunidad']],
     ['Directorio y moderación', ['negocios', 'reclamos', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
   '/perfil': [
-    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'colecciones', 'comunidad', 'resenas', 'busquedas']],
+    ['Mi actividad', ['resumen', 'notificaciones', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
     ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos']],
-    ['Mi cuenta', ['ajustes']],
+    ['Mi cuenta', ['ajustes', 'contacto']],
   ],
   '/vender': [
     ['Vista general', ['resumen']],

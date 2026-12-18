@@ -61,6 +61,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'clasificados', label: 'Clasificados', badge: pendCls },
           { key: 'eventos', label: 'Eventos', badge: pendEv },
           { key: 'resenas', label: 'Reseñas', badge: reported },
+          { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
           { key: 'reportes', label: 'Reportes', badge: openReports },
           { key: 'usuarios', label: 'Usuarios' },
           { key: 'reservas', label: 'Reservas' },

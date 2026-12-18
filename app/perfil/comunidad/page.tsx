@@ -22,6 +22,7 @@ export default async function MyCommunity({searchParams}:{searchParams:Promise<{
     {comunidad && <Notice kind={comunidad==='actualizado'?'ok':'err'}>{comunidad==='actualizado'?'Cambios guardados.':'No se pudo guardar el cambio.'}</Notice>}
     {unavailable?<Sec last><Empty>La comunidad no está disponible por el momento.</Empty></Sec>:<>
       <Sec title="Perfil público">
+        <div className="ops-legend"><Link className="btn-s" href="/comunidad">Explorar comunidad</Link><Link className="btn-s ghost" href="/recompensas">Pichea Rewards</Link></div>
         <p className="sub">Tú decides si otros pueden encontrar tu perfil, seguirte y ver tus reseñas públicas. Tus colecciones, visitas, correo, teléfono y reservas permanecen privados.</p>
         <form action={savePublicProfile} className="form panel">
           <div className="field"><label htmlFor="alias">Nombre público</label><input id="alias" name="alias" required minLength={2} maxLength={60} defaultValue={profile?.data?.alias||''} placeholder="Ej. Explorador PR"/></div>

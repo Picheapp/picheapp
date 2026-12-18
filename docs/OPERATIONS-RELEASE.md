@@ -1,0 +1,23 @@
+# Pichea — Operaciones, fidelización y comunidad (fase 2)
+
+## Rutas
+- /panel/mesas: plano por zonas 8×8, capacidad, reservas confirmadas del día, turnos y clientes sin reserva. Los cambios son operativos, no inventario de reservas online ni check-in automático.
+- /panel/clientes: CRM hasta 300 contactos recientes, historial resumido, etapas, notas y fecha de seguimiento, conversación y WhatsApp manual solamente con consentimiento. /perfil/contacto permite autorizar/revocar un número proporcionado por el cliente (no verificado por SMS). Nunca se envían campañas automáticamente. /api/cron/clientes entrega avisos internos diarios al dueño si CRON_SECRET y Vercel Cron están configurados, sin datos de cliente en la notificación.
+- /comunidad: feed público moderado, perfiles opt-in, publicaciones de texto ligadas opcionalmente a visitas, likes, reportes, seguir y vista Siguiendo. Pichea Elite revisa solicitudes con actividad en tres negocios distintos; no requiere reseñas positivas.
+- /admin/comunidad: moderación humana de experiencias y membresías; señales heurísticas calculadas sobre hasta 1,500 reseñas recientes (texto largo repetido, ráfagas y concentración de calificaciones). No es un detector concluyente de fraude y no oculta reseñas.
+- /recompensas y /panel/recompensas: créditos no monetarios por reservas confirmadas con check-in, distintos de puntos existentes. Inventario transaccional, códigos privados de un solo uso. Condiciones del beneficio definidas por cada comercio. Se excluye reclamar/canjear en negocios propios; no se descuenta de dinero ni se procesa pago.
+- /panel/portafolio: hasta 30 proyectos con foto de la galería del negocio; se omiten del perfil fotos que ya no estén en la galería.
+- /panel/recepcionista: configura saludo y FAQ. Webhook firmado de Twilio /api/voice/reception/[id]. Responde solo datos configurados y puede usar AI Gateway para clasificar intención; no confirma disponibilidad, reservas, pagos ni deriva llamadas. El servicio queda inactivo si falta TWILIO_AUTH_TOKEN o VOICE_WEBHOOK_BASE_URL (origen HTTPS exacto). No se adquirió número ni se probaron llamadas reales. Confirmar términos/costes y aviso de procesamiento de voz con el proveedor antes de activar. Límites: cinco interacciones por llamada, cien por negocio/día.
+- Menús agrupados, tarjetas adaptables, plano navegable, integración en Explorar, Perfil, Panel y Admin.
+
+## Migraciones
+Ejecutar scripts/community.sql (fase anterior), scripts/operations.sql y scripts/portfolio.sql. Idempotentes; accesos de tablas nuevos revocados a anon, authenticated y public; RLS habilitada; funciones security invoker con search_path vacío y grants exclusivos de service_role. No se insertan registros ficticios. El cron requiere CRON_SECRET y despliegue de producción. La migración no conecta proveedores.
+
+## QA de aceptación antes de publicar
+- Con un negocio de prueba y dos usuarios, comprobar que no se puede leer/escribir un negocio o contacto ajeno; sentar una reserva de hoy o turno una sola vez; liberar, limpiar, bloquear; intentar sobrecapacidad y colisión de celdas.
+- Revocar contacto y comprobar desaparición del enlace de WhatsApp; verificar aviso interno una vez por fecha; número de teléfono autorreportado no verificado.
+- Publicar experiencia, revisar como admin, reportar, retirar y desactivar autor. Verificar like único y solicitud Elite.
+- Crear oferta de prueba, reclamar check-in, intentar canjes simultáneos, validar código una sola vez, intentar código de otro comercio y comprobar saldo/stock.
+- Comprobar portafolio después de retirar una imagen de la galería.
+- Probar rutas con dos roles, escritorio y móvil. Probar firma inválida y configurar número Twilio de prueba solo con aprobación del titular.
+- Pendiente de integraciones externas: envío automático de WhatsApp/SMS (proveedor, plantillas aprobadas, números verificados y permisos), llamadas reales, disponibilidad externa confirmada y recomendaciones personalizadas. No activar costes automáticamente.
