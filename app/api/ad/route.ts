@@ -23,6 +23,8 @@ async function bump(db: NonNullable<ReturnType<typeof createAdminClient>>, a: Ro
   if (a.status === 'active' && exhausted(next)) {
     patch.status = 'ended';
     await db.from('notifications').insert({ user_id: a.owner_id, text: `Tu anuncio "${a.headline}" usó todo su presupuesto y terminó`, href: '/panel/anuncios' });
+    const { pushToUsers } = await import('@/lib/push');
+    await pushToUsers([a.owner_id as string], { title: 'Tus anuncios', body: `Tu anuncio "${a.headline}" usó todo su presupuesto y terminó`, url: '/panel/anuncios' });
   }
   await db.from('ad_campaigns').update(patch).eq('id', a.id);
 }

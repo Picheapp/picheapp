@@ -29,6 +29,7 @@ import { prDay, type HomePlan } from '@/lib/home-today';
 import { liveDeals } from '@/lib/deals';
 import { events as editorialEvents } from '@/app/cartelera/events';
 import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend';
+import PushPrompt from '@/components/PushPrompt';
 
 export const revalidate = 60;
 
@@ -135,6 +136,8 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      <PushPrompt />
 
       {stories.length > 0 && (
         <section className="section">

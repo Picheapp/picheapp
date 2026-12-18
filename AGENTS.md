@@ -47,6 +47,13 @@ Antes de dar algo por terminado, `npx next build` tiene que pasar.
 - **Marca:** rojo `#F52235`, negro `#000`, letra Inter. El encabezado del inicio y de los paneles es negro.
 - **Google Places:** solo dentro del tope gratis (`lib/importer/google.ts`). No guardes datos de Google fuera del `place_id`.
 
+## Notificaciones push
+- Todo pasa por `notify()` en `lib/auth.ts`: guarda el aviso en Pichea y además lo manda por push (`lib/push.ts`). Para avisar a alguien, usa `notify()`, no insertes directo en `notifications`.
+- Aparatos: tabla `push_subscriptions` (`scripts/push.sql`). API: `/api/push` (guardar y borrar) y `/api/push/prueba`. Botón: `components/PushToggle.tsx`. Aviso en el inicio: `components/PushPrompt.tsx`. Envío a todos: `/admin/push`.
+- Web (Chrome, Android y iPhone con Pichea en la pantalla de inicio): `public/sw.js` y las variables `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`.
+- App de iPhone: directo por Apple (APNs). Variables `APNS_KEY_P8`, `APNS_KEY_ID` y `APPLE_TEAM_ID`. El permiso está en `mobile/ios/App/App/App.entitlements`.
+- App de Android: Firebase. Pon `mobile/android/app/google-services.json`, configura la variable `FIREBASE_SERVICE_ACCOUNT` y luego `NEXT_PUBLIC_PUSH_ANDROID=1`. **No pongas esa última sin el google-services.json en la app publicada:** la app de Android se cerraría al activar las notificaciones.
+
 ## Secretos
 Las claves están en las variables de Vercel (Supabase, Stripe, Resend, Google, etc.). **Nunca** las pongas en el código ni las subas a git. Tampoco la llave de firma de Android (`*.jks`, `keystore.properties`).
 

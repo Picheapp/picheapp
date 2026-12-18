@@ -11,6 +11,7 @@ import { signOut, setBookingStatus } from '@/app/actions';
 import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/more';
 import { levelOf } from '@/lib/offers';
 import styles from './profile-layout.module.css';
+import PushToggle from '@/components/PushToggle';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -212,6 +213,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           </>
         )}
 
+        {tab === 'notificaciones' && <PushToggle />}
         {tab === 'notificaciones' && (
           <Sec title="Avisos" right={unread > 0 ? <form action={readNotifications}><button className="btn-s ghost" type="submit">Marcar leídos</button></form> : undefined} last>
             {notifs.length === 0 ? (

@@ -9,4 +9,8 @@ export async function notifyFans(listingId: string | null | undefined, text: str
   for (let i = 0; i < ids.length; i += 500) {
     await c.from('notifications').insert(ids.slice(i, i + 500).map((user_id) => ({ user_id, text: text.slice(0, 300), href })));
   }
+  if (ids.length) {
+    const { pushToUsers } = await import('@/lib/push');
+    await pushToUsers(ids, { title: 'Pichea', body: text.slice(0, 180), url: href });
+  }
 }

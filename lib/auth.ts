@@ -105,6 +105,9 @@ export async function notify(userId: string | null | undefined, text: string, hr
   const c = createAdminClient();
   if (!c || !userId) return;
   await c.from('notifications').insert({ user_id: userId, text, href: href ?? null });
+  // También como notificación push en el teléfono o navegador (si la activó).
+  const { pushToUsers, titleFor } = await import('@/lib/push');
+  await pushToUsers([userId], { title: titleFor(text, href), body: text, url: href ?? '/perfil?tab=notificaciones' });
 }
 
 export async function addPoints(userId: string, n: number) {

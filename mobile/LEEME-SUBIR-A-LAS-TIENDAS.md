@@ -75,3 +75,20 @@ Apple rechaza apps que son "solo una página web" (regla 4.2). Lo que más ayuda
 
 - Lo que cambies en picheapp.com sale en la app al momento.
 - Hay que subir otra versión a las tiendas solo si cambias el ícono, los permisos o los plugins nativos. En ese caso, sube versionCode/build, corre `npx cap sync` y repite los pasos.
+
+## Notificaciones push en las apps
+
+**iPhone (no necesita Firebase):**
+1. En developer.apple.com → Certificates, IDs & Profiles → **Keys** → **+**. Marca **Apple Push Notifications service (APNs)** y descarga el archivo `.p8`. Solo se puede bajar una vez.
+2. En Vercel → proyecto pichea-app → Settings → Environment Variables añade:
+   - `APNS_KEY_P8` = el contenido completo del archivo `.p8`
+   - `APNS_KEY_ID` = el Key ID de esa llave
+   - `APPLE_TEAM_ID` = tu Team ID
+3. Crea el build del iPhone otra vez (GitHub Actions → "App iPhone (App Store)"). Ya trae el permiso de notificaciones.
+
+**Android (usa Firebase, gratis):**
+1. Ve a console.firebase.google.com → Crear proyecto "Pichea" → Añadir app → Android, con el paquete `com.pichea.app`.
+2. Descarga `google-services.json` y ponlo en `mobile/android/app/`.
+3. En Firebase → Configuración del proyecto → **Cuentas de servicio** → Generar nueva clave privada. En Vercel crea la variable `FIREBASE_SERVICE_ACCOUNT` y pega ahí el contenido completo de ese JSON.
+4. Crea otra vez el `.aab` (sube `versionCode`) y súbelo a Google Play.
+5. Cuando esa versión esté publicada, añade en Vercel `NEXT_PUBLIC_PUSH_ANDROID=1` y vuelve a publicar la web.

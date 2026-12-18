@@ -70,6 +70,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
           { key: 'pedidos', label: 'Pedidos' },
           { key: 'importar', label: 'Importar' },
+          { key: 'push', label: 'Push', href: '/admin/push' },
         ]}
       />
 

@@ -107,7 +107,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
   roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
   busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
-  marca: ['c', 'sparkles'], respaldo: ['c', 'book'],
+  marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
 
 function TabIcon({ k }: { k: string }) {

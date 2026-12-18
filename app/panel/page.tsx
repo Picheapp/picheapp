@@ -12,6 +12,7 @@ import { BigStats } from '@/components/Charts';
 import { completeness, type CompletableListing } from '@/lib/completeness';
 import { listingStats, pctChange } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
+import PushToggle from '@/components/PushToggle';
 
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -117,6 +118,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resumen' && (
         <>
+          <PushToggle />
           <Sec>
             <BigStats
               items={[

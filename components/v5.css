@@ -261,3 +261,18 @@ html.dark .btn-s.red { background: var(--red); }
 html.dark .lstep { background: #141414; }
 html.dark .up-main, html.dark .up-add { background: #1c1c1c; border-color: #3a3a3a; color: #f2f2f2; }
 @media (min-width: 1024px) { html:not(.app-mode) .lform { max-width: 760px; } html:not(.app-mode) .up-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* --- Notificaciones push --- */
+.push-card { display: flex; align-items: center; gap: 12px; background: #000; color: #fff; border-radius: 18px; padding: 14px 16px; margin: 0 0 14px; }
+.push-card .push-ic { font-size: 22px; width: 42px; height: 42px; border-radius: 12px; background: #1f1f1f; display: grid; place-items: center; flex-shrink: 0; }
+.push-card .push-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.push-card .push-txt b { font-size: 15px; }
+.push-card .push-txt span { font-size: 13px; color: #c7c7c7; line-height: 1.35; }
+.push-card .push-txt small { font-size: 12px; color: #fff; font-weight: 700; margin-top: 4px; }
+.push-card .push-acts { display: flex; gap: 6px; flex-shrink: 0; }
+.push-card .btn-s.ghost { background: #1f1f1f; color: #fff; border-color: #333; }
+.push-card .btn-s.red { background: var(--red); color: #fff; flex-shrink: 0; }
+.push-prompt { position: relative; }
+.push-prompt .push-card { margin: 0; padding-right: 40px; }
+.push-prompt .push-x { position: absolute; top: 6px; right: 26px; width: 28px; height: 28px; border: 0; border-radius: 99px; background: transparent; color: #9a9a9a; font-size: 20px; cursor: pointer; }
+@media (max-width: 420px) { .push-card { flex-wrap: wrap; } .push-card .push-acts { width: 100%; justify-content: flex-end; } }
