@@ -90,7 +90,7 @@ jobs:
           find "$app" -name PrivacyInfo.xcprivacy -print
       - name: Capturar la app de iOS en simuladores de iPhone y iPad
         if: contains(github.event.head_commit.message, '[iOS previews]')
-        timeout-minutes: 14
+        timeout-minutes: 24
         run: |
           set -euo pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
@@ -115,7 +115,7 @@ jobs:
           while read -r label device; do
             xcrun simctl boot "$device"
             xcrun simctl bootstatus "$device" -b
-            xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+            xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || echo 'Status bar override skipped'
             xcrun simctl ui "$device" appearance light
             for screen in 01-inicio:/ 02-explorar:/explorar 03-mapa:/mapa 04-restaurantes:/explorar/restaurantes 05-market:/market; do
               title="${screen%%:*}"
