@@ -7,6 +7,7 @@ import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
 import { VisitHit } from '@/components/Hit';
 import PageBannerAds from '@/components/PageBannerAds';
+import { SiteAdBar, SiteAdFull } from '@/components/SiteAds';
 import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
@@ -14,6 +15,8 @@ import '@/components/desktop.css';
 import '@/components/v4.css';
 import '@/components/v5.css';
 import '@/components/v6.css';
+import '@/components/admock.css';
+import '@/components/wizard.css';
 import '@/components/shine.css';
 import '@/components/aied.css';
 
@@ -78,12 +81,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </aside>
           <div className="app">
             <main className="app-content">
+              <SiteAdBar />
               <SiteBanner />
               <PageBannerAds />
               {children}
             </main>
             <BottomNav />
           </div>
+          <SiteAdFull />
         </div>
         <DeskFooter />
       </body>

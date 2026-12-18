@@ -22,7 +22,7 @@ export default async function Publicar({
   searchParams: Promise<{ tipo?: string; categoria?: string; error?: string }>;
 }) {
   const sp = await searchParams;
-  const cats = categories.map((c) => ({ slug: c.slug, label: c.label }));
+  const cats = categories.map((c) => ({ slug: c.slug, label: c.label, section: c.section }));
   const isMarket = sp.tipo === 'market';
   const user = hasSupabase && !isMarket ? await getUser() : null;
 

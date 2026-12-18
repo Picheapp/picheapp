@@ -6,5 +6,5 @@ export const ADMIN_V3_TABS = [
 ].map(([key, label]) => ({
   key,
   label,
-  href: key === 'resumen' ? '/admin' : ['estadisticas', 'tv', 'noticias', 'ofertas'].includes(key) ? `/admin/${key}` : `/admin?tab=${key}`,
+  href: key === 'resumen' ? '/admin' : ['estadisticas', 'tv', 'noticias', 'ofertas', 'anuncios'].includes(key) ? `/admin/${key}` : `/admin?tab=${key}`,
 }));

@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { createAdminClient, createClient, getUser, isAdmin } from '@/lib/supabase/server';
 import { slugify } from '@/lib/db';
 import { getCategory } from '@/lib/data';
-import { addPoints, code as genCode, notify } from '@/lib/auth';
+import { addPoints, code as genCode, getSettings, notify } from '@/lib/auth';
+import { createCheckout, hasStripe } from '@/lib/stripe';
 import { importedBusyDays } from '@/lib/icalImport';
 import { addDays, fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
 import { weekOf } from '@/lib/hours';
@@ -121,7 +122,7 @@ export async function createBooking(formData: FormData) {
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours')
+    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours,services')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
@@ -173,6 +174,12 @@ export async function createBooking(formData: FormData) {
     if (span.some((d) => ext.includes(d))) redirect(`/negocio/${listingId}?error=ocupado`);
   }
 
+  // Servicio escogido en el paso 1: su precio manda (citas y reservas por día).
+  const svcName = str(formData, 'service', 80);
+  const svcList = (Array.isArray(l.services) ? l.services : []) as { name: string; price: number | null }[];
+  const svc = svcName ? svcList.find((x) => x && x.name === svcName) : undefined;
+  if (svc && mode !== 'range' && svc.price != null && Number.isFinite(Number(svc.price))) amount = Number(svc.price);
+
   // Extras (limpieza, equipo, decoración…)
   const offered = (Array.isArray(l.extras) ? l.extras : []) as { name: string; price: number }[];
   const chosen = offered.filter((_, i) => formData.get(`extra_${i}`) === 'on');
@@ -209,7 +216,8 @@ export async function createBooking(formData: FormData) {
   }
 
   const code = `R${genCode(7)}`;
-  const { error } = await supabase.from('bookings').insert({
+  const noteIn = str(formData, 'note', 500);
+  const { data: bk, error } = await supabase.from('bookings').insert({
     resource_id,
     resource_name,
     listing_id: listingId,
@@ -225,8 +233,8 @@ export async function createBooking(formData: FormData) {
     code,
     extras: chosen.length ? chosen : null,
     guests: Math.max(1, Math.min(50, Number(formData.get('guests') || 1))),
-    note: str(formData, 'note', 500) || null,
-  });
+    note: (svc ? `Servicio: ${svc.name}${noteIn ? `. ${noteIn}` : ''}` : noteIn).slice(0, 600) || null,
+  }).select('id').single();
   if (error) {
     console.error('createBooking', error);
     redirect(`/negocio/${listingId}?error=reserva`);
@@ -234,6 +242,17 @@ export async function createBooking(formData: FormData) {
   const when = time ? `${date} ${fmtSlot(time)}` : nights ? `${date} (${nights} noche${nights > 1 ? 's' : ''})` : date;
   await notify(l.owner_id as string | null, `Nueva reserva: ${when} en ${l.name}`, '/panel?tab=reservas');
   revalidatePath('/perfil');
+  // Pago con tarjeta en el último paso (solo si el admin lo encendió y hay Stripe).
+  if (str(formData, 'pay', 10) === 'card' && amount && amount > 0 && bk?.id && hasStripe()) {
+    const st = await getSettings();
+    if (st.booking_online_pay === 'on') {
+      const { data: pay } = await admin.from('payments').insert({ user_id: user.id, kind: 'booking', ref: bk.id, amount, provider: 'stripe' }).select('id').single();
+      if (pay) {
+        const url = await createCheckout({ name: `Reserva en ${l.name} (${when})`, amount, paymentId: pay.id as string, email: user.email ?? undefined, cancelPath: '/perfil?tab=reservas&reserva=ok' });
+        if (url) redirect(url);
+      }
+    }
+  }
   redirect('/perfil?tab=reservas&reserva=ok');
 }
 

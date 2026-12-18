@@ -191,6 +191,9 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
                 <input type="checkbox" name={k} defaultChecked={st[k] === 'on'} style={{ width: 20, height: 20 }} /> {label}
               </label>
             ))}
+            <label className="row gap-8" style={{ fontWeight: 600, fontSize: 14 }}>
+              <input type="checkbox" name="booking_online_pay" defaultChecked={st.booking_online_pay === 'on'} style={{ width: 20, height: 20 }} /> Cobrar reservas con tarjeta en Pichea (el cliente puede pagar en el último paso; Pichea recibe el dinero y luego le paga al negocio)
+            </label>
             <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14, color: '#9B1C1C' }}>
               <input type="checkbox" name="maintenance" defaultChecked={st.maintenance === 'on'} style={{ width: 20, height: 20 }} /> Modo mantenimiento (muestra aviso en toda la app)
             </label>
