@@ -8,9 +8,58 @@
 name: App iPhone (App Store)
 on:
   workflow_dispatch:
+  push:
+    branches: [release/pichea-store-update]
+    paths:
+      - '.github/workflows/app-ios.yml'
+      - 'mobile/ios/**'
+      - 'mobile/package*.json'
+      - 'mobile/capacitor.config.*'
+      - 'mobile/www/**'
+permissions:
+  contents: read
 jobs:
+  validate:
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verificar Xcode y SDK de iOS
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcode_major="$(xcodebuild -version | awk '/^Xcode / {split($2,v,"."); print v[1]}')"
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          sdk_major="${sdk_version%%.*}"
+          [[ "$xcode_major" =~ ^[0-9]+$ && "$sdk_major" =~ ^[0-9]+$ ]] && (( xcode_major >= 26 && sdk_major >= 26 )) || {
+            echo '::error::App Store Connect requiere Xcode 26 y SDK de iOS 26 o posteriores.'
+            exit 1
+          }
+          echo "SDK de iOS: $sdk_version"
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compilar para iPhone sin firma ni credenciales
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/PicheaValidation" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/PicheaValidation/Build/Products/Release-iphoneos/App.app"
+          test -f "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.picheapp.picheapp
+          echo 'Declaraciones de privacidad incluidas en el producto compilado:'
+          find "$app" -name PrivacyInfo.xcprivacy -print
   build:
-    runs-on: macos-latest
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
