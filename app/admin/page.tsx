@@ -62,7 +62,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
           { key: 'usuarios', label: 'Usuarios' },
           { key: 'reservas', label: 'Reservas' },
           { key: 'pagos', label: 'Pagos' },
-          { key: 'anuncios', label: 'Anuncios' },
+          { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
           { key: 'pedidos', label: 'Pedidos' },
           { key: 'importar', label: 'Importar' },
         ]}

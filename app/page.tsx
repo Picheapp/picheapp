@@ -12,7 +12,8 @@ import { categories } from '@/lib/data';
 import { getListings, hasPhoto } from '@/lib/db';
 import { getSettings } from '@/lib/auth';
 import AdBanners from '@/components/AdBanners';
-import { activeAds } from '@/lib/ads';
+import { activeAds, adHref } from '@/lib/ads';
+import { CTA_LABEL } from '@/lib/adFormats';
 import Stories, { type StoryItem } from '@/components/Stories';
 import { createAdminClient } from '@/lib/supabase/server';
 import TvSlider from '@/components/TvSlider';
@@ -39,7 +40,7 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
+  const [all, ads, heroAds, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), activeAds('hero', undefined, 2), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
   // En el inicio solo salen negocios con foto propia.
   const listings = all.filter(hasPhoto);
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
@@ -94,7 +95,7 @@ export default async function Home() {
           </Link>
         </form>
         <div className="home-banner">
-          <HeroSlider />
+          <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />
         </div>
         <Link href="/asistente" className="ai-pill">
           ✨ Pregúntale a Pichea AI
