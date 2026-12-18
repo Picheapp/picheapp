@@ -22,7 +22,7 @@ jobs:
   validate:
     if: github.event_name == 'push'
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
@@ -56,6 +56,62 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.picheapp.picheapp
           echo 'Declaraciones de privacidad incluidas en el producto compilado:'
           find "$app" -name PrivacyInfo.xcprivacy -print
+      - name: Capturar la app de iOS en simuladores de iPhone y iPad
+        timeout-minutes: 14
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/PicheaSimulator" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/PicheaSimulator/Build/Products/Release-iphonesimulator/App.app"
+          test -f "$app/Info.plist"
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/pichea-simulators.json"
+          node - "$RUNNER_TEMP/pichea-simulators.json" > "$RUNNER_TEMP/pichea-simulators.txt" <<'NODE'
+          const fs=require('node:fs');
+          const list=Object.values(JSON.parse(fs.readFileSync(process.argv[2],'utf8')).devices).flat().filter(x=>x.isAvailable);
+          for (const [label,patterns] of [
+            ['iphone',[/^iPhone 17 Pro$/,/^iPhone 18 Pro$/,/^iPhone 16 Pro$/]],
+            ['ipad',[/^iPad Pro 13.inch.*M5/i,/^iPad Pro 13.inch.*M4/i,/^iPad Pro 13.inch/i]]
+          ]) {
+            const device=patterns.map(p=>list.find(x=>p.test(x.name))).find(Boolean);
+            if (!device) throw Error('Simulator unavailable for '+label+'; available: '+list.map(x=>x.name).join(', '));
+            console.log(label+' '+device.udid);
+          }
+          NODE
+          mkdir -p "$RUNNER_TEMP/PicheaCaptures"
+          while read -r label device; do
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+            xcrun simctl ui "$device" appearance light
+            for screen in 01-inicio:/ 02-explorar:/explorar 03-mapa:/mapa 04-restaurantes:/explorar/restaurantes 05-market:/market; do
+              title="${screen%%:*}"
+              route="${screen#*:}"
+              url="https://picheapp.com$route"
+              curl -fsSL --max-time 18 -o /dev/null "$url"
+              PICH_URL="$url" node - "$app/capacitor.config.json" <<'NODE'
+          const fs=require('node:fs');
+          const file=process.argv[2];
+          const cfg=JSON.parse(fs.readFileSync(file,'utf8'));
+          cfg.server.url=process.env.PICH_URL;
+          fs.writeFileSync(file,JSON.stringify(cfg));
+          NODE
+              xcrun simctl terminate "$device" com.picheapp.picheapp 2>/dev/null || true
+              xcrun simctl install "$device" "$app"
+              xcrun simctl launch "$device" com.picheapp.picheapp
+              sleep 8
+              xcrun simctl io "$device" screenshot "$RUNNER_TEMP/PicheaCaptures/$label-$title.png"
+            done
+            xcrun simctl shutdown "$device"
+          done < "$RUNNER_TEMP/pichea-simulators.txt"
+      - name: Guardar capturas para verificar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pichea-ios-capturas-simulador
+          path: ${{ runner.temp }}/PicheaCaptures/*.png
+          if-no-files-found: warn
+          retention-days: 2
   build:
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
