@@ -1,4 +1,5 @@
 import HomeWeather from '@/components/HomeWeather';
+import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
 import CatIcon from '@/components/CatIcon';
 import NearYou from '@/components/NearYou';
@@ -34,7 +35,6 @@ const ROWS = [
   { title: 'Playas', cats: ['playas'] },
   { title: 'Atracciones y aventura', cats: ['atracciones'] },
   { title: 'Botes y tours', cats: ['botes'] },
-  { title: 'Eventos y conciertos', cats: ['eventos'] },
   { title: 'Salir de noche', cats: ['vida-nocturna'] },
   { title: 'Museos', cats: ['museos'] },
   { title: 'Compras', cats: ['compras'] },
@@ -59,7 +59,6 @@ export default async function Home() {
       .select('id,title,starts_at,venue,town,price,photo_url')
       .eq('status', 'approved')
       .gte('starts_at', new Date().toISOString())
-      .lte('starts_at', new Date(Date.now() + 8 * 864e5).toISOString())
       .order('starts_at')
       .limit(48);
     events = (evs as HomeEv[]) || [];
@@ -151,33 +150,6 @@ export default async function Home() {
         </section>
       )}
 
-      {events.length > 0 && (
-        <section className="section">
-          <div className="section-title">
-            <h2>Esta semana</h2>
-            <Link href="/eventos">Ver todos</Link>
-          </div>
-          <div className="hscroll">
-            {events.map((e) => (
-              <Link key={e.id} href={`/eventos/${e.id}`} className="ev-card">
-                <div className="ev-ph" style={{ backgroundImage: e.photo_url ? `url(${e.photo_url})` : undefined }}>
-                  <span className="ev-date">
-                    <b>{new Date(e.starts_at).toLocaleDateString('es-PR', { day: 'numeric', timeZone: 'America/Puerto_Rico' })}</b>
-                    {new Date(e.starts_at).toLocaleDateString('es-PR', { month: 'short', timeZone: 'America/Puerto_Rico' })}
-                  </span>
-                </div>
-                <div className="ev-body">
-                  <b>{e.title}</b>
-                  <span>
-                    {e.town || e.venue} · {Number(e.price) > 0 ? `Desde $${Number(e.price)}` : 'Gratis'}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {ads.length > 0 && (
         <section className="section">
           <AdBanners ads={ads} />
@@ -223,16 +195,24 @@ export default async function Home() {
         </div>
       </section>
 
-      {ROWS.slice(0, 2).map(renderListingRow)}
+      {renderListingRow(ROWS[0]) ?? (
+        <section className="section">
+          <div className="section-title"><h2>Dónde comer</h2><Link href="/explorar/restaurantes">Ver todos</Link></div>
+        </section>
+      )}
+      {st.feature_events !== 'off' && <HomeEvents events={events} />}
+
+      <section className="section home-tv">
+        {tv.videos.length > 0 ? (
+          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
+        ) : (
+          <div className="section-title"><h2>Pichea TV</h2><Link href="/tv">Ver Pichea TV</Link></div>
+        )}
+      </section>
+
       <HomeToday plans={plans} day={day} />
       <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
       <HomeWeekend events={events} />
-
-      {tv.videos.length > 0 && (
-        <section className="section home-tv">
-          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
-        </section>
-      )}
       {listings.some(l => ROWS[1].cats.includes(l.category)) && (
         <section className="section">
           <Link href="/publicar" className="addbar">
@@ -244,7 +224,7 @@ export default async function Home() {
           </Link>
         </section>
       )}
-      {ROWS.slice(2).map(renderListingRow)}
+      {ROWS.slice(1).map(renderListingRow)}
 
       {news.posts.length > 0 && (
         <section className="section">
