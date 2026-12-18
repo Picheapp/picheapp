@@ -1,0 +1,42 @@
+name: PICHEA Apple signing profile check
+on:
+  push:
+    branches: [release/ios-140-profile-check]
+    paths: ['.github/workflows/pichea-ios-140-profile-check.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'Picheapp/picheapp' && github.event.head_commit.message == 'Check PICHEA Apple signing profile capability'
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: Report Apple sign-in compatibility without printing the profile
+        env:
+          PROFILE_BASE64: ${{ secrets.IOS_DIST_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test -n "$PROFILE_BASE64"
+          printf '%s' "$PROFILE_BASE64" | openssl base64 -d -A > "$work/in"
+          unset PROFILE_BASE64
+          security cms -D -i "$work/in" > "$work/plist"
+          python3 - "$work/plist" <<'PY'
+          import datetime, pathlib, plistlib, sys
+          try:
+              p=plistlib.loads(pathlib.Path(sys.argv[1]).read_bytes())
+              e=p["Entitlements"]
+              valid=(p["TeamIdentifier"]==["GDLBS5NSTR"] and
+                    e["application-identifier"]=="GDLBS5NSTR.com.picheapp.picheapp" and
+                    e.get("get-task-allow") is False and "ProvisionedDevices" not in p and
+                    not p.get("ProvisionsAllDevices", False) and
+                    p["ExpirationDate"].replace(tzinfo=datetime.timezone.utc)>datetime.datetime.now(datetime.timezone.utc))
+              apple=e.get("com.apple.developer.applesignin")==["Default"]
+          except (KeyError, TypeError, ValueError, OSError):
+              valid=False
+              apple=False
+          print("App Store profile valid:", str(valid).lower())
+          print("Apple sign-in entitlement present:", str(apple).lower())
+          if not (valid and apple): sys.exit(1)
+          PY
