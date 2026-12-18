@@ -7,6 +7,7 @@ import CryptoKit
 
 @MainActor
 final class AppleLoginCoordinator: ObservableObject {
+    @Published private(set) var isServiceEnabled = false
     @Published private(set) var isFirstPartyReady = false
     @Published private(set) var isLoginPage = false
     @Published private(set) var didSignIn = false
@@ -28,6 +29,30 @@ final class AppleLoginCoordinator: ObservableObject {
                 self.isLoginPage = trusted && url?.path == "/entrar"
             }
         }
+    }
+
+    func checkAvailability() async {
+        #if targetEnvironment(simulator)
+        // This branch is only for simulator layout capture; never part of a device build.
+        isServiceEnabled = true
+        #else
+        guard let endpoint = URL(string: "https://picheapp.com/api/auth/apple-native") else { return }
+        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+        request.httpShouldHandleCookies = false
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard !Task.isCancelled else { return }
+            let http = response as? HTTPURLResponse
+            if let http, http.url == endpoint, http.statusCode == 204,
+               http.value(forHTTPHeaderField: "X-Pichea-Apple-Login") == "ready" {
+                isServiceEnabled = true
+            } else {
+                isServiceEnabled = false
+            }
+        } catch {
+            if !Task.isCancelled { isServiceEnabled = false }
+        }
+        #endif
     }
 
     func configure(_ request: ASAuthorizationAppleIDRequest) {

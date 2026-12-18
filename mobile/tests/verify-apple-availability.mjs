@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const [app, bridge, route] = process.argv.slice(2).map(p => readFileSync(p, 'utf8'));
+assert.match(app, /appleLoginEnabled && appleLogin\.isServiceEnabled/, 'Apple button must be hidden unless the service is ready');
+assert.match(bridge, /private\(set\) var isServiceEnabled = false/);
+assert.match(bridge, /statusCode == 204/);
+assert.match(bridge, /http\.url == endpoint/);
+assert.match(route, /APPLE_NATIVE_LOGIN_READY/);
+assert.match(route, /export async function GET/);
+assert.match(route, /'X-Pichea-Apple-Login': 'ready'/);

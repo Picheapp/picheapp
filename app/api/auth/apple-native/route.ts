@@ -5,6 +5,22 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+export async function GET(): Promise<Response> {
+  if (process.env.APPLE_NATIVE_AUTH_ENABLED === 'true' &&
+      process.env.APPLE_NATIVE_REVOCATION_ENABLED === 'true' &&
+      process.env.APPLE_NATIVE_LOGIN_READY === 'true') {
+    try {
+      appleConfig();
+      return new Response(null, { status: 204, headers: {
+        'Cache-Control': 'no-store', 'X-Pichea-Apple-Login': 'ready',
+      } });
+    } catch {
+      // Do not reveal private configuration or advertise an unready login.
+    }
+  }
+  return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function POST(request: Request): Promise<Response> {
   if (process.env.APPLE_NATIVE_AUTH_ENABLED !== 'true') {
     return Response.json({ ok: false }, { status: 503, headers: { 'Cache-Control': 'no-store' } });

@@ -26,6 +26,7 @@ jobs:
           node tests/verify-opening.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ios/App/App/Base.lproj/LaunchScreen.storyboard capacitor.config.json
           test -s ios/App/App/Assets.xcassets/OpeningLogo.imageset/OpeningLogo.jpeg
           node tests/verify-apple.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ios/App/App/App.entitlements
+          node tests/verify-apple-availability.mjs ios/App/App/App.swift ios/App/App/CapacitorView.swift ../app/api/auth/apple-native/route.ts
           node tests/verify-apple-revoke-bridge.mjs ios/App/App/CapacitorView.swift
           node --test ../tests/apple-native.test.mjs ../tests/apple-revocation.test.mjs
       - name: Verify Xcode 27 and iOS SDK 27

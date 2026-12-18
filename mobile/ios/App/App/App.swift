@@ -21,6 +21,7 @@ struct CapacitorApp: App {
 
 private struct PicheaStartView: View {
     @AppStorage("pichea.didFinishWelcome") private var didFinishWelcome = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsOpening = true
     @State private var logoAtRest = false
@@ -31,6 +32,7 @@ private struct PicheaStartView: View {
 
     private var isCoveringApp: Bool { showsOpening || !didFinishWelcome }
     private static let appleLoginEnabled = Bundle.main.object(forInfoDictionaryKey: "PicheaNativeAppleLoginEnabled") as? Bool == true
+    private var canOfferAppleLogin: Bool { Self.appleLoginEnabled && appleLogin.isServiceEnabled }
     private static let privacyPolicy = URL(string: "https://picheapp.com/privacidad")!
 
     var body: some View {
@@ -40,7 +42,7 @@ private struct PicheaStartView: View {
                 .accessibilityHidden(isCoveringApp)
                 .allowsHitTesting(!isCoveringApp)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if Self.appleLoginEnabled && !isCoveringApp && appleLogin.isLoginPage {
+                    if canOfferAppleLogin && !isCoveringApp && appleLogin.isLoginPage {
                         appleSignInButton
                             .frame(maxWidth: 460)
                             .padding(.horizontal, 20)
@@ -69,6 +71,11 @@ private struct PicheaStartView: View {
             }
         }
         .background(Color.black.ignoresSafeArea())
+        .task(id: scenePhase) {
+            if Self.appleLoginEnabled && scenePhase == .active {
+                await appleLogin.checkAvailability()
+            }
+        }
         .sheet(isPresented: $showsPrivacy) { privacy }
         .onChange(of: appleLogin.didSignIn) { didSignIn in
             if didSignIn { didFinishWelcome = true }
@@ -98,7 +105,7 @@ private struct PicheaStartView: View {
                         .font(.body)
                         .foregroundStyle(Color.white.opacity(0.82))
                     VStack(spacing: 12) {
-                        if Self.appleLoginEnabled { appleSignInButton }
+                        if canOfferAppleLogin { appleSignInButton }
                         Button {
                             shouldOpenSignIn = true
                             didFinishWelcome = true
