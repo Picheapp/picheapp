@@ -1,0 +1,70 @@
+name: PICHEA iOS header comparison (unsigned)
+on:
+  push:
+    branches: [fix/ios-home-header-inset]
+    paths: [mobile/capacitor.config.json]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compile unsigned simulator copy
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/HeaderSim" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+      - name: Capture baseline and candidate in the same iPhone simulator
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/HeaderSim/Build/Products/Release-iphonesimulator/App.app"
+          target="$RUNNER_TEMP/header-comparison"
+          mkdir -p "$target"
+          device="$(xcrun simctl list devices available --json | node -e '
+            const fs=require("node:fs");
+            const devices=Object.values(JSON.parse(fs.readFileSync(0,"utf8")).devices).flat();
+            const model=["iPhone 17 Pro Max","iPhone 17 Pro","iPhone 16 Pro Max","iPhone 16 Pro"].map(n=>devices.find(d=>d.isAvailable&&d.name===n)).find(Boolean);
+            if(!model) throw Error("No compatible iPhone Simulator");
+            process.stdout.write(model.udid);
+          ')"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || true
+          for mode in baseline candidate; do
+            node - "$mode" "$app/capacitor.config.json" <<'JS'
+          const fs=require("node:fs");
+          const [mode,path]=process.argv.slice(2);
+          const bundled=JSON.parse(fs.readFileSync(path,"utf8"));
+          const candidate=JSON.parse(fs.readFileSync("capacitor.config.json","utf8"));
+          if(candidate.plugins.StatusBar.overlaysWebView!==true) throw Error("Candidate must leave insets to SwiftUI");
+          bundled.plugins.StatusBar.overlaysWebView=mode==="baseline"?false:candidate.plugins.StatusBar.overlaysWebView;
+          fs.writeFileSync(path,JSON.stringify(bundled));
+          JS
+            xcrun simctl terminate "$device" com.picheapp.picheapp 2>/dev/null || true
+            xcrun simctl uninstall "$device" com.picheapp.picheapp 2>/dev/null || true
+            curl -fsSL --max-time 15 -o /dev/null https://picheapp.com/
+            xcrun simctl install "$device" "$app"
+            xcrun simctl launch "$device" com.picheapp.picheapp
+            sleep 25
+            xcrun simctl io "$device" screenshot "$target/$mode-25s.png"
+            sleep 15
+            xcrun simctl io "$device" screenshot "$target/$mode-40s.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pichea-header-comparison
+          path: ${{ runner.temp }}/header-comparison/*.png
+          if-no-files-found: warn
+          retention-days: 3
