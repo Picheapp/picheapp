@@ -15,6 +15,12 @@ import AdBanners from '@/components/AdBanners';
 import { activeAds } from '@/lib/ads';
 import Stories, { type StoryItem } from '@/components/Stories';
 import { createAdminClient } from '@/lib/supabase/server';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
+import NewsCard from '@/components/NewsCard';
+import { getPosts } from '@/lib/news';
+import DealCard from '@/components/DealCard';
+import { liveDeals } from '@/lib/deals';
 
 export const revalidate = 60;
 
@@ -33,7 +39,7 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, st] = await Promise.all([getListings(), activeAds('home'), getSettings()]);
+  const [all, ads, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 12 })]);
   // En el inicio solo salen negocios con foto propia.
   const listings = all.filter(hasPhoto);
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
@@ -136,6 +142,50 @@ export default async function Home() {
         </section>
       )}
 
+      <section className="section">
+        <Link href="/fin-de-semana" className="addbar">
+          <span>
+            <b>¿Qué hacer este fin de semana?</b>
+            <small>Eventos, Pichea TV, noticias y lugares para salir</small>
+          </span>
+          <span className="addbtn">Ver planes</span>
+        </Link>
+      </section>
+
+      {tv.videos.length > 0 && (
+        <section className="section home-tv">
+          <TvSlider items={tv.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title="Pichea TV · Entrevistas" />
+        </section>
+      )}
+
+      {deals.deals.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Ofertas</h2>
+            <Link href="/ofertas">Ver todas</Link>
+          </div>
+          <div className="hscroll">
+            {deals.deals.map((d) => (
+              <DealCard key={d.id} d={d} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {news.posts.length > 0 && (
+        <section className="section">
+          <div className="section-title">
+            <h2>Noticias de Puerto Rico</h2>
+            <Link href="/noticias">Ver todas</Link>
+          </div>
+          <div className="hscroll">
+            {news.posts.map((p) => (
+              <NewsCard key={p.id} p={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {ads.length > 0 && (
         <section className="section">
           <AdBanners ads={ads} />
@@ -168,6 +218,20 @@ export default async function Home() {
             </i>
             <b>Eventos</b>
             <span>Boletos con QR</span>
+          </Link>
+          <Link href="/tv">
+            <i style={{ background: '#FDE2E4', color: '#9B1C1C' }}>
+              <CatIcon name="mic" size={22} />
+            </i>
+            <b>Pichea TV</b>
+            <span>Entrevistas y podcasts</span>
+          </Link>
+          <Link href="/ofertas">
+            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
+              <CatIcon name="percent" size={22} />
+            </i>
+            <b>Ofertas</b>
+            <span>Paga menos con tu QR</span>
           </Link>
           <Link href="/clasificados">
             <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>

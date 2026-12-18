@@ -25,6 +25,12 @@ import AiSummary from './AiSummary';
 import Stories, { type StoryItem } from '@/components/Stories';
 import VideoEmbeds from '@/components/VideoEmbed';
 import { money } from '@/lib/auth';
+import TvSlider from '@/components/TvSlider';
+import { getTvVideos } from '@/lib/tv';
+import { publicOffers } from '@/lib/offers';
+import { claimOffer } from '@/app/actions/offers';
+import { liveDeals } from '@/lib/deals';
+import DealCard from '@/components/DealCard';
 
 export const revalidate = 60;
 
@@ -148,10 +154,11 @@ export default async function BusinessPage({
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
+  const [tv, offers, deals] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals)]);
 
   return (
     <div>
-      <Hit id={l.id} />
+      <Hit id={l.id} town={l.town} web={web} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -345,6 +352,29 @@ export default async function BusinessPage({
           taken={taken}
         />
 
+        {(offers.length > 0 || deals.length > 0) && (
+          <div id="ofertas" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <span style={{ fontSize: 16, fontWeight: 800 }}>Ofertas</span>
+            <div className="hscroll" style={{ gap: 10 }}>
+              {deals.map((d) => (
+                <DealCard key={d.id} d={d} showBiz={false} />
+              ))}
+              {offers.map((o) => (
+                <form key={o.id} action={claimOffer} className="offer-card">
+                  <input type="hidden" name="listing_id" value={l.id} />
+                  <input type="hidden" name="coupon_id" value={o.id} />
+                  <b className="offer-pct">{o.percent}%</b>
+                  <span className="offer-t">{o.title || 'de descuento'}</span>
+                  {o.expires && <span className="offer-x">Hasta {new Date(o.expires + 'T12:00:00').toLocaleDateString('es-PR', { day: 'numeric', month: 'short' })}</span>}
+                  <button className="btn-s red" type="submit">
+                    Obtener cupón
+                  </button>
+                </form>
+              ))}
+            </div>
+          </div>
+        )}
+
         {stories.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ fontSize: 16, fontWeight: 800 }}>Historias</span>
@@ -368,6 +398,8 @@ export default async function BusinessPage({
             </div>
           </div>
         )}
+
+        {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
         {(l.videos ?? []).length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
