@@ -1,12 +1,14 @@
 import { handleAppleNative } from '@/lib/apple-native';
 import { appleConfig, appleConfigProblem, appleExchange, sealAppleToken, validateAppleExchangeIdentity } from '@/lib/apple-revocation';
 import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { hasSupabase } from '@/lib/supabase/env';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(): Promise<Response> {
-  if (process.env.APPLE_NATIVE_AUTH_ENABLED === 'true' &&
+  if (hasSupabase && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY) &&
+      process.env.APPLE_NATIVE_AUTH_ENABLED === 'true' &&
       process.env.APPLE_NATIVE_REVOCATION_ENABLED === 'true' &&
       process.env.APPLE_NATIVE_LOGIN_READY === 'true') {
     try {

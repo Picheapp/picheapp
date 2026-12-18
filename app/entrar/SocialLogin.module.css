@@ -1,0 +1,23 @@
+.options { display: grid; gap: 12px; }
+.options button, .options input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font: inherit;
+}
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.options button:focus-visible { outline: 3px solid #2877d8; outline-offset: 2px; }
+.options button:disabled { cursor: wait; opacity: .7; }
+.options .google, .options input { color: #151a23; background: white; border: 1px solid #c4c9d1; }
+.options .apple { color: white; background: black; border: 1px solid #737373; }
+.error { background: #fde2e4; color: #9b1c1c; border-radius: 12px; padding: 12px; font-weight: 600; }

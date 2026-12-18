@@ -8,6 +8,8 @@ export async function createClient(defer?: (write: () => void) => void) {
   if (!hasSupabase) return null;
   const cookieStore = await cookies();
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    // Each OAuth tab must redeem the verifier from its own sign-in attempt.
+    auth: { experimental: { appendPkceFlowIdToRedirects: true } },
     cookies: {
       getAll() {
         return cookieStore.getAll();

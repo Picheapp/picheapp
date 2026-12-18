@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHash } from 'node:crypto';
-import { appleExchange, appleRevoke, openAppleToken, sealAppleToken, validateAppleExchangeIdentity } from '../lib/apple-revocation.ts';
+import { createHash, generateKeyPairSync } from 'node:crypto';
+import { appleClientSecret, appleExchange, appleRevoke, openAppleToken, sealAppleToken, validateAppleExchangeIdentity } from '../lib/apple-revocation.ts';
 import { handleAppleNative } from '../lib/apple-native.ts';
 const cfg = {clientId:'com.picheapp.picheapp',clientSecret:'mock.jwt.secret',key:Buffer.alloc(32,7)};
 const raw='a'.repeat(32), sub='apple-user', now=2000;
 const claim={ iss:'https://appleid.apple.com',aud:cfg.clientId,sub,nonce:createHash('sha256').update(raw).digest('hex'),exp:3000 };
 const jwt=(x)=>'header.'+Buffer.from(JSON.stringify(x)).toString('base64url')+'.sig';
+test('native Apple ignores expired or web secrets and signs a replacement when possible', () => {
+  const valid = { sub:cfg.clientId, aud:'https://appleid.apple.com', exp:3600 };
+  const env = { APPLE_NATIVE_CLIENT_ID:cfg.clientId, APPLE_NATIVE_CLIENT_SECRET:jwt(valid) };
+  assert.equal(appleClientSecret(env, now), jwt(valid));
+  const key = generateKeyPairSync('ec', { namedCurve:'P-256' }).privateKey.export({format:'pem',type:'pkcs8'});
+  for (const token of [jwt({...valid,exp:1}), jwt({...valid,sub:'web'}), jwt({...valid,aud:'other'}), 'bad.jwt.secret']) {
+    const expired = { ...env, APPLE_NATIVE_CLIENT_SECRET:token };
+    assert.throws(() => appleClientSecret(expired, now));
+    const renewed = appleClientSecret({...expired, APPLE_TEAM_ID:'ABCDEFGHIJ', APPLE_KEY_ID:'0123456789',
+      APPLE_NATIVE_PRIVATE_KEY:key}, now);
+    const payload = JSON.parse(Buffer.from(renewed.split('.')[1], 'base64url'));
+    assert.equal(payload.sub,cfg.clientId);
+    assert.ok(payload.exp > now / 1000);
+  }
+});
 test('code exchange claims must bind to the verified subject, audience, issuer and nonce',()=>{
   assert.doesNotThrow(()=>validateAppleExchangeIdentity(jwt(claim),jwt(claim),sub,raw,cfg.clientId,now));
   for(const patch of [{sub:'different'},{aud:'other.app'},{iss:'https://evil.invalid'},{nonce:'wrong'},{exp:0}])
