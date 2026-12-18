@@ -4,9 +4,10 @@ import Capacitor
 import WebKit
 import AuthenticationServices
 import CryptoKit
+import UIKit
 
 @MainActor
-final class AppleLoginCoordinator: ObservableObject {
+final class AppleLoginCoordinator: NSObject, ObservableObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     @Published private(set) var isServiceEnabled = false
     @Published private(set) var isFirstPartyReady = false
     @Published private(set) var isLoginPage = false
@@ -16,10 +17,13 @@ final class AppleLoginCoordinator: ObservableObject {
     private weak var webView: WKWebView?
     private var navigationObservation: NSKeyValueObservation?
     private var rawNonce: String?
+    private var inlineController: ASAuthorizationController?
+    private weak var inlineAnchor: UIWindow?
 
     func attach(_ webView: WKWebView) {
         guard self.webView !== webView else { return }
         self.webView = webView
+        webView.configuration.userContentController.add(InlineAppleMessageHandler(coordinator: self), name: "picheaInlineApple")
         navigationObservation = webView.observe(\.url, options: [.initial, .new]) { [weak self] observed, _ in
             Task { @MainActor in
                 guard let self, self.webView === observed else { return }
@@ -29,6 +33,44 @@ final class AppleLoginCoordinator: ObservableObject {
                 self.isLoginPage = trusted && url?.path == "/entrar"
             }
         }
+    }
+
+    func requestInlineSignIn(from message: WKScriptMessage) {
+        let origin = message.frameInfo.securityOrigin
+        guard message.name == "picheaInlineApple", message.body as? String == "signIn",
+              message.frameInfo.isMainFrame,
+              origin.protocol == "https", origin.host == "picheapp.com",
+              origin.port == 0 || origin.port == 443,
+              let webView, message.webView === webView, Self.isFirstParty(webView.url),
+              webView.url?.path == "/entrar",
+              Bundle.main.object(forInfoDictionaryKey: "PicheaNativeAppleLoginEnabled") as? Bool == true,
+              !isExchanging, inlineController == nil, let anchor = webView.window else { return }
+        guard isServiceEnabled else { showsSignInError = true; return }
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        configure(request)
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        inlineAnchor = anchor
+        inlineController = controller
+        controller.performRequests()
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        inlineAnchor ?? ASPresentationAnchor()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard controller === inlineController else { return }
+        inlineController = nil
+        guard webView?.url?.path == "/entrar" else { rawNonce = nil; return }
+        complete(.success(authorization))
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        guard controller === inlineController else { return }
+        inlineController = nil
+        complete(.failure(error))
     }
 
     func checkAvailability() async {
@@ -113,6 +155,19 @@ final class AppleLoginCoordinator: ObservableObject {
         guard let url else { return false }
         return url.scheme == "https" && url.host == "picheapp.com" &&
                (url.port == nil || url.port == 443) && url.user == nil && url.password == nil
+    }
+}
+
+@MainActor
+private final class InlineAppleMessageHandler: NSObject, WKScriptMessageHandler {
+    private weak var coordinator: AppleLoginCoordinator?
+
+    init(coordinator: AppleLoginCoordinator) {
+        self.coordinator = coordinator
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        coordinator?.requestInlineSignIn(from: message)
     }
 }
 
