@@ -582,9 +582,9 @@ async function Reportes({ c }: { c: C }) {
           {rows.map((r) => (
             <div key={r.id} className="drow">
               <div className="top">
-                <Link href={r.kind === 'listing' ? `/negocio/${r.ref}` : `/clasificados/${r.ref}`} className="t">
+                {r.kind === 'chat-message' ? <span className="t">Mensaje de chat · {r.ref}</span> : (<Link href={r.kind === 'listing' ? `/negocio/${r.ref}` : `/clasificados/${r.ref}`} className="t">
                   {r.reason}
-                </Link>
+                </Link> )}
                 <Chip status={r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'done' : 'cancelled'} label={r.status === 'open' ? 'Abierto' : r.status === 'resolved' ? 'Resuelto' : 'Descartado'} />
               </div>
               <span className="m">

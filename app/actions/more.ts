@@ -215,7 +215,8 @@ export async function startConversation(f: FormData) {
   }
   const first = s(f, 'body', 1000);
   if (cid && first) {
-    await c.from('messages').insert({ conversation_id: cid, sender_id: se.user.id, body: first });
+    const { error } = await c.from('messages').insert({ conversation_id: cid, sender_id: se.user.id, body: first });
+    if (error) redirect(`/mensajes/${cid}?estado=no-disponible`);
     await notify(owner, `Nuevo mensaje sobre ${subject}`, `/mensajes/${cid}`);
   }
   redirect(cid ? `/mensajes/${cid}` : '/mensajes');
@@ -229,7 +230,8 @@ export async function sendMessage(f: FormData) {
   const c = must(db());
   const { data: cv } = await c.from('conversations').select('*').eq('id', id).maybeSingle();
   if (!cv || (cv.customer_id !== se.user.id && cv.owner_id !== se.user.id)) return;
-  await c.from('messages').insert({ conversation_id: id, sender_id: se.user.id, body });
+  const { error } = await c.from('messages').insert({ conversation_id: id, sender_id: se.user.id, body });
+  if (error) redirect(`/mensajes/${id}?estado=no-disponible`);
   await c.from('conversations').update({ last_at: new Date().toISOString() }).eq('id', id);
   const other = cv.customer_id === se.user.id ? cv.owner_id : cv.customer_id;
   await notify(other, `${se.name}: ${body.slice(0, 60)}`, `/mensajes/${id}`);
@@ -327,6 +329,7 @@ export async function updateListing(f: FormData) {
 export async function reportListing(f: FormData) {
   const ref = s(f, 'ref', 100);
   const kind = s(f, 'kind', 20) || 'listing';
+  if (kind !== 'listing' && kind !== 'classified') return;
   const se = await getSession();
   const c = must(db());
   const reason = s(f, 'reason', 60);
