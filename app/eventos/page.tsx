@@ -2,10 +2,13 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { Empty, Sec } from '@/components/Dash';
 import Off from '@/components/Off';
+import EventCard from '@/app/cartelera/EventCard';
+import { events as editorialEvents } from '@/app/cartelera/events';
+import { sortUpcomingEvents } from '@/app/cartelera/editorial-list';
 import { featureOn, db, ftime, money } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Eventos en Puerto Rico — Pichea', description: 'Conciertos, fiestas, ferias y actividades en Puerto Rico. Compra tus boletos en Pichea.' };
+export const metadata = { title: 'Eventos en Puerto Rico — Pichea', description: 'Conciertos, fiestas, ferias y actividades en Puerto Rico. Descubre qué viene y encuentra el enlace oficial de cada evento.' };
 
 type E = { id: string; title: string; venue: string; town: string; starts_at: string; price: number; photo_url: string | null };
 
@@ -23,6 +26,7 @@ export default async function Eventos() {
       .limit(100);
     items = (data as E[]) || [];
   }
+  const rows = sortUpcomingEvents(items, editorialEvents);
   return (
     <>
       <header className="hero">
@@ -32,15 +36,18 @@ export default async function Eventos() {
             <Icon name="plus" size={20} stroke={2.4} />
           </Link>
         </div>
-        <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}>Conciertos, fiestas y actividades. Boletos con código QR.</p>
+        <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}>Conciertos, fiestas y actividades. Los eventos externos enlazan a la página oficial del vendedor.</p>
       </header>
       <Sec last>
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <Empty cta={{ href: '/panel/evento', label: 'Publicar un evento' }}>Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.</Empty>
         ) : (
-          <div className="list">
-            {items.map((e) => (
-              <Link key={e.id} href={`/eventos/${e.id}`} className="ccard">
+          <div className="list events-mixed">
+            {rows.map((row) => {
+              if (row.kind === 'editorial') return <EventCard key={`editorial-${row.event.slug}`} event={row.event} />;
+              const e = row.event;
+              return (
+              <Link key={`native-${row.event.id}`} href={`/eventos/${e.id}`} className="ccard">
                 <div className="ph" style={e.photo_url ? { backgroundImage: `url(${e.photo_url})`, aspectRatio: '16/9' } : { background: '#F1E8FD', color: '#6B21A8', aspectRatio: '16/9' }}>
                   {!e.photo_url && 'TIX'}
                 </div>
@@ -53,7 +60,8 @@ export default async function Eventos() {
                   </span>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </Sec>
