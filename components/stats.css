@@ -54,3 +54,21 @@ html.dark .st-period a.on { background: #f2f2f2; color: #000; }
 html.dark .st-chart.ink .st-col i { background: #d4d4d4; }
 html.dark .st-ht, html.dark .st-progress { background: #262626; }
 html.dark .st-col .st-tip { background: #f2f2f2; color: #000; }
+
+/* Modo oscuro de los paneles (negocio, admin, perfil) */
+html.dark .drow, html.dark .kpi, html.dark .panel, html.dark .dtabs a, html.dark .cal .d { background: #141414; border-color: #2a2a2a; color: #f2f2f2; }
+html.dark .kpi b, html.dark .drow .t { color: #f2f2f2; }
+html.dark .info { background: #1c1c1c; color: #e5e5e5; }
+html.dark .btn-s.ghost { background: #141414; color: #f2f2f2; border-color: #2a2a2a; }
+html.dark .menu-row { color: #f2f2f2; border-color: #2a2a2a; }
+html.dark .form input, html.dark .form select, html.dark .form textarea, html.dark .inline-form input { background: #1c1c1c; color: #f2f2f2; border-color: #333; }
+html.dark .dtabs { background: #000; }
+/* Botón grande con degradado */
+.cta.grad { background: linear-gradient(135deg, #f52235 0%, #ff5a36 100%); box-shadow: 0 8px 20px rgba(245, 34, 53, 0.25); }
+.cta.grad:active { transform: scale(0.98); }
+/* Móvil: tablas que no se salgan de la pantalla */
+@media (max-width: 520px) {
+  .st-table th, .st-table td { padding: 8px 8px; font-size: 12px; }
+  .st-card b { font-size: 24px; }
+  .st-hrow { grid-template-columns: minmax(80px, 42%) 1fr auto; }
+}

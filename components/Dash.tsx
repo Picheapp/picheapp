@@ -4,6 +4,7 @@ import Icon from './Icon';
 import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
 import './dash.css';
+import './stats.css';
 
 export const STATUS_CHIP: Record<string, { label: string; bg: string; fg: string }> = {
   pending: { label: 'Pendiente', bg: '#FFF4D6', fg: '#8A5A00' },
@@ -97,7 +98,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
@@ -274,6 +275,7 @@ export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: s
 export const PANEL_TABS: { key: string; label: string; href?: string; badge?: number }[] = [
   { key: 'resumen', label: 'Resumen' },
   { key: 'estadisticas', label: 'Estadísticas', href: '/panel/estadisticas' },
+  { key: 'ai', label: 'Pichea AI', href: '/panel/ai' },
   { key: 'ventas', label: 'Ventas', href: '/panel/ventas' },
   { key: 'reservas', label: 'Reservas' },
   { key: 'negocios', label: 'Negocios' },
