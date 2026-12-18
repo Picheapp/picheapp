@@ -1,3 +1,4 @@
+import HomeWeather from '@/components/HomeWeather';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import CatIcon from '@/components/CatIcon';
@@ -154,6 +155,8 @@ export default async function Home() {
       <section className="section">
         <NearYou picks={picks} />
       </section>
+
+      <HomeWeather />
 
       <section className="section">
         <div className="hub">

@@ -1,0 +1,135 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { nearbyWeatherTown, weatherTownForHome, weatherTowns } from '@/lib/weather-towns';
+import type { WeatherReading } from '@/lib/weather-observations';
+import './home-weather.css';
+
+const key = 'pichea:weather-town';
+const formatTime = new Intl.DateTimeFormat('es-PR', { hour:'numeric', minute:'2-digit', timeZone:'America/Puerto_Rico' });
+const validTown = (id: string) => weatherTowns.some(t => t.id === id);
+type Selection = { town: string; location: boolean };
+
+export default function HomeWeather() {
+  const [selection,setSelection] = useState<Selection|null>(null);
+  const [reading,setReading] = useState<WeatherReading|null>(null);
+  const [error,setError] = useState('');
+  const [loading,setLoading] = useState(false);
+  const [locating,setLocating] = useState(false);
+  const [attempt,setAttempt] = useState(0);
+  const locationRequest = useRef(0);
+  const explicit = useRef(false);
+
+  useEffect(() => {
+    function sync() {
+      if (explicit.current) return;
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved && validTown(saved)) {
+          explicit.current = true;
+          setSelection({town:saved,location:false});
+          return;
+        }
+        const homeTown = weatherTownForHome(localStorage.getItem('pichea-ubicacion'));
+        if (homeTown) setSelection(current => current?.town === homeTown ? current : {town:homeTown,location:false});
+        else { setSelection(null); setLoading(false); setReading(null); setError(''); }
+      } catch { /* Local preference is optional. */ }
+    }
+    function syncStorage(event: StorageEvent) {
+      if (event.key === 'pichea-ubicacion' || event.key === null) sync();
+    }
+    sync();
+    window.addEventListener('pichea:home-location-changed',sync);
+    window.addEventListener('storage',syncStorage);
+    return () => {
+      locationRequest.current++;
+      window.removeEventListener('pichea:home-location-changed',sync);
+      window.removeEventListener('storage',syncStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selection) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setReading(null);
+    setError('');
+    void fetch('/api/weather?town='+encodeURIComponent(selection.town), { signal:controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('unavailable');
+        const data = await response.json() as { reading: WeatherReading|null };
+        if (controller.signal.aborted) return;
+        setReading(data.reading);
+        if (!data.reading) setError('No hay una observación reciente cerca de este pueblo.');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError('El clima no está disponible en este momento.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  },[selection,attempt]);
+
+  function chooseTown(town: string) {
+    locationRequest.current++;
+    setLocating(false); setError(''); setReading(null);
+    explicit.current = Boolean(town && validTown(town));
+    let homeTown = null;
+    try { homeTown = weatherTownForHome(localStorage.getItem('pichea-ubicacion')); } catch {}
+    const selectedTown = explicit.current ? town : homeTown;
+    setLoading(Boolean(selectedTown));
+    setSelection(selectedTown ? {town:selectedTown,location:false} : null);
+    try {
+      if (town && validTown(town)) localStorage.setItem(key,town); else localStorage.removeItem(key);
+    } catch { /* Keep the choice in this view even if storage is blocked. */ }
+  }
+
+  function locate() {
+    if (!navigator.geolocation) { setError('La ubicación no está disponible. Escoge un pueblo.'); return; }
+    const request = ++locationRequest.current;
+    setLocating(true); setError('');
+    navigator.geolocation.getCurrentPosition(position => {
+      if (request !== locationRequest.current) return;
+      setLocating(false);
+      const town = nearbyWeatherTown(position.coords.latitude,position.coords.longitude);
+      if (!town) { setError('No encontramos un pueblo de Puerto Rico cerca. Escoge uno en la lista.'); return; }
+      explicit.current = true;
+      setSelection({town,location:true});
+    }, () => {
+      if (request !== locationRequest.current) return;
+      setLocating(false); setError('No pudimos usar tu ubicación. Escoge un pueblo.');
+    },{enableHighAccuracy:false, timeout:9000, maximumAge:300000});
+  }
+
+  const town = weatherTowns.find(t=>t.id===selection?.town);
+  return (
+    <section className="section home-weather-section" aria-labelledby="home-weather-title">
+      <div className="home-weather">
+        <div className="home-weather-heading">
+          <svg aria-hidden="true" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2m13.7-5.7 1.4-1.4"/><path d="M8 12a4 4 0 0 1 7.8-1.2M8 19a3 3 0 0 1 0-6 4.5 4.5 0 0 1 8.5 1.1A2.5 2.5 0 1 1 19 19Z"/></svg>
+          <div><h2 id="home-weather-title">El tiempo en Puerto Rico</h2><p>Condiciones observadas cerca de ti.</p></div>
+        </div>
+        <div className="home-weather-display" aria-live="polite">
+          {loading && <p>Buscando el tiempo…</p>}
+          {locating && <p>Buscando tu pueblo…</p>}
+          {reading && !loading && town && <div className="home-weather-reading">
+            <strong>{reading.temperature} °F</strong>
+            <div><b>{town.name}{selection?.location ? ' (cerca de ti)' : ''}</b>
+              {reading.condition && <p>{reading.condition}</p>}
+              <small>Estación: {reading.station} · {formatTime.format(new Date(reading.observedAt))}</small>
+            </div>
+          </div>}
+          {!loading && !locating && !error && !reading && <p>Escoge un pueblo o usa tu ubicación.</p>}
+          {error && <p>{error}{selection && !reading && <> <button type="button" className="home-weather-retry" onClick={()=>setAttempt(n=>n+1)}>Reintentar</button></>}</p>}
+        </div>
+        <div className="home-weather-controls">
+          <label><span>Pueblo</span><select value={selection?.town ?? ''} onChange={e=>chooseTown(e.target.value)} aria-label="Pueblo de Puerto Rico">
+            <option value="">Escoge un pueblo</option>
+            {weatherTowns.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+          </select></label>
+          <button type="button" onClick={locate} disabled={locating}>Usar mi ubicación</button>
+        </div>
+        <a className="home-weather-source" href="https://aviationweather.gov/data/api/" target="_blank" rel="noreferrer">Fuente: NOAA / NWS</a>
+      </div>
+    </section>
+  );
+}

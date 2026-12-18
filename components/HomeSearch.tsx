@@ -52,6 +52,7 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
             setTown(t);
             try {
               localStorage.setItem(KEY, t);
+              window.dispatchEvent(new Event('pichea:home-location-changed'));
             } catch {}
           }
         },
@@ -64,6 +65,7 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
     try {
       if (v) localStorage.setItem(KEY, v);
       else localStorage.removeItem(KEY);
+      window.dispatchEvent(new Event('pichea:home-location-changed'));
     } catch {}
   };
 
