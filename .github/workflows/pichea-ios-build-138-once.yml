@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.repository == 'Picheapp/picheapp' && github.ref == 'refs/heads/release/ios-pichea-650-build-138' && github.event.head_commit.message == 'Run signed PICHEA iOS build 138 once'
+    if: github.repository == 'Picheapp/picheapp' && github.ref == 'refs/heads/release/ios-pichea-650-build-138' && github.event.head_commit.message == 'Run PICHEA iOS 138 with distribution signing'
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
@@ -65,7 +65,7 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$archive" \
             -allowProvisioningUpdates -authenticationKeyPath "$auth_key" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            "DEVELOPMENT_TEAM=$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            "DEVELOPMENT_TEAM=$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic "CODE_SIGN_IDENTITY=Apple Distribution" \
             "CURRENT_PROJECT_VERSION=$PICHEA_BUILD_NUMBER" archive
           app="$archive/Products/Applications/App.app"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.picheapp.picheapp
