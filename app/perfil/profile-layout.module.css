@@ -1,0 +1,53 @@
+.layout, .content {
+  min-width: 0;
+}
+
+.layout > :global(.dtabs.side) {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 8px;
+}
+
+.layout > :global(.dtabs.side .dt-head) {
+  display: none;
+}
+
+.content > :global(.dash-hero p) {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px) {
+  :global(html:not(.app-mode)) .layout {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 32px;
+    margin-top: 20px;
+  }
+
+  :global(html:not(.app-mode)) .layout > :global(.dtabs.side) {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 14px 12px;
+  }
+
+  :global(html:not(.app-mode)) .layout > :global(.dtabs.side .dt-head) {
+    display: block;
+  }
+
+  :global(html:not(.app-mode)) .content {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  :global(html:not(.app-mode)) .content > :global(.dash-hero) {
+    margin-top: 0;
+  }
+}
