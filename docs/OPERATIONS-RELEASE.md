@@ -25,3 +25,5 @@ La recepción virtual con IA queda fuera de esta versión por decisión del titu
 
 ## Tiempo en el inicio
 Puerto Rico completo es la opción predeterminada (también al llamar /api/weather sin un pueblo). El resumen utiliza las observaciones recientes de las estaciones oficiales disponibles, con rango en Fahrenheit y desglose regional. Indica explícitamente que las estaciones son principalmente costeras y que no hay lectura para una región cuando falta información; no infiere la temperatura de todo el territorio. El usuario puede seleccionar un pueblo específico o usar su ubicación voluntariamente; la selección de ubicación general del inicio no cambia el tiempo por defecto.
+
+La sección de tiempo aparece cerrada inicialmente como una barra compacta con ubicación, temperatura/rango observado y flecha. El usuario puede desplegarla para consultar estaciones por región, actualizar la selección de municipio y usar geolocalización voluntaria.

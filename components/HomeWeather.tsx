@@ -78,13 +78,18 @@ export default function HomeWeather() {
 
   const town = weatherTowns.find(t=>t.id===selection.town);
   const statewide = selection.town === ISLAND_WEATHER_ID;
+  const compactTemperature = loading ? 'Cargando…' : summary && statewide
+    ? range(summary.low,summary.high)+' °F' : reading && town ? reading.temperature+' °F' : 'Sin datos';
   return (
     <section className="section home-weather-section" aria-labelledby="home-weather-title">
-      <div className="home-weather">
-        <div className="home-weather-heading">
-          <svg aria-hidden="true" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2m13.7-5.7 1.4-1.4"/><path d="M8 12a4 4 0 0 1 7.8-1.2M8 19a3 3 0 0 1 0-6 4.5 4.5 0 1 1 8.5 1.1A2.5 2.5 0 1 1 19 19Z"/></svg>
-          <div><h2 id="home-weather-title">El tiempo en Puerto Rico</h2><p>{statewide?'Panorama de las regiones con datos recientes.':'Condiciones observadas cerca del pueblo seleccionado.'}</p></div>
-        </div>
+      <details className="home-weather">
+        <summary className="home-weather-summary">
+          <svg className="home-weather-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v2M4.9 4.9l1.4 1.4M2 12h2m13.7-5.7 1.4-1.4"/><path d="M8 12a4 4 0 0 1 7.8-1.2M8 19a3 3 0 0 1 0-6 4.5 4.5 0 1 1 8.5 1.1A2.5 2.5 0 1 1 19 19Z"/></svg>
+          <span id="home-weather-title" className="home-weather-title">Tiempo <span aria-hidden="true">·</span> {statewide?'Puerto Rico':town?.name||'Puerto Rico'}</span>
+          <strong className="home-weather-compact-temperature" aria-live="polite">{compactTemperature}</strong>
+          <svg className="home-weather-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div className="home-weather-body">
         <div className="home-weather-display" aria-live="polite">
           {loading && <p>Buscando el tiempo de {statewide?'Puerto Rico':town?.name||'tu pueblo'}…</p>}
           {locating && <p>Buscando tu pueblo…</p>}
@@ -120,7 +125,8 @@ export default function HomeWeather() {
           <button type="button" onClick={locate} disabled={locating}>Usar mi ubicación</button>
         </div>
         <a className="home-weather-source" href="https://aviationweather.gov/data/api/" target="_blank" rel="noreferrer">Fuente: NOAA / NWS</a>
-      </div>
+        </div>
+      </details>
     </section>
   );
 }
