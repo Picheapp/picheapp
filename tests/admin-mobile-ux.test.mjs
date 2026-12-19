@@ -29,5 +29,6 @@ test('only the admin opts into mobile menus, reusing role gates and grouped tab 
   assert.match(dash, /<details[^>]*admin-mobile-role/);
   assert.match(dash, /<details[^>]*admin-mobile-nav/);
   assert.match(dash, /renderGroups\(\)/);
+  assert.match(css, /\.admin-tools \.addbar\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/);
   assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?html:not\(\.app-mode\) \.admin-mobile-only\s*\{\s*display:\s*none/);
 });

@@ -302,6 +302,10 @@ html.dark .admin-review-empty > span { color: #a7e2b7; }
 @media (max-width: 1023px) {
   .admin-tools.section { padding: 18px 20px 0; gap: 7px; }
   .admin-tools .addbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
     min-height: 44px;
     padding: 10px 12px;
     margin: 0;
