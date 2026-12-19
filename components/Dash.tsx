@@ -296,7 +296,7 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'cupones', label: 'Cupones' },
   { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
-  { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
+  { key: 'anuncios', label: 'Promociones', href: '/panel/anuncios' },
   { key: 'resenas', label: 'Reseñas' },
   { key: 'reputacion', label: 'Centro de reputación', href: '/panel/reputacion' },
   { key: 'comunidad', label: 'Comunidad y turnos', href: '/panel/comunidad' },

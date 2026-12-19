@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import AdMock from '@/components/AdMock';
 import { CTA_LABEL, FORMATS, MIN_BUDGET, MODELS, estimate, type FormatKey, type ModelKey, type Prices } from '@/lib/adFormats';
 
@@ -9,21 +9,25 @@ const ICON: Record<ModelKey, string> = { day: '📅', cpm: '👀', cpc: '👆', 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
 /** Crear campaña: 1) dónde sale, 2) cómo pagas, 3) el anuncio. A la derecha se ve cómo queda. */
-export default function AdBuilder({ listings, prices, off, stripe, action }: { listings: L[]; prices: Prices; off: string[]; stripe: boolean; action: (f: FormData) => void }) {
+export default function AdBuilder({ listings, prices, off, stripe, action, mode = 'sandbox', legacy = false }: { listings: L[]; prices: Prices; off: string[]; stripe: boolean; action: (f: FormData) => void; mode?: 'sandbox' | 'manual' | 'demo'; legacy?: boolean }) {
   const formats = FORMATS.filter((f) => !off.includes(f.key));
   const [format, setFormat] = useState<FormatKey>(formats[0]?.key || 'home');
-  const [mdl, setMdl] = useState<ModelKey>('cpc');
-  const [listing, setListing] = useState(listings[0]?.id || '');
+  const [mdl, setMdl] = useState<ModelKey>(legacy ? 'day' : 'cpc');
+  const [listing, setListing] = useState(mode === 'manual' ? '' : listings[0]?.id || '');
   const [headline, setHeadline] = useState('');
   const [sub, setSub] = useState('');
   const [cta, setCta] = useState('visit');
   const [img, setImg] = useState<string | null>(null);
+  useEffect(() => () => { if (img) URL.revokeObjectURL(img); }, [img]);
   const [days, setDays] = useState(7);
   const [budget, setBudget] = useState(50);
   const rate = prices[format][mdl];
   const est = useMemo(() => estimate(mdl, rate, budget, days), [mdl, rate, budget, days]);
   const l = listings.find((x) => x.id === listing);
   const shownCta = mdl === 'wa' ? 'whatsapp' : mdl === 'lead' ? 'lead' : cta;
+  const manual = mode === 'manual';
+  const demo = mode === 'demo';
+  const submit = manual ? 'Guardar como pendiente' : 'Probar pago con Stripe';
   const f = FORMATS.find((x) => x.key === format)!;
 
   if (!formats.length) return <p className="sub">Los anuncios no están a la venta ahora mismo.</p>;
@@ -31,6 +35,7 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
   return (
     <form action={action} className="ab-split">
       <div className="form panel">
+        <div className="ab-intro"><b>{manual ? "Campaña para un cliente" : "Diseña tu promoción"}</b><span>{manual ? "Se guarda sin publicar ni cobrar." : "Elige un espacio, completa el anuncio y revísalo antes de pagar."}</span></div>
         <input type="hidden" name="format" value={format} />
         <input type="hidden" name="model" value={mdl} />
         <input type="hidden" name="cta" value={shownCta} />
@@ -43,14 +48,14 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
               <AdMock format={x.key} small headline={x.key === format ? headline || undefined : undefined} />
               <b>{x.name}</b>
               <small>{x.where}</small>
-              <span className="ab-price">desde {usd(Math.min(prices[x.key].day, prices[x.key].cpc))}</span>
+              <span className="ab-price">{usd(prices[x.key].day)} / día</span>
             </button>
           ))}
         </div>
 
         <div className="ab-steps" style={{ marginTop: 18 }}><span><i>2</i>¿Cómo quieres pagar?</span></div>
         <div className="ab-models">
-          {MODELS.map((m) => (
+          {MODELS.filter((m) => !legacy || m.key === 'day').map((m) => (
             <button type="button" key={m.key} className={`ab-opt${m.key === mdl ? ' on' : ''}`} onClick={() => setMdl(m.key)} aria-pressed={m.key === mdl}>
               <span className="ab-ic">{ICON[m.key]}</span>
               <b>{m.name}</b>
@@ -87,7 +92,8 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
         <div className="ab-steps" style={{ marginTop: 18 }}><span><i>3</i>Tu anuncio</span></div>
         <div className="field">
           <label htmlFor="listing_id">Negocio</label>
-          <select id="listing_id" name="listing_id" value={listing} onChange={(e) => setListing(e.target.value)}>
+          <select id="listing_id" name="listing_id" required value={listing} onChange={(e) => setListing(e.target.value)}>
+            {manual && <option value="">Escoge el cliente y su negocio</option>}
             {listings.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -126,9 +132,9 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
             <label htmlFor="imagen">Imagen (recomendado {f.img}; si no subes, usamos la foto de tu negocio)</label>
             <input
               id="imagen"
-              name="imagen"
+              name={manual ? "imagen" : undefined}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 setImg(file ? URL.createObjectURL(file) : null);
@@ -136,11 +142,11 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
             />
           </div>
         )}
-        <button className="cta grad" type="submit" style={{ height: 50, fontSize: 16 }}>
-          {stripe ? 'Pagar y enviar' : 'Enviar campaña'} · {usd(est.amount)}
+        <button className="cta grad" type="submit" disabled={demo || (!manual && !stripe) || !listing} style={{ minHeight: 50, fontSize: 16 }}>
+          {demo ? "Solo vista previa" : submit}{!manual && !demo ? <> · {usd(est.amount)}</> : null}
         </button>
         <p className="sub" style={{ fontSize: 12 }}>
-          {stripe ? 'Sale en cuanto se confirma el pago. Pichea puede quitar un anuncio que no cumpla las reglas.' : 'Pichea lo revisa y lo activa cuando se confirma el pago.'}{mdl !== 'day' ? ' La campaña termina cuando se usa todo el presupuesto o llega la fecha.' : ''}
+          {manual ? 'Requiere aprobación independiente para salir. No se envía ningún cobro.' : demo ? 'Este ejemplo no se guarda y no permite pagos.' : stripe ? 'Modo de prueba. Usa una tarjeta de prueba. No se crea ni publica una campaña.' : 'El pago de prueba no está disponible aquí. No se hará ningún cargo.'}
         </p>
       </div>
 
@@ -150,6 +156,7 @@ export default function AdBuilder({ listings, prices, off, stripe, action }: { l
           <span>{f.name}</span>
           <b>{usd(est.amount)}</b>
           <span>{est.label}</span>
+          {mdl !== 'day' && <span>Estimado, no es una garantía de resultados.</span>}
           <span>
             {usd(rate)} {MODELS.find((m) => m.key === mdl)?.unit} · botón {CTA_LABEL[shownCta]}
           </span>

@@ -5,7 +5,8 @@ import '@/components/admock.css';
 import { db, fdate, getSettings, money, requireAdmin } from '@/lib/auth';
 import { adsReady } from '@/lib/ads';
 import { FORMATS, MODELS, fmt, model as modelOf, offFormats, parsePrices, spentOf, type FormatKey } from '@/lib/adFormats';
-import { campaignAdminAction, saveAdPrices } from '@/app/actions/ads';
+import AdBuilder from '@/app/panel/anuncios/AdBuilder';
+import { campaignAdminAction, createManualCampaign, saveAdPrices } from '@/app/actions/ads';
 import { activateV3 } from '@/app/actions/v3';
 import { ADMIN_V3_TABS } from '../estadisticas/tabs';
 
@@ -35,7 +36,7 @@ type A = {
   listings: { name: string; photo_url: string | null } | null;
 };
 
-export default async function AdminAnuncios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string }> }) {
+export default async function AdminAnuncios({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; ver?: string; cliente?: string }> }) {
   const sp = await searchParams;
   const se = await requireAdmin('/admin/anuncios');
   const [st, ready] = await Promise.all([getSettings(), adsReady()]);
@@ -52,6 +53,20 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
     ads = (r.data as A[]) || [];
     const { data: pays } = await c.from('payments').select('ref').eq('kind', 'ad').eq('status', 'paid').limit(2000);
     paidIds = new Set(((pays as { ref: string }[]) || []).map((p) => p.ref));
+  }
+  const clientQuery = typeof sp.cliente === 'string' ? sp.cliente.trim().slice(0, 80) : '';
+  const safeQuery = clientQuery.replace(/[%_*\\]/g, '').trim();
+  let clients: { id: string; name: string; photo: string | null }[] = [];
+  if (c && safeQuery.length >= 2) {
+    const { data: matches } = await c.from('listings').select('id,name,owner_id,photo_url')
+      .not('owner_id', 'is', null).ilike('name', `%${safeQuery}%`).order('name').limit(30);
+    const ids = [...new Set((matches || []).map((l) => String(l.owner_id)))];
+    const { data: profiles } = ids.length ? await c.from('profiles').select('id,full_name,email').in('id', ids).eq('banned', false) : { data: [] };
+    const byId = new Map((profiles || []).map((profile) => [String(profile.id), profile]));
+    for (const l of matches || []) {
+      const owner = byId.get(String(l.owner_id));
+      if (owner) clients.push({ id: String(l.id), name: `${l.name} · ${owner.full_name || owner.email || 'Cliente'}`, photo: l.photo_url as string | null });
+    }
   }
   const pending = ads.filter((a) => a.status === 'pending');
   const active = ads.filter((a) => a.status === 'active');
@@ -97,8 +112,8 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
     <>
       <DashHero title="Anuncios" subtitle={`${pending.length} por revisar · ${active.length} activos`} s={se} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} />
-      {sp.ok === 'activado' ? <Notice>Listo: anuncios nuevos activados.</Notice> : sp.ok === 'precios' ? <Notice>Precios guardados.</Notice> : null}
-      {sp.error && <Notice kind="err">{decodeURIComponent(sp.error)}</Notice>}
+      {sp.ok === 'activado' ? <Notice>Listo: anuncios nuevos activados.</Notice> : sp.ok === 'precios' ? <Notice>Precios guardados.</Notice> : sp.ok === 'borrador' ? <Notice>Campaña pendiente guardada. No se publicó ni se cobró.</Notice> : null}
+      {sp.error && <Notice kind="err">{sp.error}</Notice>}
       {!ready && (
         <Sec>
           <div className="panel">
@@ -122,6 +137,20 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
             { label: 'WhatsApp y clientes', value: `${sum('wa_clicks')} · ${sum('leads')}` },
           ]}
         />
+      </Sec>
+      <Sec title="Preparar una promoción para un cliente">
+        <form action="/admin/anuncios" method="get" className="ab-client-search">
+          <div className="field">
+            <label htmlFor="cliente">Nombre del negocio</label>
+            <input id="cliente" name="cliente" defaultValue={clientQuery} minLength={2} maxLength={80} required placeholder="Busca un negocio con dueño asignado" />
+          </div>
+          <button className="cta" type="submit">Buscar cliente</button>
+        </form>
+        {clients.length ? (
+          <AdBuilder key={safeQuery} listings={clients} prices={prices}
+            off={[...new Set([...off, ...(ready ? [] : ['hero', 'full', 'page', 'bar', 'listing'])])]}
+            legacy={!ready} stripe={false} mode="manual" action={createManualCampaign} />
+        ) : <p className="sub">{clientQuery ? 'No se encontraron negocios con un cliente habilitado.' : 'Escoge el cliente antes de editar el anuncio. Guardarlo no activa ni cobra la promoción.'}</p>}
       </Sec>
       <Sec title="Formatos y precios" right={<span className="sub">Lo que ven los negocios al crear su campaña</span>}>
         <form action={saveAdPrices} className="panel ab-wrap">

@@ -3,7 +3,7 @@ import { ActBtn, Chip, DTabs, Empty, Kpis, Sec } from '@/components/Dash';
 import AdMock from '@/components/AdMock';
 import '@/components/admock.css';
 import { db, fdate, getSettings, money, requireSession } from '@/lib/auth';
-import { hasStripe } from '@/lib/stripe';
+import { adSandboxAvailable, verifyAdTestCheckout } from '@/lib/adCheckoutTest';
 import { myListings } from '@/lib/panel';
 import { adsReady } from '@/lib/ads';
 import { fmt, model as modelOf, offFormats, parsePrices, spentOf, type FormatKey } from '@/lib/adFormats';
@@ -12,7 +12,7 @@ import PanelShell from '../PanelShell';
 import AdBuilder from './AdBuilder';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Anuncios — Pichea' };
+export const metadata = { title: 'Promociones — Pichea' };
 
 type A = {
   id: string;
@@ -37,10 +37,11 @@ type A = {
 };
 type Lead = { id: string; campaign_id: string; listing_id: string; name: string; phone: string; email: string | null; message: string | null; created_at: string };
 
-export default async function Anuncios({ searchParams }: { searchParams: Promise<{ pendiente?: string; error?: string; pago?: string; tab?: string }> }) {
+export default async function Anuncios({ searchParams }: { searchParams: Promise<{ pendiente?: string; error?: string; prueba?: string; cancelado?: string; tab?: string }> }) {
   const sp = await searchParams;
   const se = await requireSession('/panel/anuncios');
   const listings = await myListings(se);
+  const testPaid = sp.prueba ? await verifyAdTestCheckout(sp.prueba, se.user.id) : false;
   const [st, ready] = await Promise.all([getSettings(), adsReady()]);
   const prices = parsePrices(st.ad_prices, st.ad_price_day);
   const off = [...offFormats(st.ad_off)];
@@ -75,8 +76,8 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
       se={se}
       tab="anuncios"
       subtitle="Escoge dónde sales y paga por día, por vistas, por clics, por WhatsApp o por clientes"
-      ok={sp.pendiente ? 'Campaña enviada. Pichea la revisa y la activa cuando se confirme el pago.' : sp.pago ? 'Pago recibido, tu anuncio está activo.' : null}
-      error={sp.error ? decodeURIComponent(sp.error) : null}
+      ok={testPaid ? 'Pago de prueba confirmado. No hubo cargos reales y no se publicó ningún anuncio.' : sp.cancelado ? 'Prueba cancelada. No se hizo ningún cargo.' : sp.pendiente ? 'La campaña está pendiente.' : null}
+      error={sp.error || (sp.prueba && !testPaid ? 'No se pudo verificar el pago de prueba.' : null)}
       empty={!listings.length}
     >
       <Sec>
@@ -103,7 +104,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
       />
       {tab === 'nueva' && (
         <Sec title="Nueva campaña" last>
-          <AdBuilder listings={listings.map((l) => ({ id: l.id, name: l.name, photo: photos[l.id] || null }))} prices={prices} off={offNow} stripe={hasStripe()} action={createCampaign} />
+          <AdBuilder listings={listings.map((l) => ({ id: l.id, name: l.name, photo: photos[l.id] || null }))} prices={prices} off={offNow} stripe={adSandboxAvailable()} legacy={!ready} action={createCampaign} />
         </Sec>
       )}
       {tab === 'campanas' && (

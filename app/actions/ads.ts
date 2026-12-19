@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { audit, db, getSettings, notify, requireAdmin, requireSession } from '@/lib/auth';
 import { canManage } from '@/lib/team';
-import { createCheckout, hasStripe } from '@/lib/stripe';
+import { adSandboxAvailable, createAdTestCheckout } from '@/lib/adCheckoutTest';
+import { adsReady } from '@/lib/ads';
 import { activateAd } from '@/lib/payments';
 import { FORMAT_KEYS, MIN_BUDGET, MODEL_KEYS, estimate, exhausted, fmt, isFormat, isModel, model as modelOf, offFormats, parsePrices } from '@/lib/adFormats';
 
@@ -21,73 +22,74 @@ async function guard(listingId: string, next: string) {
 async function upload(file: FormDataEntryValue | null, folder: string) {
   if (!file || typeof file !== 'object' || (file as File).size === 0) return null;
   const fl = file as File;
-  if (fl.size > 4 * 1024 * 1024 || !fl.type.startsWith('image/')) return null;
+  const safeTypes: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' };
+  if (fl.size > 4 * 1024 * 1024 || !Object.hasOwn(safeTypes, fl.type)) return null;
   const c = db();
   if (!c) return null;
-  const ext = (fl.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const ext = safeTypes[fl.type];
   const path = `${folder}/anuncio-${Date.now().toString(36)}.${ext}`;
   const { error } = await c.storage.from('listing-photos').upload(path, fl, { contentType: fl.type, upsert: true });
   return error ? null : c.storage.from('listing-photos').getPublicUrl(path).data.publicUrl;
 }
 const fail = (msg: string) => redirect(`${BACK}?error=${encodeURIComponent(msg)}`);
 
-/** El negocio crea una campaña: formato, forma de pago, presupuesto y contenido. Se paga por adelantado. */
+async function quoteCampaign(f: FormData, back: string) {
+  const reject = (msg: string): never => redirect(`${back}?error=${encodeURIComponent(msg)}`);
+  const format = s(f, 'format', 20);
+  const mdl = s(f, 'model', 10);
+  if (!isFormat(format) || !isModel(mdl)) return reject('Escoge un formato y una modalidad válidos.');
+  const [st, ready] = await Promise.all([getSettings(), adsReady()]);
+  if (offFormats(st.ad_off).has(format)) return reject('Ese formato no está disponible.');
+  if (!ready && ((format !== 'home' && format !== 'search') || mdl !== 'day')) return reject('Ese formato o modalidad todavía no está habilitado.');
+  const headline = s(f, 'headline', 80);
+  if (!headline) return reject('Escribe el título del anuncio.');
+  const rate = parsePrices(st.ad_prices, st.ad_price_day)[format][mdl];
+  const daysIn = Number(f.get('days'));
+  const budgetIn = Number(f.get('budget'));
+  const days = Number.isFinite(daysIn) && daysIn >= 1 ? Math.min(60, Math.floor(daysIn)) : 7;
+  const proposed = Number.isFinite(budgetIn) ? Math.max(MIN_BUDGET, Math.min(1000, Math.round(budgetIn * 100) / 100)) : MIN_BUDGET;
+  const budget = estimate(mdl, rate, proposed, days).amount;
+  if (!Number.isFinite(budget) || budget <= 0) return reject('El precio de este formato no está disponible.');
+  const requestedCta = s(f, 'cta', 10);
+  const cta = mdl === 'wa' ? 'whatsapp' : mdl === 'lead' ? 'lead' : ['visit', 'whatsapp', 'lead'].includes(requestedCta) ? requestedCta : 'visit';
+  return { ready, format, model: mdl, rate, days, budget, headline, cta, sub: s(f, 'sub', 120) || null, keywords: s(f, 'keywords', 200).toLowerCase() || null };
+}
+
+/** Compra simulada: deliberadamente no guarda campaña, pago ni imagen. */
 export async function createCampaign(f: FormData) {
   const listing = s(f, 'listing_id', 100);
   const se = await guard(listing, BACK);
+  if (!adSandboxAvailable()) fail('El pago de prueba no está configurado. No se hizo ningún cargo.');
+  const plan = await quoteCampaign(f, BACK);
+  const label = `${fmt(plan.format).name} · ${modelOf(plan.model).name}`;
+  const url = await createAdTestCheckout(label, plan.budget, se.user.id);
+  if (!url) return fail('No se pudo abrir el pago de prueba. No se hizo ningún cargo.');
+  redirect(url);
+}
+
+/** Un administrador prepara una campaña pendiente para el dueño real del negocio. */
+export async function createManualCampaign(f: FormData) {
+  const back = '/admin/anuncios';
+  const se = await requireAdmin(back);
   const c = db();
-  if (!c) fail('No hay conexión con la base de datos.');
-  const format = s(f, 'format', 20);
-  const mdl = s(f, 'model', 10);
-  if (!isFormat(format) || !isModel(mdl)) fail('Escoge dónde sale el anuncio y cómo pagas.');
-  const st = await getSettings();
-  if (offFormats(st.ad_off).has(format)) fail('Ese formato no está disponible ahora.');
-  const headline = s(f, 'headline', 80);
-  if (!headline) fail('Escribe el título del anuncio.');
-  const prices = parsePrices(st.ad_prices, st.ad_price_day);
-  const rate = prices[format as keyof typeof prices][mdl as keyof (typeof prices)['hero']];
-  const daysIn = Math.max(1, Math.min(60, Math.floor(Number(f.get('days')) || 7)));
-  const budgetIn = Math.max(MIN_BUDGET, Math.min(5000, Math.round((Number(f.get('budget')) || MIN_BUDGET) * 100) / 100));
-  const est = estimate(mdl as never, rate, budgetIn, daysIn);
-  const budget = est.amount;
-  // En pago por resultado, la campaña corre hasta que se acabe el presupuesto o hasta 30 días.
-  const days = mdl === 'day' ? daysIn : Math.max(7, Math.min(60, daysIn));
-  const cta = mdl === 'wa' ? 'whatsapp' : mdl === 'lead' ? 'lead' : ['visit', 'whatsapp', 'lead'].includes(s(f, 'cta', 10)) ? s(f, 'cta', 10) : 'visit';
-  const image = await upload(f.get('imagen'), se.user.id);
-  const row = {
-    listing_id: listing,
-    owner_id: se.user.id,
-    placement: format === 'search' ? 'search' : 'home',
-    headline,
-    keywords: s(f, 'keywords', 200).toLowerCase() || null,
-    days,
-    budget,
-    image_url: image,
-    format,
-    model: mdl,
-    rate,
-    cta,
-    sub: s(f, 'sub', 120) || null,
-  };
-  let { data: ad, error } = await c!.from('ad_campaigns').insert(row).select('id').single();
-  // Antes de activar los anuncios nuevos, el inicio y la búsqueda por día siguen funcionando como antes.
-  if (error && /column|schema/i.test(error.message) && (format === 'home' || format === 'search') && mdl === 'day') {
-    const { format: _f, model: _m, rate: _r, cta: _c, sub: _s, ...legacy } = row;
-    void _f; void _m; void _r; void _c; void _s;
-    ({ data: ad, error } = await c!.from('ad_campaigns').insert(legacy).select('id').single());
-  }
-  if (error || !ad) fail(/column|schema/i.test(error?.message || '') ? 'Falta activar los anuncios nuevos. Pídele al admin que toque Activar en Admin > Anuncios.' : 'No se pudo crear la campaña.');
-  const label = `${fmt(format).name} · ${modelOf(mdl).name}`;
-  const { data: pay } = await c!
-    .from('payments')
-    .insert({ user_id: se.user.id, kind: 'ad', ref: ad!.id, amount: budget, provider: hasStripe() ? 'stripe' : 'manual' })
-    .select('id')
-    .single();
-  if (pay && hasStripe()) {
-    const url = await createCheckout({ name: `Anuncio Pichea: ${label}`, amount: budget, paymentId: pay.id as string, email: se.user.email, cancelPath: BACK });
-    if (url) redirect(url);
-  }
-  redirect(`${BACK}?pendiente=1`);
+  const reject = (msg: string): never => redirect(`${back}?error=${encodeURIComponent(msg)}`);
+  if (!c) return reject('No hay conexión con la base de datos.');
+  const listing = s(f, 'listing_id', 100);
+  if (!listing) return reject('Escoge el negocio de tu cliente.');
+  const { data: owned } = await c.from('listings').select('id,owner_id').eq('id', listing).maybeSingle();
+  if (!owned?.owner_id) return reject('El negocio no tiene un cliente asignado.');
+  const { data: client } = await c.from('profiles').select('id,banned').eq('id', owned.owner_id).maybeSingle();
+  if (!client || client.banned) return reject('No se encontró un cliente habilitado para ese negocio.');
+  const { ready, format, model, rate, cta, sub, ...plan } = await quoteCampaign(f, back);
+  const image = await upload(f.get('imagen'), client.id);
+  const legacy = { ...plan, listing_id: owned.id, owner_id: client.id,
+    placement: format === 'search' ? 'search' : 'home', status: 'pending', image_url: image };
+  const { data: draft, error } = await c.from('ad_campaigns').insert(ready ? { ...legacy, format, model, rate, cta, sub } : legacy).select('id').single();
+  if (!draft || error) return reject('No se pudo guardar la campaña pendiente.');
+  await audit(se.user.email, 'ad.manual_draft', draft.id as string);
+  revalidatePath(back);
+  revalidatePath(BACK);
+  redirect(`${back}?ok=borrador`);
 }
 
 /** El negocio pausa, sigue o termina una campaña suya. */
