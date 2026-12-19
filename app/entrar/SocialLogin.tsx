@@ -37,13 +37,14 @@ const appKey = 'pichea:pending-login';
 type Attempt = { provider: SocialProvider; flowId: string; expires: number };
 
 type Props = {
+  appearance?: 'default' | 'entry';
   next: string;
   disabled: boolean;
   onBusy: (busy: boolean) => void;
   clearMessage: () => void;
 };
 
-export default function SocialLogin({ next, disabled, onBusy, clearMessage }: Props) {
+export default function SocialLogin({ appearance = 'default', next, disabled, onBusy, clearMessage }: Props) {
   const { locale } = useLocale();
   const [ios, setIos] = useState(false);
   const [nativeInline, setNativeInline] = useState(false);
@@ -145,7 +146,7 @@ export default function SocialLogin({ next, disabled, onBusy, clearMessage }: Pr
             <T es="Cancelar" en="Cancel"/>
           </button>
         </form>
-      ) : <div className={styles.providers}>{(['google', 'apple'] as const).map(provider => {
+      ) : <div className={styles.providers} data-entry-providers={appearance === 'entry' ? 'stacked' : undefined}>{(appearance === 'entry' ? ['apple', 'google'] as const : ['google', 'apple'] as const).map(provider => {
         // TestFlight presents Apple's native button on /entrar, including token revocation support.
         if (ios && !nativeInline && provider === 'apple' && window.location.pathname === '/entrar') return null;
         return (

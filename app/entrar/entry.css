@@ -1,0 +1,46 @@
+
+/* The route owns its chrome so the sign-in controls stay high on iPhone. */
+body:has(.pichea-entry) :is(.dhead,.mobile-head,.bnav,.dfoot,.desk-side){display:none!important}
+body:has(.pichea-entry) .desk-bg{display:block;margin:0;max-width:none;min-height:100svh}
+body:has(.pichea-entry) .app{width:100%;max-width:none;min-height:100svh;margin:0}
+body:has(.pichea-entry) .app-content{padding:0;max-width:none;margin:0}
+.pichea-entry{font-family:var(--font-inter,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);box-sizing:border-box;width:100%;min-height:100svh;padding:0 0 env(safe-area-inset-bottom);background:#f3f6fb;color:#172441}
+.pichea-entry-shell{background:#fff;min-width:0;width:100%;margin:auto}
+.pichea-entry-brand{position:relative;isolation:isolate;overflow:hidden;padding:calc(11px + env(safe-area-inset-top)) 21px 19px;background:radial-gradient(ellipse at 96% 17%,#1f4e92 0%,#111f3e 41%,#0d172a 100%);color:#f6f9ff}
+.pichea-entry-brand::before{content:"";pointer-events:none;position:absolute;z-index:-1;inset:0;opacity:.48;background:repeating-linear-gradient(140deg,#c9e3ff16 0 1px,transparent 1px 5px)}
+.pichea-entry-brandbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.pichea-entry-logo{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:900;font-size:22px;letter-spacing:-.05em;text-decoration:none;min-width:0}
+.pichea-entry-logo img{object-fit:contain;border-radius:10px;background:#05070b;border:1px solid #3c5986}
+.pichea-entry-brandbar .language-toggle{display:inline-flex;gap:2px;padding:2px;background:#142c4f;border:1px solid #4e6c96;border-radius:10px}
+.pichea-entry-brandbar .language-toggle button{min-height:36px;padding:4px 8px;color:#e8f2ff;border:0;background:transparent;font-weight:750}
+.pichea-entry-brandbar .language-toggle button[aria-pressed=true]{background:#eff5ff;color:#183964;border-radius:8px}
+.pichea-entry-message{margin:14px 0 0}
+.pichea-entry-kicker{margin:0 0 4px;font-size:11px;font-weight:850;letter-spacing:.1em;color:#b5d4ff}
+.pichea-entry-message h2{margin:0;color:#fff;font-size:clamp(29px,8vw,47px);line-height:.99;letter-spacing:-.055em;font-weight:870}
+.pichea-entry-message h2 em{font-style:normal;color:#84bbff}
+.pichea-entry-intro{max-width:400px;margin:8px 0 0;color:#e5eeff;font-size:14px;line-height:1.45}
+.pichea-entry-topics{display:none;gap:7px;flex-wrap:wrap;list-style:none;margin:20px 0 0;padding:0}
+.pichea-entry-topics li{color:#e3eeff;border:1px solid #6082b4;border-radius:7px;padding:6px 8px;font-size:13px;font-weight:700}
+.pichea-entry-panel{min-width:0;padding:17px 20px 20px;color:#172441}
+.pichea-entry-panel-title{margin:0 0 11px}
+.pichea-entry-panel-title h1{margin:0;color:#172441;font-size:clamp(24px,6.7vw,34px);line-height:1.14;letter-spacing:-.035em}
+.pichea-entry-panel-title p,.pichea-entry-loading{margin:4px 0 0;color:#4d5d76;font-size:14px;line-height:1.4}
+.pichea-entry [data-auth-presentation=entry],.pichea-entry [data-auth-presentation=entry]>.form{padding:0;gap:9px;margin:0;width:100%;max-width:none;background:transparent}
+.pichea-entry [data-entry-providers=stacked]{grid-template-columns:minmax(0,1fr);gap:6px}
+.pichea-entry [data-entry-providers=stacked] button{min-height:46px;border-radius:12px;padding:8px 12px}
+.pichea-entry [data-auth-presentation=entry] label{color:#172441}
+.pichea-entry [data-auth-presentation=entry] input{background:#fff;color:#172441;border:1px solid #a8b6ca;min-height:44px;border-radius:10px}
+.pichea-entry [data-auth-presentation=entry] .tabs{display:flex;gap:6px;background:none}
+.pichea-entry [data-auth-presentation=entry] .tabs button{min-height:40px;font-weight:720}
+.pichea-entry [data-auth-presentation=entry] .cta{background:#1749a9;color:#fff;min-height:46px;border-radius:11px;border:0}
+.pichea-entry [data-auth-presentation=entry] .pill-btn:not(.on){color:#173b82;background:#eff4fd;border-color:#bbcae2}
+.pichea-entry [data-auth-presentation=entry] .pill-btn.on{color:white;background:#1749a9;border-color:#1749a9}
+.pichea-entry-divider{display:flex;align-items:center;gap:10px;font-size:13px;color:#455876}
+.pichea-entry-divider::before,.pichea-entry-divider::after{content:"";height:1px;background:#d3dcea;flex:1}
+.pichea-entry-guest{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;color:#173d85;text-align:center;border:1px solid #b7c6df;border-radius:10px;text-decoration:none;font-weight:750}
+.pichea-entry-footer{display:flex;justify-content:center;padding-top:6px}
+.pichea-entry-footer a{min-height:44px;display:flex;align-items:center;font-size:13px;color:#485c78;text-decoration:underline}
+.pichea-entry :is(button,input,a):focus-visible{outline:3px solid #2874db;outline-offset:2px}
+@media (min-width:850px){.pichea-entry{padding:44px 24px;display:grid;place-items:center}.pichea-entry-shell{max-width:940px;display:grid;grid-template-columns:.92fr 1fr;overflow:hidden;border-radius:26px;box-shadow:0 18px 62px #1a325222;border:1px solid #e0e7f4}.pichea-entry-brand{display:flex;flex-direction:column;justify-content:space-between;padding:29px 28px}.pichea-entry-message{margin:36px 0 28px}.pichea-entry-message h2{font-size:53px}.pichea-entry-intro{font-size:15px}.pichea-entry-topics{display:flex}.pichea-entry-panel{padding:30px 31px 24px}.pichea-entry-panel-title{margin-bottom:15px}}
+
+.pichea-entry :is(button,input,select){font-family:inherit}
