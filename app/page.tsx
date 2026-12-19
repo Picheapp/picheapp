@@ -2,7 +2,7 @@ import { T,Tx } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
-import CatIcon from '@/components/CatIcon';
+import HomeShortcuts from '@/components/HomeShortcuts';
 import NearYou from '@/components/NearYou';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
@@ -167,42 +167,7 @@ export default async function Home() {
 
       <HomeWeather />
 
-      <section className="section">
-        <div className="hub">
-          <Link href="/radar"><i style={{background:"#EDF2F7",color:"#365775"}}><Icon name="pin" size={22}/></i><b>Pichea Radar</b><span><T es="Descubre qué hacer" en="Discover things to do"/></span></Link>
-          <Link href="/trip"><i style={{background:"#E4F2E7",color:"#1E6B3E"}}><CatIcon name="book" size={22}/></i><b>Pichea Trip</b><span><T es="Planifica tus salidas" en="Plan your outings"/></span></Link>
-          <Link href="/perfil/calendario"><i style={{background:"#F1E8FD",color:"#6B21A8"}}><CatIcon name="ticket" size={22}/></i><b><T es="Calendario" en="Calendar"/></b><span><T es="Tus citas y eventos" en="Your bookings & events"/></span></Link>
-          <Link href="/perfil/alertas"><i style={{background:"#FFF4D6",color:"#8A5A00"}}><Icon name="bell" size={22}/></i><b><T es="Alertas" en="Alerts"/></b><span><T es="No te pierdas nada" en="Never miss an update"/></span></Link>
-          <Link href="/mapa">
-            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
-              <Icon name="pin" size={22} />
-            </i>
-            <b><Tx text="Mapa"/></b>
-            <span><T es="Negocios cerca de ti" en="Businesses near you"/></span>
-          </Link>
-          <Link href="/tareas">
-            <i style={{ background: '#E4F2E7', color: '#1E6B3E' }}>
-              <CatIcon name="wrench" size={22} />
-            </i>
-            <b><Tx text="Servicios"/></b>
-            <span><T es="Pide cotizaciones gratis" en="Request free quotes"/></span>
-          </Link>
-          <Link href="/eventos">
-            <i style={{ background: '#F1E8FD', color: '#6B21A8' }}>
-              <CatIcon name="ticket" size={22} />
-            </i>
-            <b><Tx text="Eventos"/></b>
-            <span><T es="Boletos con QR" en="QR tickets"/></span>
-          </Link>
-          <Link href="/clasificados">
-            <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>
-              <CatIcon name="percent" size={22} />
-            </i>
-            <b><Tx text="Clasificados"/></b>
-            <span><T es="Compra y vende" en="Buy and sell"/></span>
-          </Link>
-        </div>
-      </section>
+      <HomeShortcuts eventsEnabled={eventsEnabled} />
 
       {renderListingRow(ROWS[0]) ?? (
         <section className="section">
