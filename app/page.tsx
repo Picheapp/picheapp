@@ -20,6 +20,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import TvSlider from '@/components/TvSlider';
 import { getTvVideos } from '@/lib/tv';
 import NewsCard from '@/components/NewsCard';
+import NewsSlider from '@/components/NewsSlider';
 import { getPosts } from '@/lib/news';
 import HomeToday from '@/components/HomeToday';
 import HomeNearbyOffers from '@/components/HomeNearbyOffers';
@@ -174,6 +175,15 @@ export default async function Home() {
           <div className="section-title"><h2><Tx text="Dónde comer"/></h2><Link href="/explorar/restaurantes"><Tx text="Ver todos"/></Link></div>
         </section>
       )}
+      {news.posts.length > 0 && (
+        <section className="section home-news">
+          <NewsSlider>
+            {news.posts.map((p) => (
+              <NewsCard key={p.id} p={p} />
+            ))}
+          </NewsSlider>
+        </section>
+      )}
       {st.feature_events !== 'off' && <HomeEvents events={events} />}
 
       <section className="section home-tv">
@@ -200,20 +210,6 @@ export default async function Home() {
       {eventsEnabled && <HomeWeekend events={events} editorial={editorialEvents}/>}
       <HomeToday plans={plans} day={day} />
       <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
-
-      {news.posts.length > 0 && (
-        <section className="section">
-          <div className="section-title">
-            <h2><Tx text="Noticias de Puerto Rico"/></h2>
-            <Link href="/noticias"><Tx text="Ver todas"/></Link>
-          </div>
-          <div className="hscroll">
-            {news.posts.map((p) => (
-              <NewsCard key={p.id} p={p} />
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">

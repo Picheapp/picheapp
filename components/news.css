@@ -27,3 +27,24 @@
 .nw-chips a.on { background: #000; color: #fff; border-color: #000; }
 html.dark .nw-card, html.dark .nw-source, html.dark .nw-chips a { background: #141414; border-color: #2a2a2a; color: #f2f2f2; }
 html.dark .nw-chips a.on { background: #f2f2f2; color: #000; }
+
+/* Slider de noticias del inicio (components/NewsSlider.tsx) */
+.nws-wrap { display: flex; flex-direction: column; gap: 10px; }
+.nws-badge { font-size: 18px; vertical-align: 1px; }
+.nws-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+.nws-track::-webkit-scrollbar { display: none; }
+.nws-slide { scroll-snap-align: start; min-width: 0; display: flex; }
+.nws-slide .nw-card { width: 100%; }
+.nws-slide .nw-body b { font-size: 17px; }
+.nws-dots { display: flex; justify-content: center; gap: 6px; }
+.nws-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #d4d4d4; cursor: pointer; transition: width .2s, background .2s; }
+.nws-dots button.on { width: 22px; background: var(--red); }
+.nws-arrow { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 20px; line-height: 1; cursor: pointer; display: none; color: var(--text); }
+@media (min-width: 900px) {
+  .nws-track { grid-auto-columns: calc((100% - 12px) / 2); }
+  .nws-arrow { display: inline-flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 1200px) { .nws-track { grid-auto-columns: calc((100% - 24px) / 3); } }
+html.dark .nws-arrow { background: #141414; border-color: #2a2a2a; }
+html.dark .nws-dots button { background: #3a3a3a; }
+html.dark .nws-dots button.on { background: var(--red); }
