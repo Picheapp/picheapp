@@ -3,6 +3,7 @@ import { categories } from '@/lib/data';
 import { T, Tx } from './I18n';
 import CatIcon from './CatIcon';
 import Icon from './Icon';
+import ShortcutDisclosure from './ShortcutDisclosure';
 import './home-shortcuts.css';
 
 const shapes = {
@@ -25,13 +26,13 @@ type IconName = keyof typeof shapes;
 type LinkItem = { es: string; en: string; href: string; category?: string };
 type Shortcut = LinkItem & { icon: IconName };
 const groups = [
-  { es: 'Explora Puerto Rico', en: 'Explore Puerto Rico', tone: 'blue', links: [
+  { es: 'Descubre', en: 'Discover', tone: 'blue', links: [
     { es: 'Mapa', en: 'Map', href: '/mapa', icon: 'map' },
     { es: 'Radar', en: 'Radar', href: '/radar', icon: 'radar' },
     { es: 'Eventos', en: 'Events', href: '/eventos', category: 'eventos', icon: 'ticket' },
     { es: 'Playas', en: 'Beaches', href: '/explorar/playas', category: 'playas', icon: 'beach' },
   ] },
-  { es: 'Planifica tu salida', en: 'Plan an outing', tone: 'green', links: [
+  { es: 'Planifica', en: 'Plan an outing', tone: 'green', links: [
     { es: 'Pichea Trip', en: 'Pichea Trip', href: '/trip', icon: 'trip' },
     { es: 'Restaurantes', en: 'Restaurants', href: '/explorar/restaurantes', category: 'restaurantes', icon: 'food' },
     { es: 'Alquileres', en: 'Rentals', href: '/explorar/alquileres', category: 'alquileres', icon: 'key' },
@@ -99,7 +100,6 @@ export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolea
     <section className="section pichea-shortcuts" aria-labelledby="pichea-shortcuts-heading">
       <div className="pichea-shortcut-shell">
         <header className="pichea-shortcut-title">
-          <p><T es="DESCUBRE LA ISLA" en="DISCOVER THE ISLAND" /></p>
           <h2 id="pichea-shortcuts-heading"><T es="Explora en Pichea" en="Explore on Pichea" /></h2>
         </header>
         {rows.map(row => (
@@ -115,11 +115,7 @@ export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolea
             </div>
           </div>
         ))}
-        <details className="pichea-shortcut-more">
-          <summary>
-            <span><T es="Ver todas las categorías" en="See all categories" /></span>
-            <span><T es="Ver menos" en="Show less" /></span>
-          </summary>
+        <ShortcutDisclosure>
           <div className="pichea-shortcut-directory">
             {([
               { section: 'principal', es: 'Explorar', en: 'Explore' },
@@ -139,7 +135,7 @@ export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolea
               <ul>{moreFeatures.map(link => <li key={link.href}><Link href={link.href} prefetch={false}><DirectoryIcon name={link.glyph} /><span><T es={link.es} en={link.en} /></span></Link></li>)}</ul>
             </section>
           </div>
-        </details>
+        </ShortcutDisclosure>
       </div>
     </section>
   );
