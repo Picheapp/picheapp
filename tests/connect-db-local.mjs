@@ -7,6 +7,7 @@ const c1='00000000-0000-0000-0000-000000000aaa', c2='00000000-0000-0000-0000-000
 try {
  await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create table public.listings(id text primary key, owner_id uuid, status text, name text, photo_url text); grant all on public.listings to service_role;");
  await pg.exec(await readFile('supabase/migrations/20261219011900_connect_pilot.sql','utf8'));
+ await pg.exec(await readFile('supabase/migrations/20261219013900_connect_editor_catalog.sql','utf8'));
  await pg.query("insert into public.listings(id, owner_id, status, name) values ('fake-biz',$1,'approved','Example only')",[owner]);
  await pg.query("insert into public.connect_accounts (listing_id,activated_owner_id,public_slug,max_active_cards,enabled) values ('fake-biz',$1,'fake-cafe',1,true)",[owner]);
  await pg.query("insert into public.connect_cards(id,listing_id,slug,name) values ($1,'fake-biz','ana','Ana Example'),($2,'fake-biz','jose','Jose Example')",[c1,c2]);
@@ -15,14 +16,25 @@ try {
  await pg.exec("set role service_role");
  const active=async(id,actor,pub=true)=>(await pg.query("select public.connect_set_visibility('fake-biz',$1,$2,$3) as ok",[id,actor,pub])).rows[0].ok;
  assert.equal(await active(c1,outsider),false);
+ const edit=async(actor,id)=> (await pg.query("select public.connect_save_draft('fake-biz',$1,$2,$3) as draft",[id,actor,{slug:'ana',name:'Ana Example',quick_links:[{label:'Agenda',href:'https://example.com'}]}])).rows[0].draft;
+ assert.equal(await edit(outsider,c1),null);
+ assert.equal(await edit(owner,c1),c1);
+ assert.equal((await pg.query("select quick_links->0->>'label' as label from public.connect_cards where id=$1",[c1])).rows[0].label,'Agenda');
+ const row=(await pg.query("select monthly_cents from public.connect_plans where slug='individual'")).rows[0];
+ assert.equal(row.monthly_cents,499);
+ await pg.exec("update public.connect_plans set monthly_cents=699 where slug='individual'");
+ assert.equal((await pg.query("select monthly_cents from public.connect_plans where slug='individual'")).rows[0].monthly_cents,699);
  assert.equal(await active(c1,owner),true);
  assert.equal(await active(c2,owner),false);
  assert.equal(Number(await rows()),1);
+ assert.equal(await edit(owner,c1),c1);
+ assert.equal(Number(await rows()),0);
  assert.equal(await active(c1,owner,false),true);
  assert.equal(await active(c2,owner),true);
  await pg.exec("reset role; set role anon");
  await assert.rejects(pg.query("select * from public.connect_public_cards"), /permission denied/);
  await assert.rejects(active(c1,owner), /permission denied/);
+ await assert.rejects(pg.query('select * from public.connect_plans'), /permission denied/);
  await pg.exec("reset role");
  await pg.query("update public.connect_accounts set enabled=false");
  assert.equal(Number(await rows()),0);
