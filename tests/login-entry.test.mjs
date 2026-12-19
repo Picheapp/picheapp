@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('public login keeps account actions and adds an accessible guest path',()=>{
  const page=read('app/entrar/page.tsx');
- assert.match(page,/<AuthForm presentation="entry"\s*\/>/);
+ assert.match(page,/<AuthForm presentation="entry" next=\{destination\} \/>/);
  assert.match(page,/href="\/"[^>]+className="pichea-entry-guest"/);
  assert.match(page,/href="\/privacidad"/);
  const auth=read('app/entrar/AuthForm.tsx');

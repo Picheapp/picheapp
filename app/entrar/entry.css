@@ -67,3 +67,14 @@ body:has(.pichea-entry) .app-content{padding:0;max-width:none;margin:0}
 }
 @keyframes pichea-entry-sheen{0%,15%{transform:translateX(-150%) rotate(20deg)}78%,100%{transform:translateX(410%) rotate(20deg)}}
 @keyframes pichea-entry-watermark{0%,100%{transform:rotate(-13deg) translateY(0)}53%{transform:rotate(-10deg) translateY(-4px)}}
+
+.pichea-entry-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 10px}
+.pichea-entry-modes a{display:flex;align-items:center;justify-content:center;min-height:43px;padding:3px 4px;background:#f1f5fc;color:#273b63;border:1px solid #c8d6ee;border-radius:10px;text-align:center;text-decoration:none;font-size:13px;line-height:1.2;font-weight:760}
+.pichea-entry-modes a[aria-current=page]{background:#183767;color:#fff;border-color:#183767}
+.pichea-entry-footer{gap:13px;flex-wrap:wrap}
+.pichea-entry[data-entry-mode=negocio] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#248184,transparent 57%),linear-gradient(145deg,#102941,#11344a)}
+.pichea-entry[data-entry-mode=negocio] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=negocio] [data-auth-presentation=entry] .cta{background:#146172}
+.pichea-entry[data-entry-mode=empleado] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#347f63,transparent 57%),linear-gradient(145deg,#102938,#143b3b)}
+.pichea-entry[data-entry-mode=empleado] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=empleado] [data-auth-presentation=entry] .cta{background:#236342}
+.pichea-entry[data-entry-mode=agencia] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#67499f,transparent 57%),linear-gradient(145deg,#1a234d,#29204f)}
+.pichea-entry[data-entry-mode=agencia] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=agencia] [data-auth-presentation=entry] .cta{background:#61428c}
