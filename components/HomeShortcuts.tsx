@@ -107,7 +107,7 @@ export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolea
             <h3><T es={row.es} en={row.en} /></h3>
             <div className="pichea-shortcut-grid">
               {row.links.map(link => (
-                <Link href={link.href} key={link.href} prefetch={false}>
+                <Link href={link.href} key={link.href} prefetch={false} className={'pichea-tile-' + link.icon}>
                   <ShortcutIcon icon={link.icon} />
                   <span><T es={link.es} en={link.en} /></span>
                 </Link>
