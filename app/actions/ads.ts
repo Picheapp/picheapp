@@ -84,7 +84,8 @@ export async function createManualCampaign(f: FormData) {
   const image = await upload(f.get('imagen'), client.id);
   const legacy = { ...plan, listing_id: owned.id, owner_id: client.id,
     placement: format === 'search' ? 'search' : 'home', status: 'pending', image_url: image };
-  const { data: draft, error } = await c.from('ad_campaigns').insert(ready ? { ...legacy, format, model, rate, cta, sub } : legacy).select('id').single();
+  const row = ready ? { ...legacy, format, model, rate, cta, sub } : legacy;
+  const { data: draft, error } = await c.from('ad_campaigns').insert(row).select('id').single();
   if (!draft || error) return reject('No se pudo guardar la campaña pendiente.');
   await audit(se.user.email, 'ad.manual_draft', draft.id as string);
   revalidatePath(back);
