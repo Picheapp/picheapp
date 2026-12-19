@@ -19,7 +19,14 @@ export const PROFILE_TABS: DashboardTab[] = [
   { key: 'resenas', label: 'Reseñas' },
   { key: 'busquedas', label: 'Búsquedas' },
   { key: 'pagos', label: 'Pagos' },
+  { key: 'mensajes', label: 'Mensajes', href: '/mensajes' },
+  { key: 'pedidos', label: 'Mis compras y pedidos' },
+  { key: 'cupones', label: 'Cupones guardados' },
+  { key: 'anuncios', label: 'Mis anuncios del Market', href: '/vender?tab=anuncios' },
+  { key: 'negocio', label: 'Mi negocio', href: '/panel' },
+  { key: 'ayuda', label: 'Ayuda y soporte', href: '/support' },
   { key: 'ajustes', label: 'Ajustes' },
+  { key: 'salir', label: 'Cerrar sesión' },
 ];
 
 /** Pestañas de Sistema. */

@@ -27,6 +27,8 @@ type Ticket = { id: string; code: string; qty: number; status: string; amount: n
 type Task = { id: string; title: string; category: string; status: string; created_at: string };
 type Review = { id: string; rating: number; body: string; reply: string | null; listing_id: string; listings: { name: string } | null };
 type Pay = { id: string; kind: string; amount: number; status: string; provider: string; created_at: string };
+type Order = { id: string; code: string; total: number; status: string; paid: boolean; created_at: string; listings: { name: string } | null };
+type Voucher = { id: string; code: string; qty: number; amount: number; status: string; created_at: string; deals: { title: string; ends_at?: string | null } | null; listings: { name: string } | null };
 type Notif = { id: string; text: string; href: string | null; read: boolean; created_at: string };
 
 // Icono para cada tipo de servicio que se puede pedir (botones rápidos de "Servicios que pedí").
@@ -94,6 +96,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   let notifs: Notif[] = [];
   let unreadMsgs = 0;
   let searches: { id: string; query: string }[] = [];
+  let orders: Order[] = [];
+  let vouchers: Voucher[] = [];
   if (c) {
     const { data: ss } = await c.from('saved_searches').select('id,query').eq('user_id', uid).order('created_at', { ascending: false }).limit(30);
     searches = (ss as typeof searches) || [];
@@ -107,6 +111,15 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       c.from('notifications').select('id,text,href,read,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(60),
       c.from('conversations').select('id').or(`customer_id.eq.${uid},owner_id.eq.${uid}`),
     ]);
+    // Compras del Market y ofertas compradas: solo se piden si abres esas secciones.
+    if (tab === 'pedidos') {
+      const { data: od } = await c.from('orders').select('id,code,total,status,paid,created_at,listings(name)').eq('buyer_id', uid).order('created_at', { ascending: false }).limit(50);
+      orders = (od as unknown as Order[]) || [];
+    }
+    if (tab === 'cupones') {
+      const { data: vd } = await c.from('deal_vouchers').select('id,code,qty,amount,status,created_at,deals(title),listings(name)').eq('user_id', uid).in('status', ['paid', 'redeemed']).order('created_at', { ascending: false }).limit(50);
+      vouchers = (vd as unknown as Voucher[]) || [];
+    }
     bookings = (b.data as unknown as Booking[]) || [];
     tickets = (t.data as unknown as Ticket[]) || [];
     tasks = (k.data as Task[]) || [];
@@ -130,7 +143,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   const nextVisit = upcoming.filter(b=>b.date>today||!b.time||b.time.slice(0,5)>=nowPR)
     .sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
   const unread = notifs.filter((n) => !n.read).length;
-  const profileTabs = PROFILE_TABS.map((t) => (t.key === 'notificaciones' ? { ...t, badge: unread } : t.key === 'reservas' ? { ...t, badge: upcoming.length } : t));
+  const businessHref = ['business', 'admin', 'sysadmin'].includes(se.profile.role) ? '/panel' : '/publicar';
+  const profileTabs = PROFILE_TABS.map((t) => (t.key === 'notificaciones' ? { ...t, badge: unread } : t.key === 'reservas' ? { ...t, badge: upcoming.length } : t.key === 'mensajes' ? { ...t, badge: unreadMsgs } : t.key === 'negocio' ? { ...t, href: businessHref } : t));
 
   const lvl = levelOf(se.profile.points);
   const lvlPct = lvl.next ? Math.max(4, Math.min(100, Math.round(((se.profile.points - lvl.min) / (lvl.next.min - lvl.min)) * 100))) : 100;
@@ -420,6 +434,55 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                 ))}
               </SmartList>
             )}
+          </Sec>
+        )}
+
+        {tab === 'pedidos' && (
+          <Sec title="Mis compras y pedidos" last>
+            {orders.length === 0 ? (
+              <Empty cta={{ href: '/market', label: 'Ir al Market' }}>Todavía no tienes compras.</Empty>
+            ) : (
+              <SmartList>
+                {orders.map((o) => (
+                  <Link key={o.id} href={`/pedido/${o.code}`} className="drow">
+                    <div className="top">
+                      <span className="t">{o.listings?.name || 'Pedido'}</span>
+                      <Chip status={o.status} />
+                    </div>
+                    <span className="m">{fdate(o.created_at)} · {money(o.total)} · {o.paid ? 'Pagado' : 'Pendiente de pago'} · código {o.code}</span>
+                  </Link>
+                ))}
+              </SmartList>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'cupones' && (
+          <Sec title="Cupones guardados" last>
+            {vouchers.length === 0 ? (
+              <Empty cta={{ href: '/ofertas', label: 'Ver ofertas' }}>Todavía no tienes cupones. Cuando compres una oferta, tu cupón sale aquí.</Empty>
+            ) : (
+              <SmartList>
+                {vouchers.map((v) => (
+                  <Link key={v.id} href={`/mi-oferta/${v.code}`} className="drow">
+                    <div className="top">
+                      <span className="t">{v.deals?.title || 'Oferta'}</span>
+                      <Chip status={v.status === 'redeemed' ? 'used' : 'approved'} label={v.status === 'redeemed' ? 'Usado' : 'Listo para usar'} />
+                    </div>
+                    <span className="m">{v.listings?.name ? `${v.listings.name} · ` : ''}{v.qty} cupón(es) · código {v.code}</span>
+                  </Link>
+                ))}
+              </SmartList>
+            )}
+          </Sec>
+        )}
+
+        {tab === 'salir' && (
+          <Sec title="Cerrar sesión" last>
+            <p className="sub">Vas a salir de tu cuenta en este equipo. Tus reservas, cupones y favoritos se quedan guardados.</p>
+            <form action={signOut}>
+              <button className="cta" type="submit" style={{ height: 48, fontSize: 15 }}>Cerrar sesión</button>
+            </form>
           </Sec>
         )}
 
