@@ -44,3 +44,26 @@ body:has(.pichea-entry) .app-content{padding:0;max-width:none;margin:0}
 @media (min-width:850px){.pichea-entry{padding:44px 24px;display:grid;place-items:center}.pichea-entry-shell{max-width:940px;display:grid;grid-template-columns:.92fr 1fr;overflow:hidden;border-radius:26px;box-shadow:0 18px 62px #1a325222;border:1px solid #e0e7f4}.pichea-entry-brand{display:flex;flex-direction:column;justify-content:space-between;padding:29px 28px}.pichea-entry-message{margin:36px 0 28px}.pichea-entry-message h2{font-size:53px}.pichea-entry-intro{font-size:15px}.pichea-entry-topics{display:flex}.pichea-entry-panel{padding:30px 31px 24px}.pichea-entry-panel-title{margin-bottom:15px}}
 
 .pichea-entry :is(button,input,select){font-family:inherit}
+
+/* The large ghost logo and moving reflection are decorative, never over the controls. */
+.pichea-entry-brand{background:radial-gradient(ellipse at 93% 21%,#254a92 0%,#1a356a 25%,transparent 61%),radial-gradient(ellipse at 12% 95%,#17396c 0%,#111c35 42%,#081124 78%);border-bottom:1px solid #7eb8fb80}
+.pichea-entry-brand::before{opacity:.57;background:repeating-linear-gradient(132deg,#c9e3ff16 0 1px,transparent 1px 5px),linear-gradient(130deg,#1a2b5f00 28%,#345e8d35 63%,#6cb3fa2e)}
+.pichea-entry-brand::after{content:"";pointer-events:none;position:absolute;z-index:-1;inset:-65% auto -65% -18%;width:36%;transform:translateX(-150%) rotate(20deg);background:linear-gradient(90deg,transparent,#98caff24 37%,#e2f4ff80 48%,#889eff1c 66%,transparent 86%)}
+.pichea-entry-watermark{pointer-events:none;position:absolute;right:-32px;top:2px;z-index:-2;width:clamp(170px,55vw,330px);height:auto;object-fit:contain;opacity:.38;mix-blend-mode:screen;filter:saturate(1.13) contrast(1.08);mask-image:linear-gradient(90deg,transparent 1%,#000 42%);transform:rotate(-13deg)}
+.pichea-entry-brandbar .pichea-entry-logo img{box-shadow:0 3px 13px #062346a8;border-color:#82baffaa;border-radius:12px}
+.pichea-entry-brandbar .pichea-entry-logo span{letter-spacing:-.06em;text-shadow:0 2px 9px #06132a8c}
+.pichea-entry-message h2 em{color:#91c7ff;background:linear-gradient(95deg,#cae8ff 0%,#73b9ff 65%,#b8bbff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.pichea-entry-message h2,.pichea-entry-intro{text-shadow:0 2px 12px #071025ba}
+.pichea-entry [data-entry-providers=stacked] button{min-height:48px;border-radius:14px;box-shadow:0 2px 7px #13264a11}
+.pichea-entry [data-auth-presentation=entry] .cta{background:linear-gradient(104deg,#112a70,#215ac9 72%,#1d4dac);min-height:48px;border-radius:13px;box-shadow:0 6px 14px #1b448a30}
+.pichea-entry-guest{background:#f4f8ff;border-radius:13px}
+.pichea-entry [data-entry-providers=stacked] button:active,.pichea-entry [data-auth-presentation=entry] .cta:active{filter:brightness(.92)}
+@media (min-width:850px){.pichea-entry-watermark{top:auto;bottom:44px;right:-34px;width:min(86%,365px);opacity:.44}.pichea-entry-brand::after{width:32%}}
+@media (prefers-reduced-motion:no-preference){
+  .pichea-entry-brand::after{animation:pichea-entry-sheen 3.6s .18s ease-out both}
+  .pichea-entry-watermark{animation:pichea-entry-watermark 3.8s ease-in-out 1}
+  .pichea-entry [data-entry-providers=stacked] button,.pichea-entry [data-auth-presentation=entry] .cta{transition:transform .18s ease,box-shadow .18s ease}
+  .pichea-entry [data-entry-providers=stacked] button:hover,.pichea-entry [data-auth-presentation=entry] .cta:hover{transform:translateY(-1px);box-shadow:0 7px 16px #1637632e}
+}
+@keyframes pichea-entry-sheen{0%,15%{transform:translateX(-150%) rotate(20deg)}78%,100%{transform:translateX(410%) rotate(20deg)}}
+@keyframes pichea-entry-watermark{0%,100%{transform:rotate(-13deg) translateY(0)}53%{transform:rotate(-10deg) translateY(-4px)}}

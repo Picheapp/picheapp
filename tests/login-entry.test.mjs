@@ -14,3 +14,7 @@ test('public login keeps account actions and adds an accessible guest path',()=>
  assert.match(social,/inlineApple\(\)\?\.postMessage\('signIn'\)/);
  assert.match(social,/appearance === 'entry' \? \['apple', 'google'\]/);
 });
+
+
+test('the watermark and reflection are decorative and motion is opt-in',()=>{const page=fileSafe('app/entrar/page.tsx');const css=fileSafe('app/entrar/entry.css');assert.match(page,/pichea-entry-watermark[^>]+alt="" aria-hidden="true"/);assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/pichea-entry-sheen 3\.6s/);});
+function fileSafe(p){return read(p);}

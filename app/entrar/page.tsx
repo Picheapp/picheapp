@@ -12,6 +12,7 @@ export default function Entrar() {
     <section className="pichea-entry" aria-labelledby="pichea-entry-heading">
       <div className="pichea-entry-shell">
         <div className="pichea-entry-brand">
+          <img className="pichea-entry-watermark" src="/logo-192.png" alt="" aria-hidden="true" width={300} height={300} />
           <div className="pichea-entry-brandbar">
             <Link href="/" className="pichea-entry-logo" aria-label="Pichea">
               <img src="/logo-192.png" alt="" width={38} height={38} />
