@@ -1,0 +1,35 @@
+import { PGlite } from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const pg = new PGlite();
+const owner='00000000-0000-0000-0000-000000000111', outsider='00000000-0000-0000-0000-000000000222';
+const c1='00000000-0000-0000-0000-000000000aaa', c2='00000000-0000-0000-0000-000000000bbb';
+try {
+ await pg.exec("create role anon; create role authenticated; create role service_role bypassrls; create table public.listings(id text primary key, owner_id uuid, status text, name text, photo_url text); grant all on public.listings to service_role;");
+ await pg.exec(await readFile('supabase/migrations/20261219011900_connect_pilot.sql','utf8'));
+ await pg.query("insert into public.listings(id, owner_id, status, name) values ('fake-biz',$1,'approved','Example only')",[owner]);
+ await pg.query("insert into public.connect_accounts (listing_id,activated_owner_id,public_slug,max_active_cards,enabled) values ('fake-biz',$1,'fake-cafe',1,true)",[owner]);
+ await pg.query("insert into public.connect_cards(id,listing_id,slug,name) values ($1,'fake-biz','ana','Ana Example'),($2,'fake-biz','jose','Jose Example')",[c1,c2]);
+ const rows=async()=> (await pg.query("select count(*) as n from public.connect_public_cards")).rows[0].n;
+ assert.equal(Number(await rows()),0);
+ await pg.exec("set role service_role");
+ const active=async(id,actor,pub=true)=>(await pg.query("select public.connect_set_visibility('fake-biz',$1,$2,$3) as ok",[id,actor,pub])).rows[0].ok;
+ assert.equal(await active(c1,outsider),false);
+ assert.equal(await active(c1,owner),true);
+ assert.equal(await active(c2,owner),false);
+ assert.equal(Number(await rows()),1);
+ assert.equal(await active(c1,owner,false),true);
+ assert.equal(await active(c2,owner),true);
+ await pg.exec("reset role; set role anon");
+ await assert.rejects(pg.query("select * from public.connect_public_cards"), /permission denied/);
+ await assert.rejects(active(c1,owner), /permission denied/);
+ await pg.exec("reset role");
+ await pg.query("update public.connect_accounts set enabled=false");
+ assert.equal(Number(await rows()),0);
+ await pg.query("update public.connect_accounts set enabled=true");
+ await pg.query("update public.listings set status='pending'");
+ assert.equal(Number(await rows()),0);
+ await pg.query("update public.listings set status='approved',owner_id=$1",[outsider]);
+ assert.equal(Number(await rows()),0);
+ console.log('PASS: PostgreSQL fixture: owner-only activation, one-seat quota, data denied to anon, no visibility if disabled/listing pending/transferred.');
+}finally {await pg.close();}
