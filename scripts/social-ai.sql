@@ -29,3 +29,7 @@ insert into public.social_ai_control(id) values (1) on conflict do nothing;
 alter table public.social_ai_control enable row level security;
 revoke all on public.social_ai_control from public, anon, authenticated;
 grant all on public.social_ai_control to service_role;
+
+-- Separate lease keeps the full scheduled pipeline single-flight.
+alter table public.social_ai_control add column if not exists tick_lease_until timestamptz not null default '2000-01-01';
+alter table public.social_ai_control add column if not exists tick_lease_owner uuid;
