@@ -209,3 +209,120 @@ html.dark .dtabs { background: var(--bg); }
   html:not(.app-mode) .dt-grouped .dt-group-title { color: #b8b8c3; padding-inline: 12px; white-space: normal; }
   html:not(.app-mode) .dt-grouped .dt-group-items { flex-direction: column; gap: 2px; }
 }
+
+/* The Admin dashboard opts into compact mobile controls; other dashboards keep their menus. */
+.role-chips.admin-desktop-role,
+.dtabs.side.admin-desktop-nav { display: none; }
+.dash-hero.admin-mobile-hero { padding: 16px 20px; gap: 10px; }
+.admin-mobile-role summary,
+.admin-mobile-nav summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 750;
+}
+.admin-mobile-role summary::-webkit-details-marker,
+.admin-mobile-nav summary::-webkit-details-marker { display: none; }
+.admin-mobile-role summary::after,
+.admin-mobile-nav summary::after {
+  content: '';
+  margin-inline-start: auto;
+  width: 7px;
+  height: 7px;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.admin-mobile-role[open] summary::after,
+.admin-mobile-nav[open] summary::after { transform: rotate(225deg); }
+.admin-mobile-role summary,
+.admin-mobile-role-links a { padding-inline: 12px; border-radius: 10px; background: #202020; color: #fff; }
+.admin-mobile-role-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 7px; }
+.admin-mobile-role-links a { display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; }
+.admin-mobile-role-links a.on { box-shadow: inset 3px 0 0 #f52235; background: #303030; }
+.admin-mobile-nav { margin: 12px 20px 0; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.admin-mobile-nav summary { padding: 0 14px; color: var(--text); }
+.admin-mobile-nav summary small { color: var(--muted); font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.admin-mobile-grouped { padding: 8px 12px 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.admin-mobile-grouped .dt-group-title { display: block; padding: 3px 7px; color: var(--muted); font-size: 12px; font-weight: 750; }
+.admin-mobile-grouped .dt-group-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.admin-mobile-grouped a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.admin-mobile-grouped .dt-ic { flex: 0 0 auto; display: inline-flex; }
+.admin-mobile-grouped a.on { background: #202020; color: #fff; }
+.admin-mobile-grouped em,
+.admin-review-count { border-radius: 999px; padding: 3px 7px; color: #9b1c1c; background: #ffe6e9; font-size: 12px; font-weight: 800; font-style: normal; }
+.admin-mobile-grouped em { margin-inline-start: auto; }
+.admin-mobile-nav summary:focus-visible,
+.admin-mobile-role summary:focus-visible,
+.admin-mobile-role a:focus-visible,
+.admin-mobile-nav a:focus-visible,
+.admin-review a:focus-visible { outline: 2px solid #2574ce; outline-offset: 2px; }
+.admin-review.section { padding: 18px 20px 0; gap: 7px; }
+.admin-review h2,
+.admin-tools h2 { margin: 0; color: var(--text); font-size: 16px; font-weight: 800; }
+.admin-review-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.admin-review-list a,
+.admin-review-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.admin-review-list a > :last-child { display: inline-flex; margin-inline-start: auto; }
+.admin-review-empty { margin: 0; }
+.admin-review-empty > span { display: inline-flex; color: #1e6b3e; }
+html.dark .admin-mobile-nav,
+html.dark .admin-review-list a,
+html.dark .admin-review-empty { background: #1c1c1c; }
+html.dark .admin-review-empty > span { color: #a7e2b7; }
+
+@media (max-width: 1023px) {
+  .admin-tools.section { padding: 18px 20px 0; gap: 7px; }
+  .admin-tools .addbar {
+    min-height: 44px;
+    padding: 10px 12px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff !important;
+    box-shadow: none;
+    color: var(--text);
+  }
+  .admin-tools .addbar b { color: var(--text); font-size: 14px; }
+  .admin-tools .addbar small { display: none; }
+  .admin-tools .addbar .addbtn { padding: 0; min-width: 0; background: transparent !important; color: #a41d2b !important; font-size: 13px; }
+  html.dark .admin-tools .addbar { background: #1c1c1c !important; }
+  html.dark .admin-tools .addbar .addbtn { color: #ffaeb6 !important; }
+}
+@media (max-width: 360px) {
+  .admin-mobile-grouped .dt-group-items { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1024px) {
+  html:not(.app-mode) .admin-mobile-only { display: none; }
+  html:not(.app-mode) .role-chips.admin-desktop-role,
+  html:not(.app-mode) .dtabs.side.admin-desktop-nav { display: flex; }
+  html:not(.app-mode) .dash-hero.admin-mobile-hero { padding: 26px 28px; gap: 14px; }
+}
