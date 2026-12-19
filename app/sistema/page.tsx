@@ -60,6 +60,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
         tabs={[
           { key: 'resumen', label: 'Estado' },
           { key: 'conexiones', label: 'Llaves' },
+          ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }] : []),
           { key: 'dinero', label: 'Dinero' },
           { key: 'moderacion', label: 'Moderación' },
           { key: 'usuarios', label: 'Usuarios' },
