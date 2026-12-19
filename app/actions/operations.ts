@@ -1,4 +1,5 @@
 'use server';
+import {pointsToCredits} from '@/lib/reward-progress';
 import { db, requireSession, requireAdmin, audit } from '@/lib/auth';
 import { merchant, done, formText as t, int, uid, isCustomer, CRM_STAGES } from '@/lib/operations';
 
@@ -85,7 +86,7 @@ export async function saveReward(fd:FormData){
  const {c,id}=await merchant(fd,'/panel/recompensas'),path='/panel/recompensas?negocio='+encodeURIComponent(id);
  const offer=t(fd,'offer_id'),op=t(fd,'operation');
  if(offer&&['pause','activate'].includes(op)){const r=await c.from('reward_offers').update({active:op==='activate'}).eq('id',offer).eq('listing_id',id).select('id').maybeSingle();done(path,!!r.data&&!r.error);}
- const title=t(fd,'title',80),details=t(fd,'details',500),cost=int(fd,'cost',1,100),stock=int(fd,'stock',1,10000);
+ const title=t(fd,'title',80),details=t(fd,'details',500),cost=process.env.PICHEA_REWARDS_POINTS_UI==='1'&&fd.has('points_cost')?pointsToCredits(fd.get('points_cost')):int(fd,'cost',1,100),stock=int(fd,'stock',1,10000);
  if(title.length<3||details.length<3||!cost||!stock)done(path,false);
  const r=await c.from('reward_offers').insert({listing_id:id,title,details,cost,stock});done(path,!r.error);
 }
