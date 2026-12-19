@@ -1,0 +1,73 @@
+.pichea-shortcuts { container-type: inline-size; }
+.pichea-shortcut-shell { padding: clamp(11px, 3cqw, 27px); border: 1px solid var(--line, #dce4ef); border-radius: 21px; background: var(--bg, #f4f6fa); }
+.pichea-shortcut-title { margin: 0 0 11px; }
+.pichea-shortcut-title h2 { margin: 0; color: var(--text, #101b2e); font-size: clamp(22px, 6cqw, 29px); line-height: 1.07; font-weight: 800; letter-spacing: -.035em; }
+.pichea-shortcut-row + .pichea-shortcut-row { margin-top: 12px; }
+.pichea-shortcut-row h3, .pichea-shortcut-directory h3 { margin: 0 0 7px; font-size: 13px; color: var(--text, #17233c); line-height: 1.3; font-weight: 750; }
+.pichea-shortcut-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 1.65cqw, 13px); }
+.pichea-shortcut-grid > a {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 2px; min-height: 68px; min-width: 0; padding: 3px 1px 6px; text-decoration: none;
+  background: #eff4fc; background: color-mix(in srgb, var(--pichea-face) 16%, var(--bg, #fff)); border: 1px solid color-mix(in srgb, var(--pichea-side) 22%, var(--bg, #fff));
+  box-shadow: inset 0 1px 0 #ffffff22; border-radius: clamp(9px, 3.2cqw, 14px); color: var(--text, #122039);
+}
+.pichea-shortcut-grid > a:hover { border-color: var(--pichea-side); background: color-mix(in srgb, var(--pichea-face) 24%, var(--bg, #fff)); }
+.pichea-shortcut-grid span { font-size: clamp(9px, 2.9cqw, 14px); font-weight: 650; line-height: 1.1; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.pichea-shortcut-grid svg { display: block; width: clamp(35px, 11.9cqw, 58px); height: auto; }
+.pichea-shortcut-blue { --pichea-glint: #bbddff; --pichea-face: #4b9bff; --pichea-side: #2255c7; --pichea-depth: #142e78; }
+.pichea-shortcut-green { --pichea-glint: #bdffe2; --pichea-face: #64e9ca; --pichea-side: #228d83; --pichea-depth: #075450; }
+.pichea-shortcut-purple { --pichea-glint: #e7d8ff; --pichea-face: #b499ff; --pichea-side: #7954d6; --pichea-depth: #4c318c; }
+.pichea-icon-light { stop-color: var(--pichea-glint); }
+.pichea-icon-mid { stop-color: var(--pichea-face); }
+.pichea-icon-dark { stop-color: var(--pichea-side); }
+.pichea-icon-edge { stroke: var(--pichea-glint); stroke-width: .8; stroke-opacity: .66; stroke-linejoin: round; }
+.pichea-icon-depth { fill: var(--pichea-depth); stroke: var(--pichea-side); stroke-width: .6; stroke-linejoin: round; }
+.pichea-icon-base { fill: #243650; stroke: #7487a6; stroke-width: .7; stroke-linejoin: round; }
+.pichea-icon-shadow { fill: #030b17; opacity: .66; }
+.pichea-icon-accent { fill: #182a48; fill-opacity: .76; }
+.pichea-shortcut-more { margin-top: 10px; }
+.pichea-shortcut-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  min-height: 44px; margin: 0 auto; padding: 6px 13px; border-radius: 12px;
+  border: 1px solid var(--line, #dce4ef); background: transparent;
+  font-size: 13px; font-weight: 750; color: var(--text, #17233c);
+}
+.pichea-shortcut-toggle:hover { background: color-mix(in srgb, var(--text, #17233c) 7%, transparent); }
+.pichea-shortcut-more [hidden] { display: none; }
+.pichea-shortcut-more [tabindex="-1"]:focus { outline: none; }
+.pichea-shortcut-toggle[aria-expanded="true"] { margin-top: 10px; }
+.pichea-shortcut-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 13px; margin-top: 4px; }
+.pichea-shortcut-directory section { min-width: 0; padding: 9px 11px; border: 1px solid var(--line, #dce4ef); border-radius: 13px; }
+.pichea-shortcut-directory h3 { padding-top: 3px; }
+.pichea-shortcut-directory ul { display: flex; flex-wrap: wrap; align-items: start; margin: 0; padding: 0; list-style: none; }
+.pichea-shortcut-directory li { display: block; padding: 0; min-width: 0; flex: 1 1 50%; }
+.pichea-shortcut-directory a { display: flex; align-items: center; padding: 3px 5px 3px 0; min-height: 44px; color: var(--text, #17233c); font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
+.pichea-shortcuts a:focus-visible, .pichea-shortcut-toggle:focus-visible { outline: 2px solid #387cec; outline-offset: 2px; }
+
+.pichea-shortcut-directory a { gap: 7px; padding-right: 7px; }
+.pichea-shortcut-directory a > span:last-child { min-width: 0; }
+.pichea-directory-icon {
+  display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; border-radius: 8px;
+  color: #ddedff; background: linear-gradient(145deg, #344f75, #17293f);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 2px 0 #0d1828;
+}
+
+/* A distinct material color per object; the surface tint follows each icon. */
+.pichea-tile-map { --pichea-glint:#bce7ff; --pichea-face:#519cff; --pichea-side:#2455ca; --pichea-depth:#142f83; }
+.pichea-tile-radar { --pichea-glint:#d8ffbf; --pichea-face:#9de374; --pichea-side:#378449; --pichea-depth:#1e542f; }
+.pichea-tile-ticket { --pichea-glint:#ffe5b4; --pichea-face:#ffba59; --pichea-side:#c65e28; --pichea-depth:#72280d; }
+.pichea-tile-beach { --pichea-glint:#b9fffc; --pichea-face:#55d9ec; --pichea-side:#187baf; --pichea-depth:#134a7c; }
+.pichea-tile-trip { --pichea-glint:#f2e1ff; --pichea-face:#c593ff; --pichea-side:#7856c4; --pichea-depth:#472f84; }
+.pichea-tile-food { --pichea-glint:#ffffff; --pichea-face:#e1eaff; --pichea-side:#8194b5; --pichea-depth:#4b5d7f; }
+.pichea-tile-key { --pichea-glint:#fff9c2; --pichea-face:#f2cf66; --pichea-side:#9b741b; --pichea-depth:#675118; }
+.pichea-tile-calendar { --pichea-glint:#ffe7eb; --pichea-face:#ff969f; --pichea-side:#cc3b56; --pichea-depth:#801c35; }
+.pichea-tile-market { --pichea-glint:#caffde; --pichea-face:#66e7ad; --pichea-side:#188464; --pichea-depth:#105744; }
+.pichea-tile-classifieds { --pichea-glint:#ffe5f4; --pichea-face:#fba8dc; --pichea-side:#bc538f; --pichea-depth:#74245b; }
+.pichea-tile-offers { --pichea-glint:#ffe5bd; --pichea-face:#ff996c; --pichea-side:#bf4e31; --pichea-depth:#772e22; }
+.pichea-tile-services { --pichea-glint:#c7dcff; --pichea-face:#93aef7; --pichea-side:#5666b4; --pichea-depth:#2b3975; }
+.pichea-tile-adventure { --pichea-glint:#dbffc7; --pichea-face:#a8de89; --pichea-side:#4a8162; --pichea-depth:#245443; }
+.pichea-directory-icon svg { filter: drop-shadow(0 1px 1px #0008); }
+.pichea-shortcut-directory li:nth-child(4n+1) .pichea-directory-icon { color: #dcf1ff; background: linear-gradient(145deg,#385c88,#193455); }
+.pichea-shortcut-directory li:nth-child(4n+2) .pichea-directory-icon { color: #d0ffeb; background: linear-gradient(145deg,#356d60,#143d36); }
+.pichea-shortcut-directory li:nth-child(4n+3) .pichea-directory-icon { color: #ffe8c7; background: linear-gradient(145deg,#785237,#4b2d20); }
+.pichea-shortcut-directory li:nth-child(4n+4) .pichea-directory-icon { color: #f2deff; background: linear-gradient(145deg,#66518d,#382658); }
