@@ -15,9 +15,10 @@ const menus: Record<string, readonly Definition[]> = {
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
   '/perfil': [
-    ['Mi actividad', ['resumen', 'notificaciones', 'alertas', 'calendario', 'trip', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
-    ['Reservas y compras', ['reservas', 'boletos', 'tareas', 'pagos', 'reclamaciones']],
-    ['Mi cuenta', ['ajustes', 'contacto']],
+    ['Mi actividad', ['resumen', 'mensajes', 'notificaciones', 'alertas', 'calendario', 'trip', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
+    ['Reservas y compras', ['reservas', 'boletos', 'pedidos', 'cupones', 'tareas', 'pagos', 'reclamaciones']],
+    ['Vender y negocio', ['anuncios', 'negocio']],
+    ['Mi cuenta', ['ajustes', 'contacto', 'ayuda', 'salir']],
   ],
   '/vender': [
     ['Vista general', ['resumen']],

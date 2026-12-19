@@ -108,7 +108,7 @@ export function DashHero({
 }
 
 const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
-  reputacion: ['i','star'], reclamaciones: ['c','hand'], calendario: ['c','book'], alertas: ['i','bell'], trip: ['i','pin'], resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], ofertas: ['c', 'percent'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
+  reputacion: ['i','star'], negocio: ['c','briefcase'], ayuda: ['i','chat'], salir: ['i','back'], reclamaciones: ['c','hand'], calendario: ['c','book'], alertas: ['i','bell'], trip: ['i','pin'], resumen: ['i', 'grid'], estadisticas: ['c', 'pulse'], ai: ['c', 'sparkles'], tv: ['c', 'mic'], ofertas: ['c', 'percent'], noticias: ['c', 'book'], ventas: ['c', 'pulse'], reservas: ['c', 'book'], negocios: ['c', 'briefcase'], pagina: ['c', 'home'],
   facturas: ['c', 'calculator'], tienda: ['i', 'bag'], cupones: ['c', 'percent'], recursos: ['c', 'wrench'], equipo: ['c', 'users'],
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
