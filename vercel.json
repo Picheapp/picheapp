@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "release/pichea-play-deletion-fix": false,
-      "release/pichea-account-deletion": false
+      "release/pichea-account-deletion": false,
+      "feature/connect-live-billing-draft": false
     }
   },
   "crons": [
