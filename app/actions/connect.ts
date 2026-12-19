@@ -2,6 +2,7 @@
 
 import { notFound, redirect } from 'next/navigation';
 import { audit, db, requireSession, requireSys } from '@/lib/auth';
+import { createConnectSubscriptionTest, connectStripeTestConfig } from '@/lib/connect-checkout-test';
 import { connectEnabled, draftFromForm, validCardId, validSlug, value } from '@/lib/connect-server';
 
 const ownerPage='/panel/connect', adminPage='/sistema/connect';
@@ -53,4 +54,20 @@ export async function updateConnectPlan(f:FormData) {
   if(r.error||!r.data) return error(adminPage,'No se guardó el plan.');
   await audit(s.user.email,'connect.catalog.configure',slug);
   done(adminPage,'Cambios guardados. No se modificaron suscripciones existentes.');
+}
+
+export async function startConnectSubscriptionTest(f:FormData) {
+  guard();
+  if(!connectStripeTestConfig()) notFound();
+  const s=await requireSession(ownerPage);
+  const c=db(), listing=value(f,'listing_id',120), plan=value(f,'plan',60);
+  if(!c||!listing||!validSlug(plan)) return error(ownerPage,'Escoge un negocio y un plan válidos.');
+  const [owned,catalog]=await Promise.all([
+   c.from('listings').select('id').eq('id',listing).eq('owner_id',s.user.id).eq('status','approved').maybeSingle(),
+   c.from('connect_plans').select('slug,label,monthly_cents').eq('slug',plan).eq('visible',true).maybeSingle()
+  ]);
+  if(!owned.data||!catalog.data||catalog.data.monthly_cents===null) return error(ownerPage,'El listing o el plan no está disponible para la prueba.');
+  const url=await createConnectSubscriptionTest({...catalog.data,listing_id:owned.data.id,owner_id:s.user.id});
+  if(!url) return error(ownerPage,'No se pudo abrir el checkout de prueba.');
+  redirect(url);
 }

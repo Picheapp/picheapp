@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { connectStripeTestConfig } from '@/lib/connect-checkout-test';
 import { db } from '@/lib/auth';
 import { connectEnabled } from '@/lib/connect-server';
 type Plan={slug:string;label:string;max_active_cards:number|null;monthly_cents:number|null};
@@ -6,6 +7,7 @@ const price=new Intl.NumberFormat('es-PR',{style:'currency',currency:'USD'});
 export default async function ConnectPlans(){
  if(!connectEnabled()) return null;
  const c=db();
+ const test=Boolean(connectStripeTestConfig());
  if(!c) return null;
  const {data,error}=await c.from('connect_plans').select('slug,label,max_active_cards,monthly_cents').eq('visible',true).order('sort_order');
  if(error||!data?.length) return null;
@@ -16,8 +18,8 @@ export default async function ConnectPlans(){
    <h3>{p.label}</h3>
    <p>{p.monthly_cents===null?'Cotización':price.format(p.monthly_cents/100)+' al mes'}</p>
    <p>{p.max_active_cards===null?'Perfiles personalizados':p.max_active_cards+' '+(p.max_active_cards===1?'perfil digital':'perfiles digitales')}</p>
-   <Link className="cta" href="/panel/connect">Ver en mi panel</Link>
+   {test&&p.monthly_cents!==null?<Link className="cta" href={'/panel/connect/suscripcion?plan='+encodeURIComponent(p.slug)}>Probar suscripción</Link>:<Link className="cta" href="/panel/connect">Ver en mi panel</Link>}
   </article>)}</div>
-  <p className="sub">Piloto con activación manual. La compra online aún no está habilitada.</p>
+  <p className="sub">{test?'Checkout de prueba. No genera cargos ni activa suscripciones.':'Piloto con activación manual. La compra online aún no está habilitada.'}</p>
  </section>;
 }
