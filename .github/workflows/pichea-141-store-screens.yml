@@ -38,8 +38,7 @@ jobs:
           const fs = require('node:fs');
           const devices = Object.values(JSON.parse(fs.readFileSync(process.argv[2],'utf8')).devices).flat().filter(x=>x.isAvailable);
           for (const [label, matches] of [
-            ['iphone', [/^iPhone 17 Pro Max$/, /^iPhone 18 Pro Max$/, /^iPhone 16 Pro Max$/]],
-            ['ipad', [/^iPad Pro 13.inch.*M5/i, /^iPad Pro 13.inch/i]]
+            ['iphone', [/^iPhone 17 Pro$/, /^iPhone 18 Pro$/, /^iPhone 16 Pro$/]]
           ]) {
             const device = matches.map(p => devices.find(x => p.test(x.name))).find(Boolean);
             if (!device) throw Error('No compatible simulator for '+label+': '+devices.map(x => x.name).join(', '));
@@ -81,11 +80,11 @@ jobs:
             done
             xcrun simctl shutdown "$device"
           done < "$RUNNER_TEMP/devices.txt"
-          test "$(find "$RUNNER_TEMP/PicheaCaptures" -name '*.png' | wc -l | tr -d ' ')" = 8
+          test "$(find "$RUNNER_TEMP/PicheaCaptures" -name '*.png' | wc -l | tr -d ' ')" = 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pichea-141-store-screens
+          name: pichea-141-store-iphone-medium
           path: ${{ runner.temp }}/PicheaCaptures/*.png
           if-no-files-found: warn
           retention-days: 2
