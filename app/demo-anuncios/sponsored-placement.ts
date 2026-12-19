@@ -5,7 +5,7 @@ export const BLOCK_DAYS = 14;
 export const BLOCK_OPTIONS = [1, 2, 3, 4] as const;
 export const PRICE = { search: 149, category: 99, both: 219 } as const;
 
-const words = (input: string) => input.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = (input: string): string[] => input.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const dayOffset = (day: string, days: number) => new Date(Date.parse(day + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);
 
 export function makeSlots(today: string): Slot[] {
