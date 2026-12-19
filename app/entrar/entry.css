@@ -78,3 +78,15 @@ body:has(.pichea-entry) .app-content{padding:0;max-width:none;margin:0}
 .pichea-entry[data-entry-mode=empleado] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=empleado] [data-auth-presentation=entry] .cta{background:#236342}
 .pichea-entry[data-entry-mode=agencia] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#67499f,transparent 57%),linear-gradient(145deg,#1a234d,#29204f)}
 .pichea-entry[data-entry-mode=agencia] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=agencia] [data-auth-presentation=entry] .cta{background:#61428c}
+
+.pichea-entry-modes a{position:relative;isolation:isolate;overflow:hidden;text-align:left;justify-content:flex-start;gap:6px;padding:5px 6px;min-height:44px}
+.pichea-mode-icon{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;border:1px solid #a1c5f0;background:linear-gradient(135deg,#f2f8ff,#d9eaff);color:#204b8c}
+.pichea-mode-icon[data-icon=negocio]{color:#145562;border-color:#94cdd4;background:linear-gradient(135deg,#f0ffff,#ccecf0)}
+.pichea-mode-icon[data-icon=empleado]{color:#246747;border-color:#98cdb3;background:linear-gradient(135deg,#f6fff9,#d1eddc)}
+.pichea-mode-icon[data-icon=agencia]{color:#55387d;border-color:#bdace6;background:linear-gradient(135deg,#faf7ff,#e8dcf9)}
+.pichea-entry-modes a[aria-current=page]{border-color:#99b7e9;box-shadow:inset 0 1px 0 #e0eeff55,0 2px 8px #193f7620}
+.pichea-entry-modes a[aria-current=page] .pichea-mode-icon{color:white;background:#ffffff22;border-color:#e1eeff8c;box-shadow:inset 0 0 0 1px #ffffff23,0 0 8px #c3deff47}
+.pichea-entry-modes a[aria-current=page]::after{content:"";pointer-events:none;position:absolute;inset:-22% auto -22% -40%;width:26%;opacity:0;transform:skewX(-19deg);background:linear-gradient(90deg,transparent,#d9efff9c 50%,transparent)}
+@media (prefers-reduced-motion:no-preference){.pichea-entry-modes a[aria-current=page]::after{animation:pichea-mode-flash .72s .08s ease-out 1 both}}
+@keyframes pichea-mode-flash{0%{left:-37%;opacity:0}29%{opacity:.75}100%{left:116%;opacity:0}}
+@media(max-width:350px){.pichea-entry-modes a{gap:4px;font-size:12px}.pichea-mode-icon{width:23px;height:23px}.pichea-mode-icon svg{width:15px;height:15px}}

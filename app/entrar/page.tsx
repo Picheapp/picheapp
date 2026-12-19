@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { LanguageToggle, T } from '@/components/I18n';
 import AuthForm from './AuthForm';
+import ModeIcon from './ModeIcon';
 import { ENTRY_MODES, entryMode, entryDestination, type EntryMode } from '@/lib/login-entry';
 import { hasSupabase } from '@/lib/supabase/env';
 import './entry.css';
@@ -50,7 +51,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             <p><T {...note}/></p>
           </header>
           <nav className="pichea-entry-modes" aria-label="Tipo de acceso">
-            {(Object.keys(ENTRY_MODES) as EntryMode[]).map(key => <Link key={key} href={'/entrar?tipo='+key+'&next='+encodeURIComponent(entryDestination(key))} aria-current={key===selected?'page':undefined}><T es={ENTRY_MODES[key].es} en={ENTRY_MODES[key].en}/></Link>)}
+            {(Object.keys(ENTRY_MODES) as EntryMode[]).map(key => <Link key={key} href={'/entrar?tipo='+key+'&next='+encodeURIComponent(entryDestination(key))} aria-current={key===selected?'page':undefined}><ModeIcon mode={key}/><span><T es={ENTRY_MODES[key].es} en={ENTRY_MODES[key].en}/></span></Link>)}
           </nav>
           {hasSupabase ? (
             <Suspense fallback={<p className="pichea-entry-loading" role="status"><T es="Cargando acceso…" en="Loading sign-in…"/></p>}>
