@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { categories } from '@/lib/data';
 import { T, Tx } from './I18n';
+import CatIcon from './CatIcon';
+import Icon from './Icon';
 import './home-shortcuts.css';
 
 const shapes = {
@@ -73,12 +75,16 @@ function ShortcutIcon({ icon }: { icon: IconName }) {
   );
 }
 
-const moreFeatures: LinkItem[] = [
-  { href: '/perfil/alertas', es: 'Alertas', en: 'Alerts' },
-  { href: '/comunidad', es: 'Comunidad', en: 'Community' },
-  { href: '/tv', es: 'Pichea TV', en: 'Pichea TV' },
-  { href: '/fin-de-semana', es: 'Este fin de semana', en: 'This weekend' },
+const moreFeatures: (LinkItem & { glyph: string })[] = [
+  { href: '/perfil/alertas', es: 'Alertas', en: 'Alerts', glyph: 'bell' },
+  { href: '/comunidad', es: 'Comunidad', en: 'Community', glyph: 'users' },
+  { href: '/tv', es: 'Pichea TV', en: 'Pichea TV', glyph: 'tv' },
+  { href: '/fin-de-semana', es: 'Este fin de semana', en: 'This weekend', glyph: 'sun' },
 ];
+
+function DirectoryIcon({ name }: { name: string }) {
+  return <span className="pichea-directory-icon" aria-hidden="true">{name === 'bell' ? <Icon name="bell" size={15} /> : <CatIcon name={name} size={15} />}</span>;
+}
 
 export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolean }) {
   const rows = groups.map(group => ({
@@ -124,13 +130,13 @@ export default function HomeShortcuts({ eventsEnabled }: { eventsEnabled: boolea
               return links.length > 0 && (
                 <section key={group.section}>
                   <h3><T es={group.es} en={group.en} /></h3>
-                  <ul>{links.map(category => <li key={category.slug}><Link href={'/explorar/' + category.slug} prefetch={false}><Tx text={category.label} /></Link></li>)}</ul>
+                  <ul>{links.map(category => <li key={category.slug}><Link href={'/explorar/' + category.slug} prefetch={false}><DirectoryIcon name={category.icon} /><span><Tx text={category.label} /></span></Link></li>)}</ul>
                 </section>
               );
             })}
             <section>
               <h3><T es="Más de Pichea" en="More from Pichea" /></h3>
-              <ul>{moreFeatures.map(link => <li key={link.href}><Link href={link.href} prefetch={false}><T es={link.es} en={link.en} /></Link></li>)}</ul>
+              <ul>{moreFeatures.map(link => <li key={link.href}><Link href={link.href} prefetch={false}><DirectoryIcon name={link.glyph} /><span><T es={link.es} en={link.en} /></span></Link></li>)}</ul>
             </section>
           </div>
         </details>

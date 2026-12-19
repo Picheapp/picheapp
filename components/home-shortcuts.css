@@ -42,3 +42,14 @@
 .pichea-shortcut-directory li { display: block; padding: 0; min-width: 0; flex: 1 1 50%; }
 .pichea-shortcut-directory a { display: flex; align-items: center; padding: 3px 5px 3px 0; min-height: 44px; color: var(--text, #17233c); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .pichea-shortcuts a:focus-visible, .pichea-shortcut-more summary:focus-visible { outline: 2px solid #387cec; outline-offset: 2px; }
+
+.pichea-shortcut-directory a { gap: 7px; padding-right: 7px; }
+.pichea-shortcut-directory a > span:last-child { min-width: 0; }
+.pichea-directory-icon {
+  display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; border-radius: 8px;
+  color: #ddedff; background: linear-gradient(145deg, #344f75, #17293f);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 2px 0 #0d1828;
+}
+.pichea-shortcut-directory section:nth-child(2) .pichea-directory-icon { color: #beffe8; background: linear-gradient(145deg, #245757, #113334); }
+.pichea-shortcut-directory section:nth-child(3) .pichea-directory-icon { color: #ecddff; background: linear-gradient(145deg, #54417c, #291c4b); }
+.pichea-shortcut-directory section:nth-child(4) .pichea-directory-icon { color: #ffe4b1; background: linear-gradient(145deg, #614827, #392712); }
