@@ -27,7 +27,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{ok?:str
     {[['Borradores',list.filter(j=>j.state==='draft').length],['Por revisar',list.filter(j=>j.state==='ready').length],['En Pichea',list.filter(j=>['web_published','publishing','published','needs_review'].includes(j.state)).length],['En Instagram',list.filter(j=>j.state==='published').length]].map(([label,n])=><div key={label} style={{border:'1px solid var(--line,#cbd5e1)',padding:16,borderRadius:14}}><small>{label}</small><h2 style={{margin:'5px 0'}}>{n}</h2></div>)}
    </div>
    <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Button action="scan" label="Buscar noticias con IA" disabled={!ready}/><Button action="verify" label="Verificar @pichea.pr" disabled={!cfg.instagram}/></div>
-   <p className="sub">Imágenes: {cfg.images?'API configurada':'pendiente de conectar'} · Instagram: {cfg.instagram?'credenciales configuradas (verificar)':'pendiente de conectar'} · Automatización: {cfg.automation?'activa':'desactivada'}.</p>
+   <p className="sub">Imágenes: {cfg.images?'API configurada':'pendiente de conectar'} · Instagram: {cfg.instagram?'credenciales configuradas (verificar)':'pendiente de conectar'} · Automatización: {cfg.automation?'activa':'desactivada'} · Publicación automática: {cfg.autoPublish?'habilitada con revisión IA':'desactivada'}.</p>
    <p className="sub">Fuentes: El Vocero, El Nuevo Día, Primera Hora, Metro, NYT, CNN, Fox News, Billboard, NASA y The Verge. Se muestran solo noticias recientes con fuente. Verifica las imágenes de IA y los hechos antes de publicar.</p>
   </div>
  </Sec>
