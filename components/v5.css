@@ -158,14 +158,15 @@ html.dark .stat-verified { background: #0d2233 !important; }
 html.dark .unverified { background: #2a2a2a; color: #bdbdbd; }
 
 /* --- Mapa: categorías con íconos --- */
-.map-cats { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 6px; }
+.map-cats { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 4px 4px 8px; }
 .map-cats::-webkit-scrollbar { display: none; }
 .map-cat { flex-shrink: 0; border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; cursor: pointer; }
-.map-cat > span { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; transition: transform 0.15s; }
+.map-cat > span { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; }
 .map-cat small { font-size: 11px; font-weight: 700; color: var(--text); text-align: center; line-height: 1.15; }
-.map-cat.on > span { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--red); transform: scale(1.05); }
+.map-cat.on > span { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 4px #fff; }
+.map-cat:focus-visible > span { outline: 2px dashed currentColor; outline-offset: -7px; }
 .map-cat.on small { color: var(--red); }
-html.dark .map-cat.on > span { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--red); }
+html.dark .map-cat.on > span { box-shadow: inset 0 0 0 2px var(--red), inset 0 0 0 4px #000; }
 
 /* --- Home 2.6 --- */
 .addbar { background: var(--red) !important; }

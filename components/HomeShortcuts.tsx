@@ -56,22 +56,10 @@ const accents: Partial<Record<IconName, string>> = {
 };
 
 function ShortcutIcon({ icon }: { icon: IconName }) {
-  const id = 'pichea-shortcut-' + icon;
   return (
-    <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={id} x1="0%" y1="0%" x2="95%" y2="100%">
-          <stop className="pichea-icon-light" />
-          <stop offset=".4" className="pichea-icon-mid" />
-          <stop offset="1" className="pichea-icon-dark" />
-        </linearGradient>
-      </defs>
-      {icon === 'map' ? <path className="pichea-icon-base" d="m9 63 20-7 13 4 18-6 11 12-19 8-15-4-17 5Z" /> : <ellipse className="pichea-icon-shadow" cx="41" cy="68" rx="24" ry="4" />}
-      <g transform="translate(8 5)">
-        <path d={shapes[icon]} transform="translate(5 5)" fillRule="evenodd" className="pichea-icon-depth" />
-        <path d={shapes[icon]} fill={'url(#' + id + ')'} fillRule="evenodd" className="pichea-icon-edge" />
-        {accents[icon] && <path d={accents[icon]} className="pichea-icon-accent" fillRule="evenodd" />}
-      </g>
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" className="pichea-icon-2d">
+      <path d={shapes[icon]} fillRule="evenodd" className="pichea-icon-fill" />
+      {accents[icon] && <path d={accents[icon]} className="pichea-icon-accent" fillRule="evenodd" />}
     </svg>
   );
 }
