@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { T } from '@/components/I18n';
 import { adminReviewQueue } from './review-queue';
+import AdminMobilePulse from './AdminMobilePulse';
 import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
@@ -81,6 +82,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resumen' && (
         <>
+          <AdminMobilePulse />
           <AdminMobileQueue entries={reviewQueue} />
           <section className="section admin-tools">
             <h2 className="admin-mobile-only"><T es="Herramientas del directorio" en="Directory tools" /></h2>
