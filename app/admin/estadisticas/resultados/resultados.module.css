@@ -1,0 +1,23 @@
+.panel{width:min(100%,1040px);margin:0 auto;padding:14px;display:grid;gap:12px;color:var(--text,#14203b)}
+.hero{padding:20px;border-radius:20px;background:radial-gradient(ellipse at right,#4c35a2,#17285a 55%,#11182f);color:white}
+.hero h1{margin:5px 0;font-size:clamp(26px,5vw,40px);line-height:1.1}
+.hero p{margin:6px 0 12px;color:#dde6ff}
+.hero small{font-size:12px;font-weight:800;letter-spacing:.1em;color:#bfc9f4}.hero a{color:#f5efff;text-decoration:underline;font-size:14px}
+.badge{display:inline-block;border-radius:9px;background:#fff0c2;color:#594116;padding:6px 8px;font-size:11px}
+.period,.metrics,.split{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.period{grid-template-columns:repeat(3,minmax(0,1fr))}
+.period>*{padding:10px;border-radius:10px;text-align:center;background:var(--bg,#edf2fa);border:1px solid var(--line,#dce4f1);font-weight:750;color:inherit}
+.period .selected{background:#2a397a;color:white}
+.metrics article,.card{border:1px solid var(--line,#d4deee);border-radius:17px;padding:13px;background:var(--card,#f9faff);min-width:0}
+.metrics article{background:#e8edff;color:#213b77;display:flex;flex-direction:column;gap:4px;font-weight:750}
+.metrics article strong{font-size:32px;line-height:1}.metrics article span{font-size:13px}
+.card h2{margin:0 0 6px;font-size:17px}.muted,.card p{font-size:13px;color:var(--muted,#506381);margin:0 0 8px;line-height:1.4}
+.card ul,.card ol{margin:0;padding:0;list-style:none}
+.card li{padding:8px 0;border-bottom:1px solid var(--line,#dce4f1);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.card li:last-child{border-bottom:0}.card p.note{padding:8px 10px;margin:8px 0 0;background:#eef0ff;color:#373b68;border-radius:9px}
+.funnel li strong{color:#36539b}.table{width:100%;border-collapse:collapse;text-align:right;font-size:12px}
+.table th,.table td{padding:7px 4px;border-bottom:1px solid var(--line,#dce4f1)}
+.table th:first-child{text-align:left}
+:global(html.dark) .card{background:#171c2b}
+:global(html.dark) .funnel li strong{color:#b7c8ff}
+@media(max-width:640px){.split{grid-template-columns:1fr}}

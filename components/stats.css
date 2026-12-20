@@ -95,3 +95,9 @@ html.dark .offer-card { background: #1a0d0f; }
 .deal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 900px) { .deal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 html.dark .deal-card { background: #141414; border-color: #2a2a2a; color: #f2f2f2; }
+
+.stats-report-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.stats-report-tiles a{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:66px;padding:9px 11px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);overflow-wrap:anywhere}
+.stats-report-tiles strong{font-size:13px}
+.stats-report-tiles span{font-size:12px;color:var(--muted)}
+.stats-report-tiles a:focus-visible{outline:2px solid #387bfa;outline-offset:2px}

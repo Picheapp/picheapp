@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { db, requireSession } from '@/lib/auth';
 import { ENTRY_MODES, entryMode, visibleBusinessIds } from '@/lib/login-entry';
 import { T } from '@/components/I18n';
+import AccessHubTileMenu from './AccessHubTileMenu';
 import './access-mode.css';
 
 export const dynamic='force-dynamic';
@@ -32,21 +33,12 @@ export default async function AccessHub({params}:{params:Promise<{mode:string}>}
   }
  }
  const details=ENTRY_MODES[mode];
- const shortcuts=mode==='usuario' ? [
-  {href:'/perfil',es:'Mi perfil',en:'My profile'},{href:'/explorar',es:'Explorar Pichea',en:'Explore Pichea'},{href:'/recompensas',es:'Recompensas',en:'Rewards'},
- ] : mode==='negocio' ? [
-  {href:'/panel',es:'Mi negocio',en:'My business'},{href:'/panel?tab=reservas',es:'Reservas',en:'Bookings'},{href:'/panel/anuncios',es:'Mis anuncios',en:'My ads'},
- ] : mode==='empleado' ? [
-  {href:'/panel?tab=reservas',es:'Reservas',en:'Bookings'},{href:'/panel/checkin',es:'Check-in',en:'Check-in'},{href:'/perfil',es:'Mi cuenta',en:'My account'},
- ] : [
-  {href:'/panel/anuncios',es:'Campañas',en:'Campaigns'},{href:'/panel/estadisticas',es:'Estadísticas',en:'Analytics'},{href:'/panel',es:'Negocios asignados',en:'Assigned businesses'},
- ];
  return <section className="section access-hub" data-mode={mode} aria-labelledby="access-hub-name">
   <div className="access-hub-hero">
    <span>PICHEA</span><h1 id="access-hub-name"><T es={details.es} en={details.en}/></h1><p><T es={details.description} en={details.descriptionEn}/></p>
   </div>
   {mode==='usuario'||businesses.length>0 ?
-   <><div className="access-hub-shortcuts">{shortcuts.map(x=><Link key={x.href} href={x.href}><T es={x.es} en={x.en}/></Link>)}</div>
+   <><AccessHubTileMenu mode={mode} />
    {businesses.length>0&&<div className="panel access-hub-businesses"><h2><T es="Negocios con acceso" en="Businesses you can access"/></h2><ul>{businesses.map(x=><li key={x.id}><Link href={'/negocio/'+encodeURIComponent(x.id)}>{x.name}</Link></li>)}</ul></div>}</> :
    <div className="panel access-hub-businesses">
      <h2><T es={mode==='negocio'?'Todavía no tienes un negocio':'No tienes negocios asignados'} en={mode==='negocio'?'You do not have a business yet':'No businesses are assigned to you'}/></h2>

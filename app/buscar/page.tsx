@@ -3,10 +3,10 @@ import Icon from '@/components/Icon';
 import TopBar from '@/components/TopBar';
 import CategoryChip from '@/components/CategoryChip';
 import Results from '@/components/Results';
-import { SearchHit } from '@/components/Hit';
+import DemandCapture from '@/components/DemandCapture';
 import { categories, searchCategories } from '@/lib/data';
 import { getListings, getRatings } from '@/lib/db';
-import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
+import { FILTER_KEYS, applyFilters, type FilterParams } from '@/lib/filters';
 import { TOWNS } from '@/lib/towns';
 import { ftime, getSession, money } from '@/lib/auth';
 import { saveSearch } from '@/app/actions/more';
@@ -114,7 +114,6 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   return (
     <>
       <TopBar title="Buscar" />
-      {query && <SearchHit q={query} town={smart?.town || null} ids={found.slice(0, 24).map((l) => l.id)} />}
       <section className="section">
         <form className="search soft" action="/buscar" role="search">
           <Icon name="search" size={18} />
@@ -135,6 +134,8 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
         <Link href={query ? `/asistente?q=${encodeURIComponent(query)}` : '/asistente'} className="ai-pill light">
           ✨ Pregúntale a Pichea AI
         </Link>
+        {query && <DemandCapture key={query} category={smart?.category || null} town={smart?.town || null}
+          hasResults={Boolean(events.length || applyFilters(found, ratings, filters).length)} firstPage={!filters.p || filters.p==='1'} />}
         {aiNote && <span className="sub">✨ Pichea AI entendió: {aiNote}</span>}
         {smart && !aiNote && (smart.town || catLabel) && (
           <span className="sub">
@@ -185,7 +186,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
       )}
 
       {events.length > 0 && (
-        <section className="section">
+        <section className="section" data-demand-results>
           <div className="section-title">
             <h2>Eventos</h2>
           </div>
@@ -210,7 +211,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
       )}
 
       {q && (
-        <section className="section">
+        <section className="section" data-demand-results>
           <div className="section-title">
             <h2>Negocios</h2>
           </div>

@@ -19,16 +19,30 @@ test('admin mobile overview surfaces every nonzero queue, including reports, bef
   assert.match(page, /<AdminMobileQueue[\s\S]*?className="section admin-tools"/);
 });
 
-test('only the admin opts into mobile menus, reusing role gates and grouped tab links', () => {
+test('admin continues to reuse existing role gates and pending counts', () => {
   const dash = read('components/Dash.tsx');
   const page = read('app/admin/page.tsx');
   const css = read('components/dash.css');
   assert.match(page, /<DashHero[^>]*compactMobile/);
-  assert.match(page, /<DTabs\s+base="\/admin"\s+tab=\{tab\}\s+compactMobile/);
+  assert.match(page, /<DTabs\s+base="\/admin"\s+tab=\{tab\}/);
   assert.match(dash, /const allowed = items\.filter\(\(i\) => i\.show\);/);
-  assert.match(dash, /<details[^>]*admin-mobile-role/);
-  assert.match(dash, /<details[^>]*admin-mobile-nav/);
+  assert.match(dash, /isAdmin/);
   assert.match(dash, /renderGroups\(\)/);
   assert.match(css, /\.admin-tools \.addbar\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/);
   assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?html:not\(\.app-mode\) \.admin-mobile-only\s*\{\s*display:\s*none/);
+});
+
+test('mobile dashboards and employee hub show grouped button grids rather than a slider', () => {
+ const dash = read('components/Dash.tsx');
+ const css = read('components/dash.css');
+ const hub = read('app/acceso/[mode]/page.tsx');
+ const employee = read('app/acceso/[mode]/AccessHubTileMenu.tsx');
+ assert.match(dash,/<nav[^>]*dashboard-mobile-menu/);
+ assert.match(dash,/<nav[^>]*dashboard-mobile-panels/);
+ assert.doesNotMatch(dash,/<details[^>]*admin-mobile-(nav|role)/);
+ assert.match(css,/\.dashboard-mobile-menu \.dt-group-items\s*\{[^}]*display:\s*grid/);
+ assert.match(hub,/businesses\.length>0[\s\S]*<AccessHubTileMenu/);
+ assert.match(employee,/es:'Turno'/);
+ assert.match(dash,/<details[^>]*dashboard-mobile-section[^>]* open>/);
+ assert.match(employee,/<details[^>]*access-hub-shortcut-group[^>]* open>/);
 });

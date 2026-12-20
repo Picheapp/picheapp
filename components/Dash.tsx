@@ -42,7 +42,7 @@ export function Chip({ status, label }: { status: string; label?: string }) {
 }
 
 /** Accesos entre los paneles según el rol del usuario. */
-export function RoleChips({ s, active, compactMobile }: { s: Session; active: string; compactMobile?: boolean }) {
+export function RoleChips({ s, active }: { s: Session; active: string }) {
   const items = [
     { href: '/perfil', label: 'Mi cuenta', show: true },
     { href: '/panel', label: 'Mi negocio', show: true },
@@ -58,13 +58,11 @@ export function RoleChips({ s, active, compactMobile }: { s: Session; active: st
   ));
   return (
     <>
-      <div className={compactMobile ? 'role-chips admin-desktop-role' : 'role-chips'}>{links}</div>
-      {compactMobile && (
-        <details key={active} className="admin-mobile-only admin-mobile-role">
-          <summary><T es="Cambiar panel" en="Switch dashboard" /></summary>
-          <nav className="admin-mobile-role-links" aria-label="Paneles">{links}</nav>
-        </details>
-      )}
+      <div className="role-chips dashboard-desktop-panels">{links}</div>
+      <nav className="dashboard-mobile-panels" aria-label="Cambiar panel">
+        <span className="dashboard-mobile-panels-title"><T es="Mis paneles" en="My dashboards" /></span>
+        <div>{links}</div>
+      </nav>
     </>
   );
 }
@@ -102,7 +100,7 @@ export function DashHero({
         </div>
         <div className="row gap-8"><LanguageToggle className="locale-mobile"/>{action}</div>
       </div>
-      {s && active && <RoleChips s={s} active={active} compactMobile={compactMobile} />}
+      {s && active && <RoleChips s={s} active={active} />}
     </header>
   );
 }
@@ -113,7 +111,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
-  roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
+  connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
   busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
@@ -123,10 +121,10 @@ function TabIcon({ k }: { k: string }) {
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub, compactMobile }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; compactMobile?: boolean }) {
+export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
-  const links = (entries: DashboardTab[]) => entries.map((t) => (
-    <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
+  const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => (
+    <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={mobile} prefetch={mobile ? false : undefined} aria-current={tab === t.key ? 'page' : undefined}>
       {!sub && <TabIcon k={t.key} />}
       <span className="dt-l"><Tx text={t.label}/></span>
       {t.badge ? <em>{t.badge}</em> : null}
@@ -138,19 +136,23 @@ export function DTabs({ base, tabs, tab, sub, compactMobile }: { base: string; t
       <div className="dt-group-items">{links(group.tabs)}</div>
     </div>
   )) : links(tabs);
-  const label = tabs.find((entry) => entry.key === tab)?.label;
   const navigationClass = sub ? 'dtabs dsub' : groups ? 'dtabs side dt-grouped' : 'dtabs side';
   return (
     <>
-      <nav className={compactMobile ? `${navigationClass} admin-desktop-nav` : navigationClass} aria-label="Secciones">
+      <nav className={groups ? `${navigationClass} dashboard-desktop-nav` : navigationClass} aria-label="Secciones">
         {!sub && <span className="dt-head"><Tx text="Menú"/></span>}
         {renderGroups()}
       </nav>
-      {compactMobile && (
-        <details key={tab} className="admin-mobile-only admin-mobile-nav">
-          <summary><T es="Secciones" en="Sections" />{label && <small><Tx text={label}/></small>}</summary>
-          <nav className="admin-mobile-grouped" aria-label="Secciones">{renderGroups()}</nav>
-        </details>
+      {groups && (
+        <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
+          <p><T es="Secciones" en="Sections" /></p>
+          {groups.map(group => (
+            <details key={group.label} className="dashboard-mobile-section" open>
+              <summary><Tx text={group.label} /></summary>
+              <div className="dt-group-items">{links(group.tabs, true)}</div>
+            </details>
+          ))}
+        </nav>
       )}
     </>
   );
