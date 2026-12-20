@@ -5,6 +5,7 @@ import { LocaleProvider,T } from '@/components/I18n';
 import '@/components/discovery.css';
 import BottomNav from '@/components/BottomNav';
 import MobileHeader from '@/components/MobileHeader';
+import WebsiteDownloadRibbon from '@/components/WebsiteDownloadRibbon';
 import DeskFooter from '@/components/DeskFooter';
 import DeskHeader from '@/components/DeskHeader';
 import SiteBanner from '@/components/SiteBanner';
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body><LocaleProvider>
         <VisitHit />
+        <WebsiteDownloadRibbon />
         <DeskHeader />
         <div className="desk-bg">
           <aside className="desk-side">

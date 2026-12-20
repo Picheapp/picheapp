@@ -1,0 +1,13 @@
+.ribbon { position:relative; z-index:1; background:linear-gradient(95deg,#0b1528,#19132e); color:#fff; border-bottom:1px solid #343955; }
+.inner { width:min(100%,1240px); margin-inline:auto; display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:3px 10px; box-sizing:border-box; }
+.logo { width:26px; height:26px; border-radius:7px; flex:none; }
+.title { font-size:clamp(.78rem,2.5vw,.95rem); line-height:1.18; }
+.stores { display:flex; align-items:center; gap:5px; flex:none; }
+.stores a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; border-radius:9px; padding:0 clamp(5px,1.8vw,13px); border:1px solid #606a88; color:white; font-weight:750; text-decoration:none; white-space:nowrap; font-size:clamp(.72rem,2.4vw,.87rem); }
+.stores a:hover { background:#272e49; }
+.close { display:grid; place-items:center; width:44px; height:44px; flex:none; border:0; background:transparent; color:#f0eef9; font-size:24px; cursor:pointer; }
+.inner :is(a,button):focus-visible { outline:2px solid white; outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+:global(html.app-mode) .ribbon { display:none; }
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .ribbon { display:none; } }
+@media(max-width:345px) { .inner { gap:5px; padding-inline:6px; } .logo { width:20px; height:20px; } }
