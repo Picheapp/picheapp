@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { T } from '@/components/I18n';
 import { adminReviewQueue } from './review-queue';
@@ -23,6 +24,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireAdmin();
+  if (tab === 'estadisticas') redirect('/admin/estadisticas');
   const c = db();
   if (!c) return <Empty>Base de datos no conectada.</Empty>;
 

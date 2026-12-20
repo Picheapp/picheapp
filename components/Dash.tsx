@@ -127,13 +127,20 @@ function TabIcon({ k }: { k: string }) {
 
 export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
-  const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => (
-    <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={mobile} prefetch={mobile ? false : undefined} aria-current={tab === t.key ? 'page' : undefined}>
+  const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => {
+    const current = tab === t.key ? 'page' as const : undefined;
+    const className = current ? 'on' : '';
+    const content = <>
       {!sub && <TabIcon k={t.key} />}
       <span className="dt-l"><Tx text={t.label}/></span>
       {t.badge ? <em>{t.badge}</em> : null}
-    </Link>
-  ));
+    </>;
+    // Open these protected, dynamic reports as a fresh document even if the current dashboard router is stale.
+    if (base === '/admin' && t.key === 'estadisticas') {
+      return <a key={t.key} href="/admin/estadisticas" className={className} aria-current={current}>{content}</a>;
+    }
+    return <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={className} scroll={mobile} prefetch={mobile ? false : undefined} aria-current={current}>{content}</Link>;
+  });
   const tones = ['blue','violet','mint','amber','sky'] as const;
   const groupMarks: IconName[] = ['grid','star','pin','bag','sliders'];
   const renderGroups = () => groups ? groups.map((group) => (

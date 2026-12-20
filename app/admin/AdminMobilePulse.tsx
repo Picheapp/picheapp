@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import type { AdminPulseData } from '@/lib/admin-pulse';
@@ -61,7 +60,7 @@ export default function AdminMobilePulse() {
     <section className={`section ${styles.pulse}`} aria-labelledby="admin-pulse-title">
       <header className={styles.header}>
         <div><h2 id="admin-pulse-title">Pulso de Pichea</h2><p>{failed ? data ? 'Sin actualizar · última lectura '+moment.format(new Date(data.checkedAt)) : 'Datos no disponibles por ahora' : data ? 'Actualizado '+moment.format(new Date(data.checkedAt))+' · PR' : 'Cargando estadísticas…'}</p></div>
-        <Link href="/admin/estadisticas">Ver estadísticas <Icon name="chevron" size={15} /></Link>
+        <a href="/admin/estadisticas">Ver estadísticas <Icon name="chevron" size={15} /></a>
       </header>
       <dl className={styles.grid}>
         <div className={styles.activity}><dt><span aria-hidden="true" /> Actividad · últimos 5 min</dt><dd>{n(data?.observed)}</dd><small>Navegadores con actividad registrada</small></div>
