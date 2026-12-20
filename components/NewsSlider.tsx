@@ -14,11 +14,13 @@ export default function NewsSlider({ children, title = 'Noticias de Puerto Rico'
   const go = useCallback((i: number) => {
     const el = track.current;
     if (!el || !slides.length) return;
-    const n = (i + slides.length) % slides.length;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    // Si ya se ve la última noticia y va hacia adelante, vuelve al principio.
+    const n = i > idx && atEnd ? 0 : (i + slides.length) % slides.length;
     const slide = el.children[n] as HTMLElement | undefined;
     if (slide) el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: 'smooth' });
     setIdx(n);
-  }, [slides.length]);
+  }, [slides.length, idx]);
 
   // Pasa sola, salvo que la persona la esté tocando o tenga el mouse encima.
   useEffect(() => {
