@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('private visit check-in is displayed above the listing section navigation', ()=>{
+test('private visit check-in is displayed immediately below the location and hours block', ()=>{
  const page=read('app/negocio/[id]/page.tsx');
  const community=read('app/negocio/[id]/Community.tsx');
- assert.match(page,/<CheckInBanner[^>]+\/>[\s\S]*aria-label="Secciones del negocio"/);
+ assert.match(page, /<ProfileEssentials\b[^>]*\bmap=\{map\}[^>]*\/>\s*<CheckInBanner\b[^>]*\/>/);
+ assert.equal((page.match(/<CheckInBanner\b/g)||[]).length,1);
  assert.match(community,/id="check-in"[\s\S]*?action=\{logVisit\}/);
  assert.match(community,/Historial privado/);
  assert.equal((community.match(/action=\{logVisit\}/g)||[]).length,1);

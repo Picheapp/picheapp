@@ -255,7 +255,6 @@ export default async function BusinessPage({
             {map && <a href="#ubicacion"><Icon name="pin" size={19} /> Ubicación</a>}
           </div>
         )}
-        <CheckInBanner id={l.id} data={community} code={comunidad}/>
         <nav className={`${styles.sectionNav} ${profile.nav}`} aria-label="Secciones del negocio">
           <a href="#informacion">Información</a>
           {hasHours && <a href="#horario">Horario</a>}
@@ -269,6 +268,7 @@ export default async function BusinessPage({
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
         <ProfileEssentials name={l.name} town={l.town} address={l.address} week={week} hours={l.hours?.trim() || null} map={map} />
+        <CheckInBanner id={l.id} data={community} code={comunidad}/>
 
         <div className="stats">
           {l.verified ? (
