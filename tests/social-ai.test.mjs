@@ -6,6 +6,32 @@ const draft={title:'La isla amplía sus opciones de transporte colectivo',summar
 test('canonicalización, actualidad y semejanza',()=>{assert.equal(canonical('https://example.com/a?utm_source=x#foo'),'https://example.com/a');assert.equal(canonical('http://example.com'),null);assert.equal(canonical('https://user:secret@example.com'),null);assert.equal(recent('invalid'),false);assert.equal(recent(new Date(Date.now()-3*86400000).toISOString()),false);assert.equal(recent(sources[0].date),true);assert.equal(similar(sources[0].title,sources[1].title),true)});
 test('borrador respaldado por índices válidos',()=>{const d=parseDraft(draft,sources);assert.ok(d);assert.ok(corroborated(d));assert.match(caption(d,'test'),/Ilustración editorial/);assert.equal(parseDraft({...draft,topic:'inventado'},sources),null);assert.equal(parseDraft({...draft,sources:[99]},sources),null);assert.equal(parseDraft({...draft,title:sources[0].title},sources),null);assert.equal(corroborated(parseDraft({...draft,sensitive:true},sources)),false);});
 const response=(value)=>Response.json(value);
-test('Meta: valida cuenta, cuota, contenedor y publicación',async()=>{const requests=[];const client=new MetaClient('test','123',async(url,opt)=>{requests.push([url.pathname,opt.method,opt.body?.toString()]); assert.equal(opt.headers.Authorization,'Bearer test'); if(url.pathname.endsWith('/123'))return response({id:'123',username:'pichea.pr'});if(url.pathname.endsWith('content_publishing_limit'))return response({data:[{quota_usage:2,config:{quota_total:50}}]});if(url.pathname.endsWith('/media'))return response({id:'456'});if(url.pathname.endsWith('/456'))return response({status_code:'FINISHED'});return response({id:'789'});},async()=>{});let saved='';assert.equal(await client.publish('https://example.com/image.jpg','test',async id=>{saved=id}),'789');assert.equal(saved,'456');assert.equal(requests.filter(x=>x[0].endsWith('/media_publish')).length,1);});
-test('Meta: cuenta incorrecta y cuota agotada no publican',async()=>{const bad=new MetaClient('test','123',async()=>response({id:'123',username:'wrong'}));await assert.rejects(bad.verify(),/no es/);let count=0;const quota=new MetaClient('test','123',async()=>++count===1?response({id:'123',username:'pichea.pr'}):response({data:[{quota_usage:50,config:{quota_total:50}}]}));await assert.rejects(quota.publish('https://example.com/a.jpg','test',async()=>{}),/cuota/);assert.equal(count,2);});
-test('Meta: respuesta ambigua no dispara reintento del publish',async()=>{let sends=0;const client=new MetaClient('test','123',async(url)=>{if(url.pathname.endsWith('/123'))return response({id:'123',username:'pichea.pr'});if(url.pathname.endsWith('content_publishing_limit'))return response({data:[{quota_usage:0,config:{quota_total:50}}]});if(url.pathname.endsWith('/media'))return response({id:'456'});if(url.pathname.endsWith('/456'))return response({status_code:'FINISHED'});sends++;throw new Error('timeout');},async()=>{});await assert.rejects(client.publish('https://example.com/a.jpg','test',async()=>{}),/timeout/);assert.equal(sends,1);});
+test('Meta: valida cuenta, cuota, contenedor y publicación',async()=>{const requests=[];const client=new MetaClient('test','123',async(url,opt)=>{requests.push([url.pathname,opt.method,opt.body?.toString()]); assert.equal(opt.headers.Authorization,'Bearer test'); if(url.pathname.endsWith('/me'))return response({id:'app-scoped-node',user_id:'123',username:'pichea.pr'});if(url.pathname.endsWith('content_publishing_limit'))return response({data:[{quota_usage:2,config:{quota_total:50}}]});if(url.pathname.endsWith('/media'))return response({id:'456'});if(url.pathname.endsWith('/456'))return response({status_code:'FINISHED'});return response({id:'789'});},async()=>{});let saved='';assert.equal(await client.publish('https://example.com/image.jpg','test',async id=>{saved=id}),'789');assert.equal(saved,'456');assert.equal(requests.filter(x=>x[0].endsWith('/media_publish')).length,1);});
+test('Meta: cuenta incorrecta y cuota agotada no publican',async()=>{const bad=new MetaClient('test','123',async()=>response({user_id:'123',username:'wrong'}));await assert.rejects(bad.verify(),/no es/);let count=0;const quota=new MetaClient('test','123',async()=>++count===1?response({user_id:'123',username:'pichea.pr'}):response({data:[{quota_usage:50,config:{quota_total:50}}]}));await assert.rejects(quota.publish('https://example.com/a.jpg','test',async()=>{}),/cuota/);assert.equal(count,2);});
+test('Meta: respuesta ambigua no dispara reintento del publish',async()=>{let sends=0;const client=new MetaClient('test','123',async(url)=>{if(url.pathname.endsWith('/me'))return response({id:'app-scoped-node',user_id:'123',username:'pichea.pr'});if(url.pathname.endsWith('content_publishing_limit'))return response({data:[{quota_usage:0,config:{quota_total:50}}]});if(url.pathname.endsWith('/media'))return response({id:'456'});if(url.pathname.endsWith('/456'))return response({status_code:'FINISHED'});sends++;throw new Error('timeout');},async()=>{});await assert.rejects(client.publish('https://example.com/a.jpg','test',async()=>{}),/timeout/);assert.equal(sends,1);});
+
+test('Meta Instagram Login: usa el host oficial y verifica el ID de la cuenta del token',async()=>{
+ const seen=[];
+ const ig='17841408495409631';
+ const client=new MetaClient('test',ig,async(url,options)=>{
+  seen.push([url.href,options.method]);
+  assert.equal(url.origin,'https://graph.instagram.com');
+  assert.equal(url.pathname,'/v27.0/me');
+  assert.equal(url.searchParams.get('fields'),'user_id,username');
+  assert.equal(url.searchParams.has('access_token'),false);
+  assert.equal(options.headers.Authorization,'Bearer test');
+  assert.equal(options.redirect,'error');
+  return response({id:'app-scoped-node',user_id:ig,username:'Pichea.PR'});
+ });
+ assert.deepEqual(await client.verify(),{id:ig,username:'pichea.pr'});
+ assert.equal(seen.length,1);
+});
+test('Meta Instagram Login: ID incorrecto con nombre correcto no hace POST',async()=>{
+ const methods=[];
+ const client=new MetaClient('test','123',async(url,opt)=>{
+  methods.push(opt.method);
+  return response({id:'123',user_id:'456',username:'pichea.pr'});
+ });
+ await assert.rejects(client.publish('https://example.com/image.jpg','test',async()=>{}),/no es/);
+ assert.deepEqual(methods,['GET']);
+});

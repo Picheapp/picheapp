@@ -54,16 +54,16 @@ export class MetaClient {
     if (!token || !/^\d+$/.test(account)) throw new Error('Configura el token y el ID de Instagram en el servidor.');
   }
   private async call(path: string, params: Record<string,string> = {}, method = 'GET'): Promise<Record<string, any>> {
-    const url = new URL('https://graph.facebook.com/v27.0/' + path);
+    const url = new URL('https://graph.instagram.com/v27.0/' + path);
     if (method === 'GET') for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
-    const response = await this.fetcher(url, { method, headers: { Authorization: 'Bearer ' + this.token, ...(method === 'POST' ? {'Content-Type':'application/x-www-form-urlencoded'} : {}) }, body: method === 'POST' ? new URLSearchParams(params) : undefined, signal: AbortSignal.timeout(20000), cache: 'no-store' });
+    const response = await this.fetcher(url, { method, headers: { Authorization: 'Bearer ' + this.token, ...(method === 'POST' ? {'Content-Type':'application/x-www-form-urlencoded'} : {}) }, body: method === 'POST' ? new URLSearchParams(params) : undefined, signal: AbortSignal.timeout(20000), cache: 'no-store', redirect: 'error' });
     const data = await response.json() as Record<string, any>;
     if (!response.ok || data.error) throw new Error('Meta rechazó la solicitud (HTTP ' + response.status + ', código ' + (Number(data.error?.code) || 0) + ').');
     return data;
   }
   async verify() {
-    const data = await this.call(this.account, {fields: 'id,username'});
-    if (data.id !== this.account || String(data.username).toLowerCase() !== HANDLE) throw new Error('La cuenta autorizada no es @' + HANDLE);
+    const data = await this.call('me', {fields: 'user_id,username'});
+    if (data.user_id !== this.account || String(data.username).toLowerCase() !== HANDLE) throw new Error('La cuenta autorizada no es @' + HANDLE);
     return {id: this.account, username: HANDLE};
   }
   async publish(image: string, text: string, saveContainer: (id: string) => Promise<void>) {
