@@ -42,7 +42,7 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
         )}
       </div>
       {state === 'error' && <span className="sub">No pudimos ver tu ubicación. Actívala en el navegador.</span>}
-      <div className="hscroll">
+      <div className="hscroll home-desktop-tiles home-recommended-tiles">
         {list.map((l) => (
           <div key={l.id} style={{ position: 'relative', flexShrink: 0 }}>
             <ListingCard l={l} />
