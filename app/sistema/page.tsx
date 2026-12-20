@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
 import { db, ftime, getSettings, requireSys, ROLE_LABEL, type Role } from '@/lib/auth';
 import { hasStripe, hasStripeWebhook } from '@/lib/stripe';
@@ -51,25 +52,28 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     ['Región', true, process.env.VERCEL_REGION || 'iad1'],
   ] as const;
 
+  const dashboardTabs = [
+    { key: 'resumen', label: 'Estado' },
+    { key: 'conexiones', label: 'Llaves' },
+    ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }] : []),
+    { key: 'dinero', label: 'Dinero' },
+    { key: 'moderacion', label: 'Moderación' },
+    { key: 'usuarios', label: 'Usuarios' },
+    { key: 'marca', label: 'Inicio y marca' },
+    { key: 'respaldo', label: 'Respaldo' },
+    { key: 'roles', label: 'Roles' },
+    { key: 'ajustes', label: 'Ajustes' },
+    { key: 'auditoria', label: 'Auditoría' },
+  ];
+
   return (
     <>
       <DashHero title="Sistema" subtitle="Control total de la plataforma" s={se} active="/sistema" />
       <DTabs
         base="/sistema"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Estado' },
-          { key: 'conexiones', label: 'Llaves' },
-          ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }] : []),
-          { key: 'dinero', label: 'Dinero' },
-          { key: 'moderacion', label: 'Moderación' },
-          { key: 'usuarios', label: 'Usuarios' },
-          { key: 'marca', label: 'Inicio y marca' },
-          { key: 'respaldo', label: 'Respaldo' },
-          { key: 'roles', label: 'Roles' },
-          { key: 'ajustes', label: 'Ajustes' },
-          { key: 'auditoria', label: 'Auditoría' },
-        ]}
+        tabs={dashboardTabs}
+        desktopOnly
       />
       {sp.ok && <Notice>Guardado.</Notice>}
       {sp.error === 'noexiste' && <Notice kind="err">Ese email no tiene cuenta en Pichea todavía. Pídele que se registre primero.</Notice>}
@@ -105,6 +109,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
           <Sec title="Usuarios por rol">
             <Kpis items={(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ label: ROLE_LABEL[r], value: roleCounts[r] || 0 }))} />
           </Sec>
+          <PanelShortcuts base="/sistema" tab={tab} tabs={dashboardTabs} />
           <Sec title="Registros por tabla" last>
             <Kpis items={TABLES.map((t) => ({ label: t, value: counts[t] ?? '—', color: counts[t] === null ? '#9B1C1C' : undefined }))} />
           </Sec>
@@ -229,6 +234,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
           )}
         </Sec>
       )}
+      {tab !== 'resumen' && <PanelShortcuts base="/sistema" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }

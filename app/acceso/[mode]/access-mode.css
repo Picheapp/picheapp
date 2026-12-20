@@ -15,3 +15,8 @@
 .access-hub-shortcut-group summary::after{margin-inline-start:auto}
 .access-hub .access-hub-tiles a{background:#fff;border-color:var(--tile-line);color:#172544}
 html.dark .access-hub .access-hub-tiles a{background:#222b3d;border-color:#41536f;color:#fff}
+
+.access-hub .access-hub-shortcuts.access-hub-desktop { display: none; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .access-hub .access-hub-shortcuts.access-hub-desktop { display: grid; }
+}

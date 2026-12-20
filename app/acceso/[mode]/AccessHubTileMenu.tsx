@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { T } from '@/components/I18n';
 import Icon, { type IconName } from '@/components/Icon';
 import type { entryMode } from '@/lib/login-entry';
+import { CompactSectionMenu } from '@/components/PanelShortcuts';
 import './access-mode.css';
 
-export default function AccessHubTileMenu({ mode }: { mode: NonNullable<ReturnType<typeof entryMode>> }) {
+export default function AccessHubTileMenu({ mode, mobile }: { mode: NonNullable<ReturnType<typeof entryMode>>; mobile?: boolean }) {
  type Shortcut = { href:string; es:string; en:string; icon:IconName };
  const shortcuts: {es:string;en:string;links:Shortcut[]}[] = mode==='usuario' ? [
   {es:'Mi actividad',en:'My activity',links:[{href:'/explorar',es:'Explorar Pichea',en:'Explore Pichea',icon:'grid'},{href:'/recompensas',es:'Recompensas',en:'Rewards',icon:'star'}]},
@@ -19,7 +20,14 @@ export default function AccessHubTileMenu({ mode }: { mode: NonNullable<ReturnTy
   {es:'Campañas y resultados',en:'Campaigns and results',links:[{href:'/panel/anuncios',es:'Campañas',en:'Campaigns',icon:'star'},{href:'/panel/estadisticas',es:'Estadísticas',en:'Analytics',icon:'sliders'}]},
   {es:'Negocios',en:'Businesses',links:[{href:'/panel',es:'Negocios asignados',en:'Assigned businesses',icon:'grid'}]},
  ];
- return <nav className="access-hub-shortcuts" aria-label="Secciones del panel">
+ if (mobile) {
+   const groups = shortcuts.map(group => ({
+     label: group.es, en: group.en,
+     tabs: group.links.map(link => ({ ...link, key: link.href, label: link.es })),
+   }));
+   return <CompactSectionMenu base={`/acceso/${mode}`} groups={groups} quick={groups.flatMap(group => group.tabs)} inHub />;
+ }
+ return <nav className="access-hub-shortcuts access-hub-desktop" aria-label="Secciones del panel">
     {shortcuts.map((group,i)=><details className="access-hub-shortcut-group" data-tone={i===0?"blue":"violet"} key={group.es} open>
       <summary><span className="access-hub-icon" aria-hidden="true"><Icon name={i===0?"grid":"user"} size={17} /></span><T es={group.es} en={group.en}/></summary>
       <div className="access-hub-tiles">{group.links.map(x=><Link key={x.href} href={x.href} prefetch={false}><span className="access-hub-icon" aria-hidden="true"><Icon name={x.icon} size={19} /></span><T es={x.es} en={x.en}/></Link>)}</div>

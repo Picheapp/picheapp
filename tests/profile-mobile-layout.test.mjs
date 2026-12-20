@@ -19,10 +19,10 @@ test('the saved account name comes before the pass, and compact navigation follo
   assert.match(dash, /groups && !desktopOnly &&/);
 });
 test('profile shortcuts keep four direct actions and the whole directory closed by default', () => {
-  const nav = read('app/perfil/ProfileShortcuts.tsx');
+  const nav = read('components/PanelShortcuts.tsx');
   assert.match(nav, /\['reservas', 'favoritos', 'recompensas', 'ajustes'\]/);
   assert.match(nav, /<details className=\{styles\.allSections\}>\s*<summary>\s*<T es="Ver todas las secciones" en="View all sections"/);
-  assert.match(nav, /dashboardTabGroups\('\/perfil', tabs\)/);
+  assert.match(nav, /dashboardTabGroups\(base, tabs\)/);
   assert.match(nav, /group\.tabs\.map/);
 });
 test('profile account type and points summary follow the selected language', () => {

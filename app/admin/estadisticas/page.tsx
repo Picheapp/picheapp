@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon, { type IconName } from '@/components/Icon';
 import { DashHero, DTabs, Notice, Sec } from '@/components/Dash';
@@ -114,7 +115,7 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
   return (
     <>
       <DashHero title="Estadísticas" subtitle="Crecimiento, dinero y actividad de Pichea" s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok && <Notice>Listo: estadísticas, Pichea TV y noticias activadas.</Notice>}
       {sp.error && <Notice kind="err">No se pudo activar: {sp.error}</Notice>}
 
@@ -256,6 +257,7 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
           </a>
         </div>
       </Sec>
+      <PanelShortcuts base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

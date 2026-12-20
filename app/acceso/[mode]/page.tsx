@@ -39,7 +39,8 @@ export default async function AccessHub({params}:{params:Promise<{mode:string}>}
   </div>
   {mode==='usuario'||businesses.length>0 ?
    <><AccessHubTileMenu mode={mode} />
-   {businesses.length>0&&<div className="panel access-hub-businesses"><h2><T es="Negocios con acceso" en="Businesses you can access"/></h2><ul>{businesses.map(x=><li key={x.id}><Link href={'/negocio/'+encodeURIComponent(x.id)}>{x.name}</Link></li>)}</ul></div>}</> :
+   {businesses.length>0&&<div className="panel access-hub-businesses"><h2><T es="Negocios con acceso" en="Businesses you can access"/></h2><ul>{businesses.map(x=><li key={x.id}><Link href={'/negocio/'+encodeURIComponent(x.id)}>{x.name}</Link></li>)}</ul></div>}
+   <AccessHubTileMenu mode={mode} mobile /></> :
    <div className="panel access-hub-businesses">
      <h2><T es={mode==='negocio'?'Todavía no tienes un negocio':'No tienes negocios asignados'} en={mode==='negocio'?'You do not have a business yet':'No businesses are assigned to you'}/></h2>
      {mode==='negocio'?<Link className="cta" href="/publicar"><T es="Publicar un listing gratis" en="Create a free listing"/></Link>:<p><T es="Pídele al dueño que te añada a su equipo con el correo de tu cuenta." en="Ask the owner to add you to their team using your account email."/></p>}

@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
@@ -104,6 +105,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     ? await Promise.all(listings.map(async (l) => ({ l, sub: l.plan !== 'free' && hasStripe() ? await findListingSubscription(l.id) : null })))
     : [];
 
+  const dashboardTabs = PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
+
   return (
     <>
       <DashHero
@@ -120,7 +123,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       <DTabs
         base="/panel"
         tab={tab}
-        tabs={PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }))}
+        tabs={dashboardTabs}
+        desktopOnly
       />
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
@@ -151,6 +155,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               Ver todas las estadísticas
             </Link>
           </Sec>
+          <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
           {listings.length === 0 ? (
             <Sec last>
               <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
@@ -583,6 +588,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           })}
         </Sec>
       )}
+      {tab !== 'resumen' && <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }

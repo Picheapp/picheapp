@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
@@ -51,6 +52,29 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const reviewQueue = adminReviewQueue({ listings: pendL, claims: pendClaims, classifieds: pendCls, events: pendEv, reviews: reported, reports: openReports });
   const queue = reviewQueue.reduce((total, entry) => total + entry.count, 0);
 
+  const dashboardTabs = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
+    { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
+    { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
+    { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
+    { key: 'negocios', label: 'Negocios', badge: pendL },
+    { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
+    { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
+    { key: 'clasificados', label: 'Clasificados', badge: pendCls },
+    { key: 'eventos', label: 'Eventos', badge: pendEv },
+    { key: 'resenas', label: 'Reseñas', badge: reported },
+    { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
+    { key: 'reportes', label: 'Reportes', badge: openReports },
+    { key: 'usuarios', label: 'Usuarios' },
+    { key: 'reservas', label: 'Reservas' },
+    { key: 'pagos', label: 'Pagos' },
+    { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
+    { key: 'pedidos', label: 'Pedidos' },
+    { key: 'importar', label: 'Importar' },
+    { key: 'push', label: 'Push', href: '/admin/push' },
+  ];
+
   return (
     <>
       <DashHero title="Administración" subtitle={queue === 1 ? "1 pendiente por revisar" : `${queue} pendientes por revisar`} s={se} active="/admin" compactMobile />
@@ -58,28 +82,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <DTabs
         base="/admin"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
-          { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
-          { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
-          { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
-          { key: 'negocios', label: 'Negocios', badge: pendL },
-          { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
-          { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
-          { key: 'clasificados', label: 'Clasificados', badge: pendCls },
-          { key: 'eventos', label: 'Eventos', badge: pendEv },
-          { key: 'resenas', label: 'Reseñas', badge: reported },
-          { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
-          { key: 'reportes', label: 'Reportes', badge: openReports },
-          { key: 'usuarios', label: 'Usuarios' },
-          { key: 'reservas', label: 'Reservas' },
-          { key: 'pagos', label: 'Pagos' },
-          { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
-          { key: 'pedidos', label: 'Pedidos' },
-          { key: 'importar', label: 'Importar' },
-          { key: 'push', label: 'Push', href: '/admin/push' },
-        ]}
+        tabs={dashboardTabs}
+        desktopOnly
       />
 
       {tab === 'resumen' && (
@@ -104,6 +108,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </>
       )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
+      {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
       {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
       {tab === 'reclamos' && <Reclamos c={c} />}
       {tab === 'clasificados' && <Clasificados c={c} />}
@@ -116,6 +121,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'anuncios' && <Anuncios c={c} />}
       {tab === 'pedidos' && <Pedidos c={c} />}
       {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
+      {tab !== 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }
