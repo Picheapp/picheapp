@@ -28,3 +28,8 @@ export function downloadRibbonVisible(ctx: DownloadRibbonContext) {
   if (/Android/i.test(ua) && /;\s*wv\)|Version\/4\.0\b/i.test(ua)) return false;
   return true;
 }
+
+export function scheduleDownloadRibbonDismissal(dismiss: () => void) {
+  const timeout = setTimeout(dismiss, 5000);
+  return () => clearTimeout(timeout);
+}

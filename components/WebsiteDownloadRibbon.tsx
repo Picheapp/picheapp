@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { T } from '@/components/I18n';
-import { downloadRibbonVisible, STORE_LINKS } from '@/lib/download-ribbon';
+import { T, useLocale } from '@/components/I18n';
+import { downloadRibbonVisible, scheduleDownloadRibbonDismissal, STORE_LINKS } from '@/lib/download-ribbon';
 import styles from './WebsiteDownloadRibbon.module.css';
 
 type NativeBridge = { isNativePlatform?: () => boolean; getPlatform?: () => string; platform?: string };
@@ -11,8 +11,14 @@ const dismissKey = 'pichea:hide-web-download';
 
 export default function WebsiteDownloadRibbon() {
   const pathname = usePathname();
+  const { locale } = useLocale();
   const [eligiblePath, setEligiblePath] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const dismiss = useCallback(() => {
+    setClosed(true);
+    try { sessionStorage.setItem(dismissKey, '1'); } catch { /* still close for this page */ }
+  }, []);
 
   useEffect(() => {
     const standaloneMode = window.matchMedia('(display-mode: standalone)');
@@ -40,22 +46,39 @@ export default function WebsiteDownloadRibbon() {
     return () => { for (const mode of modes) mode.removeEventListener?.('change', check); };
   }, [pathname]);
 
+  const visible = !closed && eligiblePath !== null && eligiblePath === pathname;
+  useEffect(() => {
+    if (visible && !focused) return scheduleDownloadRibbonDismissal(dismiss);
+  }, [dismiss, focused, visible]);
+
   // Render nothing during SSR and hydration; otherwise WKWebView can flash a web-only CTA.
-  if (closed || eligiblePath === null || eligiblePath !== pathname) return null;
+  if (!visible) return null;
   return (
-    <aside className={styles.ribbon} aria-label="Pichea App">
+    <aside
+      className={styles.ribbon}
+      aria-label="Pichea App"
+      onFocus={() => setFocused(true)}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+    >
       <div className={styles.inner}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.logo} src="/logo-192.png" alt="" width={26} height={26} />
-        <strong className={styles.title}><T es="Descarga Pichea" en="Download Pichea" /></strong>
-        <div className={styles.stores}>
-          <a href={STORE_LINKS.apple}>App Store</a>
-          <a href={STORE_LINKS.google}>Google Play</a>
+        <div className={styles.intro}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.logo} src="/logo-192.png" alt="" width={26} height={26} />
+          <strong><T es="Descarga Pichea" en="Download Pichea" /></strong>
         </div>
-        <button type="button" className={styles.close} onClick={() => {
-          setClosed(true);
-          try { sessionStorage.setItem(dismissKey, '1'); } catch { /* still close for this page */ }
-        }}>
+        <div className={styles.stores} data-locale={locale}>
+          <a href={STORE_LINKS.apple}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={styles.apple} src={`/store-badges/app-store-${locale}.svg`} alt={locale === 'es' ? 'Descargar en el App Store' : 'Download on the App Store'} />
+          </a>
+          <a href={STORE_LINKS.google}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={styles.google} src={`/store-badges/google-play-${locale}.png`} alt={locale === 'es' ? 'Descargar en Google Play' : 'Get it on Google Play'} />
+          </a>
+        </div>
+        <button type="button" className={styles.close} onClick={dismiss}>
           <span aria-hidden="true">×</span>
           <span className={styles.sr}><T es="Cerrar aviso de descarga" en="Dismiss app download banner" /></span>
         </button>

@@ -35,3 +35,22 @@ test('buttons point to the public Apple and Google listings for PICHEA LLC', () 
   assert.equal(new URL(STORE_LINKS.apple).pathname, '/us/app/pichea/id1562496001');
   assert.equal(new URL(STORE_LINKS.google).searchParams.get('id'), 'com.app.pichea');
 });
+
+import { scheduleDownloadRibbonDismissal } from '../lib/download-ribbon.ts';
+
+test('dismisses automatically after five seconds, not before', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let dismissed = 0;
+  scheduleDownloadRibbonDismissal(() => { dismissed++; });
+  t.mock.timers.tick(4999);
+  assert.equal(dismissed, 0);
+  t.mock.timers.tick(1);
+  assert.equal(dismissed, 1);
+});
+
+test('clears automatic dismissal when the ribbon leaves the screen', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const cancel = scheduleDownloadRibbonDismissal(() => assert.fail('dismissal should be canceled'));
+  cancel();
+  t.mock.timers.tick(5000);
+});
