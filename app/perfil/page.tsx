@@ -23,6 +23,14 @@ type Review = { id: string; rating: number; body: string; reply: string | null; 
 type Pay = { id: string; kind: string; amount: number; status: string; provider: string; created_at: string };
 type Notif = { id: string; text: string; href: string | null; read: boolean; created_at: string };
 
+const ROLE_EN: Record<keyof typeof ROLE_LABEL, string> = {
+  user: 'User',
+  business: 'Business owner',
+  seller: 'Seller',
+  admin: 'Administrator',
+  sysadmin: 'System administrator',
+};
+
 export default async function Perfil({ searchParams }: { searchParams: Promise<{ tab?: string; reserva?: string; ok?: string; bloqueado?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
@@ -110,9 +118,25 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className={styles.layout}>
+      <DashHero
+        title={<T es={`Hola, ${se.name}`} en={`Hi, ${se.name}`}/>}
+        subtitle={<><T es={ROLE_LABEL[se.profile.role]} en={ROLE_EN[se.profile.role]}/> · {se.user.email}</>}
+        s={se}
+        active="/perfil"
+        action={
+          <Link href="/mensajes" className="icon-btn" aria-labelledby="profile-messages-label" style={{ position: 'relative' }}>
+            <span className={styles.srOnly} id="profile-messages-label"><T es="Mensajes" en="Messages"/></span>
+            <Icon name="chat" size={20} />
+            {unreadMsgs > 0 && (
+              <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
+            )}
+          </Link>
+        }
+      />
       <DTabs
         base="/perfil"
         tab={tab}
+        collapseMobile
         tabs={[
           { key: 'resumen', label: 'Resumen' },
           { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
@@ -135,20 +159,6 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         ]}
       />
       <div className={styles.content}>
-        <DashHero
-          title={`Hola, ${se.name}`}
-          subtitle={`${ROLE_LABEL[se.profile.role]} · ${se.user.email}`}
-          s={se}
-          active="/perfil"
-          action={
-            <Link href="/mensajes" className="icon-btn" aria-label="Mensajes" style={{ position: 'relative' }}>
-              <Icon name="chat" size={20} />
-              {unreadMsgs > 0 && (
-                <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
-              )}
-            </Link>
-          }
-        />
         {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
         {sp.ok && <Notice>Cambios guardados.</Notice>}
         {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
@@ -164,19 +174,21 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                   return (
                     <>
                       <span style={{ fontSize: 14, fontWeight: 800 }}>
-                        Nivel {lv.name}
-                        {lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}
+                        <T
+                          es={`Nivel ${lv.name}${lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}`}
+                          en={`Level ${lv.nameEn}${lv.next ? ` · ${lv.next.min - se.profile.points} pts to ${lv.next.nameEn}` : ''}`}
+                        />
                       </span>
                       {lv.next && (
                         <div className="st-progress" style={{ background: '#333' }}>
                           <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
                         </div>
                       )}
-                      <span style={{ fontSize: 12, color: '#c9d4e3' }}>{lv.perk}</span>
+                      <span style={{ fontSize: 12, color: '#c9d4e3' }}><T es={lv.perk} en={lv.perkEn}/></span>
                     </>
                   );
                 })()}
-                <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt).</span>
+                <span style={{ fontSize: 13, color: '#c9d4e3' }}><T es="Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt)." en="Earn points with confirmed bookings (+20), reviews (+10), coupons redeemed at businesses (+10), tickets (+5) and purchases ($1 = 1 pt)."/></span>
               </div>
             </Sec>
             <Sec>

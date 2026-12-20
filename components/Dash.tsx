@@ -80,8 +80,8 @@ export function DashHero({
   back,
   compactMobile,
 }: {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   s?: Session;
   active?: string;
   action?: ReactNode;
@@ -98,7 +98,7 @@ export function DashHero({
             </Link>
           )}
           <div style={{ minWidth: 0 }}>
-            <h1><Tx text={title}/></h1>
+            <h1>{typeof title === 'string' ? <Tx text={title}/> : title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
         </div>
@@ -125,7 +125,7 @@ function TabIcon({ k }: { k: string }) {
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean }) {
+export function DTabs({ base, tabs, tab, sub, collapseMobile }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; collapseMobile?: boolean }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
   const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => {
     const current = tab === t.key ? 'page' as const : undefined;
@@ -160,7 +160,7 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
         <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
           <p><T es="Secciones" en="Sections" /></p>
           {groups.map((group,i) => (
-            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open>
+            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open={!collapseMobile || (tab !== 'resumen' && group.tabs.some(t => t.key === tab))}>
               <summary><span className="dashboard-section-icon" aria-hidden="true"><Icon name={groupMarks[i % groupMarks.length]} size={17} /></span><Tx text={group.label} /></summary>
               <div className="dt-group-items">{links(group.tabs, true)}</div>
             </details>

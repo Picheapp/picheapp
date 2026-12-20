@@ -43,6 +43,6 @@ test('mobile dashboards and employee hub show grouped button grids rather than a
  assert.match(css,/\.dashboard-mobile-menu \.dt-group-items\s*\{[^}]*display:\s*grid/);
  assert.match(hub,/businesses\.length>0[\s\S]*<AccessHubTileMenu/);
  assert.match(employee,/es:'Turno'/);
- assert.match(dash,/<details[^>]*dashboard-mobile-section[^>]* open>/);
+ assert.match(dash,/<details[^>]*dashboard-mobile-section[^>]* open=\{!collapseMobile \|\|/);
  assert.match(employee,/<details[^>]*access-hub-shortcut-group[^>]* open>/);
 });
