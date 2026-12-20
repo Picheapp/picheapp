@@ -41,6 +41,10 @@ import { getReviewMedia } from '@/lib/review-media';
 import { voteHelpful } from '@/app/actions/community';
 import { TASK_CATS } from '@/lib/market';
 import styles from './community.module.css';
+import profile from './profile.module.css';
+import ProfileEssentials, { WhatsAppMark } from './ProfileEssentials';
+import { listingMap, listingWhatsApp } from '@/lib/business-profile';
+import { townCoords } from '@/lib/towns';
 
 export const revalidate = 60;
 
@@ -163,12 +167,9 @@ export default async function BusinessPage({
   const taskCategory = TASK_CATS.find(c=>c.slug === (taskAliases[l.category] || l.category)) || (cat?.section==='servicios' ? TASK_CATS.find(c=>c.slug==='otros') : undefined);
   const week = weekOf(l);
   const phone = digits(l.phone);
-  const wa = digits(l.whatsapp) || phone;
-  const waText = encodeURIComponent(`Hola, te encontré en Pichea. Quisiera información sobre ${l.name}.`);
-  const mapsUrl =
-    l.lat && l.lng
-      ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
+  const whatsapp = listingWhatsApp(l.whatsapp, l.name);
+  const map = listingMap({ ...l, townCenter: townCoords(l.town) ?? (l.address ? townCoords(l.address) : null) });
+  const hasHours = Boolean(week || l.hours?.trim());
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
   const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
@@ -188,7 +189,7 @@ export default async function BusinessPage({
             image: img || undefined,
             telephone: l.phone || undefined,
             address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
-            geo: l.lat && l.lng ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined,
+            geo: map?.exact ? { '@type': 'GeoCoordinates', latitude: map.exact[0], longitude: map.exact[1] } : undefined,
             openingHoursSpecification: week ? openingSpec(week) : undefined,
             aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
           }).replace(/</g, '\\u003c'),
@@ -211,7 +212,7 @@ export default async function BusinessPage({
         </div>
       </div>
 
-      <div className={`biz-sheet ${styles.profileSheet}`}>
+      <div className={`biz-sheet ${styles.profileSheet} ${profile.sheet}`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="kind">
             {l.type}
@@ -234,62 +235,39 @@ export default async function BusinessPage({
           {week ? <OpenBadge week={week} /> : null}
         </div>
 
-        <nav className={styles.sectionNav} aria-label="Secciones del negocio">
+        {(whatsapp || phone || l.owner_id || web || map || l.bookable) && (
+          <div id="contacto" className={profile.actions} aria-label="Contactar al negocio">
+            {l.bookable && <a className={profile.reserve} href="#informacion">Reservar ahora</a>}
+            {whatsapp && (
+              <a className={profile.whatsapp} href={whatsapp} target="_blank" rel="noopener noreferrer">
+                <WhatsAppMark /> WhatsApp
+              </a>
+            )}
+            {phone && <a href={`tel:+${phone}`}><Icon name="phone" size={19} /> Llamar</a>}
+            {l.owner_id && (
+              <form action={startConversation}>
+                <input type="hidden" name="kind" value="listing" />
+                <input type="hidden" name="ref" value={l.id} />
+                <button type="submit"><Icon name="chat" size={19} /> Chat en Pichea</button>
+              </form>
+            )}
+            {web && <a href={web} target="_blank" rel="noopener noreferrer"><Icon name="globe" size={19} /> Sitio web</a>}
+            {map && <a href="#ubicacion"><Icon name="pin" size={19} /> Ubicación</a>}
+          </div>
+        )}
+        <nav className={`${styles.sectionNav} ${profile.nav}`} aria-label="Secciones del negocio">
           <a href="#informacion">Información</a>
+          {hasHours && <a href="#horario">Horario</a>}
+          {map && <a href="#ubicacion">Mapa</a>}
+          {products.length > 0 && <a href="#tienda">Productos</a>}
+          {(offers.length > 0 || deals.length > 0) && <a href="#ofertas">Ofertas</a>}
+          {portfolio.length > 0 && <a href="#portafolio">Portafolio</a>}
+          <a href="#resenas">Reseñas</a>
           {community.ready && <a href="#comunidad">Mis lugares</a>}
           {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
-          {portfolio.length>0&&<a href="#portafolio">Portafolio</a>}
-          <a href="#resenas">Reseñas</a>
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
-        <div className="qacts">
-          <a className="qact" href={phone ? `tel:+${phone}` : `/reclamar/${l.id}`}>
-            <span>
-              <Icon name="phone" size={20} />
-            </span>
-            Llamar
-          </a>
-          {l.owner_id ? (
-            <form action={startConversation} style={{ display: 'contents' }}>
-              <input type="hidden" name="kind" value="listing" />
-              <input type="hidden" name="ref" value={l.id} />
-              <button className="qact" type="submit">
-                <span>
-                  <Icon name="chat" size={20} />
-                </span>
-                Mensaje
-              </button>
-            </form>
-          ) : (
-            <a className="qact" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener">
-              <span>
-                <Icon name="chat" size={20} />
-              </span>
-              Mensaje
-            </a>
-          )}
-          {web ? (
-            <a className="qact" href={web} target="_blank" rel="noopener">
-              <span>
-                <Icon name="globe" size={20} />
-              </span>
-              Web
-            </a>
-          ) : (
-            <span className="qact off" aria-disabled="true">
-              <span>
-                <Icon name="globe" size={20} />
-              </span>
-              Web
-            </span>
-          )}
-          <a className="qact" href={mapsUrl} target="_blank" rel="noopener">
-            <span>
-              <Icon name="route" size={20} />
-            </span>
-            Cómo llegar
-          </a>
-        </div>
+        <ProfileEssentials name={l.name} town={l.town} address={l.address} week={week} hours={l.hours?.trim() || null} map={map} />
 
         <div className="stats">
           {l.verified ? (
@@ -306,8 +284,8 @@ export default async function BusinessPage({
             </div>
           )}
           <div className="stat" style={{ background: '#EEF3F9' }}>
-            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
-            <span>{l.owner_id ? 'en la app' : wa ? 'responde directo' : 'en Pichea'}</span>
+            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : whatsapp ? 'WhatsApp' : 'Contacto'}</b>
+            <span>{l.owner_id ? 'en la app' : whatsapp ? 'contacto directo' : 'en Pichea'}</span>
           </div>
           <div className="stat" style={{ background: '#FFF4D6' }}>
             <b style={{ color: '#8A5A00' }}>{l.bookable ? 'Reservas' : `${reviews.length} reseñas`}</b>
@@ -360,8 +338,6 @@ export default async function BusinessPage({
             address: l.address,
             bg: l.bg,
             bookable: Boolean(l.bookable),
-            hours: l.hours,
-            week,
             website: l.website,
             mode: (l.booking_mode as BookingMode) || 'day',
             slotMinutes: l.slot_minutes,
@@ -376,14 +352,20 @@ export default async function BusinessPage({
             services: (l.services || []).slice(0, 30),
             onlinePay: st.booking_online_pay === 'on' && hasStripe(),
           }}
+          showDetails={false}
           busy={busy}
           taken={taken}
         />
         </div>
 
+        {products.length > 0 && <Store listingId={l.id} products={products} />}
+
         {(offers.length > 0 || deals.length > 0) && (
-          <div id="ofertas" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Ofertas</span>
+          <section id="ofertas" className={`${profile.block} ${profile.offers}`} aria-labelledby="listing-offers">
+            <div className={profile.blockHead}>
+              <span className={profile.blockIcon}><Icon name="star" size={22} /></span>
+              <div><h2 id="listing-offers">Ofertas</h2><p>Promociones disponibles</p></div>
+            </div>
             <div className="hscroll" style={{ gap: 10 }}>
               {deals.map((d) => (
                 <DealCard key={d.id} d={d} showBiz={false} />
@@ -401,7 +383,7 @@ export default async function BusinessPage({
                 </form>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {stories.length > 0 && (
@@ -461,8 +443,6 @@ export default async function BusinessPage({
             )}
           </div>
         )}
-
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
 
         {yt && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -655,7 +635,7 @@ export default async function BusinessPage({
         )}
       </div>
 
-      <div className="action-bar">
+      {(l.bookable || whatsapp || phone || l.owner_id || map) && <div className="action-bar">
         {l.owner_id ? (
           <form action={startConversation} style={{ display: 'contents' }}>
             <input type="hidden" name="kind" value="listing" />
@@ -664,18 +644,18 @@ export default async function BusinessPage({
               <Icon name="chat" size={22} />
             </button>
           </form>
-        ) : (
-          <a className="sq" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener" aria-label="Escribir por WhatsApp">
-            <Icon name="chat" size={22} />
+        ) : whatsapp ? (
+          <a className="sq" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp">
+            <WhatsAppMark size={22} />
           </a>
-        )}
-        <a className="sq" href={phone ? `tel:+${phone}` : '#resenas'} aria-label="Llamar">
-          <Icon name="phone" size={22} />
-        </a>
-        <a className="cta" href={l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : '#resenas'}>
-          {l.bookable ? 'Reservar ahora' : 'Contactar'}
-        </a>
-      </div>
+        ) : null}
+        {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
+        {l.bookable || whatsapp || phone || l.owner_id ? (
+          <a className="cta" href={l.bookable ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
+            {l.bookable ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+          </a>
+        ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
+      </div>}
     </div>
   );
 }
