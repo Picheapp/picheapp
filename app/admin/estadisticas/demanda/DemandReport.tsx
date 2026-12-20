@@ -17,6 +17,7 @@ export default function DemandReport({period,tab,demand,acquisition,fixture=fals
  const b=fixture?'/qa-demand-fixture':'/admin/estadisticas/demanda';
  const label = tab==='búsqueda'?'Búsquedas sin resolver':'Origen de las visitas';
  const totalAcq=acquisition?.reduce((n,r)=>n+r.sessions,0)??null;
+ const channels=acquisition ? new Set(acquisition.map(r=>`${r.source}:${r.medium}`)).size : null;
  return <div className={styles.shell}>
   <header className={styles.hero}>
    <span>{fixture?'VISTA DE PRUEBA · DATOS DE EJEMPLO':'ANALÍTICA PRIVADA · PICHEA'}</span>
@@ -40,17 +41,17 @@ export default function DemandReport({period,tab,demand,acquisition,fixture=fals
     <Sec title="Dónde conviene aumentar la oferta">
      {demand?.segments.length ? <ul className={styles.ranking}>{demand.segments.map(x=>{
       const category=categories.find(c=>c.slug===x.category)?.label ?? 'Categoría sin identificar';
-      return <li key={`${x.category}:${x.town}`}><strong>{category}</strong><span>{x.town||'Pueblo sin identificar'}</span><small>{x.noResults} sin resultados · {x.noOpen} sin apertura · {x.opened} con apertura</small></li>;
+      return <li key={`${x.category}:${x.town}`}><strong>{category}</strong><span>{x.town?x.town.replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase()):'Pueblo sin identificar'}</span><small>{x.noResults} sin resultados · {x.noOpen} sin apertura · {x.opened} con apertura</small></li>;
      })}</ul> : <p>{demand?'Todavía no hay datos suficientes por pueblo y categoría. Cada grupo requiere al menos 3 búsquedas medidas.':'No se pudo cargar el periodo completo. No se muestran cifras parciales.'}</p>}
      {!!demand?.pending&&<p>{demand.pending} búsquedas recientes aún están en observación.</p>}
     </Sec>
    </>:<>
     <BigStats items={[
      {label:'Sesiones con origen medido',value:stat(totalAcq),hint:'Primera entrada por pestaña con medición aceptada'},
-     {label:'Fuentes y medios',value:stat(acquisition?.length??null),hint:'No cuenta instalaciones ni clics de Search Console'},
+     {label:'Canales distintos',value:stat(channels),hint:'No cuenta instalaciones ni clics de Search Console'},
     ]}/>
     <Sec title="Canales registrados">
-      {acquisition?.length ? <ul className={styles.ranking}>{acquisition.map(x=><li key={`${x.source}:${x.medium}:${x.campaign}`}><strong>{labels[x.source]||x.source} · {labels[x.medium]||x.medium}</strong><span>{x.campaign?`Campaña: ${x.campaign}`:'Sin campaña etiquetada'}</span><small>{stat(x.sessions)} {x.sessions===1?'sesión':'sesiones'}</small></li>)}</ul>:
+      {acquisition?.length ? <ul className={styles.ranking}>{acquisition.map(x=><li key={`${x.source}:${x.medium}:${x.campaign}`}><strong>{labels[x.source]||x.source}{x.source!==x.medium&&x.source!=='pichea_qr'&&x.medium!=='unknown'?` · ${labels[x.medium]||x.medium}`:''}</strong><span>{x.campaign?`Campaña: ${x.campaign}`:'Sin campaña etiquetada'}</span><small>{stat(x.sessions)} {x.sessions===1?'sesión':'sesiones'}</small></li>)}</ul>:
       <p>{acquisition?'Aún no hay sesiones atribuibles con permiso.':'No se pudo cargar el periodo completo. No se muestran cifras parciales.'}</p>}
     </Sec>
    </>}
