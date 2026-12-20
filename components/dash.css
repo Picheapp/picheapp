@@ -159,14 +159,16 @@ html.dark .admin-business-filters a.on { background: var(--red); color: #fff; bo
   .admin-business-photo { width: 78px; height: 92px; border-radius: 12px; }
   .admin-business-heading { flex-direction: row; align-items: flex-start; gap: 12px; }
   .admin-business-title .t { font-size: 18px; }
+  .admin-expanded-preview { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .admin-expanded-body { padding: 14px; }
   .admin-business-views { flex: 0 0 auto; white-space: nowrap; }
 }
 @media (min-width: 1024px) {
   html:not(.app-mode) .app-content .admin-business-title .t { font-size: 20px; }
   html:not(.app-mode) .app-content .admin-business-about { -webkit-line-clamp: 3; font-size: 14px; }
-  html:not(.app-mode) .app-content .admin-expanded-preview { grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); }
-  html:not(.app-mode) .app-content .admin-expanded-cover { min-height: 220px; }
-  html:not(.app-mode) .app-content .admin-expanded-body { padding: 20px 24px 20px 0; }
+  html:not(.app-mode) .app-content .admin-expanded-preview { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  html:not(.app-mode) .app-content .admin-expanded-cover { min-height: 144px; }
+  html:not(.app-mode) .app-content .admin-expanded-body { padding: 14px; }
 }
 .hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .hub a { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
