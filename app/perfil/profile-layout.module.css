@@ -65,7 +65,7 @@
   white-space: nowrap;
 }
 
-.profileShortcuts { margin: 0 20px 16px; min-width: 0; }
+.profileShortcuts { margin: 8px 20px 16px; min-width: 0; }
 .profileShortcuts h2 { margin: 0 0 9px; font-size: 16px; font-weight: 850; }
 .quickIcons, .sectionLinks { display: grid; gap: 6px; }
 .quickIcons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -75,7 +75,7 @@
   background: var(--bg); color: var(--text); font-size: 11px; font-weight: 750;
   text-decoration: none; overflow-wrap: anywhere;
 }
-.quickIcons a { flex-direction: column; justify-content: center; min-height: 66px; text-align: center; }
+.quickIcons a { flex-direction: column; justify-content: center; min-height: 66px; text-align: center; font-size: clamp(9px, 2.65vw, 11px); letter-spacing: normal; }
 .quickIcons :global(.dt-ic) {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
   background: #e8f1ff; color: #204fa6; flex: none;
