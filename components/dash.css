@@ -153,9 +153,10 @@ html.dark .admin-business-filters a.on { background: var(--red); color: #fff; bo
   .admin-quick-actions .btn-s { font-size: 12px; }
 }
 @media (min-width: 761px) {
-  .admin-business-card { padding: 18px; gap: 18px; }
-  .admin-business-preview { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; }
-  .admin-business-photo { width: 112px; height: 112px; border-radius: 13px; }
+  .admin-business-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(315px, calc((100% - 28px) / 3))), 1fr)); }
+  .admin-business-card { padding: 14px; gap: 14px; grid-template-rows: 1fr auto auto; }
+  .admin-business-preview { grid-template-columns: 78px minmax(0, 1fr); gap: 11px; }
+  .admin-business-photo { width: 78px; height: 92px; border-radius: 12px; }
   .admin-business-heading { flex-direction: row; align-items: flex-start; gap: 12px; }
   .admin-business-title .t { font-size: 18px; }
   .admin-business-views { flex: 0 0 auto; white-space: nowrap; }

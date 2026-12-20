@@ -19,3 +19,9 @@ test('rating metadata, address and moderation actions do not share columns', () 
   assert.match(css, /\.admin-business-address \{[^}]*overflow-wrap:\s*anywhere/);
   assert.doesNotMatch(css, /\.admin-business-card\s*\{[^}]*200px/);
 });
+
+test('only the admin business list gains up to three responsive columns', () => {
+  const css = read('components/dash.css');
+  assert.match(css, /\.admin-business-list \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(css, /@media \(min-width: 761px\) \{\s*\.admin-business-list \{[^}]*repeat\(auto-fit,\s*minmax\(min\(100%,\s*max\(315px,\s*calc\(\(100% - 28px\) \/ 3\)\)\),\s*1fr\)\)/);
+});
