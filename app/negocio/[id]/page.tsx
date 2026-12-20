@@ -35,7 +35,7 @@ import DealCard from '@/components/DealCard';
 import { activeAds, adHref } from '@/lib/ads';
 import { CTA_LABEL } from '@/lib/adFormats';
 import { getCommunity, reviewSignals, publicAuthors } from '@/lib/community';
-import Community, { ReportContent, CommunityNotice } from './Community';
+import Community, { CheckInBanner, ReportContent, CommunityNotice } from './Community';
 import ReviewMedia from './ReviewMedia';
 import { getReviewMedia } from '@/lib/review-media';
 import { voteHelpful } from '@/app/actions/community';
@@ -255,6 +255,7 @@ export default async function BusinessPage({
             {map && <a href="#ubicacion"><Icon name="pin" size={19} /> Ubicación</a>}
           </div>
         )}
+        <CheckInBanner id={l.id} data={community} code={comunidad}/>
         <nav className={`${styles.sectionNav} ${profile.nav}`} aria-label="Secciones del negocio">
           <a href="#informacion">Información</a>
           {hasHours && <a href="#horario">Horario</a>}
@@ -263,7 +264,7 @@ export default async function BusinessPage({
           {(offers.length > 0 || deals.length > 0) && <a href="#ofertas">Ofertas</a>}
           {portfolio.length > 0 && <a href="#portafolio">Portafolio</a>}
           <a href="#resenas">Reseñas</a>
-          {community.ready && <a href="#comunidad">Mis lugares</a>}
+          {community.ready && <a href="#colecciones">Mis lugares</a>}
           {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
@@ -483,9 +484,9 @@ export default async function BusinessPage({
         </div>}
         {portfolio.length>0&&<div id="portafolio" style={{scrollMarginTop:90}}><h2 style={{fontSize:19,marginBottom:12}}>Trabajos realizados</h2><div className="ops-grid">{portfolio.map(item=><article className="ops-card" key={item.id}><img src={item.photo_url} alt={item.title} className="ops-portfolio-photo" loading="lazy"/><span className="ops-pill">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}</article>)}</div></div>}
         <Community id={l.id} owner={Boolean(l.owner_id)} data={community} code={comunidad}/>
-        <div id="resenas" style={{ scrollMarginTop:90, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="row between">
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Reseñas</span>
+        <div id="resenas" className={styles.reviewsBlock}>
+          <div className={styles.reviewsBar}>
+            <div className={styles.reviewsTitle}><span aria-hidden="true"><Icon name="star" size={23}/></span><div><h2>Reseñas</h2><p>Experiencias de quienes ya visitaron.</p></div></div>
             {reviews.length > 0 && (
               <span className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
                 <Stars n={avg} /> {avg.toFixed(1)}
@@ -515,7 +516,7 @@ export default async function BusinessPage({
             </div>
           )}
           {resena==='revision'&&<div className="info">Tu edición se guardó. La reseña continúa bajo revisión.</div>}
-          {reviews.length === 0 && <div className="info">Todavía no hay reseñas. ¡Sé el primero!</div>}
+          {reviews.length === 0 && <div className={styles.reviewsEmpty}><div><strong>Todavía no hay reseñas</strong><p>¿Ya visitaste este lugar? Cuéntanos cómo te fue.</p></div><a href="#escribir-resena">Escribir reseña</a></div>}
           {reviews.map((r) => (
             <div key={r.id} className="info" style={{ background: '#fff', border: '1px solid #E6EAF0', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row between">
@@ -544,7 +545,7 @@ export default async function BusinessPage({
               {community.signedIn && !signals[r.id]?.own && <ReportContent listingId={l.id} refId={r.id} kind="review"/>}
             </div>
           ))}
-          <form action={addReview} className="panel" style={{ gap: 10 }}>
+          <form id="escribir-resena" action={addReview} className="panel" style={{ gap: 10, scrollMarginTop: 90 }}>
             <input type="hidden" name="listing_id" value={l.id} />
             <h3>Escribe tu reseña</h3>
             <div className="rate-pick" role="radiogroup" aria-label="Estrellas">

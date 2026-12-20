@@ -15,6 +15,7 @@ export const COMMUNITY_MESSAGES: Record<string,string> = {
   pregunta:'Enviamos tu pregunta al negocio. Se publicará cuando la responda.',
   guardado:'Guardado en tu colección.',
   visita:'Visita añadida a tu historial privado.',
+  'visita-error':'No pudimos registrar tu visita. Intenta de nuevo.',
   turno:'Ya estás en la lista de espera. Consulta aquí el estado de tu turno.',
   'turno-existe':'Ya tienes un turno activo en este negocio.',
   actualizado:'Cambios guardados.',
@@ -34,27 +35,57 @@ export function ReportContent({listingId,refId,kind}:{listingId:string;refId:str
     <button type="submit" className={styles.secondary}>Enviar reporte</button>
   </form></details>;
 }
+export function CheckInBanner({id,data,code}:{id:string;data:CommunityData;code?:string}) {
+  if (!data.ready) return null;
+  const login = '/entrar?next='+encodeURIComponent('/negocio/'+id+'#check-in');
+  return <section id="check-in" className={styles.checkIn} aria-labelledby="listing-check-in-title">
+    <div className={styles.checkInHead}>
+      <span className={styles.checkInIcon} aria-hidden="true"><Icon name={data.visited?'check':'pin'} size={24}/></span>
+      <div><span className={styles.checkInEyebrow}>Tu visita</span><h2 id="listing-check-in-title">Check-in</h2>
+        <p>¿Ya llegaste? Guarda la visita solo para ti.</p></div>
+    </div>
+    <div className={styles.checkInActions}>
+      {data.visited ? <span className={styles.checkInDone}><Icon name="check" size={17}/> Visita registrada hoy</span> :
+        data.signedIn ? <form action={logVisit}>
+          <input type="hidden" name="listing_id" value={id}/>
+          <button type="submit" className={styles.checkInButton}>Hacer check-in <Icon name="chevron" size={14}/></button>
+        </form> : <Link href={login} className={styles.checkInButton}>Hacer check-in <Icon name="chevron" size={14}/></Link>}
+      {data.signedIn && <Link className={styles.history} href="/perfil/colecciones#visitas">Historial privado</Link>}
+    </div>
+    {(code==='visita'||code==='visita-error') && <div className={styles.checkInFeedback}><CommunityNotice code={code}/></div>}
+  </section>;
+}
+
 export default function Community({id,owner,data,code}:{id:string;owner:boolean;data:CommunityData;code?:string}) {
   if (!data.ready) return null;
   const login = '/entrar?next='+encodeURIComponent('/negocio/'+id);
   const listing = <input type="hidden" name="listing_id" value={id}/>;
   return (
     <section id="comunidad" className={styles.community} aria-label="Comunidad">
-      <CommunityNotice code={code}/>
+      {code!=='visita'&&code!=='visita-error'&&<CommunityNotice code={code}/>}
       <div className={styles.tools}>
-        <div className={styles.card}>
-          <div className={styles.head}><span className={styles.icon}><Icon name="grid" size={20}/></span><div><h3>Mis colecciones</h3><p>Organiza lugares que quieres visitar.</p></div></div>
+      <div id="preguntas" className={`${styles.card} ${styles.questionsCard}`}>
+        <div className={styles.head}><span className={styles.icon} aria-hidden="true"><Icon name="chat" size={22}/></span><div><p className={styles.eyebrow}>Antes de ir</p><h3>Preguntas y respuestas</h3><p>Consulta detalles directamente con el negocio.</p></div></div>
+        {owner ? data.signedIn ? <details className={styles.ask}><summary className={styles.questionButton}><Icon name="chat" size={16}/> Hacer una pregunta</summary>
+          <form action={askQuestion} className={styles.form}>{listing}
+            <label htmlFor="community-question">Tu pregunta</label>
+            <textarea id="community-question" name="question" rows={3} required minLength={10} maxLength={500} placeholder="¿Tienen estacionamiento?"/>
+            <p>Evita incluir teléfonos, direcciones privadas o información personal.</p>
+            <button className={styles.primary} type="submit">Enviar pregunta</button>
+          </form></details> : <Link href={'/entrar?next='+encodeURIComponent('/negocio/'+id+'#preguntas')} className={styles.questionButton}><Icon name="chat" size={16}/> Hacer una pregunta</Link>
+          : <p className={styles.ownerNotice}>Este negocio todavía no ha reclamado este perfil.</p>}
+        {data.questions.length===0 && <div className={styles.emptyQuestions}><strong>Todavía no hay respuestas</strong><p>{owner?'Puedes preguntar por estacionamiento, métodos de pago o disponibilidad.':'Cuando el negocio responda una pregunta, aparecerá aquí.'}</p></div>}
+        {data.questions.map(q=><article className={styles.question} key={q.id}><h4>{q.question}</h4><div className={styles.answer}><strong>Respuesta del negocio</strong><p>{q.answer}</p></div>{data.signedIn&&<ReportContent listingId={id} refId={q.id} kind="question"/>}</article>)}
+        {data.pending.map(q=><div className={styles.question} key={q.id}><strong>{q.question}</strong><p>Pendiente de respuesta (solo visible para ti y el negocio).</p></div>)}
+      </div>
+        <div id="colecciones" className={`${styles.card} ${styles.collectionsCard}`}>
+          <div className={styles.head}><span className={styles.icon}><Icon name="heart" size={20}/></span><div><h3>Guarda este lugar</h3><p>Tenlo a mano para tu próxima visita.</p></div></div>
           {data.signedIn ? <details><summary className={styles.secondary}>Guardar en una colección</summary><form action={saveToCollection} className={styles.form}>{listing}
             {data.collections.length>0 && <><label htmlFor="collection-id">Colección existente</label><select id="collection-id" name="collection_id" defaultValue=""><option value="">Escoge una colección</option>{data.collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></>}
             <label htmlFor="collection-name">O crea una nueva</label><input id="collection-name" name="name" maxLength={60} placeholder="Mis favoritos de San Juan"/>
             <button type="submit" className={styles.primary}>Guardar lugar</button>
           </form></details> : <Link href={login} className={styles.secondary}>Entrar para guardar</Link>}
           <Link className={styles.link} href="/perfil/colecciones">Ver mis colecciones</Link>
-        </div>
-        <div className={styles.card}>
-          <div className={styles.head}><span className={styles.icon}><Icon name="pin" size={20}/></span><div><h3>Estuve aquí</h3><p>Guarda tu visita de forma privada.</p></div></div>
-          {data.visited ? <span className={styles.status}><Icon name="check" size={16}/> Visita registrada hoy</span> : data.signedIn ? <form action={logVisit}>{listing}<button className={styles.secondary} type="submit">Registrar visita</button></form> : <Link href={login} className={styles.secondary}>Entrar para registrar</Link>}
-          <Link className={styles.link} href="/perfil/colecciones#visitas">Ver mi historial</Link>
         </div>
       </div>
       {(data.waitlistEnabled || data.turn) && <div id="espera" className={styles.card}>
@@ -63,14 +94,6 @@ export default function Community({id,owner,data,code}:{id:string;owner:boolean;
         : data.signedIn ? <form action={joinWaitlist} className={styles.form}>{listing}<label htmlFor="community-guests">Cantidad de personas</label><select id="community-guests" name="guests" defaultValue="2">{Array.from({length:20},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select><button type="submit" className={styles.primary}>Unirme a la lista</button></form>
         : <Link href={login} className={styles.primary}>Entrar para unirme</Link>}
       </div>}
-      <div id="preguntas" className={styles.card}>
-        <div className={styles.head}><span className={styles.icon}><Icon name="chat" size={20}/></span><div><h3>Preguntas y respuestas</h3><p>Resuelve tus dudas antes de ir.</p></div></div>
-        {data.questions.length===0 && <p className={styles.empty}>Todavía no hay preguntas respondidas.</p>}
-        {data.questions.map(q=><article className={styles.question} key={q.id}><h4>{q.question}</h4><div className={styles.answer}><strong>Respuesta del negocio</strong><p>{q.answer}</p></div>{data.signedIn&&<ReportContent listingId={id} refId={q.id} kind="question"/>}</article>)}
-        {data.pending.map(q=><div className={styles.question} key={q.id}><strong>{q.question}</strong><p>Pendiente de respuesta (solo visible para ti y el negocio).</p></div>)}
-        {owner ? data.signedIn ? <details><summary className={styles.secondary}>Hacer una pregunta</summary><form action={askQuestion} className={styles.form}>{listing}<label htmlFor="community-question">Tu pregunta</label><textarea id="community-question" name="question" rows={3} required minLength={10} maxLength={500} placeholder="¿Tienen estacionamiento?"/><p>Evita incluir teléfonos, direcciones privadas o información personal.</p><button className={styles.primary} type="submit">Enviar pregunta</button></form></details>
-        : <Link href={login} className={styles.secondary}>Entrar para preguntar</Link> : <p>El negocio todavía no ha reclamado este perfil.</p>}
-      </div>
     </section>
   );
 }

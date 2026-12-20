@@ -98,7 +98,7 @@ export async function logVisit(f: FormData) {
   const { c, se, id, path } = await listingContext(f);
   const { error } = await c.from('place_visits').upsert({ listing_id: id, user_id: se.user.id, visit_date: prDate() }, { onConflict: 'user_id,listing_id,visit_date', ignoreDuplicates: true });
   revalidatePath(collectionURL);
-  feedback(path, error ? 'db' : 'visita', '#comunidad');
+  feedback(path, error ? 'visita-error' : 'visita', '#check-in');
 }
 export async function deleteVisit(f: FormData) {
   const se = await requireSession(collectionURL), c = db();
