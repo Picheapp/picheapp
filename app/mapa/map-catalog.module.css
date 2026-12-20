@@ -1,0 +1,12 @@
+.viewport { position: relative; }
+.areaSearch { position: absolute; z-index: 650; left: 50%; top: 12px; transform: translateX(-50%); border: 1px solid #a8b3c6; border-radius: 999px; background: #fff; color: #15213a; box-shadow: 0 2px 9px #10182845; padding-inline: 13px; white-space: nowrap; min-height: 44px; font-weight: 750; }
+.clusterLabel { background: transparent !important; color: white !important; font-size: 12px !important; font-weight: 800 !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; pointer-events: none !important; }
+.clusterLabel:before { display: none !important; }
+.selection { border: 1px solid #a0aec7; border-radius: 14px; padding: 12px; }
+.selection ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 10px 0 0; max-height: 250px; overflow: auto; }
+.selection li { display: grid; gap: 4px; padding-block: 6px; }
+.selection a { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.selection button, .result button { min-height: 44px; }
+.result button { width: fit-content; margin-top: 6px; }
+.result a:hover { text-decoration: underline; }
+.areaSearch:focus-visible, .selection :is(a,button):focus-visible, .result :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

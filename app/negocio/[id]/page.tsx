@@ -497,7 +497,7 @@ export default async function BusinessPage({
           </div>
         ))}
 
-        {taskCategory && <div className={styles.quoteCallout}>
+        {taskCategory && <div id="cotizar" className={styles.quoteCallout}>
           <div><h3>¿Necesitas presupuestos?</h3><p>Describe tu trabajo y recibe cotizaciones de profesionales en Pichea.</p></div>
           <Link className={styles.primary} href={`/tareas/nueva?category=${encodeURIComponent(taskCategory.slug)}&town=${encodeURIComponent(l.town)}`}>Pedir cotizaciones</Link>
         </div>}

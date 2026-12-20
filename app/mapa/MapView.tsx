@@ -2,16 +2,19 @@
 
 import CatIcon from '@/components/CatIcon';
 
-import { useEffect, useRef, useState } from 'react';
-import { agendaCategory, groupEventPins, matchesFilter, type EventPin } from './event-pins';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { agendaCategory, matchesFilter, type EventPin } from './event-pins';
 import { openState, type Week } from '@/lib/hours';
+
+import { clusterPins, isPinInArea, mapDistanceText, type MapArea } from './map-catalog';
+import styles from './map-catalog.module.css';
 
 type BusinessPin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean; week?: Week | null; kind: 'business'; href: string };
 export type Pin = BusinessPin | EventPin;
 
-type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; bindPopup: (h: string) => LeafletLayer };
-type Bounds = { contains: (ll: [number, number]) => boolean };
-type LeafletMap = { setView: (c: [number, number], z: number) => void; remove: () => void; getBounds: () => Bounds; fitBounds: (points: [number, number][], options: { padding: [number, number]; maxZoom: number }) => void; on: (ev: string, fn: () => void) => void };
+type LeafletLayer = { remove: () => void; addTo: (m: unknown) => LeafletLayer; on: (event: string, fn: () => void) => LeafletLayer; bindTooltip: (label: string, options: Record<string, unknown>) => LeafletLayer };
+type Bounds = { getWest: () => number; getSouth: () => number; getEast: () => number; getNorth: () => number };
+type LeafletMap = { setView: (c: [number, number], z: number) => void; remove: () => void; getBounds: () => Bounds; getZoom: () => number; fitBounds: (points: [number, number][], options: { padding: [number, number]; maxZoom: number }) => void; on: (ev: string, fn: () => void) => void };
 type L = {
   map: (el: HTMLElement, o: Record<string, unknown>) => LeafletMap;
   tileLayer: (u: string, o: Record<string, unknown>) => LeafletLayer;
@@ -34,8 +37,16 @@ function loadLeaflet(): Promise<L> {
   });
 }
 
-function esc(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+function readArea(map: LeafletMap): MapArea {
+  const b = map.getBounds();
+  return { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
+}
+
+function km(a: [number, number], b: [number, number]) {
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const sin = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(sin));
 }
 
 export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
@@ -43,19 +54,52 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
   const map = useRef<LeafletMap | null>(null);
   const layers = useRef<LeafletLayer[]>([]);
   const lib = useRef<L | null>(null);
+  const manualArea = useRef(false);
   const [cat, setCat] = useState('');
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [radius, setRadius] = useState(10);
-  const [inView, setInView] = useState<string[]>([]);
+  const [area, setArea] = useState<MapArea | null>(null);
+  const [view, setView] = useState<MapArea | null>(null);
+  const [zoom, setZoom] = useState(9);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [locateMessage, setLocateMessage] = useState('');
+  const [showMore, setShowMore] = useState(false);
   const [openNow, setOpenNow] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 60_000);
     return () => clearInterval(t);
   }, []);
-  const isOpen = (p: Pin) => Boolean(p.kind === 'business' && p.week && openState(p.week, new Date())?.open);
+  const results = useMemo(() => {
+    const now = new Date();
+    // tick updates computed hours while the map is left open.
+    void tick;
+    const visible = pins.filter(p => matchesFilter(p, cat, openNow, hit => Boolean(hit.kind === 'business' && hit.week && openState(hit.week, now)?.open)));
+    if (me) return visible.map(p => ({ p, d: km(me, [p.lat, p.lng]) })).filter(x => x.d <= radius).sort((a,b) => a.d - b.d);
+    return visible.filter(p => !area || err || isPinInArea(p, area)).map(p => ({ p, d: -1 }));
+  }, [pins, cat, openNow, tick, me, radius, area, err]);
+  const eventCount = results.filter(({ p }) => p.kind === 'event').length;
+  const businessCount = results.length - eventCount;
+  const shown = showMore ? results : results.slice(0, 40);
+  const hasEvents = pins.some(p => p.kind === 'event');
+  const cards = selected.flatMap(id => {
+    const hit = results.find(x => x.p.id === id);
+    return hit ? [hit.p] : [];
+  });
+  const pendingArea = Boolean(view && (!area || Object.keys(view).some(k => Math.abs(view[k as keyof MapArea] - area[k as keyof MapArea]) > 0.0001)));
+
+  function selectArea() {
+    const current = map.current;
+    if (!current) return;
+    manualArea.current = true;
+    setMe(null);
+    setArea(readArea(current));
+    setSelected([]);
+    setShowMore(false);
+    setLocateMessage('');
+  }
 
   useEffect(() => {
     let alive = true;
@@ -67,11 +111,12 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
         map.current.setView([18.22, -66.45], 9);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map.current);
         const sync = () => {
-          const b = map.current?.getBounds();
-          if (b) setInView(pins.filter((p) => b.contains([p.lat, p.lng])).map((p) => p.id));
+          const current = map.current;
+          if (current) { setView(readArea(current)); setZoom(current.getZoom()); }
         };
         map.current.on('moveend', sync);
         sync();
+        setArea(readArea(map.current));
         setReady(true);
       })
       .catch(() => setErr(true));
@@ -84,40 +129,41 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
 
   useEffect(() => {
     const L = lib.current;
-    if (!ready || !L || !map.current) return;
-    layers.current.forEach((l) => l.remove());
-    layers.current = groupEventPins(pins.filter((p) => matchesFilter(p, cat, openNow, isOpen)))
-      .map((group) => {
-        const p = group[0];
-        let popup: string;
-        if (p.kind === 'event') {
-          const title = group.length > 1 ? `${group.length} eventos · ${esc(p.town)}` : esc(p.town);
-          const items = group.map((item) => item.kind === 'event'
-            ? `<li><a href="${esc(item.href)}">${esc(item.name)}</a><br/><small>${esc(item.when)} · ${esc(item.venue)}</small></li>` : '').join('');
-          popup = `<b>${title}</b><br/><small>Ubicación aproximada: centro del pueblo</small><ul style="padding-left:16px;max-height:170px;overflow:auto">${items}</ul>`;
-        } else {
-          popup = `<b>${esc(p.name)}</b><br/>${esc(p.type)} · ${esc(p.town)}${p.approximate ? '<br/><small>Ubicación aproximada: centro del pueblo</small>' : ''}<br/><a href="${esc(p.href)}">Ver negocio →</a>`;
-        }
-        return L.circleMarker([p.lat, p.lng], { radius: group.length > 1 ? 11 : 8, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: 0.95 })
-          .addTo(map.current)
-          .bindPopup(popup);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, cat, pins, openNow, tick]);
+    const current = map.current;
+    if (!ready || !L || !current) return;
+    layers.current.forEach(l => l.remove());
+    layers.current = clusterPins(results.map(({ p }) => p), zoom).map(group => {
+      const first = group[0];
+      const many = group.length > 1;
+      const point: [number, number] = many
+        ? [group.reduce((n,p) => n + p.lat, 0) / group.length, group.reduce((n,p) => n + p.lng, 0) / group.length]
+        : [first.lat, first.lng];
+      const layer = L.circleMarker(point, { radius: many ? 15 : 8, color: '#fff', weight: 2, fillColor: many ? '#243755' : first.color, fillOpacity: 0.94 })
+        .addTo(current).on('click', () => setSelected(group.map(p => p.id)));
+      return many ? layer.bindTooltip(String(group.length), { permanent: true, direction: 'center', className: styles.clusterLabel, opacity: 1 }) : layer;
+    });
+  }, [ready, results, zoom]);
 
   useEffect(() => {
     // In the all-island view, selecting Events should bring even the outer towns into view.
-    if (!ready || me || cat !== agendaCategory) return;
+    if (!ready || me || manualArea.current || cat !== agendaCategory) return;
     const eventPoints = pins.filter(p => p.kind === 'event').map((p): [number, number] => [p.lat, p.lng]);
-    if (eventPoints.length) map.current?.fitBounds(eventPoints, { padding: [24, 24], maxZoom: 10 });
+    if (eventPoints.length && map.current) {
+      map.current.fitBounds(eventPoints, { padding: [24, 24], maxZoom: 10 });
+      setArea(readArea(map.current));
+    }
   }, [ready, cat, pins, me]);
 
   function locate() {
-    navigator.geolocation?.getCurrentPosition((pos) => {
+    if (!navigator.geolocation) { setLocateMessage('Tu navegador no comparte ubicación. Puedes buscar moviendo el mapa.'); return; }
+    navigator.geolocation.getCurrentPosition((pos) => {
       const p: [number, number] = [pos.coords.latitude, pos.coords.longitude];
       setMe(p);
+      setSelected([]);
+      setShowMore(false);
+      setLocateMessage('');
       map.current?.setView(p, 12);
-    });
+    }, () => setLocateMessage('No pudimos ver tu ubicación. Mueve el mapa o permite el acceso e intenta de nuevo.'));
   }
 
   // Desde "Cerca de mí" en el inicio: centrar sin activar filtros.
@@ -130,37 +176,17 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
-  const km = (a: [number, number], b: [number, number]) => {
-    const R = 6371;
-    const dLat = ((b[0] - a[0]) * Math.PI) / 180;
-    const dLng = ((b[1] - a[1]) * Math.PI) / 180;
-    const x = Math.sin(dLat / 2) ** 2 + Math.cos((a[0] * Math.PI) / 180) * Math.cos((b[0] * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(x));
-  };
-  const visible = pins.filter((p) => matchesFilter(p, cat, openNow, isOpen));
-  const results = me
-    ? visible
-        .map((p) => ({ p, d: km(me, [p.lat, p.lng]) }))
-        .filter((x) => x.d <= radius)
-        .sort((a, b) => a.d - b.d)
-    : visible.filter((p) => err || inView.includes(p.id)).map((p) => ({ p, d: -1 }));
-  const eventCount = results.filter(({ p }) => p.kind === 'event').length;
-  const businessCount = results.length - eventCount;
-  let businessShown = 0;
-  const shown = results.filter(({ p }) => p.kind === 'event' || ++businessShown <= 40);
-  const hasEvents = pins.some((p) => p.kind === 'event');
-
   return (
     <>
-      <div className="map-cats" role="tablist" aria-label="Categorías en el mapa">
-        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => setCat('')} aria-pressed={!cat}>
+      <div className="map-cats" role="group" aria-label="Categorías en el mapa">
+        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => { setCat(''); setSelected([]); setShowMore(false); }} aria-pressed={!cat}>
           <span style={{ background: '#000', color: '#fff' }}>
             <CatIcon name="grid" size={24} />
           </span>
           <small>Todo</small>
         </button>
         {cats.map((c) => (
-          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => setCat(cat === c.slug ? '' : c.slug)} aria-pressed={cat === c.slug}>
+          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => { setCat(cat === c.slug ? '' : c.slug); setSelected([]); setShowMore(false); }} aria-pressed={cat === c.slug}>
             <span style={{ background: c.bg, color: c.fg }}>
               <CatIcon name={c.icon} size={24} />
             </span>
@@ -168,7 +194,27 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
           </button>
         ))}
       </div>
-      <div ref={el} className="map-box" />
+      <div className={styles.viewport}>
+        <div ref={el} className="map-box" aria-label="Mapa interactivo de Puerto Rico" />
+        {ready && <button type="button" className={styles.areaSearch} onClick={selectArea}>
+          Buscar en esta zona{pendingArea && <span aria-hidden="true"> •</span>}
+        </button>}
+      </div>
+      {cards.length > 0 && <aside className={styles.selection} aria-label="Selección del mapa">
+        <div className="row between">
+          <strong>{cards.length > 1 ? cards.length + ' lugares en este grupo' : cards[0].name}</strong>
+          <button type="button" className="pill-btn" onClick={() => setSelected([])}>Cerrar</button>
+        </div>
+        {cards.length > 1 && cards.some(p => p.lat !== cards[0].lat || p.lng !== cards[0].lng) && (
+          <button type="button" className="pill-btn" onClick={() => map.current?.fitBounds(cards.map(p => [p.lat, p.lng]), { padding: [32, 32], maxZoom: 16 })}>Acercar grupo</button>
+        )}
+        <ul>{cards.map(p => <li key={p.id}>
+          {cards.length > 1 && <strong>{p.name}</strong>}
+          <span>{p.type} · {p.town}{p.kind === 'event' ? ' · ' + p.venue + ' · ' + p.when : ''}</span>
+          {p.approximate && <small>Ubicación aproximada por pueblo</small>}
+          <a href={p.href} aria-label={p.kind === 'event' ? 'Ver evento: ' + p.name : 'Ver negocio: ' + p.name}>{p.kind === 'event' ? 'Ver evento' : 'Ver negocio'} →</a>
+        </li>)}</ul>
+      </aside>}
       {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
       <div className="row gap-8">
         <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
@@ -187,6 +233,8 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
           </select>
         )}
       </div>
+      {locateMessage && <p className="sub" role="status">{locateMessage}</p>}
+      {me && results.some(({ p }) => p.approximate) && <p className="sub">Los puntos aproximados se incluyen por centro del pueblo, sin distancia exacta.</p>}
       {openNow && hasEvents && <p className="sub">«Abierto ahora» solo filtra negocios. Los eventos siguen visibles.</p>}
       <div className="section-title">
         <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : err ? 'Resultados disponibles' : 'En esta zona del mapa'}</h2>
@@ -200,19 +248,27 @@ export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: str
         </p>
       )}
       <div className="list">
-        {shown.map(({ p, d }) => (
-          <a key={p.id} href={p.href} className="drow">
+        {shown.map(({ p, d }) => {
+          const distance = mapDistanceText(d, p.approximate);
+          return <article key={p.id} className={'drow ' + styles.result}>
             <div className="top">
-              <span className="t">{p.name}</span>
-              {d >= 0 && <span className="m">{p.kind === 'event' ? '≈ ' : ''}{d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`}</span>}
+              <a href={p.href} className="t">{p.name}</a>
+              {distance && <span className="m">{distance}</span>}
             </div>
             <span className="m">
               {p.type} · {p.town}
-              {p.kind === 'event' && ` · ${p.when} · ${p.venue} · Ubicación aproximada por pueblo`}
+              {p.kind === 'event' && ' · ' + p.when + ' · ' + p.venue}
+              {p.approximate && ' · Ubicación aproximada por pueblo'}
             </span>
-          </a>
-        ))}
+            {ready && <button type="button" className="pill-btn" aria-label={'Ver en mapa: ' + p.name} onClick={() => {
+              setSelected([p.id]);
+              const current = map.current;
+              if (current) current.setView([p.lat, p.lng], Math.max(current.getZoom(), 13));
+            }}>Ver en mapa</button>}
+          </article>;
+        })}
       </div>
+      {!showMore && results.length > shown.length && <button type="button" className="pill-btn" onClick={() => setShowMore(true)}>Ver los {results.length} resultados</button>}
     </>
   );
 }

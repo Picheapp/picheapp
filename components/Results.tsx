@@ -4,7 +4,11 @@ import type { DbListing, Rating } from '@/lib/db';
 import { categories } from '@/lib/data';
 import { FEATURES } from '@/lib/features';
 import { activeCount, applyFilters, myPoint, PAGE_SIZE, type FilterParams } from '@/lib/filters';
-import { ListingRow } from './ListingCard';
+import { Stars } from './ListingCard';
+import BrowseActionCard from './BrowseActionCard';
+import OpenBadge from './OpenBadge';
+import { weekOf } from '@/lib/hours';
+import { validPoint } from '@/lib/towns';
 import NearMeButton from './NearMeButton';
 import ResultsMap, { type MapPin } from './ResultsMap';
 import Icon from './Icon';
@@ -133,7 +137,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
       lat: h.coords![0],
       lng: h.coords![1],
       color: categories.find((c) => c.slug === h.l.category)?.fg || '#2b2b2b',
-      approximate: !(h.l.lat != null && h.l.lng != null && Number.isFinite(Number(h.l.lat)) && Number.isFinite(Number(h.l.lng))),
+      approximate: !validPoint(h.l.lat, h.l.lng),
     }));
   const chip = (key: keyof FilterParams, label: string, value = '1') => {
     const on = sp[key] === value;
@@ -184,9 +188,15 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
 
         {shown.length > 0 ? (
           <div className="list">
-            {shown.map((h) => (
-              <ListingRow key={h.l.id} l={h.l} rating={h.rating} km={h.km} />
-            ))}
+            {shown.map(({ l, rating, km }) => {
+              const service = categories.find(c => c.slug === l.category)?.section === 'servicios';
+              const week = weekOf(l);
+              const point = validPoint(l.lat, l.lng);
+              const location = [l.town, point && km != null ? km.toLocaleString('es-PR', { maximumFractionDigits: km < 10 ? 1 : 0 }) + ' km' : !point ? 'Ubicación aproximada' : null].filter(Boolean).join(' · ');
+              return <BrowseActionCard key={l.id} kind={service ? 'service' : 'business'} href={'/negocio/' + l.id + (l.bookable ? '#reservar' : service ? '#cotizar' : '')} title={l.name} town={location} photo={l.photo_url} badge={l.verified ? 'Verificado' : undefined} description={l.type}
+                status={rating?.count || week ? <><Stars r={rating} /><OpenBadge week={week} /></> : 'Horario no confirmado'}
+                action={l.bookable ? 'Reservar' : service ? 'Cotizar' : 'Ver negocio'} />;
+            })}
           </div>
         ) : n > 0 ? (
           <div className="empty">

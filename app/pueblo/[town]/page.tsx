@@ -5,6 +5,7 @@ import { ListingRow } from '@/components/ListingCard';
 import { Sec } from '@/components/Dash';
 import { getListings } from '@/lib/db';
 import { TOWNS, townSlug } from '@/lib/towns';
+import { guidePaths } from '@/lib/editorial-guides';
 
 export const revalidate = 600;
 
@@ -28,6 +29,7 @@ export default async function Pueblo({ params }: { params: Promise<{ town: strin
     <>
       <TopBar title={n} back="/explorar" />
       <Sec title={`Negocios en ${n}`} right={<span className="sub">{items.length}</span>} last>
+        {town === 'san-juan' && <p><Link href={guidePaths.restaurants}>Guía de restaurantes en San Juan</Link></p>}
         {items.length === 0 ? (
           <div className="panel">
             <p>Todavía no hay negocios en {n}. ¿Tienes uno?</p>

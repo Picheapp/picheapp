@@ -9,7 +9,12 @@ export const metadata = { title: 'Pedir un servicio — Pichea' };
 
 export default async function NuevaTarea({ searchParams }: { searchParams: Promise<{ error?: string; category?: string; town?: string }> }) {
   const { error, category, town } = await searchParams;
-  await requireSession('/tareas/nueva');
+  const requestedCategory = TASK_CATS.some(c => c.slug === category) ? category : undefined;
+  const requestedTown = town?.slice(0, 80);
+  const next = new URLSearchParams();
+  if (requestedCategory) next.set('category', requestedCategory);
+  if (requestedTown) next.set('town', requestedTown);
+  await requireSession(next.size ? `/tareas/nueva?${next}` : '/tareas/nueva');
   return (
     <>
       <TopBar title="Pedir un servicio" back="/tareas" />
@@ -22,7 +27,7 @@ export default async function NuevaTarea({ searchParams }: { searchParams: Promi
           </div>
           <div className="field">
             <label htmlFor="category">Tipo de servicio</label>
-            <select id="category" name="category" defaultValue={TASK_CATS.some(c=>c.slug===category)?category:'handyman'}>
+            <select id="category" name="category" defaultValue={requestedCategory ?? 'handyman'}>
               {TASK_CATS.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.label}
@@ -33,7 +38,7 @@ export default async function NuevaTarea({ searchParams }: { searchParams: Promi
           <div className="row gap-8">
             <div className="field" style={{ flex: 1 }}>
               <label htmlFor="town">Pueblo</label>
-              <input id="town" name="town" defaultValue={town?.slice(0,80) || ''} maxLength={80} placeholder="Carolina" />
+              <input id="town" name="town" defaultValue={requestedTown || ''} maxLength={80} placeholder="Carolina" />
             </div>
             <div className="field" style={{ width: 140 }}>
               <label htmlFor="budget">Presupuesto ($)</label>
