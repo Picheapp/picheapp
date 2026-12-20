@@ -70,7 +70,7 @@ export default function DemandCapture({category,town,hasResults,firstPage}:{cate
    const node=event.target instanceof Element ? event.target.closest('a[href]') : null;
    if(!node?.closest('[data-demand-results]')) return;
    const href=node.getAttribute('href') ?? '';
-   if(!/^\/(negocio|eventos)\/[^/]+\/?(?:[?#].*)?$/.test(href)) return;
+   if(!/^\/(negocio|eventos|cartelera|ofertas|clasificados)\/[^/]+\/?(?:[?#].*)?$/.test(href)) return;
    opened=true;send({kind:'demand_open_v1',token,visitor,category,town});
   };
   document.addEventListener('click',record,true);

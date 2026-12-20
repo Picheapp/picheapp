@@ -4,6 +4,8 @@ import { Chip, Empty, Sec } from '@/components/Dash';
 import Off from '@/components/Off';
 import { featureOn, db, fdate, money } from '@/lib/auth';
 import { TASK_CATS, tcat } from '@/lib/market';
+import { AREA_METRO_TOWNS, SERVICE_PRO_PILOT } from '@/lib/service-pro-quotes';
+import styles from './[id]/quote-comparison.module.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Servicios y tareas — Pichea', description: 'Publica lo que necesitas y recibe cotizaciones de profesionales en Puerto Rico.' };
@@ -40,6 +42,28 @@ export default async function Tareas({ searchParams }: { searchParams: Promise<{
           ¿Qué necesitas? Pide cotizaciones gratis
         </Link>
       </header>
+      <Sec>
+        <section className={styles.pilot} aria-labelledby="service-pro-metro">
+          <h2 id="service-pro-metro">Servicios Pro · Área Metro</h2>
+          <p>¿Necesitas plomería, aire acondicionado o lavado a presión? Empieza tu solicitud con el servicio y el pueblo. La disponibilidad se confirma en cada cotización.</p>
+          <form action="/tareas/nueva" method="get" className={styles.pilotForm}>
+            <div className="field">
+              <label htmlFor="pilot-service">Servicio</label>
+              <select id="pilot-service" name="category" required>
+                {SERVICE_PRO_PILOT.map((service) => <option key={service.slug} value={service.slug}>{service.label}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pilot-town">Pueblo</label>
+              <select id="pilot-town" name="town" required defaultValue="">
+                <option value="" disabled>Escoge tu pueblo</option>
+                {AREA_METRO_TOWNS.map((town) => <option key={town}>{town}</option>)}
+              </select>
+            </div>
+            <button type="submit" className={`cta ${styles.pilotSubmit}`}>Empezar solicitud</button>
+          </form>
+        </section>
+      </Sec>
       <Sec>
         <div className="tabs">
           <Link href="/tareas" className={`pill-btn${!cat ? ' on' : ''}`} style={{ display: 'flex', alignItems: 'center' }}>

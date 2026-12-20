@@ -32,6 +32,7 @@ type Props = {
     /** Pichea cobra la reserva con tarjeta (ajuste del admin). */
     onlinePay?: boolean;
   };
+  showDetails?: boolean;
   /** días ocupados (confirmados) */
   busy?: string[];
   /** horas tomadas por fecha */
@@ -66,7 +67,7 @@ function Submit({ label }: { label: string }) {
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
-export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }: Props) {
+export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, showDetails = true }: Props) {
   const mode: BookingMode = listing.mode || 'day';
   const tabs = listing.bookable ? ['Reservar', 'Info'] : ['Info'];
   const [tab, setTab] = useState(tabs[0]);
@@ -360,7 +361,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
       {tab === 'Info' && (
         <div id={listing.bookable ? undefined : 'reservar'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="info">{listing.about || 'Este negocio todavía no ha añadido su descripción.'}</div>
-          {listing.week ? (
+          {showDetails && (listing.week ? (
             <div className="info hours-box">
               <strong>Horario</strong>
               <ul className="hours-list">
@@ -378,13 +379,13 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
               <br />
               {listing.hours}
             </div>
-          ) : null}
-          {listing.website && (
+          ) : null)}
+          {showDetails && listing.website && (
             <a className="info" href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="noopener" style={{ fontWeight: 700, color: '#2b2b2b' }}>
               Sitio web ↗
             </a>
           )}
-          {listing.address && (
+          {showDetails && listing.address && (
             <div className="info">
               <strong>Dirección</strong>
               <br />

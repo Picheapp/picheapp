@@ -1,11 +1,13 @@
 import {T,Tx,LanguageToggle,LocalDate} from '@/components/I18n';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import BrowseActionCard from '@/components/BrowseActionCard';
 import { Empty, Sec } from '@/components/Dash';
 import Off from '@/components/Off';
 import EventCard from '@/app/cartelera/EventCard';
 import { events as editorialEvents } from '@/app/cartelera/events';
 import { sortUpcomingEvents } from '@/app/cartelera/editorial-list';
+import { guidePaths } from '@/lib/editorial-guides';
 import { featureOn, db, ftime, money } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +42,7 @@ export default async function Eventos() {
         <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}><T es="Conciertos, fiestas y actividades. Los eventos externos enlazan a la página oficial del vendedor." en="Concerts, parties and activities. External events link to the official seller’s website."/></p>
       </header>
       <Sec last>
+        <p><Link href={guidePaths.weekend}><T es="Ver la agenda de este fin de semana" en="See this weekend’s event guide" /></Link></p>
         {rows.length === 0 ? (
           <Empty cta={{ href: '/panel/evento', label: 'Publicar un evento' }}>Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.</Empty>
         ) : (
@@ -48,19 +51,10 @@ export default async function Eventos() {
               if (row.kind === 'editorial') return <EventCard key={`editorial-${row.event.slug}`} event={row.event} />;
               const e = row.event;
               return (
-              <Link key={`native-${row.event.id}`} href={`/eventos/${e.id}`} className="ccard">
-                <div className="ph" style={e.photo_url ? { backgroundImage: `url(${e.photo_url})`, aspectRatio: '16/9' } : { background: '#F1E8FD', color: '#6B21A8', aspectRatio: '16/9' }}>
-                  {!e.photo_url && 'TIX'}
-                </div>
-                <div className="bd">
-                  <span style={{ color: '#F52235', fontWeight: 800, fontSize: 12, textTransform: 'capitalize' }}><LocalDate value={e.starts_at}/></span>
-                  <b style={{ fontSize: 16 }}>{e.title}</b>
-                  <span>
-                    {e.venue}
-                    {e.town ? ` · ${e.town}` : ''} · {Number(e.price) > 0 ? money(e.price) : <T es="Gratis" en="Free"/>}
-                  </span>
-                </div>
-              </Link>
+              <BrowseActionCard key={`native-${e.id}`} kind="event" href={`/eventos/${e.id}`}
+                title={e.title} photo={e.photo_url} town={e.town} description={e.venue}
+                status={<LocalDate value={e.starts_at} />} price={Number(e.price) > 0 ? money(e.price) : 'Gratis'}
+                action="Ver evento" />
               );
             })}
           </div>
