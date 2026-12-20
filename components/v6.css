@@ -131,7 +131,7 @@ html.app-mode .app-content:has(> .page-banner) > .page-banner { order: 1; }
 
 /* Desktop only: avoid single-card rows in these two Home sections. */
 @media (min-width: 1024px) {
-  html:not(.app-mode) .hscroll.home-desktop-tiles {
+  html:not(.app-mode) .hscroll.home-desktop-tiles:is(.home-recommended-tiles,.home-event-tiles) {
     display: grid;
     grid-template-columns: repeat(var(--home-columns, 3), minmax(0, 1fr));
     gap: clamp(12px, 1.2vw, 18px);
