@@ -12,13 +12,20 @@ test('the signed-in profile greets the user before navigation and keeps a deskto
   assert.match(css, /\.layout > :global\(\.dtabs\.side\)[^{]*\{[^}]*grid-column: 1;[^}]*grid-row: 1 \/ span 2/);
 });
 
-test('profile groups are collapsed on overview and open the current group on other tabs', () => {
-  assert.match(page, /<DTabs\s+base="\/perfil"\s+tab=\{tab\}\s+collapseMobile/);
-  assert.match(dash, /open=\{!collapseMobile \|\| \(tab !== 'resumen' && group\.tabs\.some\(t => t\.key === tab\)\)\}/);
+test('the saved account name comes before the pass, and compact navigation follows the pass', () => {
+  assert.match(page, /<DashHero\s+title=\{<>\{se\.name\}<\/>\}/);
+  assert.match(page, /PICHEA PASS[\s\S]*?<ProfileShortcuts\b/);
+  assert.match(page, /<DTabs base="\/perfil" tab=\{tab\} tabs=\{profileTabs\} desktopOnly\s*\/>/);
+  assert.match(dash, /groups && !desktopOnly &&/);
 });
-
-test('profile greeting, account type and points summary follow the selected language', () => {
-  assert.match(page, /title=\{<T es=\{\x60Hola, \$\{se\.name\}\x60\} en=\{\x60Hi, \$\{se\.name\}\x60\}/);
+test('profile shortcuts keep four direct actions and the whole directory closed by default', () => {
+  const nav = read('app/perfil/ProfileShortcuts.tsx');
+  assert.match(nav, /\['reservas', 'favoritos', 'recompensas', 'ajustes'\]/);
+  assert.match(nav, /<details className=\{styles\.allSections\}>\s*<summary>\s*<T es="Ver todas las secciones" en="View all sections"/);
+  assert.match(nav, /dashboardTabGroups\('\/perfil', tabs\)/);
+  assert.match(nav, /group\.tabs\.map/);
+});
+test('profile account type and points summary follow the selected language', () => {
   assert.match(page, /subtitle=\{<><T es=\{ROLE_LABEL\[se\.profile\.role\]\} en=\{ROLE_EN\[se\.profile\.role\]\}/);
   assert.match(page, /en=\{\x60Level \$\{lv\.nameEn\}/);
   assert.match(page, /<T es=\{lv\.perk\} en=\{lv\.perkEn\}/);

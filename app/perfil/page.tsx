@@ -12,6 +12,7 @@ import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/mo
 import { levelOf } from '@/lib/offers';
 import styles from './profile-layout.module.css';
 import PushToggle from '@/components/PushToggle';
+import ProfileShortcuts from './ProfileShortcuts';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -115,11 +116,31 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = bookings.filter((b) => b.date >= today && b.status !== 'cancelled');
   const unread = notifs.filter((n) => !n.read).length;
+  const profileTabs = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
+    { key: 'trip', label: 'Pichea Trip', href: '/trip' },
+    { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
+    { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
+    { key: 'notificaciones', label: 'Avisos', badge: unread },
+    { key: 'reservas', label: 'Reservas', badge: upcoming.length },
+    { key: 'favoritos', label: 'Favoritos' },
+    { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
+    { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
+    { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
+    { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
+    { key: 'boletos', label: 'Boletos' },
+    { key: 'tareas', label: 'Servicios' },
+    { key: 'resenas', label: 'Reseñas' },
+    { key: 'busquedas', label: 'Búsquedas' },
+    { key: 'pagos', label: 'Pagos' },
+    { key: 'ajustes', label: 'Ajustes' },
+  ];
 
   return (
     <div className={styles.layout}>
       <DashHero
-        title={<T es={`Hola, ${se.name}`} en={`Hi, ${se.name}`}/>}
+        title={<>{se.name}</>}
         subtitle={<><T es={ROLE_LABEL[se.profile.role]} en={ROLE_EN[se.profile.role]}/> · {se.user.email}</>}
         s={se}
         active="/perfil"
@@ -133,64 +154,44 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           </Link>
         }
       />
-      <DTabs
-        base="/perfil"
-        tab={tab}
-        collapseMobile
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
-          { key: 'trip', label: 'Pichea Trip', href: '/trip' },
-          { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
-          { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
-          { key: 'notificaciones', label: 'Avisos', badge: unread },
-          { key: 'reservas', label: 'Reservas', badge: upcoming.length },
-          { key: 'favoritos', label: 'Favoritos' },
-          { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
-          { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
-          { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
-          { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
-          { key: 'boletos', label: 'Boletos' },
-          { key: 'tareas', label: 'Servicios' },
-          { key: 'resenas', label: 'Reseñas' },
-          { key: 'busquedas', label: 'Búsquedas' },
-          { key: 'pagos', label: 'Pagos' },
-          { key: 'ajustes', label: 'Ajustes' },
-        ]}
-      />
+      <DTabs base="/perfil" tab={tab} tabs={profileTabs} desktopOnly />
       <div className={styles.content}>
         {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
         {sp.ok && <Notice>Cambios guardados.</Notice>}
         {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
 
         {tab === 'resumen' && (
+          <Sec>
+            <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
+              <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
+              {(() => {
+                const lv = levelOf(se.profile.points);
+                return (
+                  <>
+                    <span style={{ fontSize: 14, fontWeight: 800 }}>
+                      <T
+                        es={`Nivel ${lv.name}${lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}`}
+                        en={`Level ${lv.nameEn}${lv.next ? ` · ${lv.next.min - se.profile.points} pts to ${lv.next.nameEn}` : ''}`}
+                      />
+                    </span>
+                    {lv.next && (
+                      <div className="st-progress" style={{ background: '#333' }}>
+                        <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
+                      </div>
+                    )}
+                    <span style={{ fontSize: 12, color: '#c9d4e3' }}><T es={lv.perk} en={lv.perkEn}/></span>
+                  </>
+                );
+              })()}
+              <span style={{ fontSize: 13, color: '#c9d4e3' }}><T es="Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt)." en="Earn points with confirmed bookings (+20), reviews (+10), coupons redeemed at businesses (+10), tickets (+5) and purchases ($1 = 1 pt)."/></span>
+            </div>
+          </Sec>
+        )}
+        <ProfileShortcuts tabs={profileTabs} tab={tab} />
+
+        {tab === 'resumen' && (
           <>
-            <Sec>
-              <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
-                <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
-                {(() => {
-                  const lv = levelOf(se.profile.points);
-                  return (
-                    <>
-                      <span style={{ fontSize: 14, fontWeight: 800 }}>
-                        <T
-                          es={`Nivel ${lv.name}${lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}`}
-                          en={`Level ${lv.nameEn}${lv.next ? ` · ${lv.next.min - se.profile.points} pts to ${lv.next.nameEn}` : ''}`}
-                        />
-                      </span>
-                      {lv.next && (
-                        <div className="st-progress" style={{ background: '#333' }}>
-                          <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
-                        </div>
-                      )}
-                      <span style={{ fontSize: 12, color: '#c9d4e3' }}><T es={lv.perk} en={lv.perkEn}/></span>
-                    </>
-                  );
-                })()}
-                <span style={{ fontSize: 13, color: '#c9d4e3' }}><T es="Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt)." en="Earn points with confirmed bookings (+20), reviews (+10), coupons redeemed at businesses (+10), tickets (+5) and purchases ($1 = 1 pt)."/></span>
-              </div>
-            </Sec>
             <Sec>
               <Kpis
                 items={[

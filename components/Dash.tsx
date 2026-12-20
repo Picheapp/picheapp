@@ -120,12 +120,12 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
 
-function TabIcon({ k }: { k: string }) {
+export function TabIcon({ k }: { k: string }) {
   const [kind, name] = TAB_ICONS[k] || ['i', 'grid'];
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub, collapseMobile }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; collapseMobile?: boolean }) {
+export function DTabs({ base, tabs, tab, sub, desktopOnly }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; desktopOnly?: boolean }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
   const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => {
     const current = tab === t.key ? 'page' as const : undefined;
@@ -156,11 +156,11 @@ export function DTabs({ base, tabs, tab, sub, collapseMobile }: { base: string; 
         {!sub && <span className="dt-head"><Tx text="Menú"/></span>}
         {renderGroups()}
       </nav>
-      {groups && (
+      {groups && !desktopOnly && (
         <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
           <p><T es="Secciones" en="Sections" /></p>
           {groups.map((group,i) => (
-            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open={!collapseMobile || (tab !== 'resumen' && group.tabs.some(t => t.key === tab))}>
+            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open>
               <summary><span className="dashboard-section-icon" aria-hidden="true"><Icon name={groupMarks[i % groupMarks.length]} size={17} /></span><Tx text={group.label} /></summary>
               <div className="dt-group-items">{links(group.tabs, true)}</div>
             </details>
