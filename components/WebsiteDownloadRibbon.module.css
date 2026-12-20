@@ -19,3 +19,19 @@
   .intro { min-height:26px; }
   .close { top:0; transform:none; }
 }
+/* One pass on the background only; the official store artwork stays still. */
+.ribbon::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(106deg,transparent 37%,#fff0 41%,#fff3 47%,#fff8 50%,#fff3 52%,transparent 59%) no-repeat;
+  background-size:300% 100%;
+  background-position:right center;
+  animation:ribbon-glare 1.4s ease-out .18s 1 forwards;
+}
+@keyframes ribbon-glare {
+  from { background-position:right center; }
+  to { background-position:left center; }
+}
+@media (prefers-reduced-motion: reduce) { .ribbon::before { display:none; } }
