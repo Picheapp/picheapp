@@ -3,6 +3,7 @@
 import { canManage } from '@/lib/team';
 import { REVIEW_BUCKET } from '@/lib/review-media';
 import { validRating } from '@/lib/community-rules';
+import { formatQuoteMessage, QUOTE_LIMITS } from '@/lib/service-pro-quotes';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
@@ -569,30 +570,55 @@ export async function createTask(f: FormData) {
 
 export async function sendQuote(f: FormData) {
   const id = s(f, 'task_id', 60);
+  if (!/^[0-9a-f-]{36}$/.test(id)) redirect('/tareas');
   const se = await requireSession(`/tareas/${id}`);
   const c = must(db());
-  const amount = num(f, 'amount');
+  const rawAmount = s(f, 'amount', 24);
+  const amount = /^\d+(?:[.,]\d{1,2})?$/.test(rawAmount) ? Number(rawAmount.replace(',', '.')) : 0;
   const { data: t } = await c.from('tasks').select('user_id,title,status').eq('id', id).maybeSingle();
-  if (!t || t.status !== 'open' || !amount) redirect(`/tareas/${id}?error=cotizacion`);
+  if (!t || t.status !== 'open' || amount <= 0 || amount > 10_000_000) redirect(`/tareas/${id}?error=cotizacion`);
   if (t.user_id === se.user.id) redirect(`/tareas/${id}?error=propia`);
-  await c
-    .from('quotes')
-    .upsert({ task_id: id, pro_id: se.user.id, pro_name: se.name, amount, message: s(f, 'message', 1000), status: 'pending' }, { onConflict: 'task_id,pro_id' });
-  await notify(t.user_id as string, `Nueva cotización de ${amount ? '$' + amount : ''} para "${t.title}"`, `/tareas/${id}`);
+  const scope = s(f, 'scope', QUOTE_LIMITS.scope);
+  const timing = s(f, 'timing', QUOTE_LIMITS.timing);
+  const notes = s(f, 'notes', QUOTE_LIMITS.notes);
+  const message = formatQuoteMessage({ scope, timing, notes }) || s(f, 'message', 1000);
+  const fields = { pro_name: se.name, amount, message };
+  const revised = await c.from('quotes').update(fields).eq('task_id', id).eq('pro_id', se.user.id)
+    .eq('status', 'pending').select('id').maybeSingle();
+  if (revised.error) redirect(`/tareas/${id}?error=cotizacion`);
+  if (!revised.data) {
+    const created = await c.from('quotes').insert({ ...fields, task_id: id, pro_id: se.user.id, status: 'pending' });
+    if (created.error) redirect(`/tareas/${id}?error=cotizacion`);
+  }
+  await notify(t.user_id as string, `Nueva cotización de ${amount} para "${t.title}"`, `/tareas/${id}`);
   redirect(`/tareas/${id}?cotizado=1`);
 }
 
 export async function acceptQuote(f: FormData) {
   const id = s(f, 'quote_id', 60);
   const se = await requireSession('/perfil?tab=tareas');
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
   const c = must(db());
-  const { data: q } = await c.from('quotes').select('id,task_id,pro_id,tasks(user_id,title)').eq('id', id).maybeSingle();
-  const task = (q as unknown as { tasks: { user_id: string; title: string } | null } | null)?.tasks;
-  if (!q || task?.user_id !== se.user.id) return;
-  await c.from('quotes').update({ status: 'rejected' }).eq('task_id', q.task_id).neq('id', id);
-  await c.from('quotes').update({ status: 'accepted' }).eq('id', id);
-  await c.from('tasks').update({ status: 'assigned' }).eq('id', q.task_id);
-  await notify(q.pro_id as string, `¡Aceptaron tu cotización para "${task?.title}"!`, `/tareas/${q.task_id}`);
+  const { data: q } = await c.from('quotes').select('id,task_id,pro_id,status,tasks(user_id,title,status)').eq('id', id).maybeSingle();
+  const task = (q as unknown as { tasks: { user_id: string; title: string; status: string } | null } | null)?.tasks;
+  if (!q || task?.user_id !== se.user.id || task.status !== 'open' || q.status !== 'pending' || se.user.id === q.pro_id) return;
+  // Claim only if still open, so competing acceptance requests cannot assign two quotes.
+  const claim = await c.from('tasks').update({ status: 'assigned' }).eq('id', q.task_id)
+    .eq('user_id', se.user.id).eq('status', 'open').select('id').maybeSingle();
+  if (claim.error || !claim.data) return;
+  const accepted = await c.from('quotes').update({ status: 'accepted' }).eq('id', id)
+    .eq('task_id', q.task_id).eq('status', 'pending').select('id').maybeSingle();
+  if (accepted.error) {
+    // The write may have reached the database. Do not reopen until the result is known.
+    redirect(`/tareas/${q.task_id}?error=aceptar`);
+  }
+  if (!accepted.data) {
+    await c.from('tasks').update({ status: 'open' }).eq('id', q.task_id)
+      .eq('user_id', se.user.id).eq('status', 'assigned');
+    redirect(`/tareas/${q.task_id}?error=aceptar`);
+  }
+  await c.from('quotes').update({ status: 'rejected' }).eq('task_id', q.task_id).eq('status', 'pending').neq('id', id);
+  await notify(q.pro_id as string, `¡Aceptaron tu cotización para "${task.title}"!`, `/tareas/${q.task_id}`);
   revalidatePath(`/tareas/${q.task_id}`);
 }
 
