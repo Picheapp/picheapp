@@ -21,3 +21,6 @@
 .details b{margin-inline-start:8px}
 :global(html.dark) .grid>div:not(.activity){background:#202739;color:#f1f5ff;border-color:#33405a}
 :global(html.dark) .grid small{color:#c5d4ef}
+.grid dt svg{vertical-align:-2px;margin-inline-end:3px}
+.grid .visits{background:#edf5ff;border-color:#d3e3ff}
+.grid .inventory{background:#edf9f4;border-color:#d0ebde;color:#185748}

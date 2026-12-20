@@ -65,9 +65,9 @@ export default function AdminMobilePulse() {
       </header>
       <dl className={styles.grid}>
         <div className={styles.activity}><dt><span aria-hidden="true" /> Actividad · últimos 5 min</dt><dd>{n(data?.observed)}</dd><small>Navegadores con actividad registrada</small></div>
-        <div><dt>Visitas hoy</dt><dd>{n(data?.visitsToday)}</dd><small>Una por sesión del navegador · hora PR</small></div>
-        <div className={styles.actions}><dt>Botones más usados</dt><dd>{data?.actions?.length ? data.actions[0].label : data?.actions ? 'Sin toques' : '—'}</dd><small>{data?.actions?.length ? `${n(data.actions[0].count)} toques · últimos 30 días` : 'Acciones en fichas · últimos 30 días'}</small></div>
-        <div><dt>Negocios publicados</dt><dd>{n(data?.published)}</dd><small>Fichas aprobadas</small></div>
+        <div className={styles.visits}><dt><Icon name="route" size={14} /> Visitas hoy</dt><dd>{n(data?.visitsToday)}</dd><small>Una por sesión del navegador · hora PR</small></div>
+        <div className={styles.actions}><dt><Icon name="filter" size={14} /> Botones más usados</dt><dd>{data?.actions?.length ? data.actions[0].label : data?.actions ? 'Sin toques' : '—'}</dd><small>{data?.actions?.length ? `${n(data.actions[0].count)} toques · últimos 30 días` : 'Acciones en fichas · últimos 30 días'}</small></div>
+        <div className={styles.inventory}><dt><Icon name="grid" size={14} /> Negocios publicados</dt><dd>{n(data?.published)}</dd><small>Fichas aprobadas</small></div>
       </dl>
       {!!data?.actions && data.actions.length > 1 && (
         <details className={styles.details}><summary>Ver otros botones del ranking</summary><ol>{data.actions.map(a=><li key={a.kind}>{a.label} <b>{n(a.count)}</b></li>)}</ol></details>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { T,Tx,LanguageToggle } from './I18n';
-import Icon from './Icon';
+import Icon, { type IconName } from './Icon';
 import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
 import './dash.css';
@@ -44,11 +44,11 @@ export function Chip({ status, label }: { status: string; label?: string }) {
 /** Accesos entre los paneles según el rol del usuario. */
 export function RoleChips({ s, active }: { s: Session; active: string }) {
   const items = [
-    { href: '/perfil', label: 'Mi cuenta', show: true },
-    { href: '/panel', label: 'Mi negocio', show: true },
-    { href: '/vender', label: 'Vendedor', show: true },
-    { href: '/admin', label: 'Admin', show: s.isAdmin },
-    { href: '/sistema', label: 'Sistema', show: s.isSys },
+    { href: '/perfil', label: 'Mi cuenta', icon: 'user', tone: 'blue', show: true },
+    { href: '/panel', label: 'Mi negocio', icon: 'grid', tone: 'mint', show: true },
+    { href: '/vender', label: 'Vendedor', icon: 'bag', tone: 'amber', show: true },
+    { href: '/admin', label: 'Admin', icon: 'check', tone: 'violet', show: s.isAdmin },
+    { href: '/sistema', label: 'Sistema', icon: 'sliders', tone: 'sky', show: s.isSys },
   ];
   const allowed = items.filter((i) => i.show);
   const links = allowed.map((i) => (
@@ -61,7 +61,11 @@ export function RoleChips({ s, active }: { s: Session; active: string }) {
       <div className="role-chips dashboard-desktop-panels">{links}</div>
       <nav className="dashboard-mobile-panels" aria-label="Cambiar panel">
         <span className="dashboard-mobile-panels-title"><T es="Mis paneles" en="My dashboards" /></span>
-        <div>{links}</div>
+        <div>{allowed.map(i => (
+          <Link key={i.href} href={i.href} prefetch={false} data-tone={i.tone} aria-current={active === i.href ? 'page' : undefined}>
+            <span className="dashboard-role-icon" aria-hidden="true"><Icon name={i.icon as IconName} size={18} /></span><Tx text={i.label} />
+          </Link>
+        ))}</div>
       </nav>
     </>
   );
@@ -111,7 +115,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
-  connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
+  mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
   busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
@@ -130,6 +134,8 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
       {t.badge ? <em>{t.badge}</em> : null}
     </Link>
   ));
+  const tones = ['blue','violet','mint','amber','sky'] as const;
+  const groupMarks: IconName[] = ['grid','star','pin','bag','sliders'];
   const renderGroups = () => groups ? groups.map((group) => (
     <div key={group.label} className="dt-group" role="group" aria-label={group.label}>
       <span className="dt-group-title" aria-hidden="true"><Tx text={group.label}/></span>
@@ -146,9 +152,9 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
       {groups && (
         <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
           <p><T es="Secciones" en="Sections" /></p>
-          {groups.map(group => (
-            <details key={group.label} className="dashboard-mobile-section" open>
-              <summary><Tx text={group.label} /></summary>
+          {groups.map((group,i) => (
+            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open>
+              <summary><span className="dashboard-section-icon" aria-hidden="true"><Icon name={groupMarks[i % groupMarks.length]} size={17} /></span><Tx text={group.label} /></summary>
               <div className="dt-group-items">{links(group.tabs, true)}</div>
             </details>
           ))}

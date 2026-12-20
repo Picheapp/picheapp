@@ -10,3 +10,8 @@
 .access-hub .access-hub-tiles a{min-height:58px;min-width:0;gap:7px;overflow-wrap:anywhere;font-size:13px}
 .access-hub-tiles svg{flex:none}
 .access-hub-shortcut-group summary:focus-visible{outline:2px solid #2670c6}
+
+.access-hub-shortcut-group[data-tone]{background:var(--tile-wash);border-color:var(--tile-line)}
+.access-hub-shortcut-group summary::after{margin-inline-start:auto}
+.access-hub .access-hub-tiles a{background:#fff;border-color:var(--tile-line);color:#172544}
+html.dark .access-hub .access-hub-tiles a{background:#222b3d;border-color:#41536f;color:#fff}

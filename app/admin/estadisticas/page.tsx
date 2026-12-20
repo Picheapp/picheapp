@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Icon, { type IconName } from '@/components/Icon';
 import { DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import { BigStats, DayChart, HBars, PeriodTabs } from '@/components/Charts';
 import { db, getSettings, money, requireAdmin } from '@/lib/auth';
@@ -149,12 +150,12 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
       <Sec title="Qué revisar">
         <nav className="stats-report-tiles" aria-label="Informes de estadísticas">
           {[
-            { href: '/admin/estadisticas/demanda', title: 'Búsquedas sin resolver', note: 'Demanda por municipio y categoría' },
-            { href: '/admin/estadisticas/resultados', title: 'Resultados y retención', note: 'Confirmaciones, canjes y anuncios' },
-            { href: '/admin/estadisticas/operaciones', title: 'Operaciones', note: 'Pendientes y antigüedad por cola' },
-            { href: '/admin/estadisticas/directorio', title: 'Salud del directorio', note: 'Fichas publicadas y qué les falta' },
-            { href: '/admin/estadisticas/demanda?vista=origen', title: 'De dónde llegan', note: 'Canales y campañas etiquetadas' },
-          ].map(r => <Link key={r.href} href={r.href} prefetch={false}><strong>{r.title}</strong><span>{r.note}</span></Link>)}
+            { href: '/admin/estadisticas/demanda', title: 'Búsquedas sin resolver', icon:'search', tone:'blue', note: 'Demanda por municipio y categoría' },
+            { href: '/admin/estadisticas/resultados', title: 'Resultados y retención', icon:'route', tone:'violet', note: 'Confirmaciones, canjes y anuncios' },
+            { href: '/admin/estadisticas/operaciones', title: 'Operaciones', icon:'check', tone:'amber', note: 'Pendientes y antigüedad por cola' },
+            { href: '/admin/estadisticas/directorio', title: 'Salud del directorio', icon:'grid', tone:'mint', note: 'Fichas publicadas y qué les falta' },
+            { href: '/admin/estadisticas/demanda?vista=origen', title: 'De dónde llegan', icon:'globe', tone:'sky', note: 'Canales y campañas etiquetadas' },
+          ].map(r => <Link key={r.href} href={r.href} data-tone={r.tone} prefetch={false}><span className="stats-report-icon" aria-hidden="true"><Icon name={r.icon as IconName} size={20} /></span><strong>{r.title}</strong><span>{r.note}</span></Link>)}
         </nav>
       </Sec>
 

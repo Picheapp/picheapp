@@ -101,3 +101,6 @@ html.dark .deal-card { background: #141414; border-color: #2a2a2a; color: #f2f2f
 .stats-report-tiles strong{font-size:13px}
 .stats-report-tiles span{font-size:12px;color:var(--muted)}
 .stats-report-tiles a:focus-visible{outline:2px solid #387bfa;outline-offset:2px}
+.stats-report-tiles .stats-report-icon{width:32px;height:32px;margin-bottom:2px}
+.stats-report-tiles a[data-tone]{background:var(--tile-wash);border-color:var(--tile-line)}
+html.dark .stats-report-tiles a[data-tone]{background:#202739;border-color:#3a4660}

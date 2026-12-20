@@ -20,9 +20,9 @@ export default function AccessHubTileMenu({ mode }: { mode: NonNullable<ReturnTy
   {es:'Negocios',en:'Businesses',links:[{href:'/panel',es:'Negocios asignados',en:'Assigned businesses',icon:'grid'}]},
  ];
  return <nav className="access-hub-shortcuts" aria-label="Secciones del panel">
-    {shortcuts.map(group=><details className="access-hub-shortcut-group" key={group.es} open>
-      <summary><T es={group.es} en={group.en}/></summary>
-      <div className="access-hub-tiles">{group.links.map(x=><Link key={x.href} href={x.href} prefetch={false}><Icon name={x.icon} size={19} /><T es={x.es} en={x.en}/></Link>)}</div>
+    {shortcuts.map((group,i)=><details className="access-hub-shortcut-group" data-tone={i===0?"blue":"violet"} key={group.es} open>
+      <summary><span className="access-hub-icon" aria-hidden="true"><Icon name={i===0?"grid":"user"} size={17} /></span><T es={group.es} en={group.en}/></summary>
+      <div className="access-hub-tiles">{group.links.map(x=><Link key={x.href} href={x.href} prefetch={false}><span className="access-hub-icon" aria-hidden="true"><Icon name={x.icon} size={19} /></span><T es={x.es} en={x.en}/></Link>)}</div>
     </details>)}
    </nav>;
 }
