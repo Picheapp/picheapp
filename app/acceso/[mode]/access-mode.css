@@ -15,3 +15,6 @@
 .access-hub-shortcut-group summary::after{margin-inline-start:auto}
 .access-hub .access-hub-tiles a{background:#fff;border-color:var(--tile-line);color:#172544}
 html.dark .access-hub .access-hub-tiles a{background:#222b3d;border-color:#41536f;color:#fff}
+
+.access-hub-shortcut-group.access-hub-preview { padding:8px; }
+.access-hub-preview p { margin:0 0 7px;font-size:13px;font-weight:800; }

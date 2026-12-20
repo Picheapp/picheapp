@@ -134,6 +134,8 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
       {t.badge ? <em>{t.badge}</em> : null}
     </Link>
   ));
+  const previewTabs = groups?.flatMap(group => group.tabs).slice(0, 2) ?? [];
+  const previewKeys = new Set(previewTabs.map(t => t.key));
   const tones = ['blue','violet','mint','amber','sky'] as const;
   const groupMarks: IconName[] = ['grid','star','pin','bag','sliders'];
   const renderGroups = () => groups ? groups.map((group) => (
@@ -151,13 +153,23 @@ export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardT
       </nav>
       {groups && (
         <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
-          <p><T es="Secciones" en="Sections" /></p>
-          {groups.map((group,i) => (
-            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open>
+          {previewTabs.length > 0 && <>
+            <p><T es="Accesos rápidos" en="Quick access" /></p>
+            <div className="dashboard-mobile-section dashboard-mobile-preview" data-tone="blue">
+              <div className="dt-group-items">{links(previewTabs, true)}</div>
+            </div>
+          </>}
+          {groups.some(group => group.tabs.some(t => !previewKeys.has(t.key))) && <p><T es="Más secciones" en="More sections" /></p>}
+          {groups.map((group,i) => {
+            const remaining = group.tabs.filter(t => !previewKeys.has(t.key));
+            if (!remaining.length) return null;
+            return (
+            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]}>
               <summary><span className="dashboard-section-icon" aria-hidden="true"><Icon name={groupMarks[i % groupMarks.length]} size={17} /></span><Tx text={group.label} /></summary>
-              <div className="dt-group-items">{links(group.tabs, true)}</div>
+              <div className="dt-group-items">{links(remaining, true)}</div>
             </details>
-          ))}
+            );
+          })}
         </nav>
       )}
     </>

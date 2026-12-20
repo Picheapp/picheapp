@@ -378,3 +378,5 @@ html.dark .dashboard-mobile-section a:not(.on) .dt-ic { color:#b4ccff; }
 .dashboard-mobile-panels .dashboard-role-icon { width:26px;height:26px; }
 html.dark .dashboard-mobile-section[data-tone],html.dark .access-hub-shortcut-group[data-tone] { background:#1b2132;border-color:#384764; }
 html.dark .dashboard-mobile-section a:not(.on) .dt-ic { color:var(--tile-ink); }
+
+.dashboard-mobile-section.dashboard-mobile-preview .dt-group-items { padding:8px; }
