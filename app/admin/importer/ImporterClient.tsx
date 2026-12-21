@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import googleMapsLogo from "./google-maps-attribution.png";
 import CommonsPhotoPreview from "./CommonsPhotoPreview";
+import { REVIEW_BATCH_LIMIT, selectAllPending } from "@/lib/importer/review-selection";
 import RefreshListings from "./RefreshListings";
 import DuplicateReview from "./DuplicateReview";
 import GoogleDraft from "./GoogleDraft";
@@ -135,6 +136,7 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
   }, [tab, loadQueue, loadHistory]);
 
   const visible = useMemo(() => onlyPhotos ? (queue ?? []).filter(photo) : (queue ?? []), [queue, onlyPhotos]);
+  const pendingBatch = useMemo(() => selectAllPending(visible), [visible]);
   const eligibleSelected = visible.filter(c => c.estado === "pendiente" && checked.has(c.id));
   const current = tab === "buscar" && run && !busy ? preview : tab === "pendientes" ? visible : queue;
   const pins = useMemo(() => (current ?? []).flatMap(pin), [current]);
@@ -148,7 +150,7 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
   const toggle = (id: string) => setChecked((previous) => {
     const next = new Set(previous);
     if (next.has(id)) next.delete(id);
-    else if (next.size < 200) next.add(id);
+    else if (next.size < REVIEW_BATCH_LIMIT) next.add(id);
     return next;
   });
 
@@ -297,9 +299,10 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
           {checked.size > eligibleSelected.length && <p className={styles.note}>Solo {eligibleSelected.length} de las {checked.size} marcadas se pueden guardar o publicar.</p>}
           <label className={styles.selectBox}><input type="checkbox" checked={onlyPhotos} disabled={busy} onChange={(e) => { setOnlyPhotos(e.target.checked); setChecked(new Set()); }} /> Mostrar solo fichas con foto autorizada</label>
           <div className={styles.actions}>
-            <button type="button" disabled={busy || !visible.some((p) => p.estado === "pendiente")} onClick={() => setChecked(new Set(visible.filter((p) => p.estado === "pendiente").slice(0, 200).map((p) => p.id)))}>Marcar nuevas <small>(hasta 200)</small></button>
-            <button type="button" disabled={!checked.size || busy} onClick={() => setChecked(new Set())}>Desmarcar</button>
+            <button type="button" disabled={busy || !pendingBatch.length} onClick={() => setChecked(new Set(pendingBatch))}>Seleccionar todo <small>({pendingBatch.length} pendientes)</small></button>
+            <button type="button" disabled={!checked.size || busy} onClick={() => setChecked(new Set())}>Desmarcar todo</button>
           </div>
+          {pendingBatch.length > 0 && <p className={styles.note}>Se marcan solo fichas pendientes de esta vista, hasta {REVIEW_BATCH_LIMIT}. No se publican ni se incluyen posibles duplicados.</p>}
           <div className={styles.actions}>
             <button type="button" className={styles.primary} disabled={!eligibleSelected.length || busy} onClick={() => void review("aprobar", true)}>Aprobar y publicar</button>
             <button type="button" disabled={!eligibleSelected.length || busy} onClick={() => void review("aprobar", false)}>Guardar como borrador</button>
@@ -309,7 +312,7 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
         <ImporterMiniMap pins={pins} total={current?.length ?? 0} loadingQueue={!queue && !queueError} />
       </div>
       {!queue && !queueError ? <p role="status">Cargando fichas…</p> : visible.length ? <div className={styles.cards}>
-        {visible.map((c) => <CandidateCard key={c.id} c={c} checked={checked.has(c.id)} toggle={() => toggle(c.id)} disabled={busy || (checked.size >= 200 && !checked.has(c.id))} onChanged={() => { setChecked(new Set()); setNotice("Sucursal devuelta a la bandeja. No se ha publicado."); void loadQueue(); }} onPhoto={() => void loadQueue()} />)}
+        {visible.map((c) => <CandidateCard key={c.id} c={c} checked={checked.has(c.id)} toggle={() => toggle(c.id)} disabled={busy || (checked.size >= REVIEW_BATCH_LIMIT && !checked.has(c.id))} onChanged={() => { setChecked(new Set()); setNotice("Sucursal devuelta a la bandeja. No se ha publicado."); void loadQueue(); }} onPhoto={() => void loadQueue()} />)}
       </div> : !queueError && <p className={styles.notice}>{onlyPhotos ? "No hay fichas con foto autorizada." : "No hay fichas por revisar."}</p>}
     </>}
 

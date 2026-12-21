@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { audit, db } from '@/lib/auth';
 import { adminId } from '@/lib/importer/admin';
+import { CATALOG_PAGE_SIZE, readCatalogPage } from '@/lib/importer/refresh-picker';
 import { leerWebOficialVerificada } from '@/lib/importer/web';
 import { compareListing, confirmedPatch, sameSource, searchText, sourceLink, type RefreshRow } from '@/lib/importer/refresh-plan';
 
@@ -13,7 +14,18 @@ export async function GET(req:Request) {
   if (!await adminId()) return jsonError('No autorizado.',401);
   const c=db();
   if (!c) return jsonError('No se pudo abrir el directorio.',503);
-  const term=searchText(new URL(req.url).searchParams.get('q'));
+  const params=new URL(req.url).searchParams;
+  if (params.get('catalog')==='1') {
+    const page=readCatalogPage(params.get('page'));
+    if (page===null) return jsonError('Página inválida.',400);
+    const start=page*CATALOG_PAGE_SIZE;
+    const {data,error}=await c.from('listings').select('id,name,town,website,status')
+      .in('status',statuses).order('name').order('id').range(start,start+CATALOG_PAGE_SIZE-1);
+    if (error) return jsonError('No se pudo cargar el listado de negocios.',503);
+    const listings=data??[];
+    return NextResponse.json({listings,nextPage:listings.length===CATALOG_PAGE_SIZE ? page+1 : null});
+  }
+  const term=searchText(params.get('q'));
   if (term.length<2) return NextResponse.json({listings:[]});
   const {data,error}=await c.from('listings').select('id,name,town,website,status')
     .in('status',statuses).ilike('name',`%${term}%`).order('name').limit(20);

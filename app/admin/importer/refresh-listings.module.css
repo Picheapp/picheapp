@@ -2,17 +2,17 @@
 .panel h2 { margin: 0; font-size: clamp(20px,4vw,28px); }
 .panel h3 { margin: 0; }
 .note { color:#465570; }
-.panel form { display:grid; gap:8px; margin:16px 0; max-width:660px; }
-.panel form label { font-weight:700; }
-.panel input:not([type="checkbox"]) { width:100%; min-height:44px; border:1px solid #a5b3cc; border-radius:9px; padding:8px 11px; }
+.panel form, .picker { display:grid; gap:8px; margin:16px 0; max-width:660px; }
+.panel form label, .picker label { font-weight:700; }
+.panel input:not([type="checkbox"]), .picker select { width:100%; min-height:44px; border:1px solid #a5b3cc; border-radius:9px; padding:8px 11px; }
 .panel button { width:fit-content; min-height:44px; border:1px solid #233e83; border-radius:9px; background:#234690; color:#fff; font-weight:700; padding:9px 13px; cursor:pointer; }
 .panel button:disabled { opacity:.55; cursor:wait; }
-.queueGrid { display:flex; gap:7px; flex-wrap:wrap; }
-.queueGrid button { color:#213e7d; background:#edf3ff; }
-.queueGrid [aria-pressed="true"] { background:#233e83; color:white; }
 .panel fieldset { min-width:0; margin:14px 0 4px; border:1px solid #dbe3f2; border-radius:12px; padding:12px; display:grid; gap:9px; }
 .panel legend { padding:0 6px; font-weight:700; }
 .candidate { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:start; min-width:0; border-radius:9px; padding:9px; background:#f3f6fb; overflow-wrap:anywhere; }
 .candidate input { margin-top:4px; }
 .candidate span { grid-column:2; }
 .proposal { color:#234690; font-weight:600; }
+.picker select { max-width:100%; min-width:0; background:#fff; color:#152440; }
+.picker p { margin:0; }
+.picker input:focus-visible, .picker select:focus-visible { outline:2px solid #234690; outline-offset:2px; }
