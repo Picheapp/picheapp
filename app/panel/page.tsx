@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
-import { deleteMyListing, setBookingStatus } from '@/app/actions';
+import { setBookingStatus } from '@/app/actions';
 import { couponAction, createCoupon, replyReview, reportReview } from '@/app/actions/more';
 import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
@@ -25,14 +25,16 @@ import { WHATSAPP_NUMBER } from '@/lib/config';
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = CompletableListing & { town?: string | null; address?: string | null; id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
+type L = CompletableListing & { town?: string | null; address?: string | null; id: string; owner_id: string | null; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
 type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean; paid: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
 type Conv = { id: string; subject: string; last_at: string };
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string }> }) {
+import { commentSpamMessage } from '@/lib/public-comment-spam';
+
+export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSession('/panel');
@@ -48,7 +50,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   if (c) {
     const { data } = await c
       .from('listings')
-      .select('id,name,town,address,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
+      .select('id,owner_id,name,town,address,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
     // Un plan vencido cuenta como Gratis en todo el panel.
@@ -132,6 +134,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       />
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Para publicarla de nuevo necesita aprobación de Administración.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar la ficha. Confirma que esté publicada y que tengas permiso para retirarla.</Notice>}
+      {tab === 'resenas' && (commentSpamMessage(sp.error) || sp.error === 'resena') &&
+        <Notice kind="err">{commentSpamMessage(sp.error) || 'No pudimos guardar tu respuesta. Intenta de nuevo.'}</Notice>}
 
       {tab === 'resumen' && (
         <>
@@ -317,7 +323,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   badges={l.plan !== 'free' ? <span className="admin-tag featured">{l.plan === 'premium' ? 'Premium' : 'Pro'}</span> : undefined}
                   actions={<>
                     <Link href={`/planes?negocio=${encodeURIComponent(l.id)}`} className="btn-s red">Destacar</Link>
-                    <ActBtn action={deleteMyListing} fields={{ id: l.id }} label="Borrar" kind="ghost" />
+                    {l.status === 'approved' && (se.isAdmin || l.owner_id === se.user.id) &&
+                      <Link href={`/panel/retirar/${encodeURIComponent(l.id)}`} prefetch={false} className="btn-s ghost">Retirar ficha</Link>}
                   </>}
                 />
               ))}

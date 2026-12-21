@@ -4,6 +4,7 @@ import { askQuestion, cancelWaitlist, joinWaitlist, logVisit, saveToCollection, 
 import type { CommunityData } from '@/lib/community';
 import { WAITLIST_LABELS } from '@/lib/community-rules';
 import styles from './community.module.css';
+import { commentSpamMessage } from '@/lib/public-comment-spam';
 
 export const COMMUNITY_MESSAGES: Record<string,string> = {
   db:'No pudimos completar la acción. Intenta de nuevo más tarde.',
@@ -25,7 +26,8 @@ export const COMMUNITY_MESSAGES: Record<string,string> = {
   reporte:'Reporte recibido. El equipo de Pichea lo revisará.',
 };
 export function CommunityNotice({code}:{code?:string}) {
-  return code && COMMUNITY_MESSAGES[code] ? <p role="status" className={styles.notice}>{COMMUNITY_MESSAGES[code]}</p> : null;
+  const message = code ? commentSpamMessage(code) || COMMUNITY_MESSAGES[code] : undefined;
+  return message ? <p role="status" className={styles.notice}>{message}</p> : null;
 }
 export function ReportContent({listingId,refId,kind}:{listingId:string;refId:string;kind:'review'|'question'}) {
   return <details className={styles.report}><summary>Reportar contenido</summary><form className={styles.form} action={reportCommunityContent}>

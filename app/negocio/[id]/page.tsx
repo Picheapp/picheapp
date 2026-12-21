@@ -1,3 +1,4 @@
+import { businessTrialEnabled } from '@/lib/business-trial';
 import { businessBadges } from '@/lib/business-badges';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
@@ -21,6 +22,8 @@ import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
 import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
+import BrandedBooking from './BrandedBooking';
+import { publicUrl } from '@/lib/public-sections';
 import ServiceCatalog from './ServiceCatalog';
 import FavButton from './FavButton';
 import Store from './Store';
@@ -51,9 +54,10 @@ import { townCoords } from '@/lib/towns';
 
 export const revalidate = 60;
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{vista?:string}> }) {
   const { id } = await params;
   const l = await getListing(id);
+  if ((await searchParams).vista === 'reservas') return { title: l ? `Reservas · ${l.name}` : 'Reservas', robots: { index:false, follow:false }, alternates: { canonical: publicUrl(`/negocio/${encodeURIComponent(id)}`) } };
   return {
     title: l ? `${l.name} — ${l.type} en ${l.town} | Pichea` : 'Pichea',
     description: l?.about?.slice(0, 155),
@@ -79,6 +83,8 @@ function youtubeId(url: string | null | undefined) {
 
 type Review = { id: string; user_id: string; user_name: string | null; rating: number; body: string; reply: string | null; created_at: string; r_service: number | null; r_quality: number | null; r_price: number | null };
 
+import { commentSpamMessage } from '@/lib/public-comment-spam';
+
 const ERR: Record<string, string> = {
   fecha: 'Escoge una fecha válida.',
   reserva: 'No pudimos enviar la reserva. Intenta otra vez.',
@@ -101,15 +107,18 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string }>;
+  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string; vista?: string }>;
 }) {
   const { id } = await params;
-  const { error, resena, reportado, comunidad } = await searchParams;
+  const { error, resena, reportado, comunidad, vista } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
   const acceptsBookings = acceptsPublicBookings(l);
 
   const db = createAdminClient();
+  const branded = vista === 'reservas';
+  if (branded && (!acceptsBookings || !db || !(await businessTrialEnabled()))) notFound();
+  let availabilityReady = Boolean(db);
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
@@ -121,6 +130,7 @@ export default async function BusinessPage({
       db.from('resources').select('id,name,kind').eq('listing_id', id).eq('active', true).order('sort'),
       db.from('products').select('id,name,price,stock,photo_url,description').eq('listing_id', id).eq('active', true).order('created_at'),
     ]);
+    availabilityReady = availabilityReady && !rs.error;
     resources = (rs.data as typeof resources) || [];
     const { data: sts } = await db.from('stories').select('id,url,kind,caption,listing_id').eq('listing_id', id).gt('expires_at', new Date().toISOString()).order('created_at');
     stories = (sts as StoryItem[]) || [];
@@ -132,8 +142,9 @@ export default async function BusinessPage({
       db.from('reviews').select('id,user_id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
       acceptsBookings
         ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
-        : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
+        : Promise.resolve({ error: null, data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
     ]);
+    availabilityReady = availabilityReady && !b.error;
     reviews = (r.data as Review[]) || [];
     const slotCount: Record<string, number> = {};
     const cap = Math.max(1, resources.length);
@@ -150,6 +161,32 @@ export default async function BusinessPage({
     }
     if (acceptsBookings && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
     busy = [...new Set(busy)];
+  }
+  const settings = acceptsBookings ? await getSettings() : null;
+  const bookingDetails = {
+    id: l.id,
+    about: l.about,
+    address: l.address,
+    bg: l.bg,
+    bookable: Boolean(acceptsBookings),
+    website: l.website,
+    mode: (l.booking_mode as BookingMode) || 'day',
+    slotMinutes: l.slot_minutes,
+    openHour: l.open_hour,
+    closeHour: l.close_hour,
+    priceDay: l.price_day ? Number(l.price_day) : null,
+    priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
+    priceFrom: l.price_from ? Number(l.price_from) : null,
+    extras: l.extras || [],
+    weekHours: l.limit_to_hours ? weekOf(l) : null,
+    resources,
+    services: (l.services || []).slice(0, 30),
+    onlinePay: settings?.booking_online_pay === 'on' && hasStripe(),
+  };
+  if (branded) {
+    if (!availabilityReady) return <section className="section"><h1>Reservas · {l.name}</h1><p>Ahora mismo no se pudo confirmar la disponibilidad. Intenta de nuevo antes de enviar una solicitud.</p><Link href={`/negocio/${encodeURIComponent(l.id)}`}>Ver ficha del negocio</Link></section>;
+    return <BrandedBooking name={l.name} id={l.id} town={l.town} photo={l.photo_url} error={error ? ERR[error] : undefined}
+      props={{ listing:bookingDetails, showDetails:false, busy, taken }} />;
   }
   const [community, signals, authors] = await Promise.all([getCommunity(id), reviewSignals(id, reviews), publicAuthors(reviews.map(r=>r.user_id))]);
   const portfolioResult=db?await db.from("listing_portfolio").select("id,title,category,description,photo_url").eq("listing_id",id).order("created_at",{ascending:false}).limit(30):null;
@@ -177,7 +214,7 @@ export default async function BusinessPage({
   const hasHours = Boolean(week || l.hours?.trim());
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
-  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
+  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), settings ?? getSettings()]);
 
   return (
     <div>
@@ -340,26 +377,7 @@ export default async function BusinessPage({
 
         <div id="informacion" style={{scrollMarginTop:90}}>
         {acceptsBookings ? <BusinessTabs
-          listing={{
-            id: l.id,
-            about: l.about,
-            address: l.address,
-            bg: l.bg,
-            bookable: Boolean(acceptsBookings),
-            website: l.website,
-            mode: (l.booking_mode as BookingMode) || 'day',
-            slotMinutes: l.slot_minutes,
-            openHour: l.open_hour,
-            closeHour: l.close_hour,
-            priceDay: l.price_day ? Number(l.price_day) : null,
-            priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
-            priceFrom: l.price_from ? Number(l.price_from) : null,
-            extras: l.extras || [],
-            weekHours: l.limit_to_hours ? weekOf(l) : null,
-            resources,
-            services: (l.services || []).slice(0, 30),
-            onlinePay: st.booking_online_pay === 'on' && hasStripe(),
-          }}
+          listing={bookingDetails}
           showDetails={false}
           busy={busy}
           taken={taken}
@@ -501,6 +519,7 @@ export default async function BusinessPage({
               ))}
             </div>
           )}
+          {commentSpamMessage(error) && <p className="info" role="alert">{commentSpamMessage(error)}</p>}
           {comunidad?.startsWith('archivo') && <CommunityNotice code={comunidad}/>}
           {resena === 'ok' && (
             <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>

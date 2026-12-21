@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ActBtn } from '@/components/Dash';
 import DashboardBusinessCard, { type DashboardBusiness } from '@/components/DashboardBusinessCard';
 import { adminListing } from '@/app/actions/more';
@@ -10,6 +11,7 @@ export default function AdminBusinessCard({ l }: { l: AdminBusinessListing }) {
     {l.featured && <span className="admin-tag featured">Destacado</span>}
     {!l.claimed && <span className="admin-tag">Sin reclamar</span>}
   </>} actions={<>
+        {l.status === 'approved' && <Link href={`/panel/retirar/${encodeURIComponent(l.id)}?origen=admin`} prefetch={false} className="btn-s ghost">Retirar ficha</Link>}
         {l.status === 'pending' ? <>
           <ActBtn action={adminListing} fields={{ id: l.id, action: 'approve' }} label="Aprobar" kind="green" />
           <ActBtn action={adminListing} fields={{ id: l.id, action: 'reject' }} label="Rechazar" kind="ghost" />
