@@ -12,6 +12,8 @@ import { validPoint } from '@/lib/towns';
 import NearMeButton from './NearMeButton';
 import ResultsMap, { type MapPin } from './ResultsMap';
 import Icon from './Icon';
+import { rentalRate } from '@/lib/rental-rate';
+import rent from './rental-results.module.css';
 
 type Props = {
   list: DbListing[];
@@ -22,6 +24,7 @@ type Props = {
   /** Parámetros propios de la página que se conservan (por ejemplo la búsqueda q). */
   keep?: Record<string, string | undefined>;
   empty?: React.ReactNode;
+  rentals?: boolean;
 };
 
 const SORTS: [string, string][] = [
@@ -121,7 +124,7 @@ function FilterForm({ base, keep, sp, id }: { base: string; keep: Record<string,
   );
 }
 
-export default function Results({ list, ratings, sp, base, keep = {}, empty }: Props) {
+export default function Results({ list, ratings, sp, base, keep = {}, empty, rentals = false }: Props) {
   const hits = applyFilters(list, ratings, sp);
   const pages = Math.max(1, Math.ceil(hits.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number(sp.p) || 1));
@@ -138,6 +141,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
       lng: h.coords![1],
       color: categories.find((c) => c.slug === h.l.category)?.fg || '#2b2b2b',
       approximate: !validPoint(h.l.lat, h.l.lng),
+      price: rentals ? rentalRate(h.l)?.marker : null,
     }));
   const chip = (key: keyof FilterParams, label: string, value = '1') => {
     const on = sp[key] === value;
@@ -150,7 +154,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
   };
 
   return (
-    <div className="results">
+    <div className={`results${rentals ? ` ${rent.layout}` : ''}`}>
       <aside className="results-side" aria-label="Filtros">
         <h2 className="results-side-title">Filtros</h2>
         <Suspense fallback={null}>
@@ -184,15 +188,23 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
             <b>{hits.length}</b> {hits.length === 1 ? 'resultado' : 'resultados'}
             {pages > 1 ? ` · página ${page} de ${pages}` : ''}
           </span>
+          {rentals && pins.length > 0 && <Link className={rent.mapLink} href="/mapa?categoria=alquileres"><Icon name="pin" size={16} /> Mapa de alquileres</Link>}
         </div>
 
         {shown.length > 0 ? (
-          <div className="list">
+          <div className={rentals ? rent.cards : "list"}>
             {shown.map(({ l, rating, km }) => {
               const service = categories.find(c => c.slug === l.category)?.section === 'servicios';
               const week = weekOf(l);
               const point = validPoint(l.lat, l.lng);
               const location = [l.town, point && km != null ? km.toLocaleString('es-PR', { maximumFractionDigits: km < 10 ? 1 : 0 }) + ' km' : !point ? 'Ubicación aproximada' : null].filter(Boolean).join(' · ');
+              if (rentals) {
+                const rate = rentalRate(l);
+                const path = '/negocio/' + encodeURIComponent(l.id);
+                return <BrowseActionCard key={l.id} kind="rental" href={path} title={l.name} town={location}
+                  photo={l.photo_url} badge={l.verified ? 'Verificado' : undefined} description={l.type}
+                  status={<Stars r={rating} />} price={rate?.label || 'Consultar precio'} action="Ver alquiler" />;
+              }
               return <BrowseActionCard key={l.id} kind={service ? 'service' : 'business'} href={'/negocio/' + l.id + (l.bookable ? '#reservar' : service ? '#cotizar' : '')} title={l.name} town={location} photo={l.photo_url} badge={l.verified ? 'Verificado' : undefined} description={l.type}
                 status={rating?.count || week ? <><Stars r={rating} /><OpenBadge week={week} /></> : 'Horario no confirmado'}
                 action={l.bookable ? 'Reservar' : service ? 'Cotizar' : 'Ver negocio'} />;
@@ -229,9 +241,10 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty }: P
         ) : null}
       </div>
 
-      <div className="results-map">
+      {(!rentals || pins.length > 0) && <div className="results-map">
+        {rentals && <p className={rent.mapNote}>Alquileres de esta página · tarifas desde, cuando están publicadas</p>}
         <ResultsMap pins={pins} me={me} />
-      </div>
+      </div>}
     </div>
   );
 }

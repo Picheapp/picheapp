@@ -49,13 +49,13 @@ function km(a: [number, number], b: [number, number]) {
   return 6371 * 2 * Math.asin(Math.sqrt(sin));
 }
 
-export default function MapView({ pins, cats }: { pins: Pin[]; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
+export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pin[]; initialCategory?: string; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const layers = useRef<LeafletLayer[]>([]);
   const lib = useRef<L | null>(null);
   const manualArea = useRef(false);
-  const [cat, setCat] = useState('');
+  const [cat, setCat] = useState(initialCategory);
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
   const [me, setMe] = useState<[number, number] | null>(null);

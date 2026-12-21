@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createBooking } from '@/app/actions';
 import { fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
+import calendar from './booking-calendar.module.css';
 import { weekLines, type Week } from '@/lib/hours';
 
 const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -80,6 +81,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
     return [...busyIn, ...extra];
   }, [busyIn, listing.weekHours]);
   const [day, setDay] = useState(0);
+  const [datePage, setDatePage] = useState(0);
   const [time, setTime] = useState('');
   const [nights, setNights] = useState(1);
   const [picked, setPicked] = useState<number[]>([]);
@@ -101,6 +103,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
     setDays(d);
     const free = d.findIndex((x) => !busy.includes(x.iso));
     setDay(free < 0 ? 0 : free);
+    setDatePage(free < 0 ? 0 : Math.floor(free / 14));
   }, [busy]);
 
   const slots = useMemo(() => makeSlots(listing.openHour ?? 9, listing.closeHour ?? 18, listing.slotMinutes ?? 60), [listing.openHour, listing.closeHour, listing.slotMinutes]);
@@ -131,7 +134,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
     setBkErr('');
     if (n > step) {
       if (step === 0 && services.length > 0 && svc < 0) return setBkErr('Escoge un servicio.');
-      if (step === 1 && !iso) return setBkErr('Escoge una fecha.');
+      if (step === 1 && (!iso || busy.includes(iso))) return setBkErr('Escoge una fecha.');
       if (step === 1 && mode === 'slot' && !time) return setBkErr('Escoge una hora.');
     }
     setStep(n);
@@ -239,29 +242,29 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
           {/* Paso 2: cuándo */}
           <div className="bk-step" hidden={step !== 1}>
             <span className="bk-title">{mode === 'range' ? '¿Qué día llegas o recoges?' : '¿Qué día?'}</span>
-            <div className="hscroll" style={{ gap: 8 }}>
-              {days.map((d, i) => {
-                const off = busy.includes(d.iso);
-                return (
-                  <button
-                    type="button"
-                    key={d.iso}
-                    className={`day${day === i ? ' on' : ''}`}
-                    style={{ width: 62, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined }}
-                    disabled={off}
-                    title={off ? 'No disponible' : undefined}
-                    onClick={() => setDay(i)}
-                  >
-                    <small>{d.dow}</small>
-                    <strong>{d.num}</strong>
-                  </button>
-                );
-              })}
+            <div className={calendar.calendar} aria-label="Calendario de fechas">
+              <div className={calendar.head}>
+                <button type="button" aria-label="Fechas anteriores" disabled={datePage === 0} onClick={() => setDatePage(p => p - 1)}>‹</button>
+                <span aria-live="polite">{days.length > 0 ? `Días ${datePage * 14 + 1}–${Math.min(days.length, (datePage + 1) * 14)} de ${days.length}` : 'Cargando fechas…'}</span>
+                <button type="button" aria-label="Próximas fechas" disabled={(datePage + 1) * 14 >= days.length} onClick={() => setDatePage(p => p + 1)}>›</button>
+              </div>
+              <div className={calendar.days}>
+                {days.slice(datePage * 14, (datePage + 1) * 14).map((d, i) => {
+                  const off = busy.includes(d.iso);
+                  const index = datePage * 14 + i;
+                  return <button type="button" key={d.iso} className={calendar.day}
+                    aria-label={d.label + (off ? ', no disponible' : '')} aria-pressed={day === index}
+                    disabled={off} onClick={() => setDay(index)}>
+                    <small>{d.dow}</small><strong>{d.num}</strong>
+                  </button>;
+                })}
+              </div>
+              <p className={calendar.caption}>{when ? `Seleccionado: ${when}.` : 'Escoge una fecha.'} Los días tachados no están disponibles.</p>
             </div>
             {mode === 'slot' && (
               <>
                 <span className="bk-title">¿A qué hora?</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
+                <div className={calendar.slots}>
                   {slots.map((sl) => {
                     const off = takenToday.includes(sl);
                     return (
