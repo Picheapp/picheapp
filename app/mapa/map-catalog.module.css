@@ -19,7 +19,14 @@
 .previewBody .approximate { font-size:10px; }
 @media (max-width:600px) { .selection { left:8px; bottom:27px; width:calc(100% - 16px); max-height:52%; scroll-margin-bottom:82px; } }
 .viewport :global(.leaflet-interactive[role="button"]:focus-visible) { outline:2px solid #0b244c; outline-offset:2px; }
-.result button { min-height: 44px; }
-.result button { width: fit-content; margin-top: 6px; }
+.result.result { --map-thumb: clamp(68px, 20vw, 108px); display:grid; grid-template-columns:var(--map-thumb) minmax(0,1fr); gap:12px; align-items:start; }
+.resultBody { display:grid; gap:5px; min-width:0; }
+.resultBody :global(.top) { flex-wrap:wrap; gap:4px 9px; }
+.resultBody :global(.t) { overflow-wrap:anywhere; }
+.resultBody :global(.top) :global(.m) { white-space:nowrap; }
+.resultMedia { width:100%; aspect-ratio:1; border-radius:12px; overflow:hidden; display:grid; place-items:center; background:#e0ebff; color:#264f95; }
+.resultMedia img { display:block; width:100%; height:100%; object-fit:cover; }
+.result button { min-height:44px; width:fit-content; max-width:100%; margin-top:3px; }
+@media (max-width:400px) { .result.result { padding:11px; gap:10px; } }
 .result a:hover { text-decoration: underline; }
 .areaSearch:focus-visible, .selection :is(a,button):focus-visible, .result :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

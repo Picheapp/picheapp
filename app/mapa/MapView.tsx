@@ -288,20 +288,23 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
         {shown.map(({ p, d }) => {
           const distance = mapDistanceText(d, p.approximate);
           return <article key={p.id} className={'drow ' + styles.result}>
-            <div className="top">
-              <a href={p.href} className="t">{p.name}</a>
-              {distance && <span className="m">{distance}</span>}
+            <MapCardMedia pin={p} variant="result" />
+            <div className={styles.resultBody}>
+              <div className="top">
+                <a href={p.href} className="t">{p.name}</a>
+                {distance && <span className="m">{distance}</span>}
+              </div>
+              <span className="m">
+                {p.type} · {p.town}
+                {p.kind === 'event' && ' · ' + p.when + ' · ' + p.venue}
+                {p.approximate && ' · Ubicación aproximada por pueblo'}
+              </span>
+              {ready && <button type="button" className="pill-btn" aria-label={'Ver en mapa: ' + p.name} onClick={() => {
+                setSelected([p.id]);
+                const current = map.current;
+                if (current) current.setView([p.lat, p.lng], Math.max(current.getZoom(), 13));
+              }}>Ver en mapa</button>}
             </div>
-            <span className="m">
-              {p.type} · {p.town}
-              {p.kind === 'event' && ' · ' + p.when + ' · ' + p.venue}
-              {p.approximate && ' · Ubicación aproximada por pueblo'}
-            </span>
-            {ready && <button type="button" className="pill-btn" aria-label={'Ver en mapa: ' + p.name} onClick={() => {
-              setSelected([p.id]);
-              const current = map.current;
-              if (current) current.setView([p.lat, p.lng], Math.max(current.getZoom(), 13));
-            }}>Ver en mapa</button>}
           </article>;
         })}
       </div>
@@ -311,13 +314,8 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
 }
 
 function PreviewCard({pin:p}:{pin:Pin}) {
-  const [broken,setBroken]=useState<string|null>(null);
-  const cover=mapPreviewPhoto(p.photo);
-  const photo=cover && broken!==cover ? cover : null;
   return <a className={styles.previewCard} href={p.href} aria-label={(p.kind==='event'?'Ver evento: ':'Ver negocio: ')+p.name}>
-    <span className={styles.previewMedia} aria-hidden="true">
-      {photo ? <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setBroken(photo)}/> : <CatIcon name={p.kind==='event'?'ticket':p.icon||'grid'} size={28}/>}
-    </span>
+    <MapCardMedia pin={p} variant="preview" />
     <span className={styles.previewBody}>
       <small className={styles.previewType}>{p.type}{p.town && ` · ${p.town}`}</small>
       <b>{p.name}</b>
@@ -326,4 +324,14 @@ function PreviewCard({pin:p}:{pin:Pin}) {
     </span>
     <Icon name="chevron" size={16}/>
   </a>;
+}
+
+function MapCardMedia({pin:p,variant}:{pin:Pin;variant:'result'|'preview'}) {
+  const [broken,setBroken]=useState<string|null>(null);
+  const cover=mapPreviewPhoto(p.photo);
+  const photo=cover && broken!==cover ? cover : null;
+  return <span className={variant==='result' ? styles.resultMedia : styles.previewMedia} aria-hidden="true">
+    {photo ? <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setBroken(photo)}/>
+      : <CatIcon name={p.kind==='event'?'ticket':p.icon||'grid'} size={variant==='result'?32:28}/>}
+  </span>;
 }

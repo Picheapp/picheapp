@@ -5,7 +5,7 @@ import TopBar from '@/components/TopBar';
 import { getListings } from '@/lib/db';
 import { categories } from '@/lib/data';
 import { townCoords, validPoint } from '@/lib/towns';
-import { mapPreviewPhoto } from './map-catalog';
+import { mapListingPhoto } from './map-catalog';
 import { weekOf } from '@/lib/hours';
 import MapView, { type Pin } from './MapView';
 
@@ -24,7 +24,7 @@ export default async function Mapa({ searchParams }: { searchParams: Promise<{ c
     if (!point) continue;
     const [lat, lng] = point;
     const cat = categories.find((c) => c.slug === l.category);
-    pins.push({ id: `business:${l.id}`, href: `/negocio/${encodeURIComponent(l.id)}`, kind: 'business', name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#2b2b2b', approximate: !exact, week: weekOf(l), photo: mapPreviewPhoto(l.photo_url), icon: cat?.icon });
+    pins.push({ id: `business:${l.id}`, href: `/negocio/${encodeURIComponent(l.id)}`, kind: 'business', name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#2b2b2b', approximate: !exact, week: weekOf(l), photo: mapListingPhoto(l.photo_url, l.gallery), icon: cat?.icon });
   }
   const businessCount = pins.length;
   if (showEvents) {

@@ -42,3 +42,14 @@ export function mapPreviewPhoto(value: unknown) {
     return url.protocol==='https:' && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
+
+// Use only pictures already attached to the listing, not stock images.
+export function mapListingPhoto(cover: unknown, gallery: unknown) {
+  const primary = mapPreviewPhoto(cover);
+  if (primary || !Array.isArray(gallery)) return primary;
+  for (const entry of gallery) {
+    const photo = mapPreviewPhoto(entry);
+    if (photo) return photo;
+  }
+  return null;
+}
