@@ -5,6 +5,8 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createListing } from '@/app/actions';
 import { createClient } from '@/lib/supabase/client';
+import { AreaIcon } from './BusinessFormArea';
+import styles from './business-form-mobile.module.css';
 
 type Up = { id: string; name: string; kind: 'img' | 'video'; preview: string; url?: string; error?: string; progress: number };
 
@@ -181,8 +183,8 @@ export default function ListingForm({
   const Row = ({ k, v }: { k: string; v?: string }) => (v ? <div className="wz-row"><span>{k}</span><b>{v}</b></div> : null);
 
   return (
-    <form ref={formRef} className="form lform wz" action={createListing} onKeyDown={onKey}>
-      <div className="wz-head">
+    <form ref={formRef} className={`form lform wz ${styles.mobileForm}`} action={createListing} onKeyDown={onKey}>
+      <div className={`wz-head ${styles.wizHead}`}>
         <div className="wz-count">
           Paso {step + 1} de {STEPS.length} · <b>{STEPS[step]}</b>
         </div>
@@ -196,8 +198,8 @@ export default function ListingForm({
       <input type="hidden" name="tipo" value={tipo} />
 
       {/* Paso 1: qué publica */}
-      <fieldset className="lstep" hidden={step !== 0}>
-        <legend>¿Qué quieres publicar?</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="tipo" hidden={step !== 0}>
+        <legend><AreaIcon area="tipo" />¿Qué quieres publicar?</legend>
         <div className="wz-types">
           {TYPES.map((x) =>
             x.href ? (
@@ -232,8 +234,8 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 2: datos */}
-      <fieldset className="lstep" hidden={step !== 1}>
-        <legend>Cuéntanos de tu {t?.key === 'servicio' ? 'servicio' : t?.key === 'alquiler' ? 'alquiler' : t?.key === 'lugar' ? 'lugar' : 'negocio'}</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="datos" hidden={step !== 1}>
+        <legend><AreaIcon area="datos" />Cuéntanos de tu {t?.key === 'servicio' ? 'servicio' : t?.key === 'alquiler' ? 'alquiler' : t?.key === 'lugar' ? 'lugar' : 'negocio'}</legend>
         <div className="field">
           <label htmlFor="nombre">Nombre *</label>
           <input id="nombre" name="nombre" maxLength={120} placeholder={t?.key === 'servicio' ? 'Ej. Rivera Electric' : 'Ej. El Mofongo Sabroso'} />
@@ -270,8 +272,8 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 3: ubicación */}
-      <fieldset className="lstep" hidden={step !== 2}>
-        <legend>¿Dónde queda?</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="ubicacion" hidden={step !== 2}>
+        <legend><AreaIcon area="ubicacion" />¿Dónde queda?</legend>
         <div className="grid2">
           <div className="field">
             <label htmlFor="pueblo">Pueblo *</label>
@@ -295,8 +297,8 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 4: contacto */}
-      <fieldset className="lstep" hidden={step !== 3}>
-        <legend>¿Cómo te contactan?</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="contacto" hidden={step !== 3}>
+        <legend><AreaIcon area="contacto" />¿Cómo te contactan?</legend>
         <div className="grid2">
           <div className="field">
             <label htmlFor="telefono">Teléfono</label>
@@ -318,8 +320,8 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 5: fotos y videos */}
-      <fieldset className="lstep" hidden={step !== 4}>
-        <legend>Fotos y videos</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="media" hidden={step !== 4}>
+        <legend><AreaIcon area="media" />Fotos y videos</legend>
         <p className="sub" style={{ margin: 0 }}>Los negocios con fotos reciben muchas más visitas. Puedes saltar este paso y añadirlas luego.</p>
         <button type="button" className="up-main" onClick={() => mainRef.current?.click()} style={main ? { backgroundImage: `url(${main.preview})` } : undefined}>
           {!main && (
@@ -383,8 +385,8 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 6: Google y redes */}
-      <fieldset className="lstep" hidden={step !== 5}>
-        <legend>Google y redes sociales</legend>
+      <fieldset className={`lstep ${styles.step}`} data-form-area="redes" hidden={step !== 5}>
+        <legend><AreaIcon area="redes" />Google y redes sociales</legend>
         <p className="sub" style={{ margin: 0 }}>Opcional. Así la gente ve tus reseñas de Google y te sigue.</p>
         <div className="field">
           <label htmlFor="google_url">Enlace de Google (Maps o perfil de negocio)</label>
@@ -407,9 +409,9 @@ export default function ListingForm({
       </fieldset>
 
       {/* Paso 7: revisar */}
-      <fieldset className="lstep" hidden={step !== 6}>
-        <legend>Revisa y publica</legend>
-        <div className="wz-sum">
+      <fieldset className={`lstep ${styles.step}`} data-form-area="revisar" hidden={step !== 6}>
+        <legend><AreaIcon area="revisar" />Revisa y publica</legend>
+        <div className={`wz-sum ${styles.summary}`}>
           {main?.preview && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={main.preview} alt="" />

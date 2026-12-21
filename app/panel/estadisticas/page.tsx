@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { Sec } from '@/components/Dash';
-import { BigStats, DayChart, HBars, PeriodTabs } from '@/components/Charts';
+import { DayChart, HBars, PeriodTabs } from '@/components/Charts';
 import { db, money, requireSession } from '@/lib/auth';
 import { categories } from '@/lib/data';
 import { manageableIds } from '@/lib/team';
 import { benchmark, listingStats, pctChange } from '@/lib/stats';
 import PanelShell from '../PanelShell';
+import { BusinessMetrics, RegionLinks } from '../BusinessOverview';
+import { acotarPanel, regiones } from '@/lib/panel-regiones';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Estadísticas — Pichea' };
@@ -14,7 +16,7 @@ type L = { id: string; name: string; category: string; town: string; plan: strin
 type Money = { cobrado: number; pendiente: number; n: number };
 const zero = (): Money => ({ cobrado: 0, pendiente: 0, n: 0 });
 
-export default async function Estadisticas({ searchParams }: { searchParams: Promise<{ dias?: string; negocio?: string }> }) {
+export default async function Estadisticas({ searchParams }: { searchParams: Promise<{ dias?: string; negocio?: string; region?: string }> }) {
   const sp = await searchParams;
   const days = [7, 30, 90].includes(Number(sp.dias)) ? Number(sp.dias) : 30;
   const se = await requireSession('/panel/estadisticas');
@@ -24,10 +26,10 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
     const { data } = await c.from('listings').select('id,name,category,town,plan,views,clicks').in('id', (await manageableIds(se)).concat('__none__')).order('name');
     listings = (data as L[]) || [];
   }
-  const chosen = listings.find((l) => l.id === sp.negocio) || null;
-  const ids = chosen ? [chosen.id] : listings.map((l) => l.id);
+  const { chosen, region, enRegion, items } = acotarPanel(listings, sp.region, sp.negocio);
+  const ids = items.map((l) => l.id);
   const since = new Date(Date.now() - days * 864e5).toISOString();
-  const focus = chosen || listings[0] || null;
+  const focus = chosen || enRegion[0] || null;
 
   const [st, bench, sales] = await Promise.all([
     listingStats(ids, days),
@@ -39,7 +41,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
         c.from('bookings').select('amount,status,paid').in('listing_id', ids).gte('created_at', since),
         c.from('orders').select('total,status,paid').in('listing_id', ids).gte('created_at', since),
         c.from('invoices').select('total,status').in('listing_id', ids).gte('created_at', since),
-        chosen ? c.from('events').select('id').eq('listing_id', chosen.id) : c.from('events').select('id').eq('owner_id', se.user.id),
+        chosen || region ? c.from('events').select('id').in('listing_id', ids) : c.from('events').select('id').eq('owner_id', se.user.id),
       ]);
       for (const x of (b.data as { amount: number | null; status: string; paid: boolean }[]) || []) {
         if (x.status === 'cancelled') continue;
@@ -76,23 +78,26 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const rate = st.totalViews ? Math.round((st.totalContacts / st.totalViews) * 100) : 0;
   const cobrado = Object.values(sales).reduce((n, s) => n + s.cobrado, 0);
   const pendiente = Object.values(sales).reduce((n, s) => n + s.pendiente, 0);
-  const n = listings.length;
+  const n = enRegion.length;
   const myAvgViews = chosen ? st.totalViews : n ? st.totalViews / n : 0;
   const myAvgContacts = chosen ? st.totalContacts : n ? st.totalContacts / n : 0;
   const catLabel = focus ? categories.find((x) => x.slug === focus.category)?.label || focus.category : '';
   const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('es-PR') : x.toFixed(1));
 
   return (
-    <PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={n === 0}>
+    <PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={listings.length === 0}>
       <Sec>
+        <RegionLinks listings={listings} selected={region} days={days} />
+        {region && <p className="st-note">Mostrando las fichas de {regiones[region].label}.</p>}
         <div className="row between" style={{ flexWrap: 'wrap', gap: 10 }}>
-          <PeriodTabs base="/panel/estadisticas" days={days} extra={{ negocio: chosen?.id }} />
+          <PeriodTabs base="/panel/estadisticas" days={days} extra={{ negocio: chosen?.id, region: region ?? undefined }} />
           {n > 1 && (
             <form action="/panel/estadisticas" className="row gap-8">
               <input type="hidden" name="dias" value={days} />
+              {region && <input type="hidden" name="region" value={region} />}
               <select name="negocio" defaultValue={chosen?.id || ''} aria-label="Negocio" style={{ height: 40, borderRadius: 12, border: '1px solid var(--line)', padding: '0 10px', fontWeight: 700 }}>
                 <option value="">Todos mis negocios</option>
-                {listings.map((l) => (
+                {enRegion.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
                   </option>
@@ -107,15 +112,15 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
         {!st.ready && (
           <div className="info">
             Las estadísticas por día empiezan a contar cuando el administrador las active. Mientras tanto ves el total de visitas de siempre:{' '}
-            <b>{listings.filter((l) => !chosen || l.id === chosen.id).reduce((s, l) => s + (l.views || 0), 0).toLocaleString('es-PR')}</b>.
+            <b>{items.reduce((s, l) => s + (l.views || 0), 0).toLocaleString('es-PR')}</b>.
           </div>
         )}
-        <BigStats
+        <BusinessMetrics
           items={[
-            { label: 'Visitas a tu perfil', value: st.totalViews.toLocaleString('es-PR'), hint: pctChange(st.totalViews, st.prevViews), good: st.totalViews >= st.prevViews },
-            { label: 'Contactos', value: st.totalContacts.toLocaleString('es-PR'), hint: pctChange(st.totalContacts, st.prevContacts), good: st.totalContacts >= st.prevContacts },
-            { label: 'Saliste en búsquedas', value: st.searches.toLocaleString('es-PR'), hint: `${st.visitors.toLocaleString('es-PR')} personas distintas te visitaron` },
-            { label: 'Ventas cobradas', value: money(cobrado), hint: pendiente ? `${money(pendiente)} pendiente` : `${rate}% de las visitas te contactaron` },
+            { label: 'Visitas a tu perfil', icon: 'search', tone: 'blue', value: st.totalViews.toLocaleString('es-PR'), hint: pctChange(st.totalViews, st.prevViews), good: st.totalViews >= st.prevViews },
+            { label: 'Contactos', icon: 'chat', tone: 'violet', value: st.totalContacts.toLocaleString('es-PR'), hint: pctChange(st.totalContacts, st.prevContacts), good: st.totalContacts >= st.prevContacts },
+            { label: 'Saliste en búsquedas', icon: 'route', tone: 'orange', value: st.searches.toLocaleString('es-PR'), hint: `${st.visitors.toLocaleString('es-PR')} navegadores distintos visitaron las fichas` },
+            { label: 'Ventas cobradas', icon: 'bag', tone: 'teal', value: money(cobrado), hint: pendiente ? `${money(pendiente)} pendiente` : `${rate}% de las visitas te contactaron` },
           ]}
         />
       </Sec>
@@ -235,10 +240,10 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
               </tr>
             </thead>
             <tbody>
-              {listings.map((l) => (
+              {enRegion.map((l) => (
                 <tr key={l.id}>
                   <td>
-                    <Link href={`/panel/estadisticas?negocio=${l.id}&dias=${days}`}>{l.name}</Link>
+                    <Link href={`/panel/estadisticas?${new URLSearchParams({ negocio: l.id, dias: String(days), ...(region ? { region } : {}) })}`}>{l.name}</Link>
                   </td>
                   <td className="n">{st.byListing[l.id]?.views ?? 0}</td>
                   <td className="n">{st.byListing[l.id]?.contacts ?? 0}</td>

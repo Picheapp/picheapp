@@ -4,7 +4,8 @@
     "deploymentEnabled": {
       "release/pichea-play-deletion-fix": false,
       "release/pichea-account-deletion": false,
-      "feature/importador-negocios-panel": false
+      "feature/importador-negocios-panel": false,
+      "feature/panel-negocios-movil-regiones": false
     }
   },
   "crons": [

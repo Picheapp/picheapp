@@ -9,7 +9,7 @@ import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
 import { manageableIds } from '@/lib/team';
-import { BigStats } from '@/components/Charts';
+import { BusinessMetrics, RegionLinks } from './BusinessOverview';
 import { completeness, type CompletableListing } from '@/lib/completeness';
 import { listingStats, pctChange } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
@@ -22,8 +22,8 @@ import { WHATSAPP_NUMBER } from '@/lib/config';
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = CompletableListing & { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
-type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean };
+type L = CompletableListing & { town?: string | null; id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
+type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean; paid: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
@@ -45,14 +45,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   if (c) {
     const { data } = await c
       .from('listings')
-      .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
+      .select('id,name,town,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
     // Un plan vencido cuenta como Gratis en todo el panel.
     listings = ((data as L[]) || []).map((l) => ({ ...l, plan: activePlan(l.plan, l.plan_until) }));
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
-      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
+      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in,paid').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
       c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
@@ -88,7 +88,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         c.from('orders').select('total').in('listing_id', ids7).eq('paid', true).gte('created_at', since30),
         c.from('invoices').select('total').in('listing_id', ids7).eq('status', 'paid').gte('created_at', since30),
       ]);
-      const b = bookings.filter((x) => x.status === 'confirmed' && x.created_at >= since30).reduce((n, x) => n + Number(x.amount || 0), 0);
+      const b = bookings.filter((x) => x.paid && x.status !== 'cancelled' && x.created_at >= since30).reduce((n, x) => n + Number(x.amount || 0), 0);
       return b + ((o.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0) + ((inv.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0);
     })(),
   ]);
@@ -133,22 +133,22 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         <>
           <PushToggle />
           <Sec>
-            <BigStats
+            <BusinessMetrics
               items={[
                 {
-                  label: 'Visitas (7 días)',
+                  label: s7?.ready ? 'Visitas (7 días)' : 'Visitas acumuladas', icon: 'search', tone: 'blue',
                   value: (s7?.ready ? s7.totalViews : views).toLocaleString('es-PR'),
                   hint: s7?.ready ? pctChange(s7.totalViews, s7.prevViews) : 'Total de siempre',
                   good: s7 ? s7.totalViews >= s7.prevViews : undefined,
                 },
                 {
-                  label: 'Contactos (7 días)',
+                  label: s7?.ready ? 'Contactos (7 días)' : 'Clics acumulados', icon: 'chat', tone: 'violet',
                   value: (s7?.ready ? s7.totalContacts : clicks).toLocaleString('es-PR'),
                   hint: s7?.ready ? pctChange(s7.totalContacts, s7.prevContacts) : 'Llamadas, WhatsApp y más',
                   good: s7 ? s7.totalContacts >= s7.prevContacts : undefined,
                 },
-                { label: 'Ventas (30 días)', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
-                { label: 'Reseñas', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
+                { label: 'Ventas cobradas (30 días)', icon: 'bag', tone: 'teal', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
+                { label: 'Reseñas', icon: 'star', tone: 'orange', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
               ]}
             />
             <Link href="/panel/estadisticas" className="btn-s ghost" style={{ alignSelf: 'flex-start' }}>
@@ -156,6 +156,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             </Link>
           </Sec>
           <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
+          {listings.length > 0 && <Sec><RegionLinks listings={listings} /></Sec>}
           {listings.length === 0 ? (
             <Sec last>
               <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>

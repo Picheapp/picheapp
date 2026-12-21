@@ -6,6 +6,8 @@ import { MODE_LABEL, type BookingMode } from '@/lib/booking';
 import { canManage } from '@/lib/team';
 import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
 import { FEATURES } from '@/lib/features';
+import { AreaIcon, BusinessFormArea } from '@/app/publicar/BusinessFormArea';
+import styles from '@/app/publicar/business-form-mobile.module.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar negocio — Pichea' };
@@ -29,29 +31,37 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
     <>
       <TopBar title="Editar negocio" back="/panel?tab=negocios" />
       <section className="section" style={{ paddingBottom: 28 }}>
-        <form action={updateListing} className="form">
+        <form action={updateListing} className={`form ${styles.mobileForm}`}>
           <input type="hidden" name="id" value={id} />
-          <F name="name" label="Nombre" value={l.name} max={120} />
-          <div className="field">
-            <label htmlFor="about">Descripción</label>
-            <textarea id="about" name="about" rows={5} maxLength={2000} defaultValue={l.about || ''} />
-          </div>
-          <div className="field">
-            <label htmlFor="foto">Foto principal {l.photo_url ? '(sube otra para cambiarla)' : ''}</label>
-            <input id="foto" name="foto" type="file" accept="image/*" />
-          </div>
-          <div className="row gap-8">
-            <div style={{ flex: 1 }}>
-              <F name="phone" label="Teléfono" value={l.phone} type="tel" max={30} />
+          <BusinessFormArea area="datos" title="Datos del negocio">
+            <F name="name" label="Nombre" value={l.name} max={120} />
+            <div className="field">
+              <label htmlFor="about">Descripción</label>
+              <textarea id="about" name="about" rows={5} maxLength={2000} defaultValue={l.about || ''} />
             </div>
-            <div style={{ flex: 1 }}>
-              <F name="whatsapp" label="WhatsApp" value={l.whatsapp} type="tel" max={30} />
+          </BusinessFormArea>
+          <BusinessFormArea area="media" title="Foto de portada">
+            <div className="field">
+              <label htmlFor="foto">Foto principal {l.photo_url ? '(sube otra para cambiarla)' : ''}</label>
+              <input id="foto" name="foto" type="file" accept="image/*" />
             </div>
-          </div>
-          <F name="address" label="Dirección" value={l.address} />
-          <F name="town" label="Pueblo" value={l.town} max={80} />
-          <fieldset className="panel hours-edit">
-            <legend>Horario</legend>
+          </BusinessFormArea>
+          <BusinessFormArea area="contacto" title="Contacto">
+            <div className={`row gap-8 ${styles.wrapRow}`}>
+              <div style={{ flex: 1 }}>
+                <F name="phone" label="Teléfono" value={l.phone} type="tel" max={30} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <F name="whatsapp" label="WhatsApp" value={l.whatsapp} type="tel" max={30} />
+              </div>
+            </div>
+          </BusinessFormArea>
+          <BusinessFormArea area="ubicacion" title="Ubicación">
+            <F name="address" label="Dirección" value={l.address} />
+            <F name="town" label="Pueblo" value={l.town} max={80} />
+          </BusinessFormArea>
+          <fieldset className={`panel hours-edit ${styles.hours}`} data-form-area="horario">
+            <legend><AreaIcon area="horario"/>Horario</legend>
             <p className="sub">Con esto tus clientes ven si estás abierto ahora. Deja vacío un día si no quieres mostrar horario, o márcalo Cerrado.</p>
             {WEEK_ORDER.map((d) => {
               const h = week ? week[d] : null;
@@ -73,28 +83,32 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
             })}
             {l.hours && !week ? <p className="sub">Antes tenías escrito: {l.hours}</p> : null}
           </fieldset>
-          <F name="website" label="Sitio web o Instagram" value={l.website} ph="https://" />
-          <F name="video_url" label="Video de YouTube (sale en Pichea TV)" value={l.video_url} ph="https://youtube.com/…" max={300} />
-          <div className="field">
-            <label htmlFor="galeria">Galería (hasta 12 fotos)</label>
-            <input id="galeria" name="galeria" type="file" accept="image/*" multiple />
-          </div>
-          {(l.gallery as string[] | null)?.length ? (
-            <div className="hscroll" style={{ gap: 8 }}>
-              {(l.gallery as string[]).map((g) => (
-                <label key={g} style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={g} alt="" style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 10 }} />
-                  <span>
-                    <input type="checkbox" name="remove_photo" value={g} /> Quitar
-                  </span>
-                </label>
-              ))}
+          <BusinessFormArea area="redes" title="Web y video">
+            <F name="website" label="Sitio web o Instagram" value={l.website} ph="https://" />
+            <F name="video_url" label="Video de YouTube (sale en Pichea TV)" value={l.video_url} ph="https://youtube.com/…" max={300} />
+          </BusinessFormArea>
+          <BusinessFormArea area="media" title="Galería">
+            <div className="field">
+              <label htmlFor="galeria">Galería (hasta 12 fotos)</label>
+              <input id="galeria" name="galeria" type="file" accept="image/*" multiple />
             </div>
-          ) : null}
+            {(l.gallery as string[] | null)?.length ? (
+              <div className="hscroll" style={{ gap: 8 }}>
+                {(l.gallery as string[]).map((g) => (
+                  <label key={g} style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 600 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g} alt="" style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 10 }} />
+                    <span>
+                      <input type="checkbox" name="remove_photo" value={g} /> Quitar
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : null}
 
-          <div className="panel" style={{ gap: 10 }}>
-            <h3>Amenidades</h3>
+          </BusinessFormArea>
+          <div className={`panel ${styles.subPanel}`} style={{ gap: 10 }} data-form-area="amenidades">
+            <h3><AreaIcon area="amenidades"/>Amenidades</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {FEATURES.map((f) => (
                 <label key={f.slug} className="pill-btn" style={{ height: 34, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
@@ -104,8 +118,8 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
             </div>
           </div>
 
-          <div className="panel" style={{ gap: 10 }}>
-            <h3>Reservas</h3>
+          <div className={`panel ${styles.subPanel}`} style={{ gap: 10 }} data-form-area="reservas">
+            <h3><AreaIcon area="reservas"/>Reservas</h3>
             <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
               <input type="checkbox" name="limit_to_hours" defaultChecked={Boolean(l.limit_to_hours)} style={{ width: 20, height: 20 }} /> Limitar reservas al horario (bloquea días cerrados y horas fuera del horario)
             </label>
@@ -122,7 +136,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
                 ))}
               </select>
             </div>
-            <div className="row gap-8">
+            <div className={`row gap-8 ${styles.bookingRow}`}>
               <div className="field" style={{ flex: 1 }}>
                 <label htmlFor="open_hour">Abre (hora)</label>
                 <input id="open_hour" name="open_hour" type="number" min={0} max={23} defaultValue={l.open_hour ?? 9} />
@@ -143,7 +157,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
               </div>
             </div>
             <F name="price_from" label="Precio desde / por cita ($)" value={l.price_from} />
-            <div className="row gap-8">
+            <div className={`row gap-8 ${styles.wrapRow}`}>
               <div style={{ flex: 1 }}>
                 <F name="price_day" label="Precio por noche/día ($)" value={l.price_day} />
               </div>
