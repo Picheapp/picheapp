@@ -26,6 +26,7 @@ export type Negocio = {
   menu_url?: string | null;
   latitud?: number | null;
   longitud?: number | null;
+  coordenadas_fuente?: "web_oficial";
   google_place_id?: string | null;
   google_maps_url?: string | null;
   facebook?: string | null;

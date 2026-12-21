@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { adminId } from '@/lib/importer/admin';
 import { claveGoogle } from '@/lib/importer/google';
 import { CATEGORIAS } from '@/lib/buscador/platea';
+import { categories } from '@/lib/data';
 import { iaDisponible } from '@/lib/importer/ia';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   if (!(await adminId())) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   return NextResponse.json({
-    fuentes: { platea: true, web: true, google: !!claveGoogle(), claude: iaDisponible() },
-    categorias: Object.keys(CATEGORIAS),
+    fuentes: { platea: true, web: true, google: !!claveGoogle(), claude: iaDisponible(), gpt: iaDisponible() },
+    categorias: [...new Set([...Object.keys(CATEGORIAS), ...categories.map((c) => c.slug)])],
   });
 }
