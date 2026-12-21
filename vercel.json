@@ -8,7 +8,8 @@
       "feature/panel-negocios-movil-regiones": false,
       "feature/fichas-catalogo-secciones-publicas": false,
       "fix/vista-previa-negocios-panel": false,
-      "feature/prueba-integrada-restaurantes-y-directorio": false
+      "feature/prueba-integrada-restaurantes-y-directorio": false,
+      "feature/resumen-admin-pichea": false
     }
   },
   "crons": [
