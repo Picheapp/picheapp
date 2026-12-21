@@ -21,3 +21,46 @@
   html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a { color:#52617f; }
   html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a.on { color:#a71f40; }
 }
+
+/* Same opt-in surfaces on regular web, without recoloring the rest of Pichea. */
+@media (min-width:761px) {
+  html body:has(.app-content [data-pichea-light-mobile]),
+  html .desk-bg:has(.app-content [data-pichea-light-mobile]),
+  html .app-content:has([data-pichea-light-mobile]) { background:#f5f7ff; }
+}
+
+@media (min-width:761px) and (max-width:1023px) {
+  html .app:has(.app-content [data-pichea-light-mobile]) > .mobile-head,
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav {
+    background:#fff; color:#263d7b; border-color:#dce5f8; color-scheme:light;
+    --card:#fff; --text:#182344; --muted:#4b5c7d; --line:#dae2f5; --control-surface:#f2f5ff;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) .mobile-head-logo span { color:#243675; }
+  html .app:has(.app-content [data-pichea-light-mobile]) .mobile-head :is(.mobile-menu-trigger,.mobile-profile-link,.mobile-avatar) {
+    border-color:#d8e2f6; color:#2f4cb0; background:#f2f5ff;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a { color:#52617f; }
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a.on { color:#a71f40; }
+}
+
+@media (min-width:1024px) {
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead,
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dfoot {
+    --header-bg:#fff; --header-ink:#243675; --header-muted:#4b5c7d; --header-control:#edf2ff; --header-line:#dce5f8;
+    background:#fff; color:#263654; color-scheme:light;
+    border-color:#dce5f8; box-shadow:none;
+  }
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead { border-bottom:1px solid #dce5f8; }
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dfoot {
+    background:#edf2ff; border-top:1px solid #dce5f8;
+  }
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dfoot :is(.logo-word,.dfoot-col b,.dfoot-app,.dfoot-bottom) { color:#344666; border-color:#d4ddf4; }
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead-section-panel {
+    background:#fff; border-color:#dce5f8; box-shadow:0 12px 26px #28448822;
+  }
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead-nav a:hover,
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead-nav a.on,
+  html:not(.app-mode) body:has(.app-content [data-pichea-light-mobile]) .dhead-section-toggle:is(:hover,[aria-expanded="true"]) {
+    background:#edf2ff; color:#294391;
+  }
+}

@@ -1,7 +1,6 @@
-.area, .page, .normalPage { display: contents; }
-.sectionTitle, .icon, .hint { display: none; }
+.normalPage { display: contents; }
 
-@media (max-width: 767px) {
+@media screen {
   .page {
     --bf-ink: #172445;
     --bf-muted: #4b5876;
@@ -208,4 +207,37 @@
 
 @media (max-width: 375px) {
   .mobileForm :global(.wz-types) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@media (min-width: 768px) {
+  .page {
+    --bf-form-width: 760px;
+    padding-inline: clamp(22px, 4.2vw, 58px);
+  }
+  .page > :global(.topbar), .page > :global(.section) {
+    width: 100%;
+    max-width: var(--bf-form-width);
+    margin-inline: auto;
+  }
+  .page > :global(.topbar) {
+    position: static;
+    padding: 22px 0 14px;
+    margin-bottom: 2px;
+  }
+  .page > :global(.section) { padding: 24px 0 0; }
+  .page > :global(.section) > .mobileForm { width: 100%; max-width: none; }
+  .mobileForm .area, .mobileForm .step:global(.lstep), .mobileForm .hours:global(.hours-edit), .mobileForm .subPanel:global(.panel) {
+    padding: 20px;
+  }
+  .hint { padding-block: 11px; }
+  .hint svg { flex-basis: 46px; width: 46px; }
+  .page .mobileForm :global(.grid2) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .mobileForm .bookingRow { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .mobileForm .bookingRow > :last-child { grid-column: auto; }
+  .mobileForm .hours :global(.hours-row) {
+    grid-template-columns: minmax(75px, 1fr) minmax(0,1.1fr) auto minmax(0,1.1fr) auto auto;
+    gap: 9px;
+    padding: 9px 11px;
+  }
+  .mobileForm .hours :is(:global(.hours-day), :global(.hours-x):first-of-type, :global(.hours-x):last-of-type) { grid-column: auto; }
 }
