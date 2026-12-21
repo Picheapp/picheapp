@@ -1,0 +1,54 @@
+// Run only against a temporary PostgreSQL 17 instance. No production URL is read.
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { readFileSync,mkdtempSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const modulePath=process.env.PICHEA_EMBEDDED_POSTGRES_MODULE;
+if (!modulePath) throw new Error('Set PICHEA_EMBEDDED_POSTGRES_MODULE to the absolute module entry of a PostgreSQL 17 embedded-postgres installation.');
+const { default: EmbeddedPostgres } = await import(pathToFileURL(resolve(modulePath)));
+const pg = new EmbeddedPostgres({databaseDir:mkdtempSync('/tmp/pichea-payment-pg17-'),user:'postgres',password:'fixture-only',port:Number(process.env.PICHEA_PAYMENT_TEST_PORT || 55501),persistent:false,postgresFlags:['-c','unix_socket_directories=','-c','listen_addresses=127.0.0.1'],autoRehydrateSymlinks:true,onLog:()=>{},onError:console.error});
+await pg.initialise(); await pg.start();
+const c=pg.getPgClient(), d=pg.getPgClient();
+try {
+  await Promise.all([c.connect(),d.connect()]);
+  assert.match((await c.query('show server_version')).rows[0].server_version,/^17\./);
+  const src=readFileSync('scripts/migrate.mjs','utf8');
+  const extract=n=>src.match(new RegExp('create table if not exists public\\.'+n+' \\([\\s\\S]+?\\);'))[0];
+  await c.query(`create role anon; create role authenticated; create role service_role; create schema auth;
+  create table auth.users (id uuid primary key); create table public.listings (id text primary key);
+  create table public.profiles (id uuid primary key,points int not null default 0);
+  ${extract('bookings')} ${extract('payments')} ${extract('notifications')}
+  alter table public.bookings add column paid boolean not null default false;
+  create table public.ad_campaigns (id text primary key,owner_id uuid,ends date);`);
+  await c.query(src.match(/create or replace function public\.pichea_apply_payment\([\s\S]+?grant execute on function public\.pichea_apply_payment\(uuid, text\) to service_role;/)[0]);
+  await c.query(readFileSync('scripts/booking-payment-fulfillment.sql','utf8'));
+  await c.query(readFileSync('scripts/booking-payment-fulfillment.sql','utf8'));
+  assert.equal((await c.query("select has_function_privilege('authenticated','public.pichea_sync_booking_paid()','execute') as allowed")).rows[0].allowed,false);
+  const U='22222222-0000-0000-0000-000000000000', V='33333333-0000-0000-0000-000000000000';
+  await c.query("insert into auth.users values ($1),($2)",[U,V]);
+  await c.query("insert into profiles(id) values ($1),($2)",[U,V]);
+  await c.query("insert into listings values ('a')");
+  const booking=async(status='pending')=>(await c.query("insert into bookings(listing_id,user_id,date,status) values ('a',$1,current_date,$2) returning id",[U,status])).rows[0].id;
+  const pay=async(ref,user=U,provider='stripe',kind='booking')=>(await c.query("insert into payments(user_id,kind,ref,amount,provider) values ($1,$2,$3,10,$4) returning id",[user,kind,ref,provider])).rows[0].id;
+  const apply=async(conn,id,reference='cs_test_booking')=>(await conn.query("select public.pichea_apply_payment($1,$2) as applied",[id,reference])).rows[0].applied;
+  const state=async id=>(await c.query("select paid,status from bookings where id=$1",[id])).rows[0];
+  const pstate=async id=>(await c.query("select status from payments where id=$1",[id])).rows[0].status;
+  const notices=async()=>+(await c.query("select count(*) from notifications where user_id=$1",[U])).rows[0].count;
+  const b=await booking(); const p=await pay(b);
+  await c.query('set role service_role'); await d.query('set role service_role');
+  assert.deepEqual((await Promise.all([apply(c,p),apply(d,p)])).sort(),[false,true]); await c.query('reset role'); await d.query('reset role');
+  assert.deepEqual(await state(b),{paid:true,status:'pending'}); assert.equal(await notices(),1);
+  const x=await booking('cancelled'); assert.equal(await apply(c,await pay(x)),true); assert.deepEqual(await state(x),{paid:true,status:'cancelled'});
+  const y=await booking(); assert.equal(await apply(c,await pay(y,V)),true); assert.equal((await state(y)).paid,false);
+  assert.equal(await apply(c,await pay('malformed')),true);
+  assert.equal(await apply(c,await pay(y,U,'manual')),true); assert.equal((await state(y)).paid,false);
+  assert.equal(await apply(c,await pay(y,U,'stripe','gift')),true); assert.equal((await state(y)).paid,false);
+  await c.query(`create function public.fixture_fail() returns trigger language plpgsql as $$ begin raise exception 'fixture_failure'; end $$;
+  create trigger fixture_fail before update of paid on public.bookings for each row execute function public.fixture_fail();`);
+  const f=await pay(y); const before=await notices();
+  await assert.rejects(()=>apply(c,f),/fixture_failure/);
+  assert.equal(await pstate(f),'pending'); assert.deepEqual(await state(y),{paid:false,status:'pending'}); assert.equal(await notices(),before);
+  await c.query('drop trigger fixture_fail on public.bookings');
+  assert.equal(await apply(c,f),true); assert.deepEqual(await state(y),{paid:true,status:'pending'});
+  console.log('PASS PostgreSQL 17: webhook RPC alone, concurrent duplicates, rollback and retry, owner/provider/kind isolation, detached ref, cancelled status preserved, grants and reapplication.');
+} finally {await Promise.allSettled([c.end(),d.end()]); await pg.stop();}
