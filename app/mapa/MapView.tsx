@@ -1,5 +1,7 @@
 'use client';
 
+import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
+
 import CatIcon from '@/components/CatIcon';
 import Icon from '@/components/Icon';
 
@@ -67,6 +69,8 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   const [view, setView] = useState<MapArea | null>(null);
   const [zoom, setZoom] = useState(9);
   const [selected, setSelected] = useState<string[]>([]);
+  const [locating, setLocating] = useState(false);
+  const locatingRef = useRef(false);
   const [locateMessage, setLocateMessage] = useState('');
   const [showMore, setShowMore] = useState(false);
   const [openNow, setOpenNow] = useState(false);
@@ -184,16 +188,22 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
     }
   }, [ready, cat, pins, me]);
 
-  function locate() {
-    if (!navigator.geolocation) { setLocateMessage('Tu navegador no comparte ubicación. Puedes buscar moviendo el mapa.'); return; }
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const p: [number, number] = [pos.coords.latitude, pos.coords.longitude];
-      setMe(p);
-      setSelected([]);
-      setShowMore(false);
-      setLocateMessage('');
-      map.current?.setView(p, 12);
-    }, () => setLocateMessage('No pudimos ver tu ubicación. Mueve el mapa o permite el acceso e intenta de nuevo.'));
+  async function locate() {
+    if (locatingRef.current) return;
+    locatingRef.current = true;
+    setLocating(true);
+    setLocateMessage('');
+    const result = await requestNearbyPosition(navigator.geolocation);
+    locatingRef.current = false;
+    setLocating(false);
+    if (result.error) {
+      setLocateMessage(NEARBY_MESSAGES[result.error]);
+      return;
+    }
+    setMe(result.point);
+    setSelected([]);
+    setShowMore(false);
+    map.current?.setView(result.point, 12);
   }
 
   // Desde "Cerca de mí" en el inicio: centrar sin activar filtros.
@@ -244,8 +254,8 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
       </div>
       {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
       <div className="row gap-8">
-        <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate}>
-          📍 Cerca de mí
+        <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate} disabled={locating || !ready}>
+          {locating ? 'Buscando ubicación…' : '📍 Cerca de mí'}
         </button>
         <button type="button" className={openNow ? 'cta' : 'cta navy'} style={{ height: 46, fontSize: 14, background: openNow ? '#1E6B3E' : undefined }} onClick={() => setOpenNow(!openNow)} aria-pressed={openNow} title={hasEvents ? 'Solo filtra los negocios. Los eventos siguen visibles.' : undefined}>
           {openNow ? '🟢 Abierto ahora' : '🕒 Abierto ahora'}
