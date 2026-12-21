@@ -30,3 +30,9 @@
 @media (max-width:400px) { .result.result { padding:11px; gap:10px; } }
 .result a:hover { text-decoration: underline; }
 .areaSearch:focus-visible, .selection :is(a,button):focus-visible, .result :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.recenter { position:absolute; z-index:655; top:12px; right:10px; min-width:44px; min-height:44px; display:grid; place-items:center; border:1px solid #a8b3c6; border-radius:50%; background:#fff; color:#154eb5; box-shadow:0 2px 9px #10182845; cursor:pointer; }
+.recenter:hover { background:#eef5ff; }
+.recenter:disabled { opacity:.65; cursor:wait; }
+.recenter:focus-visible { outline:2px solid #154eb5; outline-offset:3px; }
+.locationLabel { border-radius:999px!important; color:#153c86!important; font-weight:750; padding:3px 8px!important; pointer-events:none; }

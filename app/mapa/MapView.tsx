@@ -63,6 +63,8 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   const [cat, setCat] = useState(initialCategory);
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState(false);
+  const [devicePoint, setDevicePoint] = useState<[number, number] | null>(null);
+  const lastFixAt = useRef(0);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [radius, setRadius] = useState(10);
   const [area, setArea] = useState<MapArea | null>(null);
@@ -188,6 +190,28 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
     }
   }, [ready, cat, pins, me]);
 
+  useEffect(() => {
+    const L = lib.current;
+    const current = map.current;
+    if (!ready || !L || !current || !devicePoint) return;
+    const layer = L.circleMarker(devicePoint, {
+      radius: 8, color: '#fff', weight: 3, fillColor: '#1765ee', fillOpacity: 1,
+      interactive: false, bubblingMouseEvents: false, pane: 'markerPane',
+    }).addTo(current);
+    layer.getElement?.()?.setAttribute('data-map-user-position', 'true');
+    layer.bindTooltip('Estás aquí', { permanent: true, direction: 'right', offset: [10, 0], className: styles.locationLabel });
+    return () => layer.remove();
+  }, [ready, devicePoint]);
+
+  function centerNearby(point: [number, number]) {
+    setMe(point);
+    setSelected([]);
+    setShowMore(false);
+    setLocateMessage('');
+    const current = map.current;
+    if (current) current.setView(point, Math.max(current.getZoom(), 12));
+  }
+
   async function locate() {
     if (locatingRef.current) return;
     locatingRef.current = true;
@@ -200,10 +224,9 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
       setLocateMessage(NEARBY_MESSAGES[result.error]);
       return;
     }
-    setMe(result.point);
-    setSelected([]);
-    setShowMore(false);
-    map.current?.setView(result.point, 12);
+    setDevicePoint(result.point);
+    lastFixAt.current = Date.now();
+    centerNearby(result.point);
   }
 
   // Desde "Cerca de mí" en el inicio: centrar sin activar filtros.
@@ -238,6 +261,17 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
         <div ref={el} className="map-box" aria-label="Mapa interactivo de Puerto Rico" />
         {ready && <button type="button" className={styles.areaSearch} onClick={selectArea}>
           Buscar en esta zona{pendingArea && <span aria-hidden="true"> •</span>}
+        </button>}
+        {ready && <button type="button" className={styles.recenter} disabled={locating}
+          aria-label="Volver a mi ubicación" title="Volver a mi ubicación"
+          onClick={() => {
+            if (devicePoint && Date.now() - lastFixAt.current < 60_000) centerNearby(devicePoint);
+            else void locate();
+          }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" strokeLinecap="round" />
+          </svg>
         </button>}
         {cards.length > 0 && <aside ref={preview} tabIndex={-1} className={styles.selection}
           aria-label="Vista previa del mapa" onKeyDown={event=>{
