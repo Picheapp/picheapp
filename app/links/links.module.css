@@ -1,0 +1,16 @@
+.page{max-width:1040px;margin:auto;padding:24px 16px 52px;color:#101c30}
+.hero{overflow:hidden;padding:36px 18px;text-align:center;background:radial-gradient(ellipse at 90% 0%,#543583 0%,transparent 56%),linear-gradient(125deg,#071527,#103963);color:#fff;border-radius:24px}
+.hero img{border-radius:18px}.hero h1{margin:3px 0 8px;font-size:clamp(34px,6vw,62px);line-height:1.05;letter-spacing:-.045em}
+.hero p{margin:8px auto;max-width:37ch;color:#e6edf9}.hero p:first-of-type{font-size:12px;font-weight:750;letter-spacing:.16em}
+.sections{display:grid;gap:16px;margin-top:18px;align-items:start}
+.sections section{padding:16px;background:#f5f8fe;border:1px solid #dce5f5;border-radius:20px}
+.sections h2{margin:0 0 12px;font-size:19px;color:#101c30}
+.sections ul{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+.sections a{display:flex;align-items:center;gap:11px;min-height:54px;padding:9px 10px;border-radius:12px;background:#fff;border:1px solid #dfe6f1;color:#12223b;text-decoration:none}
+.sections a:hover{border-color:#829bc9}.sections a:focus-visible{outline:3px solid #3a4ab6;outline-offset:2px}
+.icon{display:grid;place-items:center;width:33px;height:33px;border-radius:9px;flex:none;background:#e7edff;color:#3544a2}
+.sections section:nth-child(2) .icon{background:#fcebf0;color:#a62042}
+.sections section:nth-child(3) .icon{background:#f1eaff;color:#6942a1}
+.label{display:grid;flex:1;gap:2px;min-width:0;overflow-wrap:anywhere}
+.label span{font-size:13px;color:#425874}.sections a>svg{flex:none}
+@media(min-width:700px){.sections{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}

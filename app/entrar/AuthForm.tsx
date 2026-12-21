@@ -8,12 +8,12 @@ import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/social-login';
 import SocialLogin from './SocialLogin';
 
-export default function AuthForm({ adminMode = false, next: nextProp, presentation = 'default' }: { adminMode?: boolean; next?: string; presentation?: 'default' | 'entry' }) {
+export default function AuthForm({ adminMode = false, next: nextProp, presentation = 'default', initialSignup = false }: { adminMode?: boolean; next?: string; presentation?: 'default' | 'entry'; initialSignup?: boolean }) {
   const {locale}=useLocale();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(nextProp || params.get('next'));
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(initialSignup ? 'signup' : 'login');
   const [busy, setBusy] = useState(false);
   const [socialBusy, setSocialBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(

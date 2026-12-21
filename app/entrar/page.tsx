@@ -9,7 +9,7 @@ import './entry.css';
 
 export const metadata = { title: 'Entrar — Pichea' };
 
-export default async function Entrar({ searchParams }: { searchParams: Promise<{ tipo?: string; next?: string }> }) {
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ tipo?: string; next?: string; modo?: string }> }) {
   const sp = await searchParams;
   const picked = entryMode(sp.tipo);
   const inferred = typeof sp.next === 'string' && /^\/acceso\/[a-z]+$/.test(sp.next) ? entryMode(sp.next.slice(8)) : null;
@@ -55,7 +55,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
           </nav>
           {hasSupabase ? (
             <Suspense fallback={<p className="pichea-entry-loading" role="status"><T es="Cargando acceso…" en="Loading sign-in…"/></p>}>
-              <AuthForm presentation="entry" next={destination} />
+              <AuthForm presentation="entry" next={destination} initialSignup={sp.modo === 'registro' && selected === 'usuario'} />
             </Suspense>
           ) : (
             <p role="status"><T es="El inicio de sesión no está disponible ahora mismo." en="Sign-in is currently unavailable."/></p>
