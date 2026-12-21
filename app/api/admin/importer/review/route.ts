@@ -43,6 +43,9 @@ export async function POST(req: Request) {
     }
     const town = cut(n.pueblo, 80);
     const fotoWeb = (n.fotos ?? []).find((f) => f.fuente !== 'google_places' && f.puede_guardarse);
+    const photoCredit = fotoWeb?.licencia_verificada === 'commons-v1' && fotoWeb.atribucion_url && fotoWeb.atribucion && fotoWeb.licencia && fotoWeb.licencia_url
+      ? JSON.stringify({ v:'commons-v1', source:fotoWeb.atribucion_url, author:fotoWeb.atribucion, license:fotoWeb.licencia, licenseUrl:fotoWeb.licencia_url })
+      : fotoWeb ? (fotoWeb.atribucion_url ?? fotoWeb.atribucion ?? null) : null;
     const fila = {
       id: `${(n.slug || 'negocio').slice(0, 46)}-${cand.id.replace(/-/g, '').slice(0, 12)}`,
       name,
@@ -59,7 +62,7 @@ export async function POST(req: Request) {
       lng: n.coordenadas_fuente === 'web_oficial' && typeof n.longitud === 'number' ? n.longitud : null,
       google_place_id: n.google_place_id ?? null,
       photo_url: fotoWeb?.url ?? null,
-      photo_credit: fotoWeb ? (fotoWeb.atribucion_url ?? fotoWeb.atribucion ?? null) : null,
+      photo_credit: photoCredit,
       bg: BGS[i % BGS.length],
       status: b.publicar === false ? 'pending' : 'approved',
       claimed: false,

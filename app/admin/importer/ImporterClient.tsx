@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import googleMapsLogo from "./google-maps-attribution.png";
+import CommonsPhotoPreview from "./CommonsPhotoPreview";
+import DuplicateReview from "./DuplicateReview";
 import ImporterMiniMap, { type ImportPin } from "./ImporterMiniMap";
 import styles from "./importer.module.css";
 import type { Negocio } from "@/lib/buscador/tipos";
@@ -47,7 +49,7 @@ function pin(c: Candidate): ImportPin[] {
   return [{ id: c.id, nombre: c.nombre, lat: d.latitud, lng: d.longitud }];
 }
 
-function CandidateCard({ c, checked, toggle, disabled }: { c: Candidate; checked?: boolean; toggle?: () => void; disabled?: boolean }) {
+function CandidateCard({ c, checked, toggle, disabled, onChanged, onPhoto }: { c: Candidate; checked?: boolean; toggle?: () => void; disabled?: boolean; onChanged?: () => void; onPhoto?: () => void }) {
   const data = c.datos;
   const f = photo(c);
   const web = link(data?.sitio_web);
@@ -60,7 +62,7 @@ function CandidateCard({ c, checked, toggle, disabled }: { c: Candidate; checked
     <div className={styles.candidateBody}>
       <div className={styles.candidateHead}>
         <span className={styles.pill}>{captions[c.estado] ?? display(c.estado)}</span>
-        {toggle && c.estado === "pendiente" && <label className={styles.selectBox}><input type="checkbox" aria-label={`Marcar ${c.nombre}`} checked={checked} disabled={disabled} onChange={toggle}/> Marcar</label>}
+        {toggle && (c.estado === "pendiente" || c.estado === "repetido") && <label className={styles.selectBox}><input type="checkbox" aria-label={`Marcar ${c.nombre}`} checked={checked} disabled={disabled} onChange={toggle}/> {c.estado === "repetido" ? "Marcar para descartar" : "Marcar"}</label>}
       </div>
       <h3>{c.nombre}</h3>
       <p className={styles.note}>{c.pueblo} · {display(c.ia?.categoria_pichea || data?.tipo || c.categoria)}</p>
@@ -71,6 +73,8 @@ function CandidateCard({ c, checked, toggle, disabled }: { c: Candidate; checked
       {web && <a href={web} target="_blank" rel="noreferrer">Web del negocio ↗</a>}
       {data?.avisos?.length ? <details><summary>Avisos de la ficha</summary><ul>{data.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul></details> : null}
       {!f && <p className={styles.note}>Sin foto autorizada</p>}
+      {onChanged && <CommonsPhotoPreview business={c.nombre} candidateId={c.estado === "pendiente" ? c.id : undefined} onAttached={onPhoto} />}
+      {c.estado === "repetido" && onChanged && <DuplicateReview id={c.id} address={data?.direccion} phone={data?.telefono} disabled={disabled} onChanged={onChanged} />}
     </div>
   </article>;
 }
@@ -129,6 +133,7 @@ export default function ImporterClient() {
   }, [tab, loadQueue, loadHistory]);
 
   const visible = useMemo(() => onlyPhotos ? (queue ?? []).filter(photo) : (queue ?? []), [queue, onlyPhotos]);
+  const eligibleSelected = visible.filter(c => c.estado === "pendiente" && checked.has(c.id));
   const current = tab === "buscar" && run && !busy ? preview : tab === "pendientes" ? visible : queue;
   const pins = useMemo(() => (current ?? []).flatMap(pin), [current]);
   const ready = queue?.filter((c) => c.estado === "pendiente").length;
@@ -188,10 +193,11 @@ export default function ImporterClient() {
   }
 
   async function review(action: "aprobar" | "rechazar", publish: boolean) {
-    if (busy || !checked.size) return;
+    const ids = action === "aprobar" ? eligibleSelected.map(c => c.id) : visible.filter(c=>checked.has(c.id)).map(c=>c.id);
+    if (busy || !ids.length) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const r = await request<{ aprobados?: number; rechazados?: number; errores?: string[] }>("review", { ids: [...checked], accion: action, publicar: publish });
+      const r = await request<{ aprobados?: number; rechazados?: number; errores?: string[] }>("review", { ids, accion: action, publicar: publish });
       setProgress(action === "aprobar" ? `${r.aprobados ?? 0} ${publish ? "publicadas" : "guardadas como borrador"}.` : `${r.rechazados ?? 0} rechazadas.`);
       if (r.errores?.length) setNotice(r.errores.join(" · "));
       setChecked(new Set());
@@ -284,22 +290,24 @@ export default function ImporterClient() {
       <div className={styles.split}>
         <section className={styles.panel} aria-label="Bandeja de revisión">
           <div className={styles.panelHead}><div><p className={styles.eyebrow}>Bandeja</p><h2>Revisar fichas</h2></div><span className={styles.pill}>{checked.size} marcadas</span></div>
-          <p className={styles.note}>Guarda como borrador si todavía necesitas verificar algo. Las fichas repetidas no se pueden volver a publicar desde aquí.</p>
+          <p className={styles.note}>Puedes guardar o publicar fichas pendientes. Para un posible duplicado, compara la dirección y el teléfono con la ficha que ya existe.</p>
+          {visible.length > 0 && !visible.some(c=>c.estado === "pendiente") && <p className={styles.selectionHint} role="status">No hay fichas nuevas para publicar en esta vista. Usa «Comparar con la ficha existente» o marca los duplicados para descartarlos.</p>}
+          {checked.size > eligibleSelected.length && <p className={styles.note}>Solo {eligibleSelected.length} de las {checked.size} marcadas se pueden guardar o publicar.</p>}
           <label className={styles.selectBox}><input type="checkbox" checked={onlyPhotos} disabled={busy} onChange={(e) => { setOnlyPhotos(e.target.checked); setChecked(new Set()); }} /> Mostrar solo fichas con foto autorizada</label>
           <div className={styles.actions}>
-            <button type="button" disabled={busy || !visible.some((p) => p.estado === "pendiente")} onClick={() => setChecked(new Set(visible.filter((p) => p.estado === "pendiente").slice(0, 200).map((p) => p.id)))}>Marcar visibles <small>(hasta 200)</small></button>
+            <button type="button" disabled={busy || !visible.some((p) => p.estado === "pendiente")} onClick={() => setChecked(new Set(visible.filter((p) => p.estado === "pendiente").slice(0, 200).map((p) => p.id)))}>Marcar nuevas <small>(hasta 200)</small></button>
             <button type="button" disabled={!checked.size || busy} onClick={() => setChecked(new Set())}>Desmarcar</button>
           </div>
           <div className={styles.actions}>
-            <button type="button" className={styles.primary} disabled={!checked.size || busy} onClick={() => void review("aprobar", true)}>Aprobar y publicar</button>
-            <button type="button" disabled={!checked.size || busy} onClick={() => void review("aprobar", false)}>Guardar como borrador</button>
+            <button type="button" className={styles.primary} disabled={!eligibleSelected.length || busy} onClick={() => void review("aprobar", true)}>Aprobar y publicar</button>
+            <button type="button" disabled={!eligibleSelected.length || busy} onClick={() => void review("aprobar", false)}>Guardar como borrador</button>
             <button type="button" className={styles.danger} disabled={!checked.size || busy} onClick={() => void review("rechazar", false)}>Rechazar</button>
           </div>
         </section>
         <ImporterMiniMap pins={pins} total={current?.length ?? 0} loadingQueue={!queue && !queueError} />
       </div>
       {!queue && !queueError ? <p role="status">Cargando fichas…</p> : visible.length ? <div className={styles.cards}>
-        {visible.map((c) => <CandidateCard key={c.id} c={c} checked={checked.has(c.id)} toggle={() => toggle(c.id)} disabled={busy || (checked.size >= 200 && !checked.has(c.id))} />)}
+        {visible.map((c) => <CandidateCard key={c.id} c={c} checked={checked.has(c.id)} toggle={() => toggle(c.id)} disabled={busy || (checked.size >= 200 && !checked.has(c.id))} onChanged={() => { setChecked(new Set()); setNotice("Sucursal devuelta a la bandeja. No se ha publicado."); void loadQueue(); }} onPhoto={() => void loadQueue()} />)}
       </div> : !queueError && <p className={styles.notice}>{onlyPhotos ? "No hay fichas con foto autorizada." : "No hay fichas por revisar."}</p>}
     </>}
 

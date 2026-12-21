@@ -5,6 +5,8 @@ export type Foto = {
   atribucion?: string | null;
   atribucion_url?: string | null;
   licencia?: string | null;
+  licencia_url?: string | null;
+  licencia_verificada?: "commons-v1";
   puede_guardarse: boolean;
   nota?: string | null;
 };

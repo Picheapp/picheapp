@@ -97,3 +97,9 @@
 @media (max-width: 430px) { .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fields label:last-child { grid-column: 1/-1; } .root .nav button { padding: 6px; font-size: 13px; } }
 .googleBrand { display: inline-flex; flex: none; padding: 10px 10px 5px; }
 .googleBrand img { display: block; height: 18px; width: auto; }
+
+.compare { border-top:1px solid #e1e9f4; padding-top:10px; margin-top:8px; }
+.compareGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(116px,1fr)); gap:7px; margin:8px 0; }
+.compareGrid > div { overflow-wrap:anywhere; background:#f3f7fc; color:#1c3155; border-radius:8px; padding:8px; }
+.compareGrid p { margin:4px 0 0; }
+.selectionHint { border-radius:9px; background:#edf4ff; color:#234672; padding:9px 12px; }

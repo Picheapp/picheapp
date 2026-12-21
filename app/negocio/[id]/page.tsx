@@ -1,3 +1,4 @@
+import { listingPhotoCredit } from '@/lib/listing-photo-credit';
 import { businessTrialEnabled } from '@/lib/business-trial';
 import { businessBadges } from '@/lib/business-badges';
 import { acceptsPublicBookings } from '@/lib/public-booking';
@@ -224,6 +225,8 @@ export default async function BusinessPage({
   const yt = youtubeId(l.video_url);
   const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), settings ?? getSettings()]);
 
+  const photoCredit = l.photo_url ? listingPhotoCredit(l.photo_credit) : null;
+
   return (
     <div>
       <Hit id={l.id} town={l.town} web={web} />
@@ -353,9 +356,9 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {l.photo_url && l.photo_credit && (
+        {photoCredit && (
           <span className="credit">
-            Foto: <a href={l.photo_credit} target="_blank" rel="noopener">Wikimedia Commons</a> (licencia libre). <Link href="/creditos">Créditos</Link>
+            Foto: {photoCredit.href ? <a href={photoCredit.href} target="_blank" rel="noopener noreferrer">{photoCredit.label}</a> : photoCredit.label}{photoCredit.license && photoCredit.licenseUrl && <> · <a href={photoCredit.licenseUrl} target="_blank" rel="noopener noreferrer">{photoCredit.license}</a></>}. <Link href="/creditos">Créditos</Link>
           </span>
         )}
 
