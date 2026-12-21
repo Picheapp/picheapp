@@ -103,6 +103,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
       />
       {tab === 'nueva' && (
         <Sec title="Nueva campaña" last>
+          {process.env.VERCEL_ENV === 'preview' && <p className="sub"><Link className="btn-s ghost" href="/constructor-anuncios">Probar calendario y vistas de anuncios</Link> Sin reservar ni pagar.</p>}
           <AdBuilder listings={listings.map((l) => ({ id: l.id, name: l.name, photo: photos[l.id] || null }))} prices={prices} off={offNow} stripe={hasStripe()} action={createCampaign} />
         </Sec>
       )}

@@ -35,3 +35,15 @@ export function matches(c: Campaign | null, view: View, input: string) {
   const query = words(input);
   return c.search && keyword.length > 0 && keyword.every(word => query.includes(word));
 }
+
+type TrialChoice = { start: string; end: string; state: 'trial' | 'trial-conflict' | 'out-of-range' | 'needs-details' };
+
+/** Visual ranges for the demonstration only. There is no live inventory or booking here. */
+export function calendarChoices(c: Campaign, slots: Slot[]): TrialChoice[] {
+  const ready = quote(c) !== null;
+  return slots.map((slot, index): TrialChoice => {
+    const last = ready ? slots[index + c.blocks - 1] : undefined;
+    const state = !ready ? 'needs-details' : !last ? 'out-of-range' : canReserve(c, slots, index) ? 'trial' : 'trial-conflict';
+    return { start: slot.start, end: last?.end ?? slot.end, state };
+  });
+}

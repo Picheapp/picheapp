@@ -24,3 +24,30 @@
 .sponsor span { display: inline-block; background: #2849a2; color: #fff; border-radius: 5px; padding: 2px 6px; font-size: .75rem; font-weight: 750; }
 .sponsor strong, .organic strong { display: block; margin: 3px 0; overflow-wrap: anywhere; }
 .demo :is(button, input, select):focus-visible { outline: 2px solid #4775ef; outline-offset: 2px; }
+.mode { display: inline-flex; margin: 4px 0 7px; padding: 4px 9px; border-radius: 20px; background: #e9edff; color: #243d8d; font-size: .77rem; font-weight: 800; }
+.card .calendar { margin-top: 13px; }
+.calendar .status { padding-top: 0; margin-bottom: 8px; }
+.slots { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slot { display: flex; gap: 6px; align-items: flex-start; min-width: 0; min-height: 54px; padding: 7px; border-radius: 9px; border: 1px solid var(--line, #d4ddea); cursor: pointer; }
+.slot input { flex: none; accent-color: #2849a2; margin: 3px 0 0; }
+.slot small, .slot strong { display: block; overflow-wrap: anywhere; }
+.slot strong { font-size: .77rem; }
+.slot small { font-size: .72rem; color: var(--muted, #455773); }
+.slot:has(input:checked) { background: #e9edff; color: #152e7d; border-color: #6c86df; }
+.slot:has(input:checked) small { color: #364b82; }
+.slot:has(input:disabled) { cursor: not-allowed; opacity: .7; }
+.device { min-width: 0; width: 100%; margin: 0 auto; padding: 5px; border: 1px solid #30364d; border-radius: 13px; background: #192034; color: #17223e; }
+.device[data-device="mobile"] { max-width: 265px; border-radius: 22px; padding: 6px; }
+.chrome { display: flex; align-items: center; gap: 4px; min-height: 24px; padding-inline: 6px; color: #fff; font-size: .72rem; }
+.chrome i { border-radius: 50%; width: 5px; height: 5px; background: #a4a9bb; }
+.chrome strong { margin-inline-start: 4px; }
+.device[data-device="mobile"] .chrome { justify-content: center; }
+.device[data-device="mobile"] .chrome i { display: none; }
+.results { min-width: 0; padding: 11px; border-radius: 8px; background: #fff; color: #171f46; }
+.device[data-device="mobile"] .results { border-radius: 15px; }
+.results .hint, .results .organic span { color: #455773; }
+.creative { overflow: hidden; position: relative; display: grid; aspect-ratio: 2.6 / 1; place-items: start; background: linear-gradient(120deg, #ef4b56, #4c43aa 70%, #2262c4); border-radius: 8px; padding: 6px; }
+.device[data-device="mobile"] .creative { aspect-ratio: 1.75 / 1; }
+.creative img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.creative span { z-index: 1; }
+@media (max-width: 400px) { .slots { grid-template-columns: 1fr; } }

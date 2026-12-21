@@ -1,3 +1,4 @@
+import { businessBadges } from '@/lib/business-badges';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
@@ -220,12 +221,14 @@ export default async function BusinessPage({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="kind">
             {l.type}
-            {l.plan && l.plan !== 'free' ? ' · ⭐ Recomendado' : ''}
           </span>
           <h1>
             {l.name}
             {l.verified ? <VBadge /> : null}
           </h1>
+          {businessBadges(l, hasHours).includes('Perfil reclamado') && (
+            <span className="meta">Perfil reclamado · El negocio administra esta ficha</span>
+          )}
           {reviews.length > 0 && (
             <a href="#resenas" className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
               <Stars n={avg} /> {avg.toFixed(1)} · {reviews.length} reseña{reviews.length === 1 ? '' : 's'}
