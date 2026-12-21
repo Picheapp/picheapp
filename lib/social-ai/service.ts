@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { createAdminClient } from '@/lib/supabase/server';
 import { aiChat, aiJson } from '@/lib/ai';
 import { readFeed, slugify } from '@/lib/news';
-import { canonical, recent, similar, parseDraft, corroborated, caption, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
+import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
 
 const FEEDS: [string, string, 'PR' | 'World'][] = [
  ['El Nuevo Día','https://www.elnuevodia.com/arc/outboundfeeds/rss/?outputType=xml','PR'],
@@ -84,13 +85,50 @@ async function generateJpeg(prompt:string, size:'1024x1024'|'1536x1024') {
  if(buf.length<1000 || buf[0]!==255 || buf[1]!==216 || buf.length>8_000_000) throw new Error('El servicio no devolvió una imagen JPEG válida.');
  return buf;
 }
-async function upload(id:string,name:string,buffer:Buffer) {
+async function upload(id:string,name:string,buffer:Buffer,upsert=true) {
  const c=database(); const {data:bucket}=await c.storage.getBucket(BUCKET);
  if(!bucket) { const r=await c.storage.createBucket(BUCKET,{public:true,allowedMimeTypes:['image/jpeg'],fileSizeLimit:8_000_000}); if(r.error && !(await c.storage.getBucket(BUCKET)).data) throw new Error('No se pudo crear el almacén editorial.'); }
  else if(!bucket.public) throw new Error('El almacén editorial no es público.');
  const path=id+'/'+name+'.jpg';
- const r=await c.storage.from(BUCKET).upload(path,buffer,{contentType:'image/jpeg',upsert:true}); if(r.error) throw new Error('No se pudo guardar la imagen.');
+ const r=await c.storage.from(BUCKET).upload(path,buffer,{contentType:'image/jpeg',upsert}); if(r.error) throw new Error('No se pudo guardar la imagen.');
  return c.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+export type InstagramPostChoice={id:string;slug:string;title:string};
+export async function instagramPostChoices():Promise<InstagramPostChoice[]>{
+ const {data,error}=await database().from('posts').select('id,slug,title').eq('status','approved').eq('author','Pichea Noticias').order('published_at',{ascending:false}).limit(40);
+ check(error);return (data||[]) as InstagramPostChoice[];
+}
+export async function prepareExistingInstagram(id:string,file:File,text:string,credit:string){
+ if(!(file instanceof File)||file.size<4||file.size>700_000||(file.type&&file.type!=='image/jpeg'))throw new Error('Adjunta una foto JPEG de hasta 700 KB.');
+ const publication=manualInstagram(text,credit),c=database();
+ const {data:article,error}=await c.from('posts').select('id,slug,title,summary,body,topic,source_url,source_name,published_at').eq('id',id).eq('status','approved').eq('author','Pichea Noticias').maybeSingle();
+ check(error);
+ if(!article||!/^[a-z0-9-]+$/.test(article.slug))throw new Error('No se encontró la noticia publicada de Pichea Noticias.');
+ const previous=await c.from('social_ai_jobs').select('id').eq('slug',article.slug).maybeSingle();check(previous.error);
+ if(previous.data)throw new Error('Esta noticia ya está en la cola de Instagram. Revisa su estado antes de actuar.');
+ let jpeg:Buffer;
+ try{
+  const original=Buffer.from(await file.arrayBuffer());
+  if(original[0]!==255||original[1]!==216)throw new Error();
+  const input=sharp(original,{limitInputPixels:20_000_000,failOn:'warning'});
+  if((await input.metadata()).format!=='jpeg')throw new Error();
+  const artifact=await input.rotate().resize({width:1440,withoutEnlargement:true}).jpeg({quality:89}).toBuffer({resolveWithObject:true});
+  const {width,height}=artifact.info;
+  if(width<320||width/height<0.8||width/height>1.91)throw new Error();
+  jpeg=artifact.data;
+ }catch{throw new Error('El JPEG no es válido. Usa una foto de al menos 320 px de ancho, entre 4:5 y 1.91:1.');}
+ const fileKey='noticia-'+randomUUID();
+ const socialImage=await upload(article.id,fileKey,jpeg,false);
+ const url=canonical(article.source_url||'');
+ const source:Source={title:article.title,url:url||'https://picheapp.com/noticias/'+article.slug,name:article.source_name||'Pichea Noticias',description:'',date:article.published_at||new Date().toISOString(),region:'PR'};
+ const draft:Draft={title:article.title,summary:article.summary||'',body:article.body||'',topic:article.topic||'puerto-rico',sources:[source],sensitive:true,manualInstagram:publication};
+ const claim=await c.from('social_ai_jobs').insert({id:article.id,source_key:'manual-web:'+article.id,slug:article.slug,state:'web_published',draft,social_image:socialImage});
+ if(claim.error?.code==='23505'){
+  await c.storage.from(BUCKET).remove([article.id+'/'+fileKey+'.jpg']);
+  throw new Error('Esta noticia ya se preparó para Instagram. Revisa su estado.');
+ }
+ // An ambiguous DB response can mean that the job was saved; retain its photo.
+ check(claim.error);
 }
 export async function generate(id:string) {
  if(!imageKey()) throw new Error('Configura la clave de imágenes antes de generar.');

@@ -1,6 +1,6 @@
 // Pure helpers and official Meta Graph API client. No third-party publisher.
 export type Source = { title: string; url: string; name: string; description: string; date: string; region: 'PR' | 'World' };
-export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean };
+export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string } };
 export const HANDLE = 'pichea.pr';
 export const TOPIC_IDS = ['puerto-rico','internacionales','negocios','tecnologia','entretenimiento','deportes','gobierno','eventos','clima','turismo','gastronomia','comunidad'] as const;
 export function canonical(raw: string): string | null {
@@ -26,7 +26,7 @@ export function similar(a: string, b: string) {
 }
 function domain(s: Source) { return new URL(s.url).hostname.replace(/^www\./, ''); }
 export function corroborated(d: Draft) {
-  return !d.sensitive && new Set(d.sources.map(domain)).size >= 2 && d.sources.slice(1).some(s => similar(d.sources[0].title, s.title));
+  return !d.manualInstagram && !d.sensitive && new Set(d.sources.map(domain)).size >= 2 && d.sources.slice(1).some(s => similar(d.sources[0].title, s.title));
 }
 export function parseDraft(value: unknown, candidates: Source[]): Draft | null {
   if (!value || typeof value !== 'object') return null;
@@ -40,7 +40,15 @@ export function parseDraft(value: unknown, candidates: Source[]): Draft | null {
   if (sources.some(s => title.toLowerCase() === s.title.toLowerCase() || (s.description.length > 80 && (body.includes(s.description) || summary.includes(s.description))))) return null;
   return { title, summary, body, topic: r.topic, sources, sensitive: r.sensitive !== false };
 }
+export function manualInstagram(caption: string, credit: string): NonNullable<Draft['manualInstagram']> {
+  const text = caption.trim(), photoCredit = credit.trim();
+  if (!text || text.length > 1800 || !photoCredit || photoCredit.length > 200 || /[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(text) || /[\x00-\x1F]/.test(photoCredit)) {
+    throw new Error('Añade un texto de hasta 1800 caracteres y crédito de foto de hasta 200 en una línea.');
+  }
+  return {caption: text, credit: photoCredit};
+}
 export function caption(d: Draft, slug: string) {
+  if (d.manualInstagram) return d.manualInstagram.caption + '\n\nFoto: ' + d.manualInstagram.credit;
   return [`PICHEA NOTICIAS | ${d.topic.replaceAll('-', ' ').toUpperCase()}`, d.title, d.summary, `Fuentes: ${d.sources.map(s => s.name).join(' / ')}`, 'Ilustración editorial generada con IA (no es una fotografía del suceso).', `Lee más: https://picheapp.com/noticias/${encodeURIComponent(slug)}`, '#PicheaNoticias #PuertoRico'].join('\n\n').slice(0, 2200);
 }
 export type Fetcher = typeof fetch;

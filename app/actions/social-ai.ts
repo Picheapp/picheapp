@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, audit } from '@/lib/auth';
-import { scan, generate, publishWeb, publishInstagram, reject, verifyInstagram } from '@/lib/social-ai/service';
+import { scan, generate, publishWeb, publishInstagram, reject, verifyInstagram, prepareExistingInstagram } from '@/lib/social-ai/service';
 const PAGE='/admin/social-ai';
 export async function socialAction(f: FormData) {
  const s=await requireAdmin(PAGE);
@@ -13,7 +13,13 @@ export async function socialAction(f: FormData) {
   else if(action==='verify') { const r=await verifyInstagram(); message='Conexión verificada: @'+r.username; }
   else {
    if(!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Identificador inválido.');
-   if(action==='generate') {await generate(id);message='Portadas generadas. Revisa imágenes y titulares.';}
+   if(action==='prepare-existing-instagram') {
+    const photo=f.get('photo');
+    if(!(photo instanceof File)||f.get('photo_approved')!=='on')throw new Error('Adjunta el JPEG y confirma los derechos y que la noticia no esté publicada en el feed.');
+    await prepareExistingInstagram(id,photo,String(f.get('caption')||''),String(f.get('photo_credit')||''));
+    message='Foto y texto listos. Todavía no se publicó en Instagram.';
+   }
+   else if(action==='generate') {await generate(id);message='Portadas generadas. Revisa imágenes y titulares.';}
    else if(action==='web') {await publishWeb(id);message='Noticia publicada en Pichea.';}
    else if(action==='instagram') {await publishInstagram(id);message='Publicación de Instagram confirmada por Meta.';}
    else if(action==='reject') {await reject(id);message='Noticia descartada.';}

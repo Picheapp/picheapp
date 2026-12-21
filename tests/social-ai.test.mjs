@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonical, recent, similar, parseDraft, corroborated, MetaClient, caption } from '../lib/social-ai/core.ts';
+import { canonical, recent, similar, parseDraft, corroborated, MetaClient, caption, manualInstagram } from '../lib/social-ai/core.ts';
 const sources=[{title:'Puerto Rico anuncia nuevas rutas de transporte público',url:'https://example.com/one',name:'Medio A',description:'Nueva ruta anunciada el día de hoy.',date:new Date().toISOString(),region:'PR'},{title:'Puerto Rico anuncia nuevas rutas para transporte público',url:'https://other.example/two',name:'Medio B',description:'El anuncio incluye rutas adicionales.',date:new Date().toISOString(),region:'PR'}];
 const draft={title:'La isla amplía sus opciones de transporte colectivo',summary:'Dos medios informan sobre nuevas rutas de transporte público anunciadas en Puerto Rico.',body:'El anuncio se refiere a la ampliación de opciones de transporte público en Puerto Rico. Las fuentes consultadas informaron sobre rutas adicionales.',topic:'puerto-rico',sources:[0,1],sensitive:false};
 test('canonicalización, actualidad y semejanza',()=>{assert.equal(canonical('https://example.com/a?utm_source=x#foo'),'https://example.com/a');assert.equal(canonical('http://example.com'),null);assert.equal(canonical('https://user:secret@example.com'),null);assert.equal(recent('invalid'),false);assert.equal(recent(new Date(Date.now()-3*86400000).toISOString()),false);assert.equal(recent(sources[0].date),true);assert.equal(similar(sources[0].title,sources[1].title),true)});
@@ -34,4 +34,14 @@ test('Meta Unified Login: ID incorrecto con nombre correcto no hace POST',async(
  });
  await assert.rejects(client.publish('https://example.com/image.jpg','test',async()=>{}),/no es/);
  assert.deepEqual(methods,['GET']);
+});
+
+test('foto editorial conserva el crédito real y no se etiqueta como IA',()=>{
+ const d=parseDraft(draft,sources);
+ const editorial=manualInstagram('  Titular.\n\nTexto.  ',' NOAA / foto de archivo ');
+ assert.equal(caption({...d,manualInstagram:editorial},'test'),'Titular.\n\nTexto.\n\nFoto: NOAA / foto de archivo');
+ assert.throws(()=>manualInstagram('texto',''),/crédito/);
+ assert.throws(()=>manualInstagram('texto','crédito\ninvalido'),/crédito/);
+ assert.throws(()=>manualInstagram('a'.repeat(1801),'NOAA'),/crédito/);
+ assert.equal(corroborated({...d,manualInstagram:editorial}),false);
 });
