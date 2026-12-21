@@ -11,7 +11,8 @@ import MapView, { type Pin } from './MapView';
 export const revalidate = 300;
 export const metadata = { title: 'Mapa — Pichea', description: 'Negocios y próximos eventos de Puerto Rico en el mapa.' };
 
-export default async function Mapa() {
+export default async function Mapa({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
+  const params = await searchParams;
   const [listings, showEvents] = await Promise.all([getListings(), featureOn('feature_events')]);
   const now = Date.now();
   const pins: Pin[] = [];
@@ -49,7 +50,7 @@ export default async function Mapa() {
     <>
       <TopBar title="Mapa" back="/" />
       <section className="section" style={{ paddingBottom: 28 }}>
-        <MapView pins={pins} cats={cats} />
+        <MapView pins={pins} cats={cats} initialCategory={params.categoria === 'alquileres' && cats.some(c => c.slug === 'alquileres') ? 'alquileres' : ''} />
         <p className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''} en el mapa. Los eventos se ubican por pueblo; consulta el recinto en la ficha.</p>
       </section>
     </>

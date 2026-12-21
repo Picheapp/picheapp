@@ -2,6 +2,8 @@ import { T,Tx } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
+import { publicUrl } from '@/lib/public-sections';
+import PublicSectionLinks from '@/components/PublicSectionLinks';
 import HomeShortcuts from '@/components/HomeShortcuts';
 import NearYou from '@/components/NearYou';
 import Icon from '@/components/Icon';
@@ -33,6 +35,11 @@ import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend'
 import PushPrompt from '@/components/PushPrompt';
 
 export const revalidate = 60;
+export const metadata = {
+  title: 'Pichea: negocios, restaurantes y eventos en Puerto Rico',
+  description: 'Descubre dónde comer, qué hacer y qué negocios hay cerca de ti en Puerto Rico. Explora alquileres, servicios, ofertas y eventos con Pichea.',
+  alternates: { canonical: publicUrl('/') },
+};
 
 const ROWS = [
   { title: 'Dónde comer', cats: ['restaurantes'] },
@@ -210,6 +217,8 @@ export default async function Home() {
       {eventsEnabled && <HomeWeekend events={events} editorial={editorialEvents}/>}
       <HomeToday plans={plans} day={day} />
       <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
+
+      <PublicSectionLinks eventsEnabled={eventsEnabled} />
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">

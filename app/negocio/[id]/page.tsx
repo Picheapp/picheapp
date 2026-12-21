@@ -19,6 +19,7 @@ import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
 import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
+import ServiceCatalog from './ServiceCatalog';
 import FavButton from './FavButton';
 import Store from './Store';
 import AiSummary from './AiSummary';
@@ -359,7 +360,7 @@ export default async function BusinessPage({
         />
         </div>
 
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
+        {products.length > 0 && <Store listingId={l.id} products={products} menu={l.category === 'restaurantes'} />}
 
         {(offers.length > 0 || deals.length > 0) && (
           <section id="ofertas" className={`${profile.block} ${profile.offers}`} aria-labelledby="listing-offers">
@@ -394,22 +395,7 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {(l.services ?? []).length > 0 && (
-          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
-            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
-              {(l.services ?? []).map((sv, i) => (
-                <div key={i} className="svc">
-                  <div style={{ minWidth: 0 }}>
-                    <b>{sv.name}</b>
-                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
-                  </div>
-                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ServiceCatalog services={l.services || []} menu={l.category === 'restaurantes' && products.length === 0} bookable={Boolean(l.bookable)} />
 
         {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 

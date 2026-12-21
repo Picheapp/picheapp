@@ -1,3 +1,4 @@
+import { publicUrl, siteSections } from '@/lib/public-sections';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
 import { Empty, Sec } from '@/components/Dash';
@@ -7,7 +8,7 @@ import { db, fdate, getSession, money } from '@/lib/auth';
 import { dealBookingRequirement, isVoucherExpired, prOfferDeadline } from '@/lib/browse-offers';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Ofertas — Pichea', description: 'Descubre cupones gratis y ofertas con QR de negocios en Puerto Rico.' };
+export const metadata = { title: 'Ofertas y cupones en Puerto Rico — Pichea', description: siteSections.find(s => s.path === '/ofertas')?.description, alternates: { canonical: publicUrl('/ofertas') } };
 
 type Mine = { code: string; status: string; qty: number; created_at: string; deals: { title: string; price: number; redeem_until: string | null } | null };
 type FreeOffer = { id: string; listing_id: string; percent: number; title: string | null; expires: string | null; max_uses: number | null; uses: number; listings: { name: string; town: string; photo_url: string | null } | null };
