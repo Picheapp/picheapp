@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import engineSource from '@/lib/partner-reservations/engine.mjs?pichea-source';
 import { demoTenant } from '@/lib/partner-reservations/engine.mjs';
 import { renderWidget } from '@/lib/partner-reservations/widget';
 
@@ -16,8 +15,7 @@ export async function GET(_: Request, context: { params: Promise<{ restaurant: s
   if (!canPreview()) return new Response(null, { status: 404, headers: safety });
   const { restaurant } = await context.params;
   if (restaurant === 'fixture-engine') {
-    const source = await readFile(join(process.cwd(), 'lib', 'partner-reservations', 'engine.mjs'), 'utf8');
-    return new Response(source, { headers: { ...safety, 'Content-Type': 'text/javascript; charset=utf-8' } });
+    return new Response(engineSource, { headers: { ...safety, 'Content-Type': 'text/javascript; charset=utf-8' } });
   }
   if (!demoTenant(restaurant)) return new Response(null, { status: 404, headers: safety });
   const nonce = randomUUID().replaceAll('-', '');
