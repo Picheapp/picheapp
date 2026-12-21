@@ -11,10 +11,11 @@ const PUEBLOS = ["Adjuntas","Aguada","Aguadilla","Aguas Buenas","Aibonito","Aña
 type Tab = "buscar" | "pendientes" | "historial";
 type Provider = "" | "claude" | "gpt";
 type Candidate = { id: string; estado: string; nombre: string; pueblo: string; categoria: string; google_place_id?: string | null; datos?: Negocio | null; ia?: { descripcion?: string; categoria_pichea?: string } | null; solo_google?: string[] };
-type Config = { fuentes: { platea: boolean; web: boolean; google: boolean; claude: boolean; gpt?: boolean }; categorias: string[] };
+type Cuota = { usadas: number; tope: number };
+type Config = { cuota_google?: Cuota | null; fuentes: { platea: boolean; web: boolean; google: boolean; claude: boolean; gpt?: boolean }; categorias: string[] };
 type Job = { id: string; created_at: string; pueblo: string; categoria: string; fuentes: string[]; usar_ia?: boolean; encontrados: number; procesados: number; estado: string };
-type Discovery = { id: string; nombre: string; mapa?: string | null };
-type Search = { job_id: string; items: unknown[]; avisos?: string[]; google?: Discovery[] };
+type Discovery = { id: string; nombre: string; mapa?: string | null; ya_en_pichea?: boolean | null; atribuciones?: { nombre: string; url?: string | null }[] };
+type Search = { job_id: string; items: unknown[]; avisos?: string[]; google?: Discovery[]; cuota_google?: Cuota | null };
 type Statistics = { pendientes: number; repetidos: number; aprobados: number; rechazados: number };
 type Run = { scope: string; found: number; visited: number; skipped: number; issues: string[] };
 const names: Record<Tab, string> = { buscar: "Buscar", pendientes: "Revisar fichas", historial: "Historial" };
@@ -86,6 +87,8 @@ export default function ImporterClient() {
   const [max, setMax] = useState("15");
   const [pages, setPages] = useState("1");
   const [useGoogle, setGoogle] = useState(false);
+  const [useDirectory, setDirectory] = useState(true);
+  const [keyword, setKeyword] = useState("");
   const [useWeb, setWeb] = useState(true);
   const [provider, setProvider] = useState<Provider>("");
   const [withPhoto, setWithPhoto] = useState(false);
@@ -147,7 +150,7 @@ export default function ImporterClient() {
     if (busy || !config) return;
     setBusy(true); setError(""); setNotice(""); setPreview([]); setGoogleResults([]); setRun(null);
     setProgress("Buscando negocios…");
-    const sourceList = [...(config.fuentes.platea ? ["platea"] : []), ...(useGoogle && config.fuentes.google ? ["google"] : [])];
+    const sourceList = [...(useDirectory && config.fuentes.platea ? ["platea"] : []), ...(useGoogle && config.fuentes.google ? ["google"] : [])];
     const useProvider = provider && config.fuentes[provider] ? provider : "";
     const engine = { usar_ia: Boolean(useProvider), ...(useProvider ? { proveedor_ia: useProvider } : {}) };
     try {
@@ -155,10 +158,12 @@ export default function ImporterClient() {
         pueblo: town, categoria: category, limite: Number(max), paginas: Number(pages), fuentes: sourceList,
         urls_platea: urls.split(/\s+/).filter((u) => u.startsWith("https://")),
         urls_web: config.fuentes.web ? official.split(/\s+/).filter((u) => u.startsWith("https://")) : [],
+        consulta_google: useGoogle ? keyword : undefined,
         ...engine,
       });
       if (response.avisos?.length) setNotice(response.avisos.join(" "));
       setGoogleResults(response.google ?? []);
+      if (response.cuota_google !== undefined) setConfig((c) => c && ({ ...c, cuota_google: response.cuota_google }));
       const out = new Map<string, Candidate>();
       let skipped = 0;
       const issues: string[] = [];
@@ -231,11 +236,14 @@ export default function ImporterClient() {
             <label>Categoría<select value={category} onChange={(e) => setCategory(e.target.value)}>{options.map((c) => <option value={c} key={c}>{display(c)}</option>)}</select></label>
             <label>Máximo de fichas<input type="number" min={1} max={provider ? 15 : 60} required value={max} onChange={(e) => setMax(e.target.value)} /></label>
           </div>
+          <div className={styles.actions}><button className={styles.primary} disabled={busy || !config || (!(useDirectory && config.fuentes.platea) && !(useGoogle && config.fuentes.google) && !(config.fuentes.web && official.trim()))}>{busy ? "Buscando…" : "Buscar negocios"}</button><small className={styles.note}>No se publica nada automáticamente.</small></div>
           <fieldset className={styles.sources}>
             <legend>Fuentes y asistencia</legend>
-            <div className={styles.source}><div><strong>Directorio web</strong><small>{onlyAvailable?.platea ? "Busca fichas para revisión." : config ? "No disponible." : "Verificando conexión…"}</small></div><span className={styles.pill}>{onlyAvailable?.platea ? "Disponible" : "—"}</span></div>
+            <label className={styles.source}><div><strong>Directorio web</strong><small>{onlyAvailable?.platea ? "Busca fichas para revisión." : config ? "No disponible." : "Verificando conexión…"}</small></div><input type="checkbox" checked={useDirectory && !!onlyAvailable?.platea} disabled={!onlyAvailable?.platea} onChange={(e) => setDirectory(e.target.checked)} /></label>
             <label className={styles.source}><div><strong>Web del negocio</strong><small>Busca datos de contacto y horarios.</small></div><input type="checkbox" checked={useWeb && !!onlyAvailable?.web} disabled={!onlyAvailable?.web} onChange={(e) => setWeb(e.target.checked)} /></label>
             <label className={styles.source}><div><strong>Google Places</strong><small>{onlyAvailable?.google ? "Solo para consultar, no se copia al directorio." : config ? "Falta conectar Google Places." : "Verificando conexión…"}</small></div><input type="checkbox" checked={useGoogle && !!onlyAvailable?.google} disabled={!onlyAvailable?.google} onChange={(e) => setGoogle(e.target.checked)} /></label>
+            {useGoogle && onlyAvailable?.google && <label className={styles.model}>Búsqueda específica en Google (opcional)<input maxLength={100} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Ej. panadería artesanal o brunch en Santurce"/><small>Se usa el municipio seleccionado. El resultado es solo de referencia.</small></label>}
+            {config?.cuota_google && <p className={styles.note}>Google: {config.cuota_google.usadas} de {config.cuota_google.tope} consultas este mes según el límite de Pichea. No es el consumo facturado por Google.</p>}
             <label className={styles.model}>Asistente de IA<select value={provider} onChange={(e) => { const value = e.target.value as Provider; setProvider(value); if (value && Number(max) > 15) setMax("15"); }}>
               <option value="">Sin IA</option>
               <option value="claude" disabled={!onlyAvailable?.claude}>Claude{onlyAvailable?.claude ? "" : " (no disponible)"}</option>
@@ -246,12 +254,11 @@ export default function ImporterClient() {
           <details className={styles.advanced}>
             <summary>Opciones avanzadas</summary>
             <div className={styles.advancedFields}>
-              <label>Páginas del directorio<input type="number" required min={1} max={3} value={pages} onChange={(e) => setPages(e.target.value)} /></label>
+              <label>Páginas del directorio<input type="number" disabled={!useDirectory} required min={1} max={3} value={pages} onChange={(e) => setPages(e.target.value)} /></label>
               <label className={styles.selectBox}><input type="checkbox" checked={withPhoto} onChange={(e) => setWithPhoto(e.target.checked)} /> Importar solo fichas con foto autorizada</label>
-              <label>Enlaces de fichas, uno por línea<textarea value={urls} onChange={(e) => setUrls(e.target.value)} placeholder="https://…" /></label>
+              <label>Enlaces de fichas, uno por línea<textarea disabled={!useDirectory} value={urls} onChange={(e) => setUrls(e.target.value)} placeholder="https://…" /></label>
             </div>
           </details>
-          <div className={styles.actions}><button className={styles.primary} disabled={busy || !config || (!config.fuentes.platea && !useGoogle && !(config.fuentes.web && official.trim()))}>{busy ? "Buscando…" : "Buscar negocios"}</button><small className={styles.note}>No se publica nada automáticamente.</small></div>
         </form>
         <ImporterMiniMap pins={pins} total={current?.length ?? 0} loadingQueue={!run && !queue && !queueError} />
       </div>
@@ -269,7 +276,7 @@ export default function ImporterClient() {
         <div className={styles.panelHead}><div><p className={styles.eyebrow}>Consulta puntual</p><h2>Resultados de Google Maps</h2></div><span className={styles.pill}>{google.length} resultados</span></div>
         <p className={styles.note}>No se guardan como fichas y no aparecen en el mapa de importación.</p>
         <div className={styles.googleBrand}><Image src={googleMapsLogo} alt="Google Maps" height={18} width={Math.round(18 * googleMapsLogo.width / googleMapsLogo.height)} unoptimized /></div>
-        <ul className={styles.discover}>{google.map((g) => <li key={g.id}><strong>{g.nombre}</strong>{link(g.mapa) && <a href={link(g.mapa)!} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}</li>)}</ul>
+        <ul className={styles.discover}>{google.map((g) => <li key={g.id}><strong>{g.nombre}</strong>{g.ya_en_pichea === true && <span className={styles.pill}>Ya en Pichea</span>}{link(g.mapa) && <a href={link(g.mapa)!} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}{g.atribuciones?.map((a, i) => link(a.url) ? <a key={i} href={link(a.url)!} target="_blank" rel="noreferrer">{a.nombre}</a> : <small key={i}>{a.nombre}</small>)}</li>)}</ul>
       </section>}
     </>}
 

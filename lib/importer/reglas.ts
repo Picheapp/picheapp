@@ -30,3 +30,15 @@ export function prepararDatos(input: Negocio): Negocio {
   out.fuentes = (input.fuentes ?? []).filter((s) => !s.startsWith('google_places:'));
   return out;
 }
+
+export function consultaGoogle(pueblo: string, categoria: string, especifica?: unknown) {
+  const term = typeof especifica === 'string' ? especifica.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) : '';
+  return `${term || categoria.replace(/-/g, ' ')} en ${pueblo}, Puerto Rico`;
+}
+
+export function clasificarUbicaciones<T extends { id: string }>(resultados: T[], existentes: string[] | null) {
+  const presentes = existentes && new Set(existentes);
+  const unicos = new Map<string, T>();
+  for (const r of resultados) if (!unicos.has(r.id)) unicos.set(r.id, r);
+  return [...unicos.values()].map((r) => ({ ...r, ya_en_pichea: presentes ? presentes.has(r.id) : null }));
+}

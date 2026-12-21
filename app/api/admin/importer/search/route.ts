@@ -3,7 +3,7 @@ import { db } from '@/lib/auth';
 import { adminId } from '@/lib/importer/admin';
 import { categories } from '@/lib/data';
 import { CATEGORIAS, listar, urlsListado, seguro } from '@/lib/buscador/platea';
-import { buscarGoogle, claveGoogle } from '@/lib/importer/google';
+import { buscarGoogle, claveGoogle, usoGoogle } from '@/lib/importer/google';
 import { urlOficial } from '@/lib/importer/reglas';
 
 export const maxDuration = 60;
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   for (const url of new Set<string>(sitios.map((u: URL) => u.href))) items.push({ tipo: 'web', url });
 
   const google = fuentes.includes('google') && claveGoogle()
-    ? buscarGoogle(pueblo, categoria, limite).then((resultados) => ({ resultados })).catch((e: unknown) => ({ resultados: [], aviso: e instanceof Error ? e.message : 'No se pudo consultar Google Places.' }))
+    ? buscarGoogle(pueblo, categoria, limite, b.consulta_google).then((resultados) => ({ resultados })).catch((e: unknown) => ({ resultados: [], aviso: e instanceof Error ? e.message : 'No se pudo consultar Google Places.' }))
     : Promise.resolve({ resultados: [], aviso: fuentes.includes('google') ? 'Google Places no está conectado.' : undefined });
 
   if (fuentes.includes('platea') && items.length < limite) {
@@ -56,5 +56,5 @@ export async function POST(req: Request) {
     ])], usar_ia: b.usar_ia === true, estado: lote.length ? 'procesando' : 'listo', encontrados: lote.length,
   }).select('id').single();
   if (error || !job) return NextResponse.json({ error: 'No se pudo crear el lote de importación.' }, { status: 500 });
-  return NextResponse.json({ job_id: job.id, items: lote, avisos, google: resultado.resultados }, { headers: { 'Cache-Control': 'private, no-store' } });
+  return NextResponse.json({ job_id: job.id, items: lote, avisos, google: resultado.resultados, cuota_google: fuentes.includes('google') && claveGoogle() ? await usoGoogle() : undefined }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
