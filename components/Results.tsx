@@ -243,7 +243,7 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty, ren
 
       {(!rentals || pins.length > 0) && <div className="results-map">
         {rentals && <p className={rent.mapNote}>Alquileres de esta página · tarifas desde, cuando están publicadas</p>}
-        <ResultsMap pins={pins} me={me} />
+        <ResultsMap pins={pins} me={me} rentalFallback={rentals} />
       </div>}
     </div>
   );
