@@ -1,4 +1,4 @@
-export type PressKind = 'articulo' | 'audio' | 'mencion' | 'comunicado';
+export type PressKind = 'video' | 'articulo' | 'audio' | 'mencion' | 'comunicado';
 
 type PressItem = {
   id: string;
@@ -8,6 +8,9 @@ type PressItem = {
   title: string;
   summary: string;
   url: string;
+  logo?: string;
+  photo?: string;
+  photoCredit?: string;
 };
 
 export const pressArchive: readonly PressItem[] = [
@@ -23,6 +26,7 @@ export const pressArchive: readonly PressItem[] = [
   {
     id: 'metro-2022',
     outlet: 'Metro Puerto Rico',
+    logo: '/prensa/metro-pr.svg',
     kind: 'articulo',
     date: '2022-07-13',
     title: 'Pichea App lanza su directorio de servicios y comercios',
@@ -32,6 +36,7 @@ export const pressArchive: readonly PressItem[] = [
   {
     id: 'enfoque-juventud-233',
     outlet: 'Enfoque Juventud',
+    logo: '/prensa/enfoque-juventud.jpg',
     kind: 'audio',
     date: '2022-05-31',
     title: 'Entrevista a John Paul Mestre sobre el origen de Pichea',
@@ -39,8 +44,21 @@ export const pressArchive: readonly PressItem[] = [
     url: 'https://www.ivoox.com/en/233-entrevista-a-john-paul-mestre-creador-audios-mp3_rf_92019379_1.html',
   },
   {
+    id: 'telemundo-pr-2329813',
+    outlet: 'Telemundo Puerto Rico',
+    kind: 'video',
+    date: '2022-04-24',
+    title: 'La app boricua que da visibilidad a los pequeños comercios',
+    summary: 'El reportaje presenta Pichea App y su propósito de ayudar a que más personas descubran los pequeños negocios de Puerto Rico.',
+    url: 'https://www.telemundopr.com/video/noticias/puerto-rico/boricua-crea-aplicacion-para-darle-mayor-exposicion-a-los-pequenos-comerciantes/2329813/',
+    logo: '/prensa/telemundo-pr.png',
+    photo: '/prensa/telemundo-pichea.jpg',
+    photoCredit: 'Telemundo Puerto Rico',
+  },
+  {
     id: 'pichea-tv-comunicado-2024',
     outlet: 'Pichea LLC',
+    logo: '/logo-192.png',
     kind: 'comunicado',
     date: '2024-02-27',
     title: 'Pichea LLC anuncia la incorporación de Pichea TV',
