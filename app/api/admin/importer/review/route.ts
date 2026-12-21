@@ -6,6 +6,8 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/auth';
 import { adminId } from '@/lib/importer/admin';
 import { BGS, CATEGORIA, TIPO } from '@/lib/buscador/categorias';
+import { categories } from '@/lib/data';
+import { prepararDatos } from '@/lib/importer/reglas';
 import type { Negocio } from '@/lib/buscador/tipos';
 
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -16,21 +18,22 @@ export async function POST(req: Request) {
   const c = db();
   if (!c) return NextResponse.json({ error: 'La base de datos no está conectada.' }, { status: 500 });
   const b = await req.json().catch(() => ({}));
-  const ids: string[] = (Array.isArray(b.ids) ? b.ids : []).slice(0, 200);
+  const ids = [...new Set<string>((Array.isArray(b.ids) ? b.ids : []).filter((id: unknown): id is string => typeof id === 'string' && /^[\da-f-]{36}$/i.test(id)))].slice(0, 200);
+  if (!ids.length) return NextResponse.json({ error: 'Selecciona fichas pendientes.' }, { status: 400 });
   const ahora = new Date().toISOString();
 
   if (b.accion === 'rechazar') {
-    const { error } = await c.from('import_candidates').update({ estado: 'rechazado', revisado_por: uid, revisado_at: ahora }).in('id', ids);
-    return error ? NextResponse.json({ error: error.message }, { status: 500 }) : NextResponse.json({ rechazados: ids.length });
+    const { data, error } = await c.from('import_candidates').update({ estado: 'rechazado', revisado_por: uid, revisado_at: ahora }).in('id', ids).in('estado', ['pendiente', 'repetido']).select('id');
+    return error ? NextResponse.json({ error: 'No se pudieron rechazar las fichas.' }, { status: 500 }) : NextResponse.json({ rechazados: data?.length ?? 0 });
   }
   if (b.accion !== 'aprobar') return NextResponse.json({ error: 'Acción inválida' }, { status: 400 });
 
-  const { data: cands, error } = await c.from('import_candidates').select('*').in('id', ids);
+  const { data: cands, error } = await c.from('import_candidates').select('*').in('id', ids).eq('estado', 'pendiente');
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const resultado = { aprobados: 0, errores: [] as string[] };
 
   for (const [i, cand] of (cands ?? []).entries()) {
-    const n = cand.datos as Negocio;
+    const n = prepararDatos({ ...cand.datos as Negocio, solo_google: cand.solo_google ?? [] });
     const sg = new Set<string>(cand.solo_google ?? []);
     const v = (campo: string, valor: unknown) => (sg.has(campo) ? null : (valor ?? null));
     const name = cut(v('nombre', n.nombre), 120);
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
     const town = cut(n.pueblo, 80);
     const fotoWeb = (n.fotos ?? []).find((f) => f.fuente !== 'google_places' && f.puede_guardarse);
     const fila = {
-      id: `${(n.slug || 'negocio').slice(0, 50)}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `${(n.slug || 'negocio').slice(0, 46)}-${cand.id.replace(/-/g, '').slice(0, 12)}`,
       name,
       category: cand.ia?.categoria_pichea || CATEGORIA[n.categoria] || 'restaurantes',
       type: cut(String(v('tipo', n.tipo) ?? '').split(',')[0], 80) || TIPO[n.categoria] || 'Negocio',
@@ -52,8 +55,8 @@ export async function POST(req: Request) {
       whatsapp: cut(n.whatsapp, 30) || null,
       website: cut(v('sitio_web', n.sitio_web), 200) || null,
       hours: cut(v('horario', n.horario), 300) || null,
-      lat: typeof n.latitud === 'number' && !n.google_place_id ? n.latitud : null,
-      lng: typeof n.longitud === 'number' && !n.google_place_id ? n.longitud : null,
+      lat: n.coordenadas_fuente === 'web_oficial' && typeof n.latitud === 'number' ? n.latitud : null,
+      lng: n.coordenadas_fuente === 'web_oficial' && typeof n.longitud === 'number' ? n.longitud : null,
       google_place_id: n.google_place_id ?? null,
       photo_url: fotoWeb?.url ?? null,
       photo_credit: fotoWeb ? (fotoWeb.atribucion_url ?? fotoWeb.atribucion ?? null) : null,
