@@ -5,7 +5,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createListing } from '@/app/actions';
 import { createClient } from '@/lib/supabase/client';
-import { AreaIcon } from './BusinessFormArea';
+import { AreaIcon, BusinessFormHint, type Area } from './BusinessFormArea';
 import styles from './business-form-mobile.module.css';
 
 type Up = { id: string; name: string; kind: 'img' | 'video'; preview: string; url?: string; error?: string; progress: number };
@@ -36,6 +36,16 @@ const TYPES = [
 ] as { key: string; icon: string; name: string; desc: string; cats?: string[]; section?: string; href?: string }[];
 
 const STEPS = ['Tipo', 'Datos', 'Ubicación', 'Contacto', 'Fotos', 'Redes', 'Revisar'];
+
+const STEP_HINTS: { area: Area; title: string; text: string }[] = [
+  { area: 'tipo', title: 'Empieza por lo que ofreces', text: 'Un negocio, servicio o alquiler sigue aquí. Si escoges un evento, un producto o una oferta, te llevamos a su formulario.' },
+  { area: 'datos', title: 'Que te encuentren por tu nombre', text: 'Usa el nombre que reconocen tus clientes y escoge la categoría más parecida a lo que ofreces.' },
+  { area: 'ubicacion', title: 'Marca el punto correcto', text: 'Usa tu ubicación solo si estás en el negocio. Si vas a casa del cliente, puedes dejar la dirección en blanco.' },
+  { area: 'contacto', title: 'Pon el número que sí contestas', text: 'Con un teléfono o un WhatsApp basta. Si son números distintos, puedes poner los dos.' },
+  { area: 'media', title: 'Escoge una foto que te represente', text: 'Una foto clara del local o de lo que ofreces funciona como portada. Puedes añadir las demás luego.' },
+  { area: 'redes', title: 'Comparte tus perfiles oficiales', text: 'Un enlace directo a tu ficha de Google ayuda a evitar confusiones con negocios de nombre parecido.' },
+  { area: 'revisar', title: 'Una última mirada', text: 'Confirma el pueblo, la categoría y el número de contacto. Usa Atrás si necesitas corregir algo.' },
+];
 
 export default function ListingForm({
   categories,
@@ -179,6 +189,7 @@ export default function ListingForm({
     </div>
   );
 
+  const hint = STEP_HINTS[step];
   const catLabel = categories.find((c) => c.slug === cat)?.label || '';
   const Row = ({ k, v }: { k: string; v?: string }) => (v ? <div className="wz-row"><span>{k}</span><b>{v}</b></div> : null);
 
@@ -194,6 +205,7 @@ export default function ListingForm({
           ))}
         </div>
       </div>
+      {hint && <BusinessFormHint area={hint.area} title={hint.title}>{hint.text}</BusinessFormHint>}
       <input type="hidden" name="categoria" value={cat} />
       <input type="hidden" name="tipo" value={tipo} />
 

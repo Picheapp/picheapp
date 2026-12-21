@@ -9,7 +9,8 @@ import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
 import { manageableIds } from '@/lib/team';
-import { BusinessMetrics, RegionLinks } from './BusinessOverview';
+import { BusinessHint, BusinessMetrics, RegionLinks } from './BusinessOverview';
+import mobileLight from './business-overview.module.css';
 import { completeness, type CompletableListing } from '@/lib/completeness';
 import { listingStats, pctChange } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
@@ -107,7 +108,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
   const dashboardTabs = PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
 
-  return (
+  const vista = (
     <>
       <DashHero
         title="Mi negocio"
@@ -156,7 +157,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             </Link>
           </Sec>
           <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
-          {listings.length > 0 && <Sec><RegionLinks listings={listings} /></Sec>}
+          {listings.length > 0 && <>
+            <BusinessHint kind="map" title="Mira cómo van tus fichas por zona" href="/panel/estadisticas">Toca una región para ver sus visitas y contactos.</BusinessHint>
+            <Sec><RegionLinks listings={listings} /></Sec>
+          </>}
           {listings.length === 0 ? (
             <Sec last>
               <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
@@ -192,6 +196,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   )}
                 </div>
               </Sec>
+              <BusinessHint kind="store" title="Pon tu ficha al día" href="/panel/pagina">Empieza por los horarios, el contacto y una foto clara.</BusinessHint>
               <Sec title="Tu perfil" last>
                 <div className="list">
                   {listings.map((l) => {
@@ -592,4 +597,5 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab !== 'resumen' && <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />}
     </>
   );
+  return tab === 'resumen' ? <div className={mobileLight.lightPanel} data-pichea-light-mobile>{vista}</div> : vista;
 }

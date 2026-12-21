@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { WHATSAPP_NUMBER } from '@/lib/config';
-import { BusinessFormArea, AreaIcon } from './BusinessFormArea';
+import { BusinessFormArea, AreaIcon, BusinessFormHint } from './BusinessFormArea';
 import styles from './business-form-mobile.module.css';
 
 export default function PublishForm({ categories }: { categories: { slug: string; label: string }[] }) {
@@ -66,6 +66,7 @@ export default function PublishForm({ categories }: { categories: { slug: string
           <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" />
         </div>
       </BusinessFormArea>
+      {!isMarket && <BusinessFormHint area="contacto" title="Ten el número a mano">Envía un teléfono donde el equipo pueda confirmar los datos de tu negocio contigo.</BusinessFormHint>}
       <BusinessFormArea area="contacto" title={isMarket ? undefined : "Contacto y detalles"}>
         <div className="field">
           <label htmlFor="telefono">Teléfono</label>

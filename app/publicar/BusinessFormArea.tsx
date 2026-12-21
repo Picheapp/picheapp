@@ -27,3 +27,23 @@ export function BusinessFormArea({ area, title, children }: { area: Area; title?
     {children}
   </div>;
 }
+
+const hintArt: Partial<Record<Area, ReactNode>> = {
+  datos: <><rect x="9" y="8" width="33" height="24" rx="5"/><path d="M15 25h20m-20-5h17m-17-5h10"/><path d="M46 6v8m-4-4h8M4 23v7m-3-4h6"/></>,
+  ubicacion: <><path d="m3 15 9-4 12 4 12-4 12 4v17l-12-4-12 4-12-4-9 4Z"/><path d="M12 12v16m12-11v15m12-19v15"/><path d="M34 9c0 6-8 11-8 11s-8-5-8-11a8 8 0 1 1 16 0Z" fill="var(--bf-tint)"/><circle cx="26" cy="9" r="2.5"/></>,
+  contacto: <><path d="M31 8h12a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5h-5l-5 4v-4h-2"/><rect x="5" y="3" width="23" height="32" rx="5"/><path d="M13 8h7m-5 22h3m17-13h8m-8 5h6"/></>,
+  media: <><rect x="7" y="8" width="33" height="24" rx="5"/><path d="m8 26 9-7 6 4 7-8 9 9"/><circle cx="16" cy="15" r="2"/><path d="M44 3v9m-4-5h8"/></>,
+  redes: <><rect x="6" y="7" width="34" height="25" rx="5"/><path d="M6 14h34m-26 7h15m-15 5h9"/><path d="M35 25c0-4 5-6 7-3l2 2m1-4 3 3c3 3 0 8-3 8h-3"/></>,
+  horario: <><rect x="4" y="8" width="32" height="25" rx="5"/><path d="M4 15h32M12 5v6m15-6v6m-16 9h5m-5 6h8"/><circle cx="37" cy="25" r="11" fill="var(--bf-tint)"/><path d="M37 19v6l4 2"/></>,
+  revisar: <><rect x="7" y="5" width="33" height="28" rx="5"/><path d="m14 14 3 3 6-6m-9 13 3 3 6-6m4-5h7m-7 10h7"/><path d="M46 4v8m-4-4h8"/></>,
+  reservas: <><rect x="6" y="8" width="35" height="25" rx="5"/><path d="M6 15h35M15 5v6m17-6v6m-15 13 4 4 8-8"/><path d="M46 5v8m-4-4h8"/></>,
+};
+
+export function BusinessFormHint({ area, title, children }: { area: Area; title: string; children: ReactNode }) {
+  return <aside className={styles.hint} data-form-area={area}>
+    <svg viewBox="0 0 52 38" width="52" height="38" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      {hintArt[area] ?? <g transform="translate(14 6)">{paths[area]}</g>}
+    </svg>
+    <div><strong>{title}</strong><p>{children}</p></div>
+  </aside>;
+}

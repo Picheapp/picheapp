@@ -1,0 +1,23 @@
+/* Opt-in mobile chrome for the business editor, registration and reporting surfaces. */
+@media (max-width:760px) {
+  html .desk-bg:has(.app-content [data-pichea-light-mobile]),
+  html .app:has(.app-content [data-pichea-light-mobile]),
+  html .app-content:has([data-pichea-light-mobile]) { background:#f5f7ff; }
+
+  html .app:has(.app-content [data-pichea-light-mobile]) > .mobile-head {
+    --card:#fff; --text:#182344; --muted:#4b5c7d; --line:#dae2f5; --control-surface:#f2f5ff;
+    color-scheme:light; background:#fff; color:#263d7b; border-bottom:1px solid #dce5f8;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) .mobile-head-logo span { color:#243675; }
+  html .app:has(.app-content [data-pichea-light-mobile]) .mobile-head :is(.mobile-menu-trigger,.mobile-profile-link) {
+    border-color:#d8e2f6; color:#2f4cb0; background:#f2f5ff;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) .mobile-head .mobile-avatar {
+    color:#2d47a6; background:#e4ebff;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav {
+    background:#fff; border-color:#dce5f8; box-shadow:0 -3px 12px #273b7d0b;
+  }
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a { color:#52617f; }
+  html .app:has(.app-content [data-pichea-light-mobile]) > .bnav a.on { color:#a71f40; }
+}

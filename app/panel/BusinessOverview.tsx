@@ -37,3 +37,35 @@ export function RegionLinks({ listings, selected, days }: { listings: Parameters
     </div>
   </div>;
 }
+
+type HintKind = 'report' | 'map' | 'store';
+function HintIllustration({ kind }: { kind: HintKind }) {
+  return <svg className={styles.illustration} width="51" height="45" viewBox="0 0 54 48" fill="none" aria-hidden="true" focusable="false">
+    <rect x="2" y="3" width="50" height="42" rx="12" fill="currentColor" fillOpacity=".13" />
+    <circle cx="44" cy="10" r="3" fill="currentColor" fillOpacity=".32"/>
+    {kind === 'report' && <>
+      <path d="M14 36V14m0 22h27" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+      <rect x="18" y="26" width="5" height="8" rx="1.5" fill="currentColor" fillOpacity=".45"/>
+      <rect x="26" y="20" width="5" height="14" rx="1.5" fill="currentColor" fillOpacity=".68"/>
+      <rect x="34" y="14" width="5" height="20" rx="1.5" fill="currentColor"/>
+    </>}
+    {kind === 'map' && <>
+      <path d="m12 20 10-4 10 4 10-4v19l-10 4-10-4-10 4V20Z" fill="#fff" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+      <path d="M22 16v19m10-15v19" stroke="currentColor" strokeOpacity=".32" strokeWidth="1.5"/>
+      <path d="M34 16c0 4.7-7 10-7 10s-7-5.3-7-10a7 7 0 1 1 14 0Z" fill="currentColor"/>
+      <circle cx="27" cy="16" r="2.3" fill="#fff"/>
+    </>}
+    {kind === 'store' && <>
+      <rect x="15" y="23" width="24" height="15" rx="2" fill="#fff" stroke="currentColor" strokeWidth="1.5"/>
+      <path d="M17 13h20l5 8v2c0 1.7-1.3 3-3 3-1.2 0-2.2-.7-2.7-1.6C35.8 25.3 34.7 26 33.5 26s-2.2-.7-2.7-1.6c-.5.9-1.6 1.6-2.8 1.6-1.2 0-2.3-.7-2.8-1.6-.5.9-1.5 1.6-2.7 1.6s-2.3-.7-2.8-1.6c-.5.9-1.5 1.6-2.7 1.6a3 3 0 0 1-3-3v-2l3-8Z" fill="currentColor"/>
+      <path d="M26 38v-7h6v7m-13-7h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </>}
+  </svg>;
+}
+
+export function BusinessHint({ kind, title, children, href }: { kind: HintKind; title: string; children: ReactNode; href?: string }) {
+  const inner = <><HintIllustration kind={kind}/><span><strong>{title}</strong><small>{children}</small></span>{href && <Icon name="chevron" size={17}/>}</>;
+  return <div className={styles.hintSlot}>
+    {href ? <Link href={href} data-kind={kind} className={styles.hint}>{inner}</Link> : <aside data-kind={kind} className={styles.hint}>{inner}</aside>}
+  </div>;
+}

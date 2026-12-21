@@ -6,7 +6,8 @@ import { categories } from '@/lib/data';
 import { manageableIds } from '@/lib/team';
 import { benchmark, listingStats, pctChange } from '@/lib/stats';
 import PanelShell from '../PanelShell';
-import { BusinessMetrics, RegionLinks } from '../BusinessOverview';
+import { BusinessHint, BusinessMetrics, RegionLinks } from '../BusinessOverview';
+import mobileLight from '../business-overview.module.css';
 import { acotarPanel, regiones } from '@/lib/panel-regiones';
 
 export const dynamic = 'force-dynamic';
@@ -85,7 +86,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('es-PR') : x.toFixed(1));
 
   return (
-    <PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={listings.length === 0}>
+    <div className={mobileLight.lightPanel} data-pichea-light-mobile><PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={listings.length === 0}>
       <Sec>
         <RegionLinks listings={listings} selected={region} days={days} />
         {region && <p className="st-note">Mostrando las fichas de {regiones[region].label}.</p>}
@@ -125,6 +126,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
         />
       </Sec>
 
+      <BusinessHint kind="report" title="Compara el mismo periodo">Prueba 7, 30 o 90 días. Los contactos son acciones, no ventas.</BusinessHint>
       <Sec title="Visitas y contactos por día">
         <div className="st-two">
           <DayChart data={st.views} title="Visitas" unit="visitas" />
@@ -254,6 +256,6 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           </table>
         </Sec>
       )}
-    </PanelShell>
+    </PanelShell></div>
   );
 }

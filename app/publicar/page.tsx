@@ -29,7 +29,7 @@ export default async function Publicar({
   const user = hasSupabase && !isMarket ? await getUser() : null;
 
   return (
-    <>
+    <div className={isMarket ? styles.normalPage : styles.page} data-pichea-light-mobile={isMarket ? undefined : ''}>
       <TopBar title="Publica en Pichea" />
       <section className="section" style={{ paddingBottom: 24 }}>
         {sp.error && ERRORS[sp.error] && (
@@ -57,6 +57,6 @@ export default async function Publicar({
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

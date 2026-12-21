@@ -26,6 +26,7 @@ import '@/components/aied.css';
 import '@/components/operations.css';
 import '@/components/theme.css';
 import '@/components/mobile-navigation.css';
+import '@/components/business-light-shell.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 

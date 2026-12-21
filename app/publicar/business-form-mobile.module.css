@@ -1,40 +1,67 @@
-.area { display: contents; }
-.sectionTitle, .icon { display: none; }
+.area, .page, .normalPage { display: contents; }
+.sectionTitle, .icon, .hint { display: none; }
 
 @media (max-width: 767px) {
-  .mobileForm {
-    --bf-ink: #111c37;
-    --bf-muted: #485671;
+  .page {
+    --bf-ink: #172445;
+    --bf-muted: #4b5876;
     --bf-panel: #fff;
-    --bf-surface: #f2f5fb;
+    --bf-surface: #f5f7ff;
     --bf-input: #fff;
-    --bf-line: #bfcadc;
-    gap: 14px;
+    --bf-line: #cbd5ee;
+    --bg: var(--bf-surface);
+    --card: var(--bf-panel);
+    --line: var(--bf-line);
+    --muted: var(--bf-muted);
+    --text: var(--bf-ink);
+    --navy: var(--bf-ink);
+    --control-ink: var(--bf-ink);
+    --control-muted: var(--bf-muted);
+    --control-bg: var(--bf-panel);
+    --control-line: var(--bf-line);
+    --grad-shine: linear-gradient(110deg, #b33348, #ba422d 54%, #a63345);
+    display: block;
+    min-height: 100svh;
+    background: var(--bf-surface);
+    color: var(--bf-ink);
+    color-scheme: light;
+  }
+  .page :global(.topbar), :global(html.dark) .page :global(.topbar) {
+    background: #f9faff;
+    border-bottom: 1px solid var(--bf-line);
+    color: var(--bf-ink);
+  }
+  .page :global(.topbar) h1, :global(html.dark) .page :global(.topbar) h1 { color: var(--bf-ink); }
+  .page :global(.topbar) :is(:global(.icon-btn), :global(.language-toggle)) {
+    color: #263e98;
+    background: #eaf0ff;
+    border-color: #dbe4fd;
+  }
+  .mobileForm { gap: 14px; min-width: 0; }
+  .mobileForm [data-form-area], .account { --bf-accent: #3554d1; --bf-tint: #eaf0ff; }
+  .mobileForm [data-form-area="tipo"], .mobileForm [data-form-area="reservas"] { --bf-accent: #6b4bc5; --bf-tint: #f0eaff; }
+  .mobileForm [data-form-area="ubicacion"] { --bf-accent: #16796e; --bf-tint: #e2f5f0; }
+  .mobileForm [data-form-area="contacto"] { --bf-accent: #275c9a; --bf-tint: #e8f3ff; }
+  .mobileForm [data-form-area="media"] { --bf-accent: #a53862; --bf-tint: #fbe8f0; }
+  .mobileForm [data-form-area="redes"] { --bf-accent: #5e44b6; --bf-tint: #f0ebff; }
+  .mobileForm [data-form-area="revisar"] { --bf-accent: #b43647; --bf-tint: #ffecee; }
+  .mobileForm [data-form-area="horario"] { --bf-accent: #8a581d; --bf-tint: #fff2dd; }
+  .mobileForm [data-form-area="amenidades"] { --bf-accent: #267158; --bf-tint: #e3f5ee; }
+
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 11px;
     min-width: 0;
+    padding: 9px 12px;
+    border-radius: 13px;
+    background: linear-gradient(106deg, var(--bf-tint), #fff);
+    border: 1px solid var(--bf-tint);
+    color: var(--bf-accent);
   }
-  :global(html.dark) .mobileForm, :global(html.dark) .account {
-    --bf-ink: #f0f4ff;
-    --bf-muted: #b8c4db;
-    --bf-panel: #151c2d;
-    --bf-surface: #11192c;
-    --bf-input: #101727;
-    --bf-line: #4f5c78;
-  }
-  .mobileForm [data-form-area], .account { --bf-accent: #345eb1; --bf-tint: #e8efff; }
-  .mobileForm [data-form-area="tipo"], .mobileForm [data-form-area="reservas"] { --bf-accent: #7939a7; --bf-tint: #f3e9fd; }
-  .mobileForm [data-form-area="ubicacion"] { --bf-accent: #116b7b; --bf-tint: #e1f3f7; }
-  .mobileForm [data-form-area="contacto"] { --bf-accent: #315ca8; --bf-tint: #e9f0ff; }
-  .mobileForm [data-form-area="media"] { --bf-accent: #a83b65; --bf-tint: #fbe8f0; }
-  .mobileForm [data-form-area="redes"] { --bf-accent: #5644a9; --bf-tint: #eeeafd; }
-  .mobileForm [data-form-area="revisar"] { --bf-accent: #b0203f; --bf-tint: #fce9ed; }
-  .mobileForm [data-form-area="horario"] { --bf-accent: #83541d; --bf-tint: #fbefdc; }
-  .mobileForm [data-form-area="amenidades"] { --bf-accent: #366353; --bf-tint: #e5f2eb; }
-  :global(html.dark) .mobileForm [data-form-area], :global(html.dark) .account { --bf-tint: #263b60; --bf-accent: #c4d8ff; }
-  :global(html.dark) .mobileForm :is([data-form-area="tipo"], [data-form-area="reservas"], [data-form-area="redes"]) { --bf-tint: #382858; --bf-accent: #ddc5ff; }
-  :global(html.dark) .mobileForm [data-form-area="ubicacion"] { --bf-tint: #163d48; --bf-accent: #a1e4ed; }
-  :global(html.dark) .mobileForm :is([data-form-area="media"], [data-form-area="revisar"]) { --bf-tint: #4c293d; --bf-accent: #ffc4d9; }
-  :global(html.dark) .mobileForm [data-form-area="horario"] { --bf-tint: #49371e; --bf-accent: #ffdaa7; }
-  :global(html.dark) .mobileForm [data-form-area="amenidades"] { --bf-tint: #203c35; --bf-accent: #b9ecd8; }
+  .hint svg { width: 43px; height: 36px; flex: 0 0 43px; }
+  .hint strong { display: block; font-size: 13px; line-height: 1.28; }
+  .hint p { margin: 3px 0 0; color: var(--bf-muted); font-size: 12px; line-height: 1.36; }
 
   .mobileForm .area, .mobileForm .step:global(.lstep), .mobileForm .hours:global(.hours-edit), .mobileForm .subPanel:global(.panel) {
     display: flex;
@@ -43,6 +70,7 @@
     min-width: 0;
     border: 1px solid var(--bf-line);
     border-top: 3px solid var(--bf-accent);
+    box-shadow: 0 4px 16px #263b780b;
     border-radius: 15px;
     background: var(--bf-panel);
     color: var(--bf-ink);
@@ -79,7 +107,7 @@
   .mobileForm .summary { background: var(--bf-surface); }
   .mobileForm :global(.sub) { color: var(--bf-muted); }
   .mobileForm :global(.field) { min-width: 0; }
-  .mobileForm :global(.field) > :is(input,select,textarea) {
+  .page .mobileForm :global(.field) > :is(input,select,textarea) {
     min-height: 46px;
     min-width: 0;
     max-width: 100%;
@@ -89,7 +117,8 @@
     border-radius: 10px;
     background: var(--bf-input);
   }
-  .mobileForm :global(.field) > :is(input,textarea)::placeholder { color: var(--bf-muted); }
+  .page .mobileForm :global(.field) > label { color: var(--bf-ink); }
+  .page .mobileForm :global(.field) > :is(input,textarea)::placeholder { color: var(--bf-muted); }
   .mobileForm :global(.field) input[type="file"] { font-size: 13px; padding: 7px; }
   .mobileForm input[type="file"]::file-selector-button {
     margin-inline-end: 6px;
@@ -105,21 +134,48 @@
     outline: 2px solid #6d5be1; outline-offset: 3px;
   }
   .mobileForm .wizHead:global(.wz-head) {
-    color: #fff;
+    color: var(--bf-ink);
     border-radius: 15px;
-    background: radial-gradient(ellipse at top right,#363372,transparent 75%), #111a31;
+    background: linear-gradient(105deg, #fff, #ebe9ff);
+    border: 1px solid #d8dffd;
+    box-shadow: 0 4px 16px #263b7812;
     min-width: 0;
     gap: 8px;
     padding: 14px;
   }
-  .mobileForm .wizHead :global(.wz-count), .mobileForm .wizHead :global(.wz-count) b { color: #f1f4ff; }
-  .mobileForm .wizHead :global(.wz-bar) i { background: #566199; }
-  .mobileForm .wizHead :global(.wz-bar) i:global(.on) { background: #f66b86; }
+  .mobileForm .wizHead :global(.wz-count), .mobileForm .wizHead :global(.wz-count) b { color: var(--bf-ink); }
+  .mobileForm .wizHead :global(.wz-bar) i { background: #d7dff8; }
+  .mobileForm .wizHead :global(.wz-bar) i:global(.on) { background: linear-gradient(105deg,#3554d1,#7657d7); }
   .mobileForm :global(.wz-type) { border-radius: 12px; min-width: 0; }
   .mobileForm :global(.wz-type) small { overflow-wrap: anywhere; }
   .mobileForm :global(.wz-type) :global(.ic) { width: 34px; height: 34px; padding: 4px; border-radius: 8px; background: var(--bf-tint); }
-  .mobileForm :global(.cta), .account :global(.cta) { min-height: 48px; background: linear-gradient(105deg,#aa1638,#bf2242); color: white; }
+  .page .mobileForm :global(.cta), .page .account :global(.cta) {
+    min-height: 48px;
+    background: linear-gradient(105deg,#b42f45,#bd442e);
+    color: white;
+    box-shadow: 0 6px 15px #b42f4528;
+  }
+  .page .mobileForm :is(:global(.wz-type), :global(.wz-chip), :global(.wz-back), :global(.pill-btn)),
+  .page .mobileForm :global(.panel):not(.subPanel, .hours) {
+    background: var(--bf-panel);
+    color: var(--bf-ink);
+    border-color: var(--bf-line);
+  }
+  .page .mobileForm :is(:global(.wz-chip.on), :global(.wz-type.on)) {
+    background: var(--bf-tint);
+    color: var(--bf-accent);
+    border-color: var(--bf-accent);
+    box-shadow: none;
+  }
+  .page .mobileForm :is(:global(.wz-link), :global(.go), :global(.wz-type small), :global(.up-main small), :global(.wz-row span)) { color: var(--bf-muted); }
+  .page .mobileForm :is(:global(.wz-link), :global(.go)) { color: #334fc7; }
+  .page .mobileForm :is(:global(.up-main), :global(.up-add)) {
+    background-color: var(--bf-tint);
+    color: var(--bf-accent);
+    border-color: var(--bf-line);
+  }
   .mobileForm :global(.wz-back) { min-height: 46px; }
+  .page .mobileForm :global(.wz-nav) { position: static; }
   .mobileForm .hours :global(.hours-row) {
     grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
     gap: 6px;
@@ -130,7 +186,10 @@
   .mobileForm .hours :global(.hours-day) { grid-column: 1/-1; }
   .mobileForm .hours :global(.hours-x):first-of-type { grid-column: 1; }
   .mobileForm .hours :global(.hours-x):last-of-type { grid-column: 3; }
-  .mobileForm .hours input[type="time"] { width: 100%; min-width: 0; padding-inline: 4px; font-size: 16px; }
+  .page .mobileForm .hours input[type="time"], :global(html.dark) .page .mobileForm .hours input[type="time"] {
+    width: 100%; min-width: 0; padding-inline: 4px; font-size: 16px;
+    background: var(--bf-input); color: var(--bf-ink); border-color: var(--bf-line);
+  }
   .mobileForm .wrapRow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .mobileForm .bookingRow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .mobileForm .bookingRow > :last-child { grid-column: 1/-1; }
@@ -143,7 +202,8 @@
     border-radius: 15px;
     margin-bottom: 14px;
   }
-  .account p { color: var(--bf-muted); }
+  .page .account p { color: var(--bf-muted); }
+  .page .mobileForm input[type="checkbox"] { accent-color: #3554d1; }
 }
 
 @media (max-width: 375px) {

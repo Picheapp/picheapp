@@ -6,7 +6,7 @@ import { MODE_LABEL, type BookingMode } from '@/lib/booking';
 import { canManage } from '@/lib/team';
 import { DAY_NAMES, WEEK_ORDER, weekOf } from '@/lib/hours';
 import { FEATURES } from '@/lib/features';
-import { AreaIcon, BusinessFormArea } from '@/app/publicar/BusinessFormArea';
+import { AreaIcon, BusinessFormArea, BusinessFormHint } from '@/app/publicar/BusinessFormArea';
 import styles from '@/app/publicar/business-form-mobile.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
     </div>
   );
   return (
-    <>
+    <div className={styles.page} data-pichea-light-mobile>
       <TopBar title="Editar negocio" back="/panel?tab=negocios" />
       <section className="section" style={{ paddingBottom: 28 }}>
         <form action={updateListing} className={`form ${styles.mobileForm}`}>
@@ -40,6 +40,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
               <textarea id="about" name="about" rows={5} maxLength={2000} defaultValue={l.about || ''} />
             </div>
           </BusinessFormArea>
+          <BusinessFormHint area="media" title="Tu foto de primera impresión">Sube una imagen clara del local, el equipo o el servicio. Si no eliges otra, se queda la actual.</BusinessFormHint>
           <BusinessFormArea area="media" title="Foto de portada">
             <div className="field">
               <label htmlFor="foto">Foto principal {l.photo_url ? '(sube otra para cambiarla)' : ''}</label>
@@ -60,6 +61,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
             <F name="address" label="Dirección" value={l.address} />
             <F name="town" label="Pueblo" value={l.town} max={80} />
           </BusinessFormArea>
+          <BusinessFormHint area="horario" title="Si cambió tu horario, actualízalo aquí">Marca Cerrado en los días que no abres. Usa 24 h solo si el negocio opera todo el día.</BusinessFormHint>
           <fieldset className={`panel hours-edit ${styles.hours}`} data-form-area="horario">
             <legend><AreaIcon area="horario"/>Horario</legend>
             <p className="sub">Con esto tus clientes ven si estás abierto ahora. Deja vacío un día si no quieres mostrar horario, o márcalo Cerrado.</p>
@@ -118,6 +120,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
             </div>
           </div>
 
+          <BusinessFormHint area="reservas" title="Evita reservas fuera de horario">Activa el límite de horario si solo atiendes citas mientras el negocio está abierto.</BusinessFormHint>
           <div className={`panel ${styles.subPanel}`} style={{ gap: 10 }} data-form-area="reservas">
             <h3><AreaIcon area="reservas"/>Reservas</h3>
             <label className="row gap-8" style={{ fontWeight: 700, fontSize: 14 }}>
@@ -184,6 +187,6 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           </button>
         </form>
       </section>
-    </>
+    </div>
   );
 }
