@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { createAdminClient } from '@/lib/supabase/server';
 import { aiChat, aiJson } from '@/lib/ai';
 import { readFeed, slugify } from '@/lib/news';
-import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
+import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, canRecoverMedia, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
 
 const FEEDS: [string, string, 'PR' | 'World'][] = [
  ['El Nuevo Día','https://www.elnuevodia.com/arc/outboundfeeds/rss/?outputType=xml','PR'],
@@ -167,6 +167,22 @@ export async function publishInstagram(id:string) {
  } catch(e) {
   // Never automatically retry an ambiguous Meta operation.
   await transition(id,'publishing','needs_review',{last_error:safeError(e)});
+  throw e;
+ }
+}
+export async function recoverInstagram(id:string) {
+ const j=await job(id);
+ if(!canRecoverMedia(j)||!j.ig_container_id) throw new Error('Esta publicación no es elegible para recuperar el contenedor.');
+ const c=database();
+ const {data,error}=await c.from('social_ai_jobs').update({state:'publishing',last_error:'Verificando el contenedor original.',updated_at:new Date().toISOString()}).eq('id',id).eq('state','needs_review').eq('ig_container_id',j.ig_container_id).eq('last_error',j.last_error!).is('ig_post_id',null).select('id').maybeSingle();
+ check(error);
+ if(!data) throw new Error('Otra operación ya actualizó esta publicación.');
+ try {
+  const ig=await meta().publishExistingContainer(j.ig_container_id);
+  if(!await transition(id,'publishing','published',{ig_post_id:ig,published_at:new Date().toISOString(),last_error:null})) throw new Error('Meta publicó, pero falta confirmar el registro. No se debe reintentar.');
+ } catch(e) {
+  // Never requeue a recovery that might already have been accepted by Meta.
+  await transition(id,'publishing','needs_review',{last_error:'Recuperación del contenedor: '+safeError(e)});
   throw e;
  }
 }

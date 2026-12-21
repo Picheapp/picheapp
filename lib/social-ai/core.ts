@@ -2,6 +2,10 @@
 export type Source = { title: string; url: string; name: string; description: string; date: string; region: 'PR' | 'World' };
 export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string } };
 export const HANDLE = 'pichea.pr';
+export const MEDIA_NOT_AVAILABLE = 'Meta rechazó la solicitud (HTTP 400, código 9007).';
+export function canRecoverMedia(j: {state:string;ig_container_id:string|null;ig_post_id:string|null;last_error:string|null}) {
+  return j.state==='needs_review' && !j.ig_post_id && /^\d{1,30}$/.test(j.ig_container_id || '') && j.last_error===MEDIA_NOT_AVAILABLE;
+}
 export const TOPIC_IDS = ['puerto-rico','internacionales','negocios','tecnologia','entretenimiento','deportes','gobierno','eventos','clima','turismo','gastronomia','comunidad'] as const;
 export function canonical(raw: string): string | null {
   try {
@@ -74,6 +78,20 @@ export class MetaClient {
     const data = await this.call(this.account, {fields: 'id,username'});
     if (String(data.id) !== this.account || String(data.username).toLowerCase() !== HANDLE) throw new Error('La cuenta autorizada no es @' + HANDLE);
     return {id: this.account, username: HANDLE};
+  }
+  async publishExistingContainer(container: string) {
+    if (!/^\d{1,30}$/.test(container)) throw new Error('No hay un contenedor válido para recuperar.');
+    await this.verify();
+    const data = await this.call(container, {fields:'id,status_code'});
+    if (String(data.id)!==container) throw new Error('Meta no confirmó el contenedor original.');
+    const status = String(data.status_code);
+    if (status !== 'FINISHED') {
+      const known = ['PUBLISHED','ERROR','EXPIRED','IN_PROGRESS'].includes(status) ? status : 'UNKNOWN';
+      throw new Error('No se reenvió: Meta informa '+known+'.');
+    }
+    const sent = await this.call(this.account+'/media_publish', {creation_id:container}, 'POST');
+    if (!/^\d{1,30}$/.test(String(sent.id))) throw new Error('Meta no devolvió un ID de publicación; revisa el perfil antes de hacer otro intento.');
+    return String(sent.id);
   }
   async publish(image: string, text: string, saveContainer: (id: string) => Promise<void>) {
     await this.verify();

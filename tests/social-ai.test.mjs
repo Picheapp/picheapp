@@ -45,3 +45,26 @@ test('foto editorial conserva el crédito real y no se etiqueta como IA',()=>{
  assert.throws(()=>manualInstagram('a'.repeat(1801),'NOAA'),/crédito/);
  assert.equal(corroborated({...d,manualInstagram:editorial}),false);
 });
+test('recuperación de 9007 comprueba FINISHED y reusa el mismo contenedor sin crearlo de nuevo',async()=>{
+  const calls=[];
+  const client=new MetaClient('token','123',async(u,o)=>{
+   calls.push([u.pathname,o.method,o.body?.toString()]);
+   if(u.pathname.endsWith('/123'))return response({id:'123',username:'pichea.pr'});
+   if(u.pathname.endsWith('/456'))return response({id:'456',status_code:'FINISHED'});
+   if(u.pathname.endsWith('/media_publish'))return response({id:'789'});
+   throw new Error('Ruta inesperada');
+  });
+  assert.equal(await client.publishExistingContainer('456'),'789');
+  assert.deepEqual(calls.map(x=>x.slice(1)),[['GET',undefined],['GET',undefined],['POST','creation_id=456']]);
+});
+test('recuperación no envía el POST si Meta ya publicó o no confirma FINISHED',async()=>{
+ for(const state of ['PUBLISHED','ERROR','EXPIRED','IN_PROGRESS','UNKNOWN']){
+  let posts=0;
+  const client=new MetaClient('token','123',async(u,o)=>{
+   if(o.method==='POST')posts++;
+   return response(u.pathname.endsWith('/123')?{id:'123',username:'pichea.pr'}:{id:'456',status_code:state});
+  });
+  await assert.rejects(client.publishExistingContainer('456'),new RegExp(state));
+  assert.equal(posts,0);
+ }
+});

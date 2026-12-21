@@ -4,7 +4,7 @@ import { DashHero, Sec, Notice } from '@/components/Dash';
 import { jobs, settings, instagramPostChoices, type InstagramPostChoice, type Job } from '@/lib/social-ai/service';
 import { socialAction } from '@/app/actions/social-ai';
 import { topicOf } from '@/lib/news';
-import { caption } from '@/lib/social-ai/core';
+import { caption, canRecoverMedia } from '@/lib/social-ai/core';
 
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -64,6 +64,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{ok?:str
    {['draft','failed'].includes(j.state)&&<Button action="generate" id={j.id} label="Crear imágenes" disabled={!cfg.images}/>}
    {j.state==='ready'&&<Button action="web" id={j.id} label="Aprobar y publicar en Pichea"/>}
    {j.state==='web_published'&&<Button action="instagram" id={j.id} label="Publicar en Instagram" disabled={!cfg.instagram}/>}
+   {canRecoverMedia(j)&&<Button action="recover-instagram" id={j.id} label="Verificar y recuperar en Instagram" disabled={!cfg.instagram}/>}
    {['draft','ready','failed'].includes(j.state)&&<Button action="reject" id={j.id} label="Descartar"/>}
   </div>
  </article>)}

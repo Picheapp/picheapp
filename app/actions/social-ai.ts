@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, audit } from '@/lib/auth';
-import { scan, generate, publishWeb, publishInstagram, reject, verifyInstagram, prepareExistingInstagram } from '@/lib/social-ai/service';
+import { scan, generate, publishWeb, publishInstagram, reject, verifyInstagram, prepareExistingInstagram, recoverInstagram } from '@/lib/social-ai/service';
 const PAGE='/admin/social-ai';
 export async function socialAction(f: FormData) {
  const s=await requireAdmin(PAGE);
@@ -22,6 +22,7 @@ export async function socialAction(f: FormData) {
    else if(action==='generate') {await generate(id);message='Portadas generadas. Revisa imágenes y titulares.';}
    else if(action==='web') {await publishWeb(id);message='Noticia publicada en Pichea.';}
    else if(action==='instagram') {await publishInstagram(id);message='Publicación de Instagram confirmada por Meta.';}
+   else if(action==='recover-instagram') {await recoverInstagram(id);message='Publicación confirmada por Meta con el contenedor original.';}
    else if(action==='reject') {await reject(id);message='Noticia descartada.';}
    else throw new Error('Acción inválida.');
   }
