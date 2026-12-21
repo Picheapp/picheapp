@@ -5,12 +5,14 @@ import Icon from '@/components/Icon';
 import { T } from '@/components/I18n';
 import { adminReviewQueue } from './review-queue';
 import AdminMobilePulse from './AdminMobilePulse';
+import { businessTrialEnabled, isPreviewOrDevelopment } from '@/lib/business-trial';
+import { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import AdminBusinessCard, { type AdminBusinessListing } from './AdminBusinessCard';
 import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
 import { adminClaim, adminClassified, adminEvent, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
@@ -21,7 +23,7 @@ export const dynamic = 'force-dynamic';
 
 const since = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireAdmin();
@@ -109,6 +111,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
       {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
+      {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Puedes volver a publicarla desde Por aprobar.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar esa ficha. Confirma que todavía esté publicada.</Notice>}
       {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
       {tab === 'reclamos' && <Reclamos c={c} />}
       {tab === 'clasificados' && <Clasificados c={c} />}
@@ -182,12 +186,13 @@ async function Resumen({ c, k }: { c: C; k: Record<string, number> }) {
 }
 
 async function Negocios({ c, q, status }: { c: C; q?: string; status?: string }) {
-  let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,bg,plan,plan_until,views,created_at');
+  let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,gallery,plan,plan_until,views');
   if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
   if (['pending', 'approved', 'rejected'].includes(status || '')) query = query.eq('status', status as string);
   if (status === 'featured') query = query.eq('featured', true);
   if (status === 'unverified') query = query.eq('verified', false);
   const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
+  const showTaxTrial = isPreviewOrDevelopment() || await businessTrialEnabled();
   const all = (data as AdminBusinessListing[]) || [];
   return (
     <>
@@ -214,11 +219,12 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         </nav>
         <div style={{ marginTop: 10 }}>
           <Link className="btn-s ghost" href="/admin/revisar-fichas">Revisar fichas y fotos</Link>
+          {showTaxTrial && <Link className="btn-s ghost" style={{ marginInlineStart: 8 }} href="/admin/impuestos">Impuestos (prueba)</Link>}
         </div>
         <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
       </Sec>
       <Sec title={status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
-        {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <div className="admin-business-list">{all.map((l) => <AdminBusinessCard key={l.id} l={l} />)}</div>}
+        {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <DashboardBusinessGrid>{all.map((l) => <AdminBusinessCard key={l.id} l={l} />)}</DashboardBusinessGrid>}
       </Sec>
     </>
   );

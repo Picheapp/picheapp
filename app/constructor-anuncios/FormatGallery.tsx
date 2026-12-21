@@ -18,7 +18,7 @@ export default function FormatGallery() {
     <section id="formatos" className={styles.gallery} aria-labelledby="ads-format-gallery-heading">
       <div className={styles.header}>
         <h2 id="ads-format-gallery-heading"><T es="Muestras de formatos" en="Ad format examples"/></h2>
-        <p><T es="Así se ven las distintas ubicaciones. Arriba puedes simular una reserva en Búsqueda o Categoría." en="See how different placements look. Use the builder above to simulate a Search or Category booking."/></p>
+        <p><T es="Así se ven las distintas ubicaciones. Arriba puedes probar un anuncio en Búsqueda o Categoría." en="See how different placements look. Use the builder above to preview a Search or Category ad."/></p>
         <p className={styles.hint}><T es="Desliza para ver todas las muestras." en="Swipe to see all examples."/></p>
       </div>
       <ul role="list" tabIndex={0} aria-labelledby="ads-format-gallery-heading" className={styles.rail}>

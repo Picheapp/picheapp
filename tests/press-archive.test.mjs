@@ -17,3 +17,13 @@ test('los comunicados de la marca quedan separados de reportajes y entrevistas',
   assert.ok(pressArchive.some(x=>x.kind==='articulo' && x.outlet==='Metro Puerto Rico'));
   assert.ok(pressArchive.some(x=>x.kind==='audio' && x.url.includes('92019379')));
 });
+
+test('Telemundo enlaza al video original y tiene fecha local y portada acreditada',()=>{
+  const report = pressArchive.find(item => item.id === 'telemundo-pr-2329813');
+  assert.equal(report?.kind, 'video');
+  assert.equal(report?.date, '2022-04-24');
+  assert.equal(new URL(report.url).hostname, 'www.telemundopr.com');
+  assert.match(report.url, /\/2329813\/$/);
+  assert.equal(report.logo, '/prensa/telemundo-pr.png');
+  assert.equal(report.photoCredit, 'Telemundo Puerto Rico');
+});

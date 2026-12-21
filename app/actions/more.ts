@@ -3,6 +3,7 @@
 import { canManage } from '@/lib/team';
 import { REVIEW_BUCKET } from '@/lib/review-media';
 import { validRating } from '@/lib/community-rules';
+import { commentSpamReason } from '@/lib/public-comment-spam';
 import { formatQuoteMessage, QUOTE_LIMITS } from '@/lib/service-pro-quotes';
 
 import { redirect } from 'next/navigation';
@@ -101,6 +102,21 @@ export async function addReview(f: FormData) {
   if (!l) redirect('/');
   if (await canManage(id, se)) redirect(`/negocio/${id}?error=propio#resenas`);
   const payload = { user_name: se.name, rating, body: s(f, 'body', 1200), r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') };
+  const spam = commentSpamReason(payload.body);
+  if (spam) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-' + spam + '#resenas');
+  const { data: recent, error: recentError } = await c.from('reviews').select('listing_id,body')
+    .eq('user_id', se.user.id).gte('created_at', new Date(Date.now() - 86_400_000).toISOString())
+    .order('created_at', { ascending: false }).limit(25);
+  if (recentError) redirect('/negocio/' + encodeURIComponent(id) + '?error=review#resenas');
+  const otherReviews = (recent ?? []).filter(row => row.listing_id !== id);
+  const duplicate = commentSpamReason(payload.body, otherReviews.map(row => row.body));
+  if (duplicate) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-' + duplicate + '#resenas');
+  if (otherReviews.length >= 20) {
+    // Allow edits to an existing review without resetting its original publish date.
+    const { data: own, error: ownError } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
+    if (ownError) redirect('/negocio/' + encodeURIComponent(id) + '?error=review#resenas');
+    if (!own) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-limite#resenas');
+  }
   // La inserción idempotente impide premiar dos veces si se envían dos formularios a la vez.
   const created = await c.from('reviews').upsert({ ...payload, listing_id:id, user_id:se.user.id, status:'approved' }, { onConflict:'listing_id,user_id',ignoreDuplicates:true }).select('id,status').maybeSingle();
   if (created.error) redirect(`/negocio/${id}?error=review#resenas`);
@@ -119,8 +135,12 @@ export async function replyReview(f: FormData) {
   const { data: r } = await c.from('reviews').select('id,user_id,listing_id,listings(owner_id,name)').eq('id', id).maybeSingle();
   const owner = (r as unknown as { listings: { owner_id: string; name: string } | null } | null)?.listings;
   if (!r || (owner?.owner_id !== se.user.id && !se.isAdmin)) return;
-  await c.from('reviews').update({ reply: s(f, 'reply', 800) || null }).eq('id', id);
-  await notify(r.user_id as string, `${owner?.name} respondió tu reseña`, `/negocio/${r.listing_id}#resenas`);
+  const reply = s(f, 'reply', 800);
+  const spam = commentSpamReason(reply);
+  if (spam) redirect('/panel?tab=resenas&error=spam-' + spam);
+  const { error } = await c.from('reviews').update({ reply: reply || null }).eq('id', id);
+  if (error) redirect('/panel?tab=resenas&error=resena');
+  if (reply) await notify(r.user_id as string, `${owner?.name} respondió tu reseña`, `/negocio/${r.listing_id}#resenas`);
   revalidatePath('/panel');
 }
 
@@ -860,13 +880,10 @@ export async function adminListing(f: FormData) {
     patch.featured = featured;
   }
   if (action === 'verify') patch.verified = f.get('value') === 'true';
-  if (action === 'delete') {
-    await c.from('listings').delete().eq('id', id);
-  } else if (Object.keys(patch).length) {
-    const { data: l } = await c.from('listings').update(patch).eq('id', id).select('owner_id,name').maybeSingle();
-    if (l && (action === 'approve' || action === 'reject')) {
-      await notify(l.owner_id as string | null, `${l.name}: ${action === 'approve' ? 'publicado y verificado' : 'no aprobado'}`, '/panel');
-    }
+  if (!Object.keys(patch).length) return;
+  const { data: l } = await c.from('listings').update(patch).eq('id', id).select('owner_id,name').maybeSingle();
+  if (l && (action === 'approve' || action === 'reject')) {
+    await notify(l.owner_id as string | null, `${l.name}: ${action === 'approve' ? 'publicado y verificado' : 'no aprobado'}`, '/panel');
   }
   await audit(se.user.email, `listing.${action}`, id);
   revalidatePath('/admin');
@@ -937,6 +954,7 @@ export async function saveSettings(f: FormData) {
     'feature_events',
     'feature_chat',
     'feature_reviews',
+    ...(f.has('business_trial_control') ? ['feature_business_trial'] : []),
     'maintenance',
     'booking_online_pay',
   ];

@@ -56,6 +56,7 @@ export default function WebsiteDownloadRibbon() {
   return (
     <aside
       className={styles.ribbon}
+      data-pichea-download-ribbon
       aria-label="Pichea App"
       onFocus={() => setFocused(true)}
       onBlur={event => {

@@ -5,6 +5,7 @@ import { pressArchive, type PressKind } from '@/lib/press-archive';
 import styles from './press.module.css';
 
 const descriptions: Record<PressKind, { label: string; action: string }> = {
+  video: { label: 'Reportaje en video', action: 'Ver reportaje' },
   articulo: { label: 'Artículo', action: 'Leer artículo' },
   audio: { label: 'Entrevista en audio', action: 'Escuchar entrevista' },
   mencion: { label: 'Mención en boletín', action: 'Ver boletín' },
@@ -21,20 +22,24 @@ export const metadata = {
 };
 
 function PressCards({ releases }: { releases: boolean }) {
-  return <div className={styles.grid}>
+  return <div className={styles.grid} data-releases={releases}>
     {pressArchive.filter(item=>(item.kind === 'comunicado') === releases).map(item=>{
       const meta=descriptions[item.kind];
       return <article key={item.id} className={styles.card}>
         <div className={styles.cover} data-kind={item.kind} aria-hidden="true">
-          <span>{meta.label}</span>
-          <div className={styles.coverTitle}>{item.outlet}</div>
-          <Icon name={item.kind === 'audio' ? 'chat' : item.kind === 'mencion' ? 'bell' : 'grid'} size={46} />
+          {item.photo && <img className={styles.coverPhoto} src={item.photo} alt="" loading="lazy" decoding="async" />}
+          <span className={styles.coverLabel}>{meta.label}</span>
+          <div className={styles.coverBrand}>
+            {item.logo ? <img className={styles.outletLogo} src={item.logo} alt="" loading="lazy" decoding="async" /> : <div className={styles.coverTitle}>{item.outlet}</div>}
+          </div>
+          {item.photoCredit && <small className={styles.photoCredit}>Imagen: {item.photoCredit}</small>}
+          {!item.photo && <Icon name={item.kind === 'audio' ? 'chat' : item.kind === 'mencion' ? 'bell' : 'grid'} size={46} />}
         </div>
         <div className={styles.body}>
           <p className={styles.byline}><b>{item.outlet}</b><span aria-hidden="true"> · </span><time dateTime={item.date}>{dateLabel.format(new Date(item.date + 'T12:00:00Z'))}</time></p>
           <h3>{item.title}</h3>
           <p>{item.summary}</p>
-          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={meta.action + ' en ' + item.outlet}>{meta.action} <Icon name="chevron" size={16} /></a>
+          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={meta.action + ' en ' + item.outlet + ': ' + item.title}>{meta.action} <Icon name="chevron" size={16} /></a>
         </div>
       </article>;
     })}

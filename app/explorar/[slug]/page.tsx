@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import Results from '@/components/Results';
 import { getCategory } from '@/lib/data';
+import { guidePaths } from '@/lib/editorial-guides';
 import { getListings, getRatings } from '@/lib/db';
 import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 
@@ -33,6 +34,12 @@ export default async function CategoryPage({ params, searchParams }: { params: P
     <>
       <TopBar title={cat.label} back="/explorar" />
       <section className="section">
+        {cat.slug === 'restaurantes' && (
+          <nav className="row gap-8" style={{ flexWrap: 'wrap', marginBottom: 10 }} aria-label="Guías de restaurantes">
+            <Link className="pill-btn" href={guidePaths.restaurants}>Dónde comer en San Juan</Link>
+            <Link className="pill-btn" href={guidePaths.caguas}>Dónde comer en Caguas</Link>
+          </nav>
+        )}
         {items.length > 0 ? (
           <Results rentals={cat.slug === 'alquileres'} list={items} ratings={ratings} sp={filters} base={`/explorar/${cat.slug}`} />
         ) : (

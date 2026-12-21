@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import ThemeToggle from './ThemeToggle';
 import { usePathname } from 'next/navigation';
 import { LanguageToggle, T, Tx, useLocale } from './I18n';
@@ -11,7 +11,6 @@ const sections = [
   { id: 'discover', es: 'Explorar', en: 'Explore', links: [
     { href: '/explorar', es: 'Todas las categorías', en: 'All categories' },
     { href: '/eventos', es: 'Eventos', en: 'Events' },
-    { href: '/mapa', es: 'Mapa', en: 'Map' },
   ] },
   { id: 'marketplace', es: 'Marketplace', en: 'Marketplace', links: [
     { href: '/market', es: 'Ver marketplace', en: 'Browse marketplace' },
@@ -27,6 +26,8 @@ const matchesSection = (path: string, href: string) => path === href || path.sta
 export default function DeskHeader() {
   const {locale}=useLocale();
   const path = usePathname() || '/';
+  const mapHref = '/mapa';
+  const mapIsCurrent = matchesSection(path, mapHref);
   const [selection, setSelection] = useState<{ id: Section; path: string } | null>(null);
   const open = selection?.path === path ? selection.id : null;
   const navRef = useRef<HTMLElement>(null);
@@ -73,7 +74,8 @@ export default function DeskHeader() {
             const isOpen = open === section.id;
             const panel = 'dhead-panel-' + section.id;
             return (
-              <div key={section.id} className="dhead-section">
+              <Fragment key={section.id}>
+              <div className="dhead-section">
                 <button
                   type="button"
                   className={'dhead-section-toggle' + (active ? ' on' : '')}
@@ -102,6 +104,15 @@ export default function DeskHeader() {
                   })}
                 </ul>
               </div>
+              {section.id === 'discover' && <Link href={mapHref}
+                className={'dhead-direct-map' + (mapIsCurrent ? ' on' : '')}
+                aria-current={mapIsCurrent ? 'page' : undefined}
+                onClick={() => setSelection(null)}
+              >
+                <span aria-hidden="true"><Icon name="pin" size={17} /></span>
+                <T es="Mapa" en="Map" />
+              </Link>}
+              </Fragment>
             );
           })}
         </nav>

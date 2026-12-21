@@ -4,7 +4,7 @@ import { restaurantGuideItems, weekendLabel, guidePaths } from '../lib/editorial
 import { homeWeekend, weekendEventRows } from '../lib/home-weekend.ts';
 
 test('guide URLs stay stable and distinct', () => {
-  assert.equal(new Set(Object.values(guidePaths)).size, 2);
+  assert.equal(new Set(Object.values(guidePaths)).size, Object.values(guidePaths).length);
   assert.ok(Object.values(guidePaths).every(p => p.startsWith('/guias/')));
 });
 

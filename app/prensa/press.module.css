@@ -29,3 +29,14 @@
 .footer { border-top:1px solid var(--line); padding-top:12px; }
 .footer a { background:var(--card,#fff); border:1px solid var(--line); color:var(--text); }
 :global(html.dark) .body a { color:#a8caff; }
+.grid[data-releases="false"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cover { aspect-ratio:2.15; max-height:none; }
+.cover[data-kind="video"] { background:#172749; }
+.coverPhoto { position:absolute; inset:0; z-index:-3; width:100%; height:100%; object-fit:cover; object-position:center; }
+.cover:has(.coverPhoto)::before { content:""; position:absolute; inset:0; z-index:-2; background:linear-gradient(90deg,#0c152bc4,transparent 74%),linear-gradient(0deg,#080e22a6,transparent 45%); }
+.cover .coverLabel { background:#142140ec; }
+.coverBrand { width:fit-content; max-width:100%; display:flex; align-items:center; }
+.outletLogo { display:block; width:auto; height:48px; max-width:min(178px,100%); object-fit:contain; background:#fff; padding:8px 10px; border-radius:8px; box-shadow:0 2px 12px #0a163048; }
+.cover[data-kind="audio"] .outletLogo,.cover[data-kind="comunicado"] .outletLogo { width:58px; height:58px; padding:4px; }
+.photoCredit { position:absolute; bottom:5px; right:7px; font-size:10px; color:#fff; background:#101a2dd9; border-radius:3px; padding:2px 4px; }
+@media (max-width:600px) { .grid[data-releases="false"] { grid-template-columns:minmax(0,1fr); } }

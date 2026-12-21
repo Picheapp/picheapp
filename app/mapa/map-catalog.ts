@@ -23,3 +23,22 @@ export function mapDistanceText(distance: number, approximate?: boolean) {
   if (approximate || distance < 0 || !Number.isFinite(distance)) return null;
   return distance < 1 ? Math.round(distance * 1000) + ' m' : distance.toFixed(1) + ' km';
 }
+
+/** Returns the first zoom at which a click can separate the group. The last
+ * level uses real coordinates, so coincident locations are kept as cards. */
+export function clusterExpansionZoom(pins: Point[], zoom: number) {
+  if (pins.length < 2) return null;
+  for (let next=Math.max(1,Math.floor(zoom)+1);next<=15;next++) {
+    if (clusterPins(pins,next).length>1) return next;
+  }
+  return null;
+}
+
+export function mapPreviewPhoto(value: unknown) {
+  if (typeof value !== 'string' || !value || /[\\\u0000-\u0020\u007f]/.test(value)) return null;
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
+  try {
+    const url=new URL(value);
+    return url.protocol==='https:' && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}

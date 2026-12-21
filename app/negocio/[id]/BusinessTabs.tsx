@@ -34,6 +34,7 @@ type Props = {
     onlinePay?: boolean;
   };
   showDetails?: boolean;
+  branded?: boolean;
   /** días ocupados (confirmados) */
   busy?: string[];
   /** horas tomadas por fecha */
@@ -68,7 +69,7 @@ function Submit({ label }: { label: string }) {
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
-export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, showDetails = true }: Props) {
+export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, showDetails = true, branded = false }: Props) {
   const mode: BookingMode = listing.mode || 'day';
   const tabs = listing.bookable ? ['Reservar', 'Info'] : ['Info'];
   const [tab, setTab] = useState(tabs[0]);
@@ -164,6 +165,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
       {tab === 'Reservar' && (
         <form id="reservar" action={createBooking} className="bk">
           <input type="hidden" name="listing_id" value={listing.id} />
+          {branded && <input type="hidden" name="vista_reserva" value="marca" />}
           <input type="hidden" name="date" value={iso} />
           {mode === 'slot' && <input type="hidden" name="time" value={time} />}
           {mode === 'range' && <input type="hidden" name="nights" value={nights} />}

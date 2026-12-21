@@ -44,6 +44,7 @@ export default async function RestaurantsGuide() {
           <Link className={styles.action} href="/buscar?q=restaurantes+en+San+Juan&ab=1">Abierto ahora en San Juan</Link>
           <Link className={styles.action} href="/buscar?q=restaurantes+en+San+Juan&r=1">Restaurantes con reservas</Link>
           <Link className={styles.action} href={guidePaths.weekend}>Eventos este fin de semana</Link>
+          <Link className={styles.action} href={guidePaths.caguas}>Dónde comer en Caguas</Link>
         </div>
       </section>
     </article>

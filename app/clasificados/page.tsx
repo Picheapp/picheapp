@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import BrowseActionCard from '@/components/BrowseActionCard';
+import { AutoAskingPriceBadge } from './AutoAskingPrice';
+import { AUTO_PRICE_FIELDS, classifiedAutoBenchmark } from './auto-price-bench';
+import type { AutoAskingPriceRow } from '@/lib/auto-price-comparison';
 import { Empty, Sec } from '@/components/Dash';
 import Off from '@/components/Off';
 import { featureOn, db, money } from '@/lib/auth';
@@ -10,7 +13,7 @@ import { classifiedFactsText, isPropertyCategory, matchesClassified, normalizeCl
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Clasificados — Pichea', description: 'Compra y vende autos, casas, artículos y empleos en Puerto Rico.' };
-type C = { id: string; title: string; description: string | null; category: string; price: number | null; town: string; photo_url: string | null; boosted: boolean };
+type C = AutoAskingPriceRow & { town: string; photo_url: string | null; boosted: boolean };
 const CANDIDATE_LIMIT = 500;
 const DISPLAY_LIMIT = 120;
 const TOWN_OPTIONS = Object.keys(TOWNS).sort((a, b) => a.localeCompare(b, 'es'));
@@ -32,7 +35,7 @@ export default async function Clasificados({ searchParams }: { searchParams: Pro
   let limited = false;
   let unavailable = false;
   if (c && !invalidPrice) {
-    let query = c.from('classifieds').select('id,title,description,category,price,town,photo_url,boosted').eq('status', 'approved');
+    let query = c.from('classifieds').select(`${AUTO_PRICE_FIELDS},town,boosted`).eq('status', 'approved');
     if (cat) query = query.eq('category', cat);
     if (filters.pmin !== undefined) query = query.gte('price', filters.pmin);
     if (filters.pmax !== undefined) query = query.lte('price', filters.pmax);
@@ -42,6 +45,7 @@ export default async function Clasificados({ searchParams }: { searchParams: Pro
     limited = candidates.length >= CANDIDATE_LIMIT || items.length > DISPLAY_LIMIT;
     unavailable = Boolean(error);
   }
+  const compared = cars && c && !unavailable ? await classifiedAutoBenchmark(c, items.slice(0, DISPLAY_LIMIT)) : null;
   const currentQuery = new URLSearchParams(q ? { q } : {});
   const reset = new URLSearchParams(cat ? { cat } : {});
   if (q) reset.set('q', q);
@@ -101,7 +105,7 @@ export default async function Clasificados({ searchParams }: { searchParams: Pro
           <>
             <p className="sub">{limited ? 'Mostrando hasta ' + Math.min(items.length, DISPLAY_LIMIT) : items.length} {items.length === 1 ? 'anuncio' : 'anuncios'}</p>
             <div className="list">
-              {items.slice(0, DISPLAY_LIMIT).map(it => <BrowseActionCard key={it.id} kind="classified" href={'/clasificados/' + it.id} title={it.title} town={it.town} photo={it.photo_url} price={it.price == null ? 'Consultar precio' : Number(it.price) === 0 ? 'Gratis' : money(it.price)} status={[ccat(it.category).label, classifiedFactsText(it)].filter(Boolean).join(' · ')} badge={it.boosted ? 'Patrocinado' : undefined} />)}
+              {items.slice(0, DISPLAY_LIMIT).map(it => <BrowseActionCard key={it.id} kind="classified" href={'/clasificados/' + it.id} title={it.title} town={it.town} photo={it.photo_url} price={it.price == null ? 'Consultar precio' : Number(it.price) === 0 ? 'Gratis' : money(it.price)} status={<><span>{[ccat(it.category).label, classifiedFactsText(it)].filter(Boolean).join(' · ')}</span>{compared?.(it) && <AutoAskingPriceBadge />}</>} badge={it.boosted ? 'Patrocinado' : undefined} />)}
             </div>
           </>
         )}

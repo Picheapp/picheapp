@@ -12,6 +12,7 @@ import { validPoint } from '@/lib/towns';
 import NearMeButton from './NearMeButton';
 import ResultsMap, { type MapPin } from './ResultsMap';
 import Icon from './Icon';
+import { businessBadges } from '@/lib/business-badges';
 import { rentalRate } from '@/lib/rental-rate';
 import rent from './rental-results.module.css';
 
@@ -196,17 +197,20 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty, ren
             {shown.map(({ l, rating, km }) => {
               const service = categories.find(c => c.slug === l.category)?.section === 'servicios';
               const week = weekOf(l);
+              const badges = businessBadges(l, Boolean(week || l.hours?.trim()));
+              const trustBadge = badges.find(b => b !== 'Horario publicado');
+              const hasHours = badges.includes('Horario publicado');
               const point = validPoint(l.lat, l.lng);
               const location = [l.town, point && km != null ? km.toLocaleString('es-PR', { maximumFractionDigits: km < 10 ? 1 : 0 }) + ' km' : !point ? 'Ubicación aproximada' : null].filter(Boolean).join(' · ');
               if (rentals) {
                 const rate = rentalRate(l);
                 const path = '/negocio/' + encodeURIComponent(l.id);
                 return <BrowseActionCard key={l.id} kind="rental" href={path} title={l.name} town={location}
-                  photo={l.photo_url} badge={l.verified ? 'Verificado' : undefined} description={l.type}
-                  status={<Stars r={rating} />} price={rate?.label || 'Consultar precio'} action="Ver alquiler" />;
+                  photo={l.photo_url} badge={trustBadge} description={l.type}
+                  status={<><Stars r={rating} />{hasHours && <span>Horario publicado</span>}</>} price={rate?.label || 'Consultar precio'} action="Ver alquiler" />;
               }
-              return <BrowseActionCard key={l.id} kind={service ? 'service' : 'business'} href={'/negocio/' + l.id + (l.bookable ? '#reservar' : service ? '#cotizar' : '')} title={l.name} town={location} photo={l.photo_url} badge={l.verified ? 'Verificado' : undefined} description={l.type}
-                status={rating?.count || week ? <><Stars r={rating} /><OpenBadge week={week} /></> : 'Horario no confirmado'}
+              return <BrowseActionCard key={l.id} kind={service ? 'service' : 'business'} href={'/negocio/' + l.id + (l.bookable ? '#reservar' : service ? '#cotizar' : '')} title={l.name} town={location} photo={l.photo_url} badge={trustBadge} description={l.type}
+                status={rating?.count || hasHours ? <><Stars r={rating} />{week ? <OpenBadge week={week} /> : hasHours ? <span>Horario publicado</span> : null}</> : 'Horario no confirmado'}
                 action={l.bookable ? 'Reservar' : service ? 'Cotizar' : 'Ver negocio'} />;
             })}
           </div>
