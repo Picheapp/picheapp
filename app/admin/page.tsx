@@ -1,10 +1,8 @@
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import Icon from '@/components/Icon';
-import { T } from '@/components/I18n';
 import { adminReviewQueue } from './review-queue';
-import AdminMobilePulse from './AdminMobilePulse';
+import AdminOverview, { readOverviewMetrics } from './AdminOverview';
 import { businessTrialEnabled, isPreviewOrDevelopment } from '@/lib/business-trial';
 import { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import AdminBusinessCard, { type AdminBusinessListing } from './AdminBusinessCard';
@@ -12,7 +10,7 @@ import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
 import { adminClaim, adminClassified, adminEvent, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
@@ -20,8 +18,6 @@ import { adminClaim, adminClassified, adminEvent, adminPayment, adminReview, adm
 export const metadata = { title: 'Administración — Pichea' };
 export const dynamic = 'force-dynamic';
 
-
-const since = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
 
 export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
@@ -31,27 +27,26 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const c = db();
   if (!c) return <Empty>Base de datos no conectada.</Empty>;
 
-  const count = async (t: string, col?: string, val?: string, gte?: boolean) => {
-    let q = c.from(t).select('*', { count: 'exact', head: true });
-    if (col && val !== undefined) q = gte ? q.gte(col, val) : q.eq(col, val);
-    const { count: n } = await q;
-    return n || 0;
+  const count = async (table: string, status: string) => {
+    const result = await c.from(table).select('id', { count: 'exact', head: true }).eq('status', status);
+    return result.error ? null : result.count;
   };
 
-  const openReports = await count('reports', 'status', 'open');
-  const [pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, pays] = await Promise.all([
-    count('listings', 'status', 'pending'),
-    count('claims', 'status', 'pending'),
-    count('classifieds', 'status', 'pending'),
-    count('events', 'status', 'pending'),
-    count('reviews', 'status', 'reported'),
-    count('profiles'),
-    count('bookings', 'created_at', since(7), true),
-    c.from('payments').select('amount,status,created_at').eq('status', 'paid').gte('created_at', since(30)),
+  const [pendL, pendClaims, pendCls, pendEv, reported, openReports, metrics] = await Promise.all([
+    count('listings', 'pending'),
+    count('claims', 'pending'),
+    count('classifieds', 'pending'),
+    count('events', 'pending'),
+    count('reviews', 'reported'),
+    count('reports', 'open'),
+    tab === 'resumen' ? readOverviewMetrics(c) : null,
   ]);
-  const revenue30 = ((pays.data as { amount: number }[]) || []).reduce((n, p) => n + Number(p.amount), 0);
 
-  const reviewQueue = adminReviewQueue({ listings: pendL, claims: pendClaims, classifieds: pendCls, events: pendEv, reviews: reported, reports: openReports });
+  const queueComplete = [pendL, pendClaims, pendCls, pendEv, reported, openReports].every(value => value !== null);
+  const reviewQueue = adminReviewQueue({
+    listings: pendL ?? 0, claims: pendClaims ?? 0, classifieds: pendCls ?? 0,
+    events: pendEv ?? 0, reviews: reported ?? 0, reports: openReports ?? 0,
+  });
   const queue = reviewQueue.reduce((total, entry) => total + entry.count, 0);
 
   const dashboardTabs = [
@@ -60,14 +55,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
     { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
     { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
-    { key: 'negocios', label: 'Negocios', badge: pendL },
-    { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
+    { key: 'negocios', label: 'Negocios', badge: pendL ?? undefined },
+    { key: 'reclamos', label: 'Reclamos', badge: pendClaims ?? undefined },
     { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
-    { key: 'clasificados', label: 'Clasificados', badge: pendCls },
-    { key: 'eventos', label: 'Eventos', badge: pendEv },
-    { key: 'resenas', label: 'Reseñas', badge: reported },
+    { key: 'clasificados', label: 'Clasificados', badge: pendCls ?? undefined },
+    { key: 'eventos', label: 'Eventos', badge: pendEv ?? undefined },
+    { key: 'resenas', label: 'Reseñas', badge: reported ?? undefined },
     { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
-    { key: 'reportes', label: 'Reportes', badge: openReports },
+    { key: 'reportes', label: 'Reportes', badge: openReports ?? undefined },
     { key: 'usuarios', label: 'Usuarios' },
     { key: 'reservas', label: 'Reservas' },
     { key: 'pagos', label: 'Pagos' },
@@ -79,8 +74,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      <DashHero title="Administración" subtitle={queue === 1 ? "1 pendiente por revisar" : `${queue} pendientes por revisar`} s={se} active="/admin" compactMobile />
-      {tab === 'resumen' && <><AdminMobilePulse /><AdminMobileQueue entries={reviewQueue} /></>}
+      <DashHero title="Administración" subtitle={queueComplete ? queue === 1 ? "1 pendiente por revisar" : `${queue} pendientes por revisar` : "Pendientes: consulta parcial"} s={se} active="/admin" compactMobile />
       <DTabs
         base="/admin"
         tab={tab}
@@ -88,28 +82,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         desktopOnly
       />
 
-      {tab === 'resumen' && (
-        <>
-          <section className="section admin-tools">
-            <h2 className="admin-mobile-only"><T es="Herramientas del directorio" en="Directory tools" /></h2>
-            <Link href="/admin/buscador" className="addbar">
-              <span>
-                <b>Buscador de negocios</b>
-                <small>Busca negocios por pueblo y categoría y guárdalos como pendientes</small>
-              </span>
-              <span className="addbtn">Abrir</span>
-            </Link>
-            <Link href="/admin/importer" className="addbar">
-              <span>
-                <b>Importer de negocios</b>
-                <small>Directorios, webs, Google Places y Claude IA: revisa pendientes y apruébalos</small>
-              </span>
-              <span className="addbtn">Abrir</span>
-            </Link>
-          </section>
-        </>
-      )}
-      {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
+      {tab === 'resumen' && <AdminOverview metrics={metrics} entries={reviewQueue} queueComplete={queueComplete} />}
       {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
       {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Puedes volver a publicarla desde Por aprobar.</Notice>}
       {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar esa ficha. Confirma que todavía esté publicada.</Notice>}
@@ -130,60 +103,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   );
 }
 
-function AdminMobileQueue({ entries }: { entries: ReturnType<typeof adminReviewQueue> }) {
-  return (
-    <section className="section admin-mobile-only admin-review" aria-labelledby="admin-review-heading">
-      <h2 id="admin-review-heading"><T es="Por revisar" en="Needs review" /></h2>
-      {entries.length ? (
-        <ul className="admin-review-list">
-          {entries.map(({ key, es, en, href, count }) => (
-            <li key={key}>
-              <Link href={href}>
-                <span className="admin-review-count">{count.toLocaleString('es-PR')}</span>
-                <span><T es={es} en={en} /></span>
-                <span aria-hidden="true"><Icon name="chevron" size={16} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="admin-review-empty"><span aria-hidden="true"><Icon name="check" size={16} /></span><T es="Todo al día" en="All caught up" /></p>
-      )}
-    </section>
-  );
-}
-
 type C = NonNullable<ReturnType<typeof db>>;
-
-async function Resumen({ c, k }: { c: C; k: Record<string, number> }) {
-  const { data } = await c.from('profiles').select('created_at').gte('created_at', since(7));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * 864e5);
-    const iso = d.toISOString().slice(0, 10);
-    return { label: d.toLocaleDateString('es-PR', { weekday: 'narrow' }), value: ((data as { created_at: string }[]) || []).filter((r) => r.created_at.slice(0, 10) === iso).length };
-  });
-  return (
-    <>
-      <Sec>
-        <Kpis
-          items={[
-            { label: 'Negocios por aprobar', value: k.pendL, color: k.pendL ? '#F52235' : undefined },
-            { label: 'Reclamos', value: k.pendClaims, color: k.pendClaims ? '#F52235' : undefined },
-            { label: 'Anuncios por aprobar', value: k.pendCls },
-            { label: 'Eventos por aprobar', value: k.pendEv },
-            { label: 'Reseñas reportadas', value: k.reported },
-            { label: 'Usuarios', value: k.users },
-            { label: 'Reservas (7 días)', value: k.bookings7 },
-            { label: 'Ingresos (30 días)', value: money(k.revenue30), color: '#1E6B3E' },
-          ]}
-        />
-      </Sec>
-      <Sec title="Usuarios nuevos (7 días)" last>
-        <Bars data={days} />
-      </Sec>
-    </>
-  );
-}
 
 async function Negocios({ c, q, status }: { c: C; q?: string; status?: string }) {
   let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,gallery,plan,plan_until,views');
@@ -360,8 +280,8 @@ async function Pedidos({ c }: { c: C }) {
 }
 
 async function Eventos({ c }: { c: C }) {
-  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
-  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string }[]) || [];
+  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description,series_id').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
+  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string; series_id?: string | null }[]) || [];
   return (
     <Sec title="Eventos" last>
       {rows.length === 0 ? (
@@ -381,7 +301,10 @@ async function Eventos({ c }: { c: C }) {
               <div className="acts">
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'approve' }} label="Aprobar" kind="green" />}
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
-                {e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {!e.series_id && e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
+                  <Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link>
+                )}
               </div>
             </div>
           ))}
@@ -540,7 +463,7 @@ async function Pagos({ c }: { c: C }) {
   );
 }
 
-function Importar({ ok, error }: { ok?: string; error?: string }) {
+function Importar({ ok, error }: { ok?: string; error?: string; visibilidad?: string }) {
   return (
     <Sec title="Importar negocios (CSV)" last>
       {ok && <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 700 }}>Listo: {ok} negocios importados.</div>}

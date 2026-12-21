@@ -29,7 +29,7 @@ type L = CompletableListing & { town?: string | null; address?: string | null; i
 type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean; paid: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
-type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
+type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null; series_id?: string | null };
 type Conv = { id: string; subject: string; last_at: string };
 
 import { commentSpamMessage } from '@/lib/public-comment-spam';
@@ -59,7 +59,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     const [b, r, e, cv, cp] = await Promise.all([
       ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in,paid').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
-      c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
+      c.from('events').select('id,title,starts_at,status,price,capacity,series_id').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
       c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active,public,title').eq('owner_id', se.user.id).order('created_at', { ascending: false }).then(async (r) => (r.error ? await c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active').eq('owner_id', se.user.id).order('created_at', { ascending: false }) : r)),
     ]);
@@ -421,6 +421,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                     {ftime(e.starts_at)} · {Number(e.price) > 0 ? money(e.price) : 'Gratis'} · {sold[e.id] || 0}
                     {e.capacity ? `/${e.capacity}` : ''} boletos
                   </span>
+                  {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
+                    <div className="acts"><Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link></div>
+                  )}
                 </div>
               ))}
             </div>

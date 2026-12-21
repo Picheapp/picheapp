@@ -705,14 +705,18 @@ export async function adminEvent(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
+  if (!['approve', 'reject', 'cancel'].includes(action)) return;
   const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
-  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title,listing_id,listings(name)').maybeSingle();
+  const update = c.from('events').update({ status }).eq('id', id);
+  // A recurring date must pass the explicit, ticket-aware cancellation route.
+  const scoped = status === 'cancelled' ? update.is('series_id', null).eq('status', 'approved') : update.eq('status', 'pending');
+  const { data: ev } = await scoped.select('owner_id,title,listing_id,listings(name)').maybeSingle();
   if (ev && status === 'approved') {
     const name = (ev as unknown as { listings?: { name?: string } | null }).listings?.name;
     await notifyFans(ev.listing_id as string | null, `${name || 'Un negocio que sigues'} tiene un evento nuevo: ${ev.title}`, `/eventos/${id}`, ev.owner_id as string);
   }
   if (ev) await notify(ev.owner_id as string, `Tu evento "${ev.title}": ${STATUS_TEXT[status]}`, '/panel?tab=eventos');
-  await audit(se.user.email, `event.${action}`, id);
+  if (ev) await audit(se.user.email, `event.${action}`, id);
   revalidatePath('/admin');
   revalidatePath('/eventos');
 }
@@ -722,7 +726,8 @@ export async function buyTicket(f: FormData) {
   const id = s(f, 'event_id', 60);
   const se = await requireSession(`/eventos/${id}`);
   const c = must(db());
-  const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
+  const qty = Number(f.get('qty') || 1);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10) redirect(`/eventos/${id}?error=cantidad`);
   const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
   if (!ev || ev.status !== 'approved') redirect('/eventos');
   const { data: soldRows } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
@@ -734,7 +739,9 @@ export async function buyTicket(f: FormData) {
   let unit = Number(ev.price);
   let typeId: string | null = null;
   let typeName: string | null = null;
-  const tt = s(f, 'ticket_type', 60);
+  const [tt, typeQuote, extra] = s(f, 'ticket_type', 100).split(':');
+  const quotedPrice = tt ? typeQuote : s(f, 'quoted_price', 40);
+  if (!quotedPrice || extra !== undefined || !Number.isFinite(Number(quotedPrice))) redirect(`/eventos/${id}?error=precio`);
   if (tt) {
     const { data: ty } = await c.from('ticket_types').select('id,name,price,capacity').eq('id', tt).eq('event_id', id).maybeSingle();
     if (!ty) redirect(`/eventos/${id}`);
@@ -746,15 +753,21 @@ export async function buyTicket(f: FormData) {
     typeId = ty.id as string;
     typeName = ty.name as string;
   }
-  const amount = unit * qty;
+  if (Number(quotedPrice) !== unit || unit < 0) redirect(`/eventos/${id}?error=precio`);
+  const amount = Math.round((unit * qty + Number.EPSILON) * 100) / 100;
   const tcode = code(8);
-  const { data: t } = await c
+  const { data: t, error: ticketError } = await c
     .from('tickets')
     .insert({ event_id: id, user_id: se.user.id, qty, amount, code: tcode, status: amount > 0 ? 'reserved' : 'paid', ticket_type_id: typeId, type_name: typeName })
     .select('id')
     .single();
+  if (ticketError || !t) {
+    const reason = ticketError?.message === 'pichea_event_sold_out' ? 'agotado'
+      : ticketError?.message === 'pichea_event_price_changed' ? 'precio' : 'reserva';
+    redirect(`/eventos/${id}?error=${reason}`);
+  }
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
-  if (amount > 0 && t) {
+  if (amount > 0) {
     const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
     if (url) redirect(url);
   }

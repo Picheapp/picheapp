@@ -122,16 +122,22 @@ export default async function BusinessPage({
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
-  let resources: { id: string; name: string; kind: string }[] = [];
+  const bookedSlots: Record<string, (string|null)[]> = {};
+  let resourceSchedulesReady = false;
+  let resources: { id: string; name: string; kind: string; booking_schedule?: unknown }[] = [];
   let stories: StoryItem[] = [];
   let products: { id: string; name: string; price: number; stock: number | null; photo_url: string | null; description: string }[] = [];
   if (db) {
-    const [rs, pr] = await Promise.all([
-      db.from('resources').select('id,name,kind').eq('listing_id', id).eq('active', true).order('sort'),
+    const fetchResources=(select:string)=>db.from('resources').select(select).eq('listing_id', id).eq('active', true).order('sort').returns<typeof resources>();
+    const useSchedules=acceptsBookings && l.booking_mode==='slot';
+    const [initial, pr] = await Promise.all([
+      fetchResources(useSchedules?'id,name,kind,booking_schedule':'id,name,kind'),
       db.from('products').select('id,name,price,stock,photo_url,description').eq('listing_id', id).eq('active', true).order('created_at'),
     ]);
+    resourceSchedulesReady=Boolean(useSchedules && !initial.error);
+    const rs=initial.error && useSchedules?await fetchResources('id,name,kind'):initial;
     availabilityReady = availabilityReady && !rs.error;
-    resources = (rs.data as typeof resources) || [];
+    resources = rs.data || [];
     const { data: sts } = await db.from('stories').select('id,url,kind,caption,listing_id').eq('listing_id', id).gt('expires_at', new Date().toISOString()).order('created_at');
     stories = (sts as StoryItem[]) || [];
     products = (pr.data as typeof products) || [];
@@ -141,16 +147,17 @@ export default async function BusinessPage({
     const [r, b] = await Promise.all([
       db.from('reviews').select('id,user_id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
       acceptsBookings
-        ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
-        : Promise.resolve({ error: null, data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
+        ? db.from('bookings').select('date,end_date,time,status,resource_id').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
+        : Promise.resolve({ error: null, data: [] as { date: string; end_date: string | null; time: string | null; status: string; resource_id: string|null }[] }),
     ]);
     availabilityReady = availabilityReady && !b.error;
     reviews = (r.data as Review[]) || [];
     const slotCount: Record<string, number> = {};
     const cap = Math.max(1, resources.length);
-    for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string }[]) || []) {
+    for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string; resource_id: string|null }[]) || []) {
       if (x.time) {
         const k = `${x.date}|${x.time}`;
+        if(resourceSchedulesReady) (bookedSlots[k] ||= []).push(x.resource_id || null);
         slotCount[k] = (slotCount[k] || 0) + 1;
         if (slotCount[k] === cap) (taken[x.date] ||= []).push(x.time);
       }
@@ -180,6 +187,7 @@ export default async function BusinessPage({
     extras: l.extras || [],
     weekHours: l.limit_to_hours ? weekOf(l) : null,
     resources,
+    bookedSlots: resourceSchedulesReady && availabilityReady ? bookedSlots : undefined,
     services: (l.services || []).slice(0, 30),
     onlinePay: settings?.booking_online_pay === 'on' && hasStripe(),
   };

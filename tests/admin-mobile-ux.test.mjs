@@ -15,8 +15,8 @@ test('admin mobile overview surfaces every nonzero queue, including reports, bef
   ]);
   assert.equal(entries.reduce((n, entry) => n + entry.count, 0), 6);
   assert.deepEqual(adminReviewQueue(Object.fromEntries(Object.keys(counts).map((key) => [key, 0]))), []);
-  const page = read('app/admin/page.tsx');
-  assert.match(page, /<AdminMobileQueue[\s\S]*?className="section admin-tools"/);
+  const overview = read('app/admin/AdminOverview.tsx');
+  assert.match(overview, /entries\.map[\s\S]*?shortcuts-heading/);
 });
 
 test('admin continues to reuse existing role gates and pending counts', () => {
@@ -28,7 +28,6 @@ test('admin continues to reuse existing role gates and pending counts', () => {
   assert.match(dash, /const allowed = items\.filter\(\(i\) => i\.show\);/);
   assert.match(dash, /isAdmin/);
   assert.match(dash, /renderGroups\(\)/);
-  assert.match(css, /\.admin-tools \.addbar\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/);
   assert.match(css, /@media \(min-width: 1024px\)[\s\S]*?html:not\(\.app-mode\) \.admin-mobile-only\s*\{\s*display:\s*none/);
 });
 
