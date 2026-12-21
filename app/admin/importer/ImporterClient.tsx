@@ -4,23 +4,25 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import googleMapsLogo from "./google-maps-attribution.png";
 import CommonsPhotoPreview from "./CommonsPhotoPreview";
+import RefreshListings from "./RefreshListings";
 import DuplicateReview from "./DuplicateReview";
+import GoogleDraft from "./GoogleDraft";
+import { PUEBLOS } from "@/lib/importer/municipios";
 import ImporterMiniMap, { type ImportPin } from "./ImporterMiniMap";
 import styles from "./importer.module.css";
 import type { Negocio } from "@/lib/buscador/tipos";
 
-const PUEBLOS = ["Adjuntas","Aguada","Aguadilla","Aguas Buenas","Aibonito","Añasco","Arecibo","Arroyo","Barceloneta","Barranquitas","Bayamón","Cabo Rojo","Caguas","Camuy","Canóvanas","Carolina","Cataño","Cayey","Ceiba","Ciales","Cidra","Coamo","Comerío","Corozal","Culebra","Dorado","Fajardo","Florida","Guánica","Guayama","Guayanilla","Guaynabo","Gurabo","Hatillo","Hormigueros","Humacao","Isabela","Jayuya","Juana Díaz","Juncos","Lajas","Lares","Las Marías","Las Piedras","Loíza","Luquillo","Manatí","Maricao","Maunabo","Mayagüez","Moca","Morovis","Naguabo","Naranjito","Orocovis","Patillas","Peñuelas","Ponce","Quebradillas","Rincón","Río Grande","Sabana Grande","Salinas","San Germán","San Juan","San Lorenzo","San Sebastián","Santa Isabel","Toa Alta","Toa Baja","Trujillo Alto","Utuado","Vega Alta","Vega Baja","Vieques","Villalba","Yabucoa","Yauco"];
-type Tab = "buscar" | "pendientes" | "historial";
+type Tab = "buscar" | "pendientes" | "actualizar" | "historial";
 type Provider = "" | "claude" | "gpt";
 type Candidate = { id: string; estado: string; nombre: string; pueblo: string; categoria: string; google_place_id?: string | null; datos?: Negocio | null; ia?: { descripcion?: string; categoria_pichea?: string } | null; solo_google?: string[] };
 type Cuota = { usadas: number; tope: number };
 type Config = { cuota_google?: Cuota | null; fuentes: { platea: boolean; web: boolean; google: boolean; claude: boolean; gpt?: boolean }; categorias: string[] };
 type Job = { id: string; created_at: string; pueblo: string; categoria: string; fuentes: string[]; usar_ia?: boolean; encontrados: number; procesados: number; estado: string };
-type Discovery = { id: string; nombre: string; mapa?: string | null; ya_en_pichea?: boolean | null; atribuciones?: { nombre: string; url?: string | null }[] };
+type Discovery = { id: string; nombre: string; mapa?: string | null; ya_en_pichea?: boolean | null; pichea_listing_id?: string | null; atribuciones?: { nombre: string; url?: string | null }[] };
 type Search = { job_id: string; items: unknown[]; avisos?: string[]; google?: Discovery[]; cuota_google?: Cuota | null };
 type Statistics = { pendientes: number; repetidos: number; aprobados: number; rechazados: number };
 type Run = { scope: string; found: number; visited: number; skipped: number; issues: string[] };
-const names: Record<Tab, string> = { buscar: "Buscar", pendientes: "Revisar fichas", historial: "Historial" };
+const names: Record<Tab, string> = { buscar: "Buscar", pendientes: "Revisar fichas", actualizar: "Actualizar fichas", historial: "Historial" };
 const captions: Record<string, string> = { pendiente: "Pendiente", repetido: "Posible duplicado", aprobado: "Aprobado", listo: "Terminado", procesando: "Procesando", error: "Con error", rechazado: "Rechazado", buscando: "Buscando" };
 const display = (s: string) => s.replace(/[-_]/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("es-PR"));
 function message(err: unknown) { return err instanceof Error ? err.message : "No se pudo completar la solicitud."; }
@@ -79,8 +81,8 @@ function CandidateCard({ c, checked, toggle, disabled, onChanged, onPhoto }: { c
   </article>;
 }
 
-export default function ImporterClient() {
-  const [tab, setTab] = useState<Tab>("buscar");
+export default function ImporterClient({ initialTab = "buscar" }: { initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [config, setConfig] = useState<Config | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -224,7 +226,7 @@ export default function ImporterClient() {
     </div>
     {(queueError || queue?.length === 300) && <p className={styles.note} role="status">{queueError ? `No se pudo actualizar la bandeja: ${queueError}` : "La bandeja y su mapa muestran hasta las últimas 300 fichas."}</p>}
     <nav className={styles.nav} aria-label="Secciones del importador">
-      {(["buscar", "pendientes", "historial"] as const).map((t, i) => <button type="button" key={t} onClick={() => { setTab(t); setChecked(new Set()); }} aria-current={tab === t ? "page" : undefined} disabled={busy}>
+      {(["buscar", "pendientes", "actualizar", "historial"] as const).map((t, i) => <button type="button" key={t} onClick={() => { setTab(t); setChecked(new Set()); }} aria-current={tab === t ? "page" : undefined} disabled={busy}>
         <span className={styles.step}>0{i + 1}</span> {names[t]}
       </button>)}
     </nav>
@@ -280,9 +282,9 @@ export default function ImporterClient() {
 
       {google.length > 0 && <section className={styles.panel} aria-label="Resultados de Google Maps">
         <div className={styles.panelHead}><div><p className={styles.eyebrow}>Consulta puntual</p><h2>Resultados de Google Maps</h2></div><span className={styles.pill}>{google.length} resultados</span></div>
-        <p className={styles.note}>No se guardan como fichas y no aparecen en el mapa de importación.</p>
+        <p className={styles.note}>Estos resultados son solo de referencia y no aparecen en el mapa de importación. Para crear un borrador, confirma los datos por separado.</p>
         <div className={styles.googleBrand}><Image src={googleMapsLogo} alt="Google Maps" height={18} width={Math.round(18 * googleMapsLogo.width / googleMapsLogo.height)} unoptimized /></div>
-        <ul className={styles.discover}>{google.map((g) => <li key={g.id}><strong>{g.nombre}</strong>{g.ya_en_pichea === true && <span className={styles.pill}>Ya en Pichea</span>}{link(g.mapa) && <a href={link(g.mapa)!} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}{g.atribuciones?.map((a, i) => link(a.url) ? <a key={i} href={link(a.url)!} target="_blank" rel="noreferrer">{a.nombre}</a> : <small key={i}>{a.nombre}</small>)}</li>)}</ul>
+        <ul className={styles.discover}>{google.map((g) => <li key={g.id}><strong>{g.nombre}</strong>{g.ya_en_pichea === true && <span className={styles.pill}>Ya en Pichea</span>}{link(g.mapa) && <a href={link(g.mapa)!} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}{g.atribuciones?.map((a, i) => link(a.url) ? <a key={i} href={link(a.url)!} target="_blank" rel="noreferrer">{a.nombre}</a> : <small key={i}>{a.nombre}</small>)}<GoogleDraft placeId={g.id} existingId={g.pichea_listing_id} town={town} category={category} towns={PUEBLOS} /></li>)}</ul>
       </section>}
     </>}
 
@@ -310,6 +312,8 @@ export default function ImporterClient() {
         {visible.map((c) => <CandidateCard key={c.id} c={c} checked={checked.has(c.id)} toggle={() => toggle(c.id)} disabled={busy || (checked.size >= 200 && !checked.has(c.id))} onChanged={() => { setChecked(new Set()); setNotice("Sucursal devuelta a la bandeja. No se ha publicado."); void loadQueue(); }} onPhoto={() => void loadQueue()} />)}
       </div> : !queueError && <p className={styles.notice}>{onlyPhotos ? "No hay fichas con foto autorizada." : "No hay fichas por revisar."}</p>}
     </>}
+
+    {tab === "actualizar" && <RefreshListings />}
 
     {tab === "historial" && <section className={styles.panel}>
       <div className={styles.panelHead}><div><p className={styles.eyebrow}>Registro de búsquedas</p><h2>Historial de importación</h2></div><span className={styles.pill}>Últimas 50</span></div>

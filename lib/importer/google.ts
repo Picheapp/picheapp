@@ -41,8 +41,14 @@ export async function buscarGoogle(pueblo: string, categoria: string, limite = 1
     }] : [];
   });
   if (!resultados.length) return [];
-  const { data: ids, error: cruceError } = await c.from('listings').select('google_place_id')
-    .in('google_place_id', resultados.map((p) => p.id)).eq('status', 'approved');
-  return clasificarUbicaciones(resultados, cruceError ? null : (ids ?? []).map((x) => x.google_place_id));
+  const { data: ids, error: cruceError } = await c.from('listings').select('id,google_place_id')
+    .in('google_place_id', resultados.map((p) => p.id)).order('id');
+  const byPlace = new Map<string, string>();
+  if (!cruceError) for (const row of ids ?? []) {
+    if (row.google_place_id && !byPlace.has(row.google_place_id)) byPlace.set(row.google_place_id, row.id);
+  }
+  return clasificarUbicaciones(resultados, cruceError ? null : [...byPlace.keys()]).map((place) => ({
+    ...place, pichea_listing_id: byPlace.get(place.id) ?? null,
+  }));
 
 }

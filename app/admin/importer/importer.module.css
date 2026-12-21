@@ -103,3 +103,8 @@
 .compareGrid > div { overflow-wrap:anywhere; background:#f3f7fc; color:#1c3155; border-radius:8px; padding:8px; }
 .compareGrid p { margin:4px 0 0; }
 .selectionHint { border-radius:9px; background:#edf4ff; color:#234672; padding:9px 12px; }
+
+.googleDraft { width: 100%; min-width: 0; display: grid; justify-items: start; gap: 8px; overflow-wrap: anywhere; }
+form.googleDraft { padding: 12px; border: 1px solid var(--im-border); border-radius: 12px; margin-block: 5px; }
+.googleDraft label:not(.selectBox) { width: 100%; display: grid; gap: 4px; font-weight: 720; }
+.googleDraft .actions { margin-top: 0; }

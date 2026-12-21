@@ -7,7 +7,7 @@ export function urlOficial(value: unknown): URL | null {
     const host = u.hostname.toLowerCase().replace(/\.$/, '');
     if (u.protocol !== 'https:' || u.username || u.password || u.port ||
         !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) ||
-        /(^|\.)(localhost|local|internal|google\.com|googleapis\.com|googleusercontent\.com|goo\.gl)$/.test(host)) return null;
+        /(^|\.)(localhost|local|internal|google\.(?:com\.)?[a-z]{2,}|google\.co\.[a-z]{2}|googleapis\.com|googleusercontent\.com|goo\.gl|g\.co)$/.test(host)) return null;
     u.hash = '';
     return u;
   } catch { return null; }

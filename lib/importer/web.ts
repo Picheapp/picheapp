@@ -61,8 +61,12 @@ function revisarRobots(text: string, ruta: string) {
 }
 
 export async function leerWebOficial(raw: unknown, categoria: string, pueblo: string): Promise<Negocio> {
+  return (await leerWebOficialVerificada(raw, categoria, pueblo)).negocio;
+}
+
+export async function leerWebOficialVerificada(raw: unknown, categoria: string, pueblo: string, aceptar?: (url:URL) => boolean) {
   let u = urlOficial(raw);
-  if (!u) throw new Error('Usa un enlace HTTPS del sitio oficial del negocio.');
+  if (!u || (aceptar && !aceptar(u))) throw new Error('Usa un enlace HTTPS del sitio oficial del negocio.');
   const señal = AbortSignal.timeout(11000);
   for (let i = 0; i <= 2; i++) {
     const robots = await descargar(new URL('/robots.txt', u), señal, 256_000);
@@ -71,7 +75,7 @@ export async function leerWebOficial(raw: unknown, categoria: string, pueblo: st
     const page = await descargar(u, señal, 1_200_000);
     if (page.status >= 300 && page.status < 400 && page.location) {
       u = urlOficial(new URL(page.location, u).href);
-      if (!u) throw new Error('La redirección no lleva a un sitio público admitido.');
+      if (!u || (aceptar && !aceptar(u))) throw new Error('La redirección no lleva a un sitio público admitido.');
       continue;
     }
     if (page.status !== 200 || !/html/i.test(page.contentType)) throw new Error('El sitio no devolvió una página que se pueda leer.');
@@ -95,7 +99,7 @@ export async function leerWebOficial(raw: unknown, categoria: string, pueblo: st
     if (!anunciado) neg.avisos.push('Municipio elegido en el formulario; verifica la ubicación antes de publicar.');
     $('script,style,nav,footer,header,form,noscript,iframe').remove();
     neg.texto_web = ($('main').length ? $('main').text() : $('body').text()).replace(/\s+/g, ' ').trim().slice(0, 3600);
-    return neg;
+    return { negocio:neg, municipioVerificado:Boolean(anunciado) };
   }
   throw new Error('El sitio tiene demasiadas redirecciones.');
 }
