@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { WHATSAPP_NUMBER } from '@/lib/config';
+import { BusinessFormArea, AreaIcon } from './BusinessFormArea';
+import styles from './business-form-mobile.module.css';
 
 export default function PublishForm({ categories }: { categories: { slug: string; label: string }[] }) {
   const params = useSearchParams();
@@ -26,48 +28,54 @@ export default function PublishForm({ categories }: { categories: { slug: string
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <div className="panel">
-        <h3>{isMarket ? 'Vende en Market' : 'Tu negocio en Pichea'}</h3>
+    <form className={isMarket ? "form" : `form ${styles.mobileForm}`} onSubmit={submit}>
+      <div className={isMarket ? "panel" : `panel ${styles.subPanel}`} data-form-area={isMarket ? undefined : "tipo"}>
+        <h3>{!isMarket && <AreaIcon area="tipo" />}{isMarket ? 'Vende en Market' : 'Tu negocio en Pichea'}</h3>
         <p>
           {isMarket
             ? 'Llena esto y te ayudamos a publicar tu anuncio verificado.'
             : 'Llena esto y nuestro equipo crea y verifica tu perfil. Te llega por WhatsApp.'}
         </p>
       </div>
-      <div className="field">
-        <label htmlFor="nombre">{isMarket ? 'Tu nombre' : 'Nombre del negocio'}</label>
-        <input id="nombre" name="nombre" required />
-      </div>
-      {isMarket ? (
+      <BusinessFormArea area="datos" title={isMarket ? undefined : "Datos del negocio"}>
         <div className="field">
-          <label htmlFor="articulo">¿Qué vendes?</label>
-          <input id="articulo" name="articulo" required placeholder="Ej. Jeep Wrangler 2018" />
+          <label htmlFor="nombre">{isMarket ? 'Tu nombre' : 'Nombre del negocio'}</label>
+          <input id="nombre" name="nombre" required />
         </div>
-      ) : (
+        {isMarket ? (
+          <div className="field">
+            <label htmlFor="articulo">¿Qué vendes?</label>
+            <input id="articulo" name="articulo" required placeholder="Ej. Jeep Wrangler 2018" />
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor="categoria">Categoría</label>
+            <select id="categoria" value={cat} onChange={(e) => setCat(e.target.value)}>
+              {categories.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </BusinessFormArea>
+      <BusinessFormArea area="ubicacion" title={isMarket ? undefined : "Ubicación"}>
         <div className="field">
-          <label htmlFor="categoria">Categoría</label>
-          <select id="categoria" value={cat} onChange={(e) => setCat(e.target.value)}>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          <label htmlFor="pueblo">Pueblo</label>
+          <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" />
         </div>
-      )}
-      <div className="field">
-        <label htmlFor="pueblo">Pueblo</label>
-        <input id="pueblo" name="pueblo" required placeholder="Ej. Bayamón" />
-      </div>
-      <div className="field">
-        <label htmlFor="telefono">Teléfono</label>
-        <input id="telefono" name="telefono" type="tel" required placeholder="787 / 939" />
-      </div>
-      <div className="field">
-        <label htmlFor="detalles">Detalles</label>
-        <textarea id="detalles" name="detalles" rows={4} placeholder="Horario, precios, redes sociales…" />
-      </div>
+      </BusinessFormArea>
+      <BusinessFormArea area="contacto" title={isMarket ? undefined : "Contacto y detalles"}>
+        <div className="field">
+          <label htmlFor="telefono">Teléfono</label>
+          <input id="telefono" name="telefono" type="tel" required placeholder="787 / 939" />
+        </div>
+        <div className="field">
+          <label htmlFor="detalles">Detalles</label>
+          <textarea id="detalles" name="detalles" rows={4} placeholder="Horario, precios, redes sociales…" />
+        </div>
+      </BusinessFormArea>
       <button type="submit" className="cta">
         Enviar por WhatsApp
       </button>

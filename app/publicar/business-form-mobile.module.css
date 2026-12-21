@@ -1,0 +1,151 @@
+.area { display: contents; }
+.sectionTitle, .icon { display: none; }
+
+@media (max-width: 767px) {
+  .mobileForm {
+    --bf-ink: #111c37;
+    --bf-muted: #485671;
+    --bf-panel: #fff;
+    --bf-surface: #f2f5fb;
+    --bf-input: #fff;
+    --bf-line: #bfcadc;
+    gap: 14px;
+    min-width: 0;
+  }
+  :global(html.dark) .mobileForm, :global(html.dark) .account {
+    --bf-ink: #f0f4ff;
+    --bf-muted: #b8c4db;
+    --bf-panel: #151c2d;
+    --bf-surface: #11192c;
+    --bf-input: #101727;
+    --bf-line: #4f5c78;
+  }
+  .mobileForm [data-form-area], .account { --bf-accent: #345eb1; --bf-tint: #e8efff; }
+  .mobileForm [data-form-area="tipo"], .mobileForm [data-form-area="reservas"] { --bf-accent: #7939a7; --bf-tint: #f3e9fd; }
+  .mobileForm [data-form-area="ubicacion"] { --bf-accent: #116b7b; --bf-tint: #e1f3f7; }
+  .mobileForm [data-form-area="contacto"] { --bf-accent: #315ca8; --bf-tint: #e9f0ff; }
+  .mobileForm [data-form-area="media"] { --bf-accent: #a83b65; --bf-tint: #fbe8f0; }
+  .mobileForm [data-form-area="redes"] { --bf-accent: #5644a9; --bf-tint: #eeeafd; }
+  .mobileForm [data-form-area="revisar"] { --bf-accent: #b0203f; --bf-tint: #fce9ed; }
+  .mobileForm [data-form-area="horario"] { --bf-accent: #83541d; --bf-tint: #fbefdc; }
+  .mobileForm [data-form-area="amenidades"] { --bf-accent: #366353; --bf-tint: #e5f2eb; }
+  :global(html.dark) .mobileForm [data-form-area], :global(html.dark) .account { --bf-tint: #263b60; --bf-accent: #c4d8ff; }
+  :global(html.dark) .mobileForm :is([data-form-area="tipo"], [data-form-area="reservas"], [data-form-area="redes"]) { --bf-tint: #382858; --bf-accent: #ddc5ff; }
+  :global(html.dark) .mobileForm [data-form-area="ubicacion"] { --bf-tint: #163d48; --bf-accent: #a1e4ed; }
+  :global(html.dark) .mobileForm :is([data-form-area="media"], [data-form-area="revisar"]) { --bf-tint: #4c293d; --bf-accent: #ffc4d9; }
+  :global(html.dark) .mobileForm [data-form-area="horario"] { --bf-tint: #49371e; --bf-accent: #ffdaa7; }
+  :global(html.dark) .mobileForm [data-form-area="amenidades"] { --bf-tint: #203c35; --bf-accent: #b9ecd8; }
+
+  .mobileForm .area, .mobileForm .step:global(.lstep), .mobileForm .hours:global(.hours-edit), .mobileForm .subPanel:global(.panel) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    border: 1px solid var(--bf-line);
+    border-top: 3px solid var(--bf-accent);
+    border-radius: 15px;
+    background: var(--bf-panel);
+    color: var(--bf-ink);
+    padding: clamp(12px, 3.5vw, 16px);
+    margin: 0;
+  }
+  .mobileForm .step[hidden] { display: none !important; }
+  .mobileForm .subPanel > h3 { margin-bottom: 2px; }
+  .mobileForm .icon, .account .icon {
+    display: inline-grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    flex: 0 0 37px;
+    border-radius: 10px;
+    background: var(--bf-tint);
+    color: var(--bf-accent);
+  }
+  .mobileForm .sectionTitle, .mobileForm .subPanel > h3, .mobileForm .step > legend, .mobileForm .hours > legend, .account h3 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    float: left;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1.22;
+    font-weight: 800;
+    margin: 0 0 2px;
+    color: var(--bf-ink);
+  }
+  .mobileForm .sectionTitle { float: none; }
+  .mobileForm .summary { background: var(--bf-surface); }
+  .mobileForm :global(.sub) { color: var(--bf-muted); }
+  .mobileForm :global(.field) { min-width: 0; }
+  .mobileForm :global(.field) > :is(input,select,textarea) {
+    min-height: 46px;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--bf-ink);
+    font-size: 16px;
+    border: 1px solid var(--bf-line);
+    border-radius: 10px;
+    background: var(--bf-input);
+  }
+  .mobileForm :global(.field) > :is(input,textarea)::placeholder { color: var(--bf-muted); }
+  .mobileForm :global(.field) input[type="file"] { font-size: 13px; padding: 7px; }
+  .mobileForm input[type="file"]::file-selector-button {
+    margin-inline-end: 6px;
+    max-width: 155px;
+    padding: 8px;
+    border: 0;
+    border-radius: 7px;
+    color: var(--bf-accent);
+    background: var(--bf-tint);
+    font-weight: 700;
+  }
+  .mobileForm :is(button, a, input, select, textarea):focus-visible, .account a:focus-visible {
+    outline: 2px solid #6d5be1; outline-offset: 3px;
+  }
+  .mobileForm .wizHead:global(.wz-head) {
+    color: #fff;
+    border-radius: 15px;
+    background: radial-gradient(ellipse at top right,#363372,transparent 75%), #111a31;
+    min-width: 0;
+    gap: 8px;
+    padding: 14px;
+  }
+  .mobileForm .wizHead :global(.wz-count), .mobileForm .wizHead :global(.wz-count) b { color: #f1f4ff; }
+  .mobileForm .wizHead :global(.wz-bar) i { background: #566199; }
+  .mobileForm .wizHead :global(.wz-bar) i:global(.on) { background: #f66b86; }
+  .mobileForm :global(.wz-type) { border-radius: 12px; min-width: 0; }
+  .mobileForm :global(.wz-type) small { overflow-wrap: anywhere; }
+  .mobileForm :global(.wz-type) :global(.ic) { width: 34px; height: 34px; padding: 4px; border-radius: 8px; background: var(--bf-tint); }
+  .mobileForm :global(.cta), .account :global(.cta) { min-height: 48px; background: linear-gradient(105deg,#aa1638,#bf2242); color: white; }
+  .mobileForm :global(.wz-back) { min-height: 46px; }
+  .mobileForm .hours :global(.hours-row) {
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    gap: 6px;
+    padding: 9px 8px;
+    background: var(--bf-surface);
+    border-radius: 10px;
+  }
+  .mobileForm .hours :global(.hours-day) { grid-column: 1/-1; }
+  .mobileForm .hours :global(.hours-x):first-of-type { grid-column: 1; }
+  .mobileForm .hours :global(.hours-x):last-of-type { grid-column: 3; }
+  .mobileForm .hours input[type="time"] { width: 100%; min-width: 0; padding-inline: 4px; font-size: 16px; }
+  .mobileForm .wrapRow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mobileForm .bookingRow { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .mobileForm .bookingRow > :last-child { grid-column: 1/-1; }
+  .account {
+    --bf-panel: #fff;
+    --bf-ink: #111c37;
+    --bf-muted: #485671;
+    color: var(--bf-ink); background: var(--bf-panel);
+    border-top: 3px solid var(--bf-accent);
+    border-radius: 15px;
+    margin-bottom: 14px;
+  }
+  .account p { color: var(--bf-muted); }
+}
+
+@media (max-width: 375px) {
+  .mobileForm :global(.wz-types) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
