@@ -1,0 +1,8 @@
+# Staging only: booking capacity, schedules and recurring dates
+
+Do not run these scripts from the hosting build. Apply the two SQL scripts manually in an isolated copy of the schema, deploy the companion app code to a private environment, and test with test users and test payment settings only. The new slot action expects both the schedule column and its database trigger. Do not deploy this branch to production before testing that deployment order, privileges, and downstream payments on the staging stack.
+
+- One active appointment per free resource, with pending bookings consuming capacity immediately. With no active resources, preserve single-slot fallback. Cancelled bookings release capacity. Multiple writers serialize on the listing row. No changes to per-day or overnight rentals.
+- Owner/Admin can set one period per day and date blocks. Omitting the weekly override inherits business hours. Editing a schedule does not cancel higher-priority bookings already placed.
+- The recurring-event editor changes one future occurrence, with active tickets blocking cancellation. The ticket insert guard checks total and tier inventory plus current price under the event lock. No automatic expiry, automatic refund, or individual-attendee QR: existing QR remains per order.
+- Before launch, verify owner/Admin across tenants, archived listings, screen reader and mobile, concurrent slot and ticket requests, role-policy coverage, external calendar behaviour, and the entire paid path in sandbox. Review coupon usage under concurrency independently. Never use production customer records for this test.

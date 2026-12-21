@@ -360,8 +360,8 @@ async function Pedidos({ c }: { c: C }) {
 }
 
 async function Eventos({ c }: { c: C }) {
-  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
-  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string }[]) || [];
+  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description,series_id').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
+  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string; series_id?: string | null }[]) || [];
   return (
     <Sec title="Eventos" last>
       {rows.length === 0 ? (
@@ -381,7 +381,10 @@ async function Eventos({ c }: { c: C }) {
               <div className="acts">
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'approve' }} label="Aprobar" kind="green" />}
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
-                {e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {!e.series_id && e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
+                  <Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link>
+                )}
               </div>
             </div>
           ))}

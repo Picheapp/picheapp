@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createBooking } from '@/app/actions';
 import { fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
+import { resourceAvailable } from '@/lib/resource-schedule';
 import calendar from './booking-calendar.module.css';
 import { weekLines, type Week } from '@/lib/hours';
 
@@ -28,7 +29,8 @@ type Props = {
     priceFrom?: number | null;
     extras?: { name: string; price: number }[];
     weekHours?: ([string, string] | null)[] | null;
-    resources?: { id: string; name: string; kind: string }[];
+    resources?: { id: string; name: string; kind: string; booking_schedule?: unknown }[];
+    bookedSlots?: Record<string, (string|null)[]>;
     services?: { name: string; price: number | null; duration?: string; description?: string }[];
     /** Pichea cobra la reserva con tarjeta (ajuste del admin). */
     onlinePay?: boolean;
@@ -110,11 +112,18 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
   const slots = useMemo(() => makeSlots(listing.openHour ?? 9, listing.closeHour ?? 18, listing.slotMinutes ?? 60), [listing.openHour, listing.closeHour, listing.slotMinutes]);
   const iso = days[day]?.iso || '';
   const dow = iso ? new Date(`${iso}T12:00:00`).getDay() : -1;
+  const unavailable = mode==='slot' && iso && listing.bookedSlots ? slots.filter(s=>{
+    const booked=listing.bookedSlots?.[iso+'|'+s] || [];
+    const resources=listing.resources||[];
+    if(!resources.length) return booked.length>0;
+    const free=resources.filter(r=>!booked.includes(r.id)&&resourceAvailable(r.booking_schedule,iso,s,listing.slotMinutes??60));
+    return free.length<=booked.filter(r=>r===null).length || (resId && !free.some(r=>r.id===resId));
+  }) : taken[iso] || [];
   const takenToday = [
-    ...(taken[iso] || []),
+    ...unavailable,
     ...(listing.weekHours && dow >= 0 ? slots.filter((s) => !slotInHours(listing.weekHours![dow], s, listing.slotMinutes ?? 60)) : []),
   ];
-  useEffect(() => setTime(''), [iso]);
+  useEffect(() => setTime(''), [iso, resId]);
 
   // en modo rango, no permitir que las noches choquen con un día ocupado
   const maxNights = useMemo(() => {
