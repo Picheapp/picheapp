@@ -5,7 +5,8 @@
       "release/pichea-play-deletion-fix": false,
       "release/pichea-account-deletion": false,
       "feature/importador-negocios-panel": false,
-      "feature/panel-negocios-movil-regiones": false
+      "feature/panel-negocios-movil-regiones": false,
+      "fix/vista-previa-negocios-panel": false
     }
   },
   "crons": [

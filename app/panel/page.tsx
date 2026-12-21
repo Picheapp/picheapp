@@ -1,3 +1,4 @@
+import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
@@ -23,7 +24,7 @@ import { WHATSAPP_NUMBER } from '@/lib/config';
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = CompletableListing & { town?: string | null; id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
+type L = CompletableListing & { town?: string | null; address?: string | null; id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
 type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean; paid: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
@@ -46,7 +47,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   if (c) {
     const { data } = await c
       .from('listings')
-      .select('id,name,town,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
+      .select('id,name,town,address,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
     // Un plan vencido cuenta como Gratis en todo el panel.
@@ -304,38 +305,18 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           {listings.length === 0 ? (
             <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Todavía no has publicado un negocio.</Empty>
           ) : (
-            <div className="list">
+            <DashboardBusinessGrid>
               {listings.map((l) => (
-                <div key={l.id} className="drow">
-                  <div className="top">
-                    <div className="row gap-12" style={{ minWidth: 0 }}>
-                      <div className="thumb" style={{ width: 56, height: 56, borderRadius: 12, flexShrink: 0, background: l.photo_url ? `center/cover url(${l.photo_url})` : l.bg }} />
-                      <div style={{ minWidth: 0 }}>
-                        <div className="t">{l.name}</div>
-                        <div className="m">
-                          {l.type} · {l.views} visitas · {l.clicks} clics
-                        </div>
-                      </div>
-                    </div>
-                    <Chip status={l.status} label={l.status === 'approved' ? (l.plan !== 'free' ? `⭐ ${l.plan}` : 'Publicado') : undefined} />
-                  </div>
-                  <div className="acts">
-                    <Link href={`/panel/editar/${l.id}`} className="btn-s">
-                      Editar
-                    </Link>
-                    {l.status === 'approved' && (
-                      <Link href={`/negocio/${l.id}`} className="btn-s ghost">
-                        Ver
-                      </Link>
-                    )}
-                    <Link href={`/planes?negocio=${l.id}`} className="btn-s red">
-                      Destacar
-                    </Link>
+                <DashboardBusinessCard key={l.id} business={l}
+                  statusLabel={l.status === 'approved' ? 'Publicado' : undefined}
+                  badges={l.plan !== 'free' ? <span className="admin-tag featured">{l.plan === 'premium' ? 'Premium' : 'Pro'}</span> : undefined}
+                  actions={<>
+                    <Link href={`/planes?negocio=${encodeURIComponent(l.id)}`} className="btn-s red">Destacar</Link>
                     <ActBtn action={deleteMyListing} fields={{ id: l.id }} label="Borrar" kind="ghost" />
-                  </div>
-                </div>
+                  </>}
+                />
               ))}
-            </div>
+            </DashboardBusinessGrid>
           )}
         </Sec>
       )}
