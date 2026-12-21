@@ -1,18 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import engineSource from '@/lib/partner-reservations/engine.mjs?pichea-source';
 import { demoTenant } from '@/lib/partner-reservations/engine.mjs';
+import { businessTrialAccess, isPreviewOrDevelopment } from '@/lib/business-trial';
 import { renderWidget } from '@/lib/partner-reservations/widget';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const safety = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 
-function canPreview() {
-  return process.env.VERCEL_ENV === 'preview' || (process.env.NODE_ENV === 'development' && !process.env.VERCEL && !process.env.VERCEL_ENV);
-}
-
 export async function GET(_: Request, context: { params: Promise<{ restaurant: string }> }) {
-  if (!canPreview()) return new Response(null, { status: 404, headers: safety });
+  if (!isPreviewOrDevelopment() && !(await businessTrialAccess())) return new Response(null, { status: 404, headers: safety });
   const { restaurant } = await context.params;
   if (restaurant === 'fixture-engine') {
     return new Response(engineSource, { headers: { ...safety, 'Content-Type': 'text/javascript; charset=utf-8' } });

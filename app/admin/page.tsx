@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { T } from '@/components/I18n';
 import { adminReviewQueue } from './review-queue';
 import AdminMobilePulse from './AdminMobilePulse';
+import { businessTrialEnabled, isPreviewOrDevelopment } from '@/lib/business-trial';
 import { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import AdminBusinessCard, { type AdminBusinessListing } from './AdminBusinessCard';
 import { signedReviewMedia } from '@/lib/review-media';
@@ -189,6 +190,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
   if (status === 'featured') query = query.eq('featured', true);
   if (status === 'unverified') query = query.eq('verified', false);
   const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
+  const showTaxTrial = isPreviewOrDevelopment() || await businessTrialEnabled();
   const all = (data as AdminBusinessListing[]) || [];
   return (
     <>
@@ -215,7 +217,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         </nav>
         <div style={{ marginTop: 10 }}>
           <Link className="btn-s ghost" href="/admin/revisar-fichas">Revisar fichas y fotos</Link>
-          {process.env.VERCEL_ENV === 'preview' && <Link className="btn-s ghost" style={{ marginInlineStart: 8 }} href="/admin/impuestos">Impuestos (prueba)</Link>}
+          {showTaxTrial && <Link className="btn-s ghost" style={{ marginInlineStart: 8 }} href="/admin/impuestos">Impuestos (prueba)</Link>}
         </div>
         <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
       </Sec>

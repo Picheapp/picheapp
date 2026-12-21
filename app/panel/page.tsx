@@ -1,3 +1,4 @@
+import { businessTrialAccess } from '@/lib/business-trial';
 import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
@@ -107,6 +108,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     ? await Promise.all(listings.map(async (l) => ({ l, sub: l.plan !== 'free' && hasStripe() ? await findListingSubscription(l.id) : null })))
     : [];
 
+  const showBusinessTrial = tab === 'resumen' && listings.length > 0 && await businessTrialAccess(se);
   const dashboardTabs = PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
 
   const vista = (
@@ -133,6 +135,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'resumen' && (
         <>
+          {showBusinessTrial && <Sec>
+            <BusinessHint kind="store" title="Prueba gratis las herramientas nuevas" href="/panel/prueba-negocios">Plano de mesas, marca blanca, anuncios e impuestos sin tarjeta ni renovación automática.</BusinessHint>
+          </Sec>}
           <PushToggle />
           <Sec>
             <BusinessMetrics

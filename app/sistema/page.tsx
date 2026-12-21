@@ -16,6 +16,7 @@ const FEATURES: [string, string][] = [
   ['feature_events', 'Eventos y boletos'],
   ['feature_chat', 'Chat'],
   ['feature_reviews', 'Reseñas'],
+  ['feature_business_trial', 'Prueba gratis para negocios (sin cobros)'],
 ];
 
 export default async function Sistema({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string }> }) {
@@ -163,6 +164,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
       {tab === 'ajustes' && (
         <Sec title="Ajustes de la plataforma" last>
           <form action={saveSettings} className="form panel">
+            <input type="hidden" name="business_trial_control" value="1" />
             <div className="field">
               <label htmlFor="banner">Banner en toda la app (vacío = sin banner)</label>
               <input id="banner" name="banner" defaultValue={st.banner} maxLength={200} placeholder="Ej: 🎉 Black Friday: destaca tu negocio a mitad de precio" />

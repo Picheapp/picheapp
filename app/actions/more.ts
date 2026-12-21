@@ -937,6 +937,7 @@ export async function saveSettings(f: FormData) {
     'feature_events',
     'feature_chat',
     'feature_reviews',
+    ...(f.has('business_trial_control') ? ['feature_business_trial'] : []),
     'maintenance',
     'booking_online_pay',
   ];
