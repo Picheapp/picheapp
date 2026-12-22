@@ -186,10 +186,32 @@ function sinRepetidas<T extends { photo_url?: string | null }>(l: T, rep: Set<st
 /** Tiene foto propia (no genérica ni repetida). */
 export const hasPhoto = (l: { photo_url?: string | null }) => Boolean(l.photo_url);
 
-export async function getListings(opts: { category?: string; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
+export async function getListingCategoryCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = Object.create(null);
+  const count = (rows: { category: string }[]) => {
+    for (const {category} of rows) counts[category] = (counts[category] || 0) + 1;
+  };
+  if (!hasSupabase) {
+    count(sampleAsDb);
+    return counts;
+  }
+  const client = publicClient();
+  const size = 500;
+  for (let offset=0; ; offset+=size) {
+    const {data,error} = await client.from('listings').select('category').eq('status','approved')
+      .order('id').range(offset,offset+size-1);
+    if (error || !data) return {};
+    count(data);
+    if (data.length<size) return counts;
+  }
+}
+
+export async function getListings(opts: { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
   if (!hasSupabase) {
     let out = sampleAsDb;
     if (opts.category) out = out.filter((l) => l.category === opts.category);
+    const allowed = opts.categories;
+    if (allowed?.length) out = out.filter((l) => allowed.includes(l.category));
     if (opts.featured) out = out.filter((l) => l.featured);
     if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
     if (opts.q) {
@@ -201,6 +223,7 @@ export async function getListings(opts: { category?: string; featured?: boolean;
 
   let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
   if (opts.category) query = query.eq('category', opts.category);
+  if (opts.categories?.length) query = query.in('category', opts.categories);
   if (opts.featured) query = query.eq('featured', true);
   if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
   if (opts.q) {

@@ -76,7 +76,7 @@ export default function ExploreTabs({ categories }: { categories: Category[] }) 
           <section key={g.title} className="section">
             <div className="section-title">
               <h2><Tx text={g.title}/></h2>
-              <span className="sub"><Tx text={g.sub}/></span>
+              {g.title === 'Servicios Pro' ? <Link href="/explorar/servicios" className="pill-btn"><T es="Ver todos los servicios" en="Browse all services" /></Link> : <span className="sub"><Tx text={g.sub}/></span>}
             </div>
             <div className="grid4">
               {g.items.map((c) => (

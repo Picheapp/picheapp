@@ -3,14 +3,20 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
 import Results from '@/components/Results';
-import { getCategory } from '@/lib/data';
+import { categories, getCategory } from '@/lib/data';
+import SubcategoryRail from '@/components/SubcategoryRail';
+import { filterSubcategory, getSubcategories, subcategoryHref } from '@/lib/subcategories';
+
+const serviceCategories = categories.filter(c => c.section === 'servicios');
+const resolveCategory = (slug: string) => slug === 'servicios' ? { slug, label: 'Servicios Pro' } : getCategory(slug);
+type CategoryFilters = FilterParams & { sub?: string };
 import { guidePaths } from '@/lib/editorial-guides';
 import { getListings, getRatings } from '@/lib/db';
 import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = getCategory(slug);
+  const c = resolveCategory(slug);
   if (!c) return { title: 'Pichea' };
   const path = `/explorar/${c.slug}`;
   return {
@@ -20,15 +26,30 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<FilterParams> }) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<CategoryFilters> }) {
   const { slug } = await params;
   const sp = await searchParams;
-  const cat = getCategory(slug);
+  const cat = resolveCategory(slug);
   if (!cat) notFound();
 
-  const items = await getListings({ category: cat.slug });
-  const ratings = await getRatings(items.map((l) => l.id));
-  const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, sp[k]]));
+  const allServices = cat.slug === 'servicios';
+  const items = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug) } : { category: cat.slug });
+  const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, typeof sp[k] === 'string' ? sp[k] : undefined]));
+  const base = `/explorar/${cat.slug}`;
+  const groups = getSubcategories(cat.slug, cat.label, items, serviceCategories);
+  const selected = typeof sp.sub === 'string' ? groups.find(g => g.slug === sp.sub) : undefined;
+  const subItems = selected ? filterSubcategory(cat.slug, cat.label, items, selected.slug, serviceCategories) : items;
+  const ratings = await getRatings(subItems.map(l => l.id));
+  const publishHref = allServices
+    ? selected ? `/publicar?categoria=${encodeURIComponent(selected.slug)}` : '/publicar'
+    : `/publicar?categoria=${encodeURIComponent(cat.slug)}`;
+  const empty = (
+    <div className="panel" style={{ marginTop: 8 }}>
+      <h3>Todavía no hay negocios en {selected?.label || cat.label}</h3>
+      <p>¿Conoces uno o tienes uno? Añade la ficha gratis.</p>
+      <Link href={publishHref} className="cta" style={{ height: 48, fontSize: 15 }}>Publicar un negocio</Link>
+    </div>
+  );
 
   return (
     <>
@@ -40,17 +61,15 @@ export default async function CategoryPage({ params, searchParams }: { params: P
             <Link className="pill-btn" href={guidePaths.caguas}>Dónde comer en Caguas</Link>
           </nav>
         )}
-        {items.length > 0 ? (
-          <Results rentals={cat.slug === 'alquileres'} list={items} ratings={ratings} sp={filters} base={`/explorar/${cat.slug}`} />
-        ) : (
-          <div className="panel" style={{ marginTop: 8 }}>
-            <h3>Todavía no hay negocios en {cat.label}</h3>
-            <p>¿Conoces uno o tienes uno? Publícalo gratis y sé el primero en esta categoría.</p>
-            <Link href={`/publicar?categoria=${cat.slug}`} className="cta" style={{ height: 48, fontSize: 15 }}>
-              Publicar en {cat.label}
-            </Link>
-          </div>
+        {groups.length > 0 && (
+          <SubcategoryRail selected={selected?.slug} items={[
+            { slug: '', label: 'Todos', icon: '🧭', count: items.length, href: subcategoryHref(base, filters) },
+            ...groups.map(item => ({ ...item, href: subcategoryHref(base, filters, item.slug) })),
+          ]} />
         )}
+        {subItems.length > 0 ? (
+          <Results rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
+        ) : empty}
       </section>
       <div style={{ height: 24 }} />
     </>
