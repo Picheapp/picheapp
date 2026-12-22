@@ -37,10 +37,6 @@ const sections: { title: string; cards: Card[] }[] = [
     { label: 'Sala de prensa', detail: 'Reportajes y comunicados', href: '/prensa', icon: 'grid' },
     ...pressArchive.filter(item => item.kind !== 'comunicado').map((item): Card => ({ label: item.outlet, detail: item.title, href: item.url, icon: 'globe' })),
   ] },
-  { title: 'Descarga Pichea', cards: [
-    { label: 'App Store', href: STORE_LINKS.apple, icon: 'bag' },
-    { label: 'Google Play', href: STORE_LINKS.google, icon: 'bag' },
-  ] },
 ];
 
 export default async function PicheaLinks() {
@@ -69,6 +65,18 @@ export default async function PicheaLinks() {
         <a href={'mailto:' + email} aria-label="Correo electrónico"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></a>
       </nav>
     </header>
+    <section className={styles.storeBlock} aria-labelledby="pichea-download-heading">
+      <h2 id="pichea-download-heading">Descarga Pichea</h2>
+      <p>Disponible para iPhone y Android.</p>
+      <div className={styles.storeButtons}>
+        <a href={STORE_LINKS.apple}>
+          <img src="/store-badges/app-store-es.svg" alt="Descárgalo en el App Store" />
+        </a>
+        <a href={STORE_LINKS.google}>
+          <img src="/store-badges/google-play-es.png" alt="Disponible en Google Play" />
+        </a>
+      </div>
+    </section>
     <div className={styles.sections}>
       {sections.map(({ title, cards }) => <section key={title}>
         <h2>{title}</h2>

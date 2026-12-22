@@ -23,3 +23,14 @@ test('links hub includes a clean QR and robust share controls', () => {
   assert.ok(share.includes('download="pichea-links.png"') && share.includes('download="pichea-links.svg"'));
   assert.ok(read('app/links/links.module.css').includes('prefers-reduced-motion'));
 });
+
+test('large official store buttons follow the QR and precede the other links', () => {
+  const page = read('app/links/page.tsx');
+  const block = page.indexOf('className={styles.storeBlock}');
+  assert.ok(block > page.indexOf('</header>') && block < page.indexOf('className={styles.sections}'));
+  const stores = page.slice(block, page.indexOf('className={styles.sections}'));
+  assert.match(stores, /href=\{STORE_LINKS\.apple\}/);
+  assert.match(stores, /href=\{STORE_LINKS\.google\}/);
+  assert.ok(stores.includes('/store-badges/app-store-es.svg'));
+  assert.ok(stores.includes('/store-badges/google-play-es.png'));
+});
