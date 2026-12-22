@@ -49,10 +49,9 @@ export default function SubcategoryRail({ items, selected }: { items:Item[]; sel
       {items.map(item => {
         const active=(selected || '') === item.slug;
         return <li key={item.slug}>
-          <Link prefetch={false} scroll={false} aria-current={active ? 'true' : undefined} href={item.href} className={styles.tile} data-empty={!item.count && item.slug ? 'true' : 'false'}>
+          <Link prefetch={false} scroll={false} aria-current={active ? 'true' : undefined} href={item.href} aria-label={!item.count && item.slug ? `${item.label}, sin fichas` : undefined} className={styles.tile} data-empty={!item.count && item.slug ? 'true' : 'false'}>
             <span className={styles.icon} aria-hidden="true">{item.icon}</span>
             <strong>{item.label}</strong>
-            <small>{item.count ? item.count : 'Sin fichas'}</small>
           </Link>
         </li>;
       })}

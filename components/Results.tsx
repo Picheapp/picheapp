@@ -27,6 +27,7 @@ type Props = {
   empty?: React.ReactNode;
   rentals?: boolean;
   resultLabel?: string;
+  hideCount?: boolean;
 };
 
 const SORTS: [string, string][] = [
@@ -126,7 +127,7 @@ function FilterForm({ base, keep, sp, id }: { base: string; keep: Record<string,
   );
 }
 
-export default function Results({ list, ratings, sp, base, keep = {}, empty, rentals = false, resultLabel }: Props) {
+export default function Results({ list, ratings, sp, base, keep = {}, empty, rentals = false, resultLabel, hideCount = false }: Props) {
   const hits = applyFilters(list, ratings, sp);
   const pages = Math.max(1, Math.ceil(hits.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number(sp.p) || 1));
@@ -185,14 +186,14 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty, ren
           <FilterForm base={base} keep={keep} sp={sp} id="fm" />
         </details>
 
-        <div className="results-head">
-          <span className="sub" role={resultLabel ? 'status' : undefined}>
-            {resultLabel && <><strong>{resultLabel}</strong> · </>}
-            <b>{hits.length}</b> {hits.length === 1 ? 'resultado' : 'resultados'}
-            {pages > 1 ? ` · página ${page} de ${pages}` : ''}
-          </span>
+        {(!hideCount || resultLabel || pages > 1 || (rentals && pins.length > 0)) && <div className="results-head">
+          {(!hideCount || resultLabel || pages > 1) && <span className="sub" role={resultLabel ? 'status' : undefined}>
+            {resultLabel && <strong>{resultLabel}</strong>}
+            {!hideCount && <>{resultLabel ? ' · ' : ''}<b>{hits.length}</b> {hits.length === 1 ? 'resultado' : 'resultados'}</>}
+            {pages > 1 ? `${resultLabel || !hideCount ? ' · ' : ''}Página ${page} de ${pages}` : ''}
+          </span>}
           {rentals && pins.length > 0 && <Link className={rent.mapLink} href="/mapa?categoria=alquileres"><Icon name="pin" size={16} /> Mapa de alquileres</Link>}
-        </div>
+        </div>}
 
         {shown.length > 0 ? (
           <div className={rentals ? rent.cards : "list"}>

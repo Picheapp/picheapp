@@ -5,6 +5,7 @@ import TopBar from '@/components/TopBar';
 import Results from '@/components/Results';
 import { categories, getCategory } from '@/lib/data';
 import SubcategoryRail from '@/components/SubcategoryRail';
+import styles from '@/components/subcategory-rail.module.css';
 import { filterSubcategory, getSubcategories, subcategoryHref } from '@/lib/subcategories';
 
 const serviceCategories = categories.filter(c => c.section === 'servicios');
@@ -53,7 +54,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   return (
     <>
       <TopBar title={cat.label} back="/explorar" />
-      <section className="section">
+      <section className={`section${groups.length ? ` ${styles.categorySection}` : ''}`}>
         {groups.length > 0 && (
           <SubcategoryRail selected={selected?.slug} items={[
             { slug: '', label: 'Todos', icon: '🧭', count: items.length, href: subcategoryHref(base, filters) },
@@ -61,7 +62,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           ]} />
         )}
         {subItems.length > 0 ? (
-          <Results resultLabel={selected?.label} rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
+          <Results hideCount resultLabel={selected?.label} rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
         ) : empty}
       </section>
       <div style={{ height: 24 }} />
