@@ -26,6 +26,7 @@ type Props = {
   keep?: Record<string, string | undefined>;
   empty?: React.ReactNode;
   rentals?: boolean;
+  resultLabel?: string;
 };
 
 const SORTS: [string, string][] = [
@@ -125,7 +126,7 @@ function FilterForm({ base, keep, sp, id }: { base: string; keep: Record<string,
   );
 }
 
-export default function Results({ list, ratings, sp, base, keep = {}, empty, rentals = false }: Props) {
+export default function Results({ list, ratings, sp, base, keep = {}, empty, rentals = false, resultLabel }: Props) {
   const hits = applyFilters(list, ratings, sp);
   const pages = Math.max(1, Math.ceil(hits.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number(sp.p) || 1));
@@ -185,7 +186,8 @@ export default function Results({ list, ratings, sp, base, keep = {}, empty, ren
         </details>
 
         <div className="results-head">
-          <span className="sub">
+          <span className="sub" role={resultLabel ? 'status' : undefined}>
+            {resultLabel && <><strong>{resultLabel}</strong> · </>}
             <b>{hits.length}</b> {hits.length === 1 ? 'resultado' : 'resultados'}
             {pages > 1 ? ` · página ${page} de ${pages}` : ''}
           </span>

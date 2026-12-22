@@ -15,3 +15,4 @@
 .tile[data-empty="true"]{border-style:dashed}
 .tile:hover,.controls button:hover{border-color:#8d73ec}
 .tile:focus-visible,.controls button:focus-visible{outline:2px solid #7656e5;outline-offset:2px}
+.controls[data-overflow="false"]{visibility:hidden}.controls button:disabled{opacity:.38;cursor:default;border-color:light-dark(#e2e7f2,#3a4260)}

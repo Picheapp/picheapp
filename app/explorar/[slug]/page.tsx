@@ -10,7 +10,6 @@ import { filterSubcategory, getSubcategories, subcategoryHref } from '@/lib/subc
 const serviceCategories = categories.filter(c => c.section === 'servicios');
 const resolveCategory = (slug: string) => slug === 'servicios' ? { slug, label: 'Servicios Pro' } : getCategory(slug);
 type CategoryFilters = FilterParams & { sub?: string };
-import { guidePaths } from '@/lib/editorial-guides';
 import { getListings, getRatings } from '@/lib/db';
 import { FILTER_KEYS, type FilterParams } from '@/lib/filters';
 
@@ -55,12 +54,6 @@ export default async function CategoryPage({ params, searchParams }: { params: P
     <>
       <TopBar title={cat.label} back="/explorar" />
       <section className="section">
-        {cat.slug === 'restaurantes' && (
-          <nav className="row gap-8" style={{ flexWrap: 'wrap', marginBottom: 10 }} aria-label="Guías de restaurantes">
-            <Link className="pill-btn" href={guidePaths.restaurants}>Dónde comer en San Juan</Link>
-            <Link className="pill-btn" href={guidePaths.caguas}>Dónde comer en Caguas</Link>
-          </nav>
-        )}
         {groups.length > 0 && (
           <SubcategoryRail selected={selected?.slug} items={[
             { slug: '', label: 'Todos', icon: '🧭', count: items.length, href: subcategoryHref(base, filters) },
@@ -68,7 +61,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           ]} />
         )}
         {subItems.length > 0 ? (
-          <Results rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
+          <Results resultLabel={selected?.label} rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
         ) : empty}
       </section>
       <div style={{ height: 24 }} />
