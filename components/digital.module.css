@@ -1,0 +1,108 @@
+.share,
+.box {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: #fff;
+  color: #12234a;
+  border: 1px solid #dce4f2;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.share {
+  text-align: center;
+  justify-items: stretch;
+  background: #f4f7ff;
+  border: 0;
+}
+.share img {
+  margin: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px #16295410;
+}
+.share small,
+.box small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #485978;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.share a,
+.share button,
+.box button,
+.box a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 650;
+  font-size: 14px;
+  text-align: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 9px;
+  background: white;
+  border: 1px solid #d6e1f3;
+  border-radius: 12px;
+  color: #173976;
+}
+.share .primary,
+.box .primary {
+  background: #101d3f;
+  color: white;
+  border: 0;
+}
+.box label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.box input:not([type='checkbox']),
+.box select,
+.box textarea {
+  padding: 10px;
+  border-radius: 10px;
+  background: white;
+  color: #15203c;
+  font-size: 16px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #cbd6e8;
+  width: 100%;
+  box-sizing: border-box;
+}
+.box .check {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+}
+.box summary,
+.fold summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.fold {
+  padding: 4px 16px;
+  color: #142950;
+}
+.box form {
+  display: grid;
+  gap: 10px;
+}
+.box [role='status']:empty,
+.share [role='status']:empty {
+  display: none;
+}
+.box details {
+  border-top: 1px solid #dce4f2;
+}
