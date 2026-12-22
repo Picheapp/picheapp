@@ -9,7 +9,8 @@ import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { notifyFans } from '@/lib/fans';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
-import { createCheckout, hasStripe } from '@/lib/stripe';
+import { createCheckout, findListingSubscription, hasStripe, setSubscriptionRenewal } from '@/lib/stripe';
+import { activePlan } from '@/lib/plans';
 import { applyPayment } from '@/lib/payments';
 
 function s(f: FormData, k: string, max = 500) {
@@ -740,7 +741,7 @@ export async function checkinTicket(f: FormData) {
 
 /* ---------------- Pagos y planes ---------------- */
 
-async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string, monthly?: { metadata: Record<string, string> }) {
   const c = db();
   if (!c) return null;
   const { data: p } = await c
@@ -749,7 +750,7 @@ async function pay(userId: string, email: string | null | undefined, kind: strin
     .select('id')
     .single();
   if (!p || !hasStripe()) return null;
-  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
+  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath, monthly });
 }
 
 export async function buyPlan(f: FormData) {
@@ -757,14 +758,49 @@ export async function buyPlan(f: FormData) {
   const c = must(db());
   const id = s(f, 'listing_id', 100);
   const plan = s(f, 'plan', 20) === 'premium' ? 'premium' : 'pro';
-  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  const { data: l } = await c.from('listings').select('owner_id,name,plan,plan_until').eq('id', id).maybeSingle();
   if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/planes?error=negocio');
+  // Si ya tiene un cobro mensual activo, se administra desde su panel y no se cobra doble.
+  if (hasStripe() && activePlan(l.plan as string, l.plan_until as string | null) !== 'free' && (await findListingSubscription(id))) redirect('/panel?tab=plan&ya=1');
   const st = await getSettings();
   const amount = Number(plan === 'premium' ? st.plan_premium_price : st.plan_pro_price) || 0;
-  const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${plan === 'premium' ? 'Premium' : 'Pro'} (30 días) — ${l.name}`, '/planes');
+  const label = plan === 'premium' ? 'Premium' : 'Pro';
+  const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${label} (mensual) — ${l.name}`, '/planes', {
+    metadata: { listing_id: id, plan, user_id: se.user.id },
+  });
   if (url) redirect(url);
   await notifyAdmins(`${se.name} quiere el plan ${plan} para ${l.name}`, '/admin?tab=pagos');
   redirect('/planes?sinpago=1');
+}
+
+/** El dueño para o reanuda el cobro mensual; el plan sigue hasta el fin del mes pagado. */
+export async function planRenewal(f: FormData) {
+  const se = await requireSession('/panel?tab=plan');
+  const c = must(db());
+  const id = s(f, 'listing_id', 100);
+  const renew = f.get('renew') === 'true';
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel?tab=plan');
+  const sub = await findListingSubscription(id);
+  const ok = sub ? await setSubscriptionRenewal(sub.id, renew) : false;
+  if (ok) await audit(se.user.email, renew ? 'plan.renew.on' : 'plan.renew.off', id);
+  revalidatePath('/panel');
+  redirect(`/panel?tab=plan&${ok ? (renew ? 'renueva=1' : 'cancelado=1') : 'error=plan'}`);
+}
+
+/** Beneficios que hace el equipo de Pichea: entrevista en Pichea TV (Pro) y contenido de Pichea Agency (Premium). */
+export async function requestPlanPerk(f: FormData) {
+  const se = await requireSession('/panel?tab=plan');
+  const c = must(db());
+  const id = s(f, 'listing_id', 100);
+  const perk = s(f, 'perk', 20) === 'agency' ? 'agency' : 'tv';
+  const { data: l } = await c.from('listings').select('owner_id,name,plan,plan_until').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel?tab=plan');
+  const plan = activePlan(l.plan as string, l.plan_until as string | null);
+  if (plan === 'free' || (perk === 'agency' && plan !== 'premium')) redirect('/planes?negocio=' + encodeURIComponent(id));
+  await notifyAdmins(perk === 'tv' ? `${l.name} (${plan}) pide su entrevista en Pichea TV` : `${l.name} (Premium) pide contenido de Pichea Agency`, '/admin');
+  await audit(se.user.email, `plan.perk.${perk}`, id);
+  redirect('/panel?tab=plan&pedido=' + perk);
 }
 
 export async function adminPayment(f: FormData) {

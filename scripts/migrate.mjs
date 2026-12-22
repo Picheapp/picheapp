@@ -687,6 +687,8 @@ try {
   await sql.unsafe(readFileSync(new URL('./portfolio.sql', import.meta.url), 'utf8'));
   await sql.unsafe(readFileSync(new URL('./discovery.sql', import.meta.url), 'utf8'));
   await sql.unsafe(readFileSync(new URL('./push.sql', import.meta.url), 'utf8'));
+  await sql.unsafe(readFileSync(new URL('./social-ai.sql', import.meta.url), 'utf8'));
+  console.log('[migrate] Cola de Pichea Social AI lista.');
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {

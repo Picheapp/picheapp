@@ -13,6 +13,10 @@ import { completeness, type CompletableListing } from '@/lib/completeness';
 import { listingStats, pctChange } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
 import PushToggle from '@/components/PushToggle';
+import { planRenewal, requestPlanPerk } from '@/app/actions/more';
+import { activePlan, PLAN_PERKS } from '@/lib/plans';
+import { findListingSubscription, hasStripe } from '@/lib/stripe';
+import { WHATSAPP_NUMBER } from '@/lib/config';
 
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -24,7 +28,7 @@ type R = { id: string; listing_id: string; user_name: string | null; rating: num
 type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
 type Conv = { id: string; subject: string; last_at: string };
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string }> }) {
+export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSession('/panel');
@@ -43,7 +47,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
-    listings = (data as L[]) || [];
+    // Un plan vencido cuenta como Gratis en todo el panel.
+    listings = ((data as L[]) || []).map((l) => ({ ...l, plan: activePlan(l.plan, l.plan_until) }));
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
       ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
@@ -94,6 +99,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const clicks = listings.reduce((n, l) => n + (l.clicks || 0), 0);
   const noReply = reviews.filter((r) => !r.reply).length;
 
+
+  const planRows = tab === 'plan'
+    ? await Promise.all(listings.map(async (l) => ({ l, sub: l.plan !== 'free' && hasStripe() ? await findListingSubscription(l.id) : null })))
+    : [];
 
   return (
     <>
@@ -492,7 +501,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         const pct = Number(st.commission_pct) || 0;
         const bookingGross = confirmed.reduce((n, b) => n + Number(b.amount || 0), 0);
         const gross = bookingGross + ticketRevenue;
-        const fee = Math.round(gross * pct) / 100;
+        // Premium: sin comisión de Pichea en las ventas de ese negocio (y en boletos si el dueño tiene Premium).
+        const premiumIds = new Set(listings.filter((l) => l.plan === 'premium').map((l) => l.id));
+        const feeBase = confirmed.filter((b) => !premiumIds.has(b.listing_id)).reduce((n, b) => n + Number(b.amount || 0), 0) + (premiumIds.size ? 0 : ticketRevenue);
+        const fee = Math.round(feeBase * pct) / 100;
         const months = Array.from({ length: 6 }, (_, i) => {
           const d = new Date();
           d.setMonth(d.getMonth() - (5 - i));
@@ -505,7 +517,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               <Kpis
                 items={[
                   { label: 'Ventas brutas', value: money(gross) },
-                  { label: `Comisión Pichea (${pct}%)`, value: money(fee) },
+                  { label: premiumIds.size ? `Comisión Pichea (${pct}%, Premium sin comisión)` : `Comisión Pichea (${pct}%)`, value: money(fee) },
                   { label: 'Tu ganancia neta', value: money(gross - fee), color: '#1E6B3E' },
                   { label: 'Reservas confirmadas', value: confirmed.length },
                   { label: 'Ventas de reservas', value: money(bookingGross) },
@@ -527,21 +539,48 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'plan' && (
         <Sec title="Tu plan" last>
+          {sp.ya && <Notice>Ese negocio ya tiene un plan con cobro mensual. Lo manejas aquí.</Notice>}
+          {sp.cancelado && <Notice>Listo. No se cobra el próximo mes y el plan sigue hasta la fecha que ves abajo.</Notice>}
+          {sp.renueva && <Notice>Listo. El plan se renueva solo cada mes.</Notice>}
+          {sp.pedido && <Notice>{sp.pedido === 'tv' ? 'Recibimos tu pedido de entrevista en Pichea TV. Te contactamos para coordinar.' : 'Recibimos tu pedido de contenido de Pichea Agency. Te contactamos para coordinar.'}</Notice>}
+          {sp.error === 'plan' && <Notice kind="err">No pudimos cambiar el cobro mensual. Escríbenos por WhatsApp y lo arreglamos.</Notice>}
           {listings.length === 0 && <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica tu negocio para escoger un plan.</Empty>}
-          {listings.map((l) => (
-            <div key={l.id} className="drow">
-              <div className="top">
-                <span className="t">{l.name}</span>
-                <Chip status={l.plan === 'free' ? 'pending' : 'approved'} label={l.plan === 'free' ? 'Gratis' : l.plan.toUpperCase()} />
+          {planRows.map(({ l, sub }) => {
+            const paid = l.plan !== 'free';
+            const name = l.plan === 'premium' ? 'Premium' : l.plan === 'pro' ? 'Pro' : 'Gratis';
+            return (
+              <div key={l.id} className="drow">
+                <div className="top">
+                  <span className="t">{l.name}</span>
+                  <Chip status={paid ? 'approved' : 'pending'} label={name} />
+                </div>
+                <span className="m">
+                  {!paid
+                    ? 'Sube a Pro para salir destacado y primero en búsquedas.'
+                    : sub && !sub.cancel_at_period_end
+                      ? `Se renueva solo cada mes. Próximo cobro cerca del ${fdate(l.plan_until as string, { day: 'numeric', month: 'long' })}.`
+                      : `Activo hasta el ${fdate(l.plan_until as string, { day: 'numeric', month: 'long' })}. No se renueva solo.`}
+                </span>
+                {paid && (
+                  <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+                    {PLAN_PERKS[l.plan === 'premium' ? 'premium' : 'pro'].slice(1).map((x) => <li key={x}>{x}</li>)}
+                  </ul>
+                )}
+                <div className="acts">
+                  {!paid && <Link href={`/planes?negocio=${l.id}`} className="btn-s red">Ver planes</Link>}
+                  {paid && !sub && <Link href={`/planes?negocio=${l.id}`} className="btn-s red">Renovar</Link>}
+                  {paid && sub && (
+                    <ActBtn action={planRenewal} fields={{ listing_id: l.id, renew: String(sub.cancel_at_period_end) }} label={sub.cancel_at_period_end ? 'Volver a renovar cada mes' : 'Cancelar renovación'} kind={sub.cancel_at_period_end ? '' : 'ghost'} />
+                  )}
+                  {paid && <ActBtn action={requestPlanPerk} fields={{ listing_id: l.id, perk: 'tv' }} label="Pedir entrevista en Pichea TV" kind="ghost" />}
+                  {l.plan === 'premium' && <ActBtn action={requestPlanPerk} fields={{ listing_id: l.id, perk: 'agency' }} label="Pedir contenido a Pichea Agency" kind="ghost" />}
+                  {l.plan === 'premium' && (
+                    <a className="btn-s" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola Pichea, soy de ${l.name} (Premium) y necesito ayuda.`)}`} target="_blank" rel="noreferrer">Soporte prioritario</a>
+                  )}
+                </div>
               </div>
-              <span className="m">{l.plan !== 'free' && l.plan_until ? `Activo hasta ${fdate(l.plan_until, { day: 'numeric', month: 'long' })}` : 'Sube a Pro para salir destacado y primero en búsquedas.'}</span>
-              <div className="acts">
-                <Link href={`/planes?negocio=${l.id}`} className="btn-s red">
-                  {l.plan === 'free' ? 'Ver planes' : 'Renovar'}
-                </Link>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </Sec>
       )}
     </>

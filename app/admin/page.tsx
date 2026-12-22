@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import Icon from '@/components/Icon';
+import { T } from '@/components/I18n';
+import { adminReviewQueue } from './review-queue';
 import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
@@ -42,14 +45,16 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   ]);
   const revenue30 = ((pays.data as { amount: number }[]) || []).reduce((n, p) => n + Number(p.amount), 0);
 
-  const queue = pendL + pendClaims + pendCls + pendEv + reported + openReports;
+  const reviewQueue = adminReviewQueue({ listings: pendL, claims: pendClaims, classifieds: pendCls, events: pendEv, reviews: reported, reports: openReports });
+  const queue = reviewQueue.reduce((total, entry) => total + entry.count, 0);
 
   return (
     <>
-      <DashHero title="Administración" subtitle={`${queue} pendiente(s) por revisar`} s={se} active="/admin" />
+      <DashHero title="Administración" subtitle={queue === 1 ? "1 pendiente por revisar" : `${queue} pendientes por revisar`} s={se} active="/admin" compactMobile />
       <DTabs
         base="/admin"
         tab={tab}
+        compactMobile
         tabs={[
           { key: 'resumen', label: 'Resumen' },
           { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
@@ -75,22 +80,26 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       />
 
       {tab === 'resumen' && (
-        <section className="section">
-          <Link href="/admin/buscador" className="addbar">
-            <span>
-              <b>Buscador de negocios</b>
-              <small>Busca negocios por pueblo y categoría y guárdalos como pendientes</small>
-            </span>
-            <span className="addbtn">Abrir</span>
-          </Link>
-          <Link href="/admin/importer" className="addbar">
-            <span>
-              <b>Importer de negocios</b>
-              <small>Directorios, webs, Google Places y Claude IA: revisa pendientes y apruébalos</small>
-            </span>
-            <span className="addbtn">Abrir</span>
-          </Link>
-        </section>
+        <>
+          <AdminMobileQueue entries={reviewQueue} />
+          <section className="section admin-tools">
+            <h2 className="admin-mobile-only"><T es="Herramientas del directorio" en="Directory tools" /></h2>
+            <Link href="/admin/buscador" className="addbar">
+              <span>
+                <b>Buscador de negocios</b>
+                <small>Busca negocios por pueblo y categoría y guárdalos como pendientes</small>
+              </span>
+              <span className="addbtn">Abrir</span>
+            </Link>
+            <Link href="/admin/importer" className="addbar">
+              <span>
+                <b>Importer de negocios</b>
+                <small>Directorios, webs, Google Places y Claude IA: revisa pendientes y apruébalos</small>
+              </span>
+              <span className="addbtn">Abrir</span>
+            </Link>
+          </section>
+        </>
       )}
       {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
       {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
@@ -106,6 +115,29 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'pedidos' && <Pedidos c={c} />}
       {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
     </>
+  );
+}
+
+function AdminMobileQueue({ entries }: { entries: ReturnType<typeof adminReviewQueue> }) {
+  return (
+    <section className="section admin-mobile-only admin-review" aria-labelledby="admin-review-heading">
+      <h2 id="admin-review-heading"><T es="Por revisar" en="Needs review" /></h2>
+      {entries.length ? (
+        <ul className="admin-review-list">
+          {entries.map(({ key, es, en, href, count }) => (
+            <li key={key}>
+              <Link href={href}>
+                <span className="admin-review-count">{count.toLocaleString('es-PR')}</span>
+                <span><T es={es} en={en} /></span>
+                <span aria-hidden="true"><Icon name="chevron" size={16} /></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="admin-review-empty"><span aria-hidden="true"><Icon name="check" size={16} /></span><T es="Todo al día" en="All caught up" /></p>
+      )}
+    </section>
   );
 }
 

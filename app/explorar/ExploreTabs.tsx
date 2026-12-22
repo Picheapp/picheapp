@@ -15,6 +15,13 @@ const TABS = [
   { id: 'principal', label: 'Comer y salir' },
 ] as const;
 
+const DISCOVERY_LINKS = [
+  { href: '/radar', title: 'Pichea Radar', icon: 'pin', es: 'Eventos y ofertas', en: 'Events and offers' },
+  { href: '/trip', title: 'Pichea Trip', icon: 'route', es: 'Planifica tu salida', en: 'Plan your outing' },
+  { href: '/comunidad', title: 'Comunidad Pichea', icon: 'chat', es: 'Experiencias de locales', en: 'Experiences from locals' },
+  { href: '/recompensas', title: 'Pichea Rewards', icon: 'star', es: 'Beneficios por tus visitas', en: 'Rewards for your visits' },
+] as const;
+
 type TabId = (typeof TABS)[number]['id'];
 
 export default function ExploreTabs({ categories }: { categories: Category[] }) {
@@ -62,7 +69,6 @@ export default function ExploreTabs({ categories }: { categories: Category[] }) 
         </div>
       </header>
 
-      <section className="section"><div className="ops-discovery"><Link href="/radar"><b>Pichea Radar</b><span><T es="Descubre eventos y ofertas" en="Discover events and offers"/></span></Link><Link href="/trip"><b>Pichea Trip</b><span><T es="Planifica tu salida" en="Plan your outing"/></span></Link><Link href="/comunidad"><b>Comunidad Pichea</b><span><T es="Experiencias de locales" en="Experiences from locals"/></span></Link><Link href="/recompensas"><b>Pichea Rewards</b><span><T es="Beneficios por tus visitas" en="Rewards for your visits"/></span></Link></div></section>
       {groups.length === 0 ? (
         <div className="empty"><T es={`No encontramos “${q}”. Prueba con otra palabra.`} en={`No results for “${q}”. Try another word.`}/></div>
       ) : (
@@ -80,6 +86,23 @@ export default function ExploreTabs({ categories }: { categories: Category[] }) 
           </section>
         ))
       )}
+      <section className="section" aria-labelledby="explorar-pichea-tools">
+        <div className="section-title">
+          <h2 id="explorar-pichea-tools"><T es="Más de Pichea" en="More from Pichea"/></h2>
+        </div>
+        <div className="ops-discovery">
+          {DISCOVERY_LINKS.map(({ href, title, icon, es, en }) => (
+            <Link key={href} href={href} style={{ padding: 'clamp(12px, 4vw, 20px)' }}>
+              <div className="row between" aria-hidden="true">
+                <Icon name={icon} size={20} />
+                <Icon name="chevron" size={15} />
+              </div>
+              <b>{title}</b>
+              <span><T es={es} en={en}/></span>
+            </Link>
+          ))}
+        </div>
+      </section>
       <div style={{ height: 24 }} />
     </>
   );

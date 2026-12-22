@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/social-login';
 import SocialLogin from './SocialLogin';
 
-export default function AuthForm({ adminMode = false, next: nextProp }: { adminMode?: boolean; next?: string }) {
+export default function AuthForm({ adminMode = false, next: nextProp, presentation = 'default' }: { adminMode?: boolean; next?: string; presentation?: 'default' | 'entry' }) {
   const {locale}=useLocale();
   const router = useRouter();
   const params = useSearchParams();
@@ -79,11 +79,11 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
   }
 
   return (
-    <div className="form">
+    <div className="form" data-auth-presentation={presentation}>
       {mode !== 'reset' && (
         <>
-          <SocialLogin next={next} disabled={busy || socialBusy} onBusy={setSocialBusy} clearMessage={() => setMsg(null)} />
-          <div className="sub" style={{ textAlign: 'center' }}><Tx text="o con tu email"/></div>
+          <SocialLogin appearance={presentation} next={next} disabled={busy || socialBusy} onBusy={setSocialBusy} clearMessage={() => setMsg(null)} />
+          <div className="sub pichea-entry-divider" style={{ textAlign: 'center' }}><Tx text="o con tu email"/></div>
         </>
       )}
       <form className="form" onSubmit={submit}>

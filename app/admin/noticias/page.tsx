@@ -90,6 +90,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
     <>
       <DashHero title="Noticias y blog" subtitle="El bot busca noticias de Puerto Rico; tú apruebas lo que sale" s={se} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} />
+      <Sec><div className="panel"><h3>Pichea Social AI</h3><p className="sub">Redacción local e internacional, portadas y publicación directa en Instagram.</p><Link className="cta" href="/admin/social-ai">Abrir redacción inteligente →</Link></div></Sec>
       {sp.ok === 'activado' && <Notice>Listo: noticias activadas.</Notice>}
       {sp.ok === '1' && <Notice>Cambios guardados.</Notice>}
       {sp.bot !== undefined && (
