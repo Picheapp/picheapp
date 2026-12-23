@@ -169,6 +169,8 @@ export default async function BusinessPage({
     l.lat && l.lng
       ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
+  const connectWebsite = process.env.PICHEA_COMMERCE_ENABLED === '1'
+    ? await (await import('@/lib/commerce-server')).websiteFor(l.id).catch(() => undefined) : undefined;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
   const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
@@ -462,6 +464,7 @@ export default async function BusinessPage({
           </div>
         )}
 
+        {connectWebsite && <a className="cta" href={connectWebsite}>Ver website y ordenar →</a>}
         {products.length > 0 && <Store listingId={l.id} products={products} />}
 
         {yt && (

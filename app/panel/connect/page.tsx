@@ -101,6 +101,11 @@ export default async function ConnectPanel({
           </button>
         </form>
       </Sec>
+      {account && list && process.env.PICHEA_COMMERCE_ENABLED === '1' && (
+        <Sec title="Website y comercio">
+          <Link className="cta" href={'/panel/connect/comercio?listing='+encodeURIComponent(list.id)}>Administrar website, locales y órdenes →</Link>
+        </Sec>
+      )}
       {!account || !list ? (
         <Sec title="Digital Card" last>
           <p>
