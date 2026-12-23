@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ConnectPlans from '@/components/ConnectPlans';
 import TopBar from '@/components/TopBar';
 import { Notice, Sec } from '@/components/Dash';
 import { db, getSession, getSettings, money } from '@/lib/auth';
@@ -88,6 +89,7 @@ export default async function Planes({ searchParams }: { searchParams: Promise<{
           </div>
           <p className="plans-disclaimer">Los planes pagados duran 30 días y no se renuevan automáticamente.</p>
         </section>
+        <ConnectPlans />
       </Sec>
     </>
   );

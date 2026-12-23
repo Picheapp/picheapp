@@ -35,6 +35,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
   }
 
+  if (event.data.object.metadata?.cc_order && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
+    try {
+      const { commerceEvent } = await import('@/lib/commerce-server');
+      await commerceEvent(event.type, event.data.object);
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: 'Conciliación pendiente' }, { status: 500 });
+    }
+  }
+
   if (!PAYMENT_EVENTS.has(event.type)) return NextResponse.json({ received: true });
 
   const session = event.data.object;
@@ -52,4 +62,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No se pudo procesar el pago' }, { status: 500 });
   }
 }
-
