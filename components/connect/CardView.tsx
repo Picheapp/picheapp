@@ -65,7 +65,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       {socials.length > 0 && <div className={css.socials}>{socials.map(l => <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" onClick={e => { stop(e); track(l.id); }}>{network(l.href)}</a>)}</div>}
       <div className={css.save}>
         {card.contact && <a href={card.contact} onClick={e => { stop(e); track('contact'); }}><T es="Guardar contacto" en="Save contact" /></a>}
-        <WalletLink href={card.wallet} google={card.google} className={css.wallet} demo={demo} />
+        <WalletLink href={card.wallet} google={card.google} className={css.wallet} demo={demo} onPick={track} />
       </div>
     </div>
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}

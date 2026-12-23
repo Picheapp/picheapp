@@ -13,6 +13,8 @@ import CardEditor from '@/components/connect/CardEditor';
 import BookingFields from '@/components/connect/BookingFields';
 import { profileImage, readProfile } from '@/lib/connect-profile-server';
 import { emptyProfile } from '@/lib/connect-profile';
+import CardShare from '@/components/connect/CardShare';
+import css from '@/components/connect/panel.module.css';
 import { googleWallet } from '@/lib/google-wallet';
 import WalletLink from '@/components/WalletLink';
 import { walletSigning } from '@/lib/digital-wallet';
@@ -23,18 +25,43 @@ type Listing={id:string;name:string;status:string};
 type Account={listing_id:string;public_slug:string;max_active_cards:number;enabled:boolean};
 type Card=CardDraft & {id:string;listing_id:string;is_public:boolean};
 type Appointment={id:string;name:string;phone:string;note:string|null;starts_at:string;status:string};
-type Stat={card_id:string;item:string;hits:number};
+type Stat={card_id:string;day:string;item:string;hits:number};
 const when=new Intl.DateTimeFormat('es-PR',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'America/Puerto_Rico'});
-const itemName:Record<string,string>={phone:'Llamar',chat:'WhatsApp',mail:'Email',share:'Compartir',booking:'Citas',contact:'Guardar contacto'};
+// Cómo se agrupan los toques que cuenta /connect/c/[id]/hit.
+const scanItems=['qr','nfc'], walletItems=['apple','google'], notTaps=['view',...scanItems,...walletItems,'contact'];
+function totals(rows:Stat[]){
+ const sum=(keys:string[])=>rows.filter(x=>keys.includes(x.item)).reduce((n,x)=>n+x.hits,0);
+ return {views:sum(['view']),scans:sum(scanItems),contacts:sum(['contact']),wallet:sum(walletItems),taps:rows.filter(x=>!notTaps.includes(x.item)).reduce((n,x)=>n+x.hits,0)};
+}
+function Spark({rows}:{rows:Stat[]}){
+ const days=Array.from({length:30},(_,i)=>new Date(Date.now()-(29-i)*86_400_000).toISOString().slice(0,10));
+ const v=days.map(d=>rows.filter(x=>x.day===d&&x.item==='view').reduce((n,x)=>n+x.hits,0)),max=Math.max(1,...v),w=300,h=64;
+ const pts=v.map((y,i)=>[i*(w/29),h-6-(y/max)*(h-14)]);
+ const line=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)).join(' ');
+ return <svg className={css.spark} viewBox={'0 0 '+w+' '+h} preserveAspectRatio="none" role="img" aria-label="Visitas por día, últimos 30 días">
+  <defs><linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f52235" stopOpacity=".45"/><stop offset="1" stopColor="#f52235" stopOpacity="0"/></linearGradient></defs>
+  <path d={line+' L'+w+' '+h+' L0 '+h+' Z'} fill="url(#sparkFill)"/><path d={line} fill="none" stroke="#ff5a47" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/></svg>;
+}
+const steps:[string,string][]=[
+ ['Escoge tu negocio','Arriba salen tus negocios. El que dice "Connect" ya tiene tarjetas; toca otro para cambiar.'],
+ ['Crea la tarjeta','Toca "Nueva tarjeta" y pon tu nombre, puesto, teléfono, WhatsApp y email de trabajo.'],
+ ['Ponle fotos y estilo','Sube la foto de portada y la de perfil, escoge el fondo y el brillo, y añade tus enlaces y videos.'],
+ ['Botón de cita','En "Botón de cita" pones el texto en español e inglés y escoges calendario propio, Booking Pro o un enlace.'],
+ ['Publícala y compártela','Toca "Publicar". Copia el enlace, compártelo por WhatsApp, imprime el código QR o grábalo en una tarjeta NFC.'],
+ ['Guárdala en el Wallet','Desde la tarjeta, en iPhone sale "Añadir a Apple Wallet" y en Android "Agregar a la Billetera de Google".'],
+ ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
+];
 
-export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;ok?:string;error?:string}>}){
+export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;new?:string;ok?:string;error?:string}>}){
  if(!connectEnabled()) notFound();
  const sp=await searchParams,s=await requireSession('/panel/connect'),c=db();
  const listingRes=await c?.from('listings').select('id,name,status').eq('owner_id',s.user.id).order('name').limit(100);
  const owned=(listingRes?.data??[]) as Listing[];
- const list=owned.find(x=>x.id===sp.listing)??owned[0];
- const ar=list&&c?await c.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled').eq('listing_id',list.id).eq('activated_owner_id',s.user.id).maybeSingle():null;
- const account=(ar?.data??null) as Account|null;
+ // Sin escoger, abre el primer negocio que ya tiene Connect, no el primero en orden alfabético.
+ const accRes=owned.length&&c?await c.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled').in('listing_id',owned.map(x=>x.id)).eq('activated_owner_id',s.user.id).limit(100):null;
+ const accounts=(accRes?.data??[]) as Account[], withConnect=new Set(accounts.filter(a=>a.enabled).map(a=>a.listing_id));
+ const list=owned.find(x=>x.id===sp.listing)??owned.find(x=>withConnect.has(x.id))??owned[0];
+ const account=(list&&accounts.find(a=>a.listing_id===list.id))??null;
  const cardsRes=account&&c?await c.from('connect_cards').select('id,listing_id,slug,name,job_title,department,work_email,work_phone,work_whatsapp,photo_url,quick_links,is_public').eq('listing_id',account.listing_id).order('created_at',{ascending:true}).limit(1000):null;
  const cards=(cardsRes?.data??[]) as Card[];
  const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
@@ -43,38 +70,84 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const since=new Date(Date.now()-30*86_400_000).toISOString().slice(0,10);
  const [apptRes,statRes,profile]=account?.enabled&&c?await Promise.all([
   c.from('connect_appointments').select('id,name,phone,note,starts_at,status').eq('listing_id',account.listing_id).neq('status','cancelled').gte('starts_at',new Date(Date.now()-86_400_000).toISOString()).order('starts_at').limit(200),
-  cards.length?c.from('connect_stats').select('card_id,item,hits').in('card_id',cards.map(x=>x.id)).gte('day',since).limit(5000):null,
+  cards.length?c.from('connect_stats').select('card_id,day,item,hits').in('card_id',cards.map(x=>x.id)).gte('day',since).limit(5000):null,
   edit?readProfile(edit):null,
  ]):[null,null,null];
  const appointments=(apptRes?.data??[]) as Appointment[], stats=(statRes?.data??[]) as Stat[];
  const mark=brand?.allowed?brand:null, color=mark?.color??'#13264b';
  const button=booking?.enabled?{es:booking.label_es,en:booking.label_en,href:booking.mode==='link'?booking.href:booking.mode==='pichea'?pichea:null,schedule:booking.mode==='calendar'?booking:null}:null;
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
+ const wallet=walletSigning(), google=googleWallet(), all=totals(stats), live=cards.filter(x=>x.is_public).length;
+ const showEditor=Boolean(edit)||sp.new==='1'||cards.length===0;
  return <PanelShell se={s} tab="connect" subtitle="Digital Business Cards · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
      ok={typeof sp.ok==='string'?sp.ok.slice(0,180):null} error={typeof sp.error==='string'?sp.error.slice(0,180):null}>
-  <Sec title="Booking Pro"><Link className="cta" href="/panel/agenda">Gestionar citas y servicios</Link></Sec>
-  <Sec title="Escoge tu listing">
-   <form method="get" action="/panel/connect" className="form panel">
-     <label className="field">Negocio<select name="listing" defaultValue={list?.id}>{owned.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-     <button type="submit" className="cta">Ver tarjetas</button>
-   </form>
-  </Sec>
-  {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>Tu listing sigue gratis. Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/planes#connect">Ver planes de Connect</Link></Sec> :
+  <div className={css.wrap}>
+  {owned.length>1&&<nav className={css.top} aria-label="Tus negocios"><h2>Negocio</h2>{owned.map(x=><Link key={x.id} className={css.chip} href={'/panel/connect?listing='+encodeURIComponent(x.id)} aria-current={x.id===list?.id?'page':undefined}>{x.name}{withConnect.has(x.id)&&<small>Connect</small>}</Link>)}</nav>}
+  {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>{list?.name??'Tu negocio'} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu listing sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/planes#connect">Ver planes de Connect</Link></Sec> :
    <>
+   <div className={css.actions}>
+    <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
+    {shown&&<a className={css.action} href={makeShareLinks(shown.id,account.public_slug,shown.slug).profile} target="_blank" rel="noreferrer"><i aria-hidden="true">👁</i><span>Ver mi tarjeta<b>Como la ven tus clientes</b></span></a>}
+    <Link className={css.action} href="/panel/agenda"><i aria-hidden="true">📅</i><span>Booking Pro<b>Citas y servicios</b></span></Link>
+    {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{appointments.length} por atender</b></span></a>}
+    <a className={css.action} href="#boton-cita"><i aria-hidden="true">🗓</i><span>Botón de cita<b>{button?'Encendido':'Apagado'}</b></span></a>
+   </div>
+   <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
+    <div className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
+    <div className={css.tiles}>
+     <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
+     <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
+     <div className={css.tile}><span>Contactos guardados</span><strong>{all.contacts}</strong></div>
+     <div className={css.tile}><span>Guardadas en Wallet</span><strong>{all.wallet}</strong></div>
+     <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
+    </div>
+    <Spark rows={stats}/>
+   </section>
+   <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>
+    {cards.length===0?<div className={css.empty}><p>Todavía no tienes tarjetas. Crea la primera abajo.</p></div>:
+    <div className={css.cards}>{cards.map(card=>{
+      const links=makeShareLinks(card.id,account.public_slug,card.slug), mine=totals(stats.filter(x=>x.card_id===card.id));
+      const isLive=card.is_public&&list.status==='approved', role=[card.job_title,card.department].filter(Boolean).join(' · ');
+      return <article key={card.id} className={css.card}>
+       <div className={css.cardTop}>
+        <div className={css.face}>{card.photo_url?<img src={card.photo_url} alt=""/>:<span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
+        <div><h3>{card.name}</h3>{role&&<p>{role}</p>}<span className={css.badge+' '+(isLive?css.live:card.is_public?css.warn:'')}>{isLive?'Publicada':card.is_public?'Oculta: el negocio espera aprobación':'Borrador'}</span></div>
+       </div>
+       <div className={css.mini}><div><strong>{mine.views}</strong><span>Visitas</span></div><div><strong>{mine.scans}</strong><span>Escaneos</span></div><div><strong>{mine.contacts}</strong><span>Contactos</span></div><div><strong>{mine.wallet}</strong><span>Wallet</span></div></div>
+       <div className={css.body}>
+        {isLive&&<div className={css.qr}><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={104} height={104}/></div>}
+        <div className={css.btns}>
+         {isLive&&<a className={css.btn+' '+css.dark+' '+css.wide} href={links.profile} target="_blank" rel="noreferrer">Ver la tarjeta</a>}
+         <Link className={css.btn} href={route+'&edit='+encodeURIComponent(card.id)+'#crear'}>Editar</Link>
+         {isLive&&<><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
+        </div>
+       </div>
+       {isLive&&(wallet||google)&&<div className={css.wallets}><WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/></div>}
+       <div className={css.foot}><form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className={css.btn+(card.is_public?'':' '+css.dark)} type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form></div>
+      </article>;
+    })}</div>}
+   </Sec>
+   <details className={css.guide} open={cards.length===0}>
+    <summary>Cómo funciona tu tarjeta digital <span>Ver los pasos</span></summary>
+    <ol>{steps.map(([t,d])=><li key={t}><strong>{t}</strong>{d}</li>)}</ol>
+   </details>
    {appointments.length>0&&<Sec title="Citas pedidas"><div id="citas" className="form">{appointments.map(a=><article key={a.id} className="panel form">
      <div><strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
      <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>
      {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
     </article>)}</div></Sec>}
-   <Sec title={edit?'Editar tarjeta':'Crear tarjeta'}>
+   <div id="crear">
+   {showEditor?<Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
     <CardEditor key={edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
      address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
      fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
      card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
-      profile:profile?.data??emptyProfile,booking:button,qr:null,contact:'#',wallet:walletSigning()?'#':null,google:googleWallet()?'#':null,share:null,business:null}}/>
-    {edit&&<p><Link href={route}>Cerrar esta tarjeta</Link></p>}
-   </Sec>
-   {list&&<Sec title="Botón de cita">
+      profile:profile?.data??emptyProfile,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
+    {(edit||cards.length>0)&&<p><Link href={route}>Cerrar el editor</Link></p>}
+   </Sec>:null}
+   </div>
+   <div id="boton-cita">
+   <Sec title="Botón de cita">
     <form action={saveConnectBooking} className="form panel" key={'cita-'+list.id}>
      <input type="hidden" name="listing_id" value={list.id}/>
      <label className="field">Mostrar en la tarjeta<select name="enabled" defaultValue={booking?.enabled?'yes':'no'}><option value="yes">Sí</option><option value="no">No</option></select></label>
@@ -85,26 +158,13 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <BookingFields row={booking} pichea={Boolean(pichea)}/>
      <button className="cta" type="submit">Guardar botón</button>
     </form>
-   </Sec>}
-   {brand?.allowed&&list&&<Sec title="Tu marca en la tarjeta"><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
+   </Sec>
+   </div>
+   {brand?.allowed&&<Sec title="Tu marca en la tarjeta" last><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
      person={cards[0]?{name:cards[0].name,role:cards[0].job_title,phone:cards[0].work_phone,email:cards[0].work_email}:null}
      qr={shown?'/connect/c/'+shown.id+'/qr?format=svg':null} button={button?.href||button?.schedule?button.es:null}
      brand={{color:brand.color,logoBg:brand.logo_bg,mode:brand.strip_mode,logo:brandUrl(brand.logo_path),photo:brandUrl(brand.photo_path)}}/></Sec>}
-   <Sec title={'Tarjetas activas: '+cards.filter(x=>x.is_public).length+' / '+account.max_active_cards} last>
-    {cards.length===0&&<p>Todavía no tienes tarjetas.</p>}
-    {cards.map(card=>{
-      const links=makeShareLinks(card.id,account.public_slug,card.slug);
-      const live=card.is_public&&list.status==='approved', wallet=walletSigning();
-      return <article key={card.id} className="panel form">
-       <div><strong>{card.name}</strong><p className="sub">{live?'Publicada':card.is_public?'Oculta: listing sin aprobación':'Borrador'}</p></div>
-       <Link href={route+'&edit='+encodeURIComponent(card.id)}>Editar tarjeta</Link>
-       {(()=>{const mine=stats.filter(x=>x.card_id===card.id),sum=(k:string)=>mine.filter(x=>x.item===k).reduce((n,x)=>n+x.hits,0),links=[...new Set(mine.map(x=>x.item))].filter(k=>itemName[k]).map(k=>itemName[k]+' '+sum(k)),other=mine.filter(x=>x.item!=='view'&&!itemName[x.item]).reduce((n,x)=>n+x.hits,0);
-        return mine.length?<p className="sub">Últimos 30 días: {sum('view')} visitas. Toques: {[...links,...(other?['Enlaces '+other]:[])].join(', ')||'ninguno'}.</p>:null;})()}
-       {live&&<><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={170} height={170}/><a href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar el código QR</a><a href={links.profile}>Ver la tarjeta</a>{wallet&&<WalletLink href={'/connect/c/'+card.id+'/digital-card.pkpass'}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
-       <form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className="cta" type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form>
-      </article>;
-    })}
-   </Sec>
    </>}
+  </div>
  </PanelShell>;
 }
