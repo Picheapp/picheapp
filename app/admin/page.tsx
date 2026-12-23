@@ -1,4 +1,5 @@
 import PanelShortcuts from '@/components/PanelShortcuts';
+import { ADMIN_CSV_LINK, ADMIN_TOOL_LINKS } from './admin-tool-links';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { adminReviewQueue } from './review-queue';
@@ -53,7 +54,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { key: 'resumen', label: 'Resumen' },
     { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
     { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
-    { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
+    ...ADMIN_TOOL_LINKS,
     { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
     { key: 'negocios', label: 'Negocios', badge: pendL ?? undefined },
     { key: 'reclamos', label: 'Reclamos', badge: pendClaims ?? undefined },
@@ -68,7 +69,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { key: 'pagos', label: 'Pagos' },
     { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
     { key: 'pedidos', label: 'Pedidos' },
-    { key: 'importar', label: 'Importar' },
+    ADMIN_CSV_LINK,
     { key: 'push', label: 'Push', href: '/admin/push' },
   ];
 

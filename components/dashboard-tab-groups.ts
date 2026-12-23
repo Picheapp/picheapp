@@ -10,7 +10,8 @@ const menus: Record<string, readonly Definition[]> = {
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
-    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
+    ['Importación y noticias', ['importer', 'noticias', 'social-ai']],
+    ['Contenido y comunidad', ['tv', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
     ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
