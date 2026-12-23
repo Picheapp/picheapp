@@ -18,7 +18,8 @@ export default async function RestaurantOps({searchParams}: {searchParams: Promi
   const sp = await searchParams;
   const listings = await myListings(s);
   // Un proveedor de servicio (plomero, limpieza, aire…) no tiene salón ni cocina: va a su panel de servicio en campo.
-  if (!(await sectionsFor(s)).restaurant) redirect(`/panel/servicio${sp.negocio ? `?negocio=${encodeURIComponent(sp.negocio)}` : ''}`);
+  const sections = await sectionsFor(s);
+  if (!sections.restaurant) redirect(sections.fieldService ? `/panel/servicio${sp.negocio ? `?negocio=${encodeURIComponent(sp.negocio)}` : ''}` : '/panel/areas');
   const l = selectedRestaurant(listings, sp.negocio);
   const c = db();
   const counters = c && l ? await Promise.all(['pending','confirmed','ready'].map(async (status) => {

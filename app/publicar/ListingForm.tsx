@@ -7,6 +7,7 @@ import { createListing } from '@/app/actions';
 import { createClient } from '@/lib/supabase/client';
 import { AreaIcon, BusinessFormHint, type Area } from './BusinessFormArea';
 import styles from './business-form-mobile.module.css';
+import { AREAS, suggestAreas } from '@/lib/business-areas';
 
 type Up = { id: string; name: string; kind: 'img' | 'video'; preview: string; url?: string; error?: string; progress: number };
 
@@ -35,7 +36,7 @@ const TYPES = [
   { key: 'oferta', icon: '🏷️', name: 'Oferta o cupón', desc: 'Para un negocio que ya está en Pichea', href: '/panel/ofertas' },
 ] as { key: string; icon: string; name: string; desc: string; cats?: string[]; section?: string; href?: string }[];
 
-const STEPS = ['Tipo', 'Datos', 'Ubicación', 'Contacto', 'Fotos', 'Redes', 'Revisar'];
+const STEPS = ['Tipo', 'Datos', 'Ubicación', 'Contacto', 'Fotos', 'Redes', 'Herramientas', 'Revisar'];
 
 const STEP_HINTS: { area: Area; title: string; text: string }[] = [
   { area: 'tipo', title: 'Empieza por lo que ofreces', text: 'Un negocio, servicio o alquiler sigue aquí. Si escoges un evento, un producto o una oferta, te llevamos a su formulario.' },
@@ -44,6 +45,7 @@ const STEP_HINTS: { area: Area; title: string; text: string }[] = [
   { area: 'contacto', title: 'Pon el número que sí contestas', text: 'Con un teléfono o un WhatsApp basta. Si son números distintos, puedes poner los dos.' },
   { area: 'media', title: 'Escoge una foto que te represente', text: 'Una foto clara del local o de lo que ofreces funciona como portada. Puedes añadir las demás luego.' },
   { area: 'redes', title: 'Comparte tus perfiles oficiales', text: 'Un enlace directo a tu ficha de Google ayuda a evitar confusiones con negocios de nombre parecido.' },
+  { area: 'amenidades', title: '¿Qué quieres hacer en Pichea?', text: 'Marca las herramientas que vas a usar. Tu panel muestra solo esas, y las cambias cuando quieras.' },
   { area: 'revisar', title: 'Una última mirada', text: 'Confirma el pueblo, la categoría y el número de contacto. Usa Atrás si necesitas corregir algo.' },
 ];
 
@@ -64,6 +66,7 @@ export default function ListingForm({
   const [allCats, setAllCats] = useState(false);
   const [err, setErr] = useState('');
   const [summary, setSummary] = useState<Record<string, string>>({});
+  const [areas, setAreas] = useState<string[] | null>(null);
   const t = TYPES.find((x) => x.key === tipo);
   const shown = allCats || !t ? categories : categories.filter((c) => (t.cats ? t.cats.includes(c.slug) : c.section === t.section));
   const val = (k: string) => String(new FormData(formRef.current || undefined).get(k) || '').trim();
@@ -74,6 +77,11 @@ export default function ListingForm({
       if (step === 1 && (!val('nombre') || !cat)) return setErr('Escribe el nombre y escoge la categoría.');
       if (step === 2 && !val('pueblo')) return setErr('Escribe el pueblo.');
       if (step === 3 && !val('telefono') && !val('whatsapp')) return setErr('Pon un teléfono o WhatsApp para que te contacten.');
+    }
+    // Al llegar a Herramientas, sugerimos según la categoría (solo la primera vez).
+    if (n === 6 && areas === null) {
+      const c = categories.find((x) => x.slug === cat);
+      setAreas(suggestAreas({ category: cat, type: c?.label, name: val('nombre'), bookable: new FormData(formRef.current || undefined).get('reservas') === 'on' }));
     }
     if (n === STEPS.length - 1) {
       const f = new FormData(formRef.current || undefined);
@@ -420,8 +428,38 @@ export default function ListingForm({
         </div>
       </fieldset>
 
-      {/* Paso 7: revisar */}
-      <fieldset className={`lstep ${styles.step}`} data-form-area="revisar" hidden={step !== 6}>
+      {/* Paso 7: herramientas */}
+      <fieldset className={`lstep ${styles.step}`} data-form-area="amenidades" hidden={step !== 6}>
+        <legend><AreaIcon area="amenidades" />¿Qué quieres hacer en Pichea?</legend>
+        <p className="sub" style={{ margin: 0 }}>Marca todo lo que vas a usar. Lo puedes cambiar luego en Mi negocio → Herramientas del negocio.</p>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {AREAS.map((a) => {
+            const on = (areas || []).includes(a.key);
+            return (
+              <label key={a.key} className="panel" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, cursor: 'pointer', borderColor: on ? '#F52235' : undefined }}>
+                <input
+                  type="checkbox"
+                  name="modulos"
+                  value={a.key}
+                  checked={on}
+                  onChange={(e) => setAreas((x) => (e.target.checked ? [...(x || []), a.key] : (x || []).filter((k) => k !== a.key)))}
+                  style={{ width: 22, height: 22, flexShrink: 0, marginTop: 2 }}
+                />
+                <span style={{ display: 'grid', gap: 2 }}>
+                  <b style={{ fontSize: 14 }}>
+                    {a.label}
+                    {'pro' in a && a.pro ? ' · Pro' : ''}
+                  </b>
+                  <span className="sub" style={{ fontSize: 13 }}>{a.desc}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {/* Paso 8: revisar */}
+      <fieldset className={`lstep ${styles.step}`} data-form-area="revisar" hidden={step !== 7}>
         <legend><AreaIcon area="revisar" />Revisa y publica</legend>
         <div className={`wz-sum ${styles.summary}`}>
           {main?.preview && (
@@ -439,6 +477,7 @@ export default function ListingForm({
           <Row k="Precio desde" v={summary.precio ? `$${summary.precio}` : undefined} />
           <Row k="Fotos" v={`${(main?.url ? 1 : 0) + fotos.filter((u) => u.url).length}${videos.length ? ` · ${videos.length} videos` : ''}`} />
           <Row k="Reservas" v={summary.reservas ? 'Sí' : 'No'} />
+          <Row k="Herramientas" v={AREAS.filter((a) => (areas || []).includes(a.key)).map((a) => a.label).join(', ') || undefined} />
         </div>
         <p className="sub" style={{ margin: 0 }}>Lo revisamos y lo publicamos, normalmente el mismo día. Después lo editas cuando quieras desde tu panel.</p>
       </fieldset>
@@ -452,7 +491,7 @@ export default function ListingForm({
         )}
         {step === 0 ? null : step < STEPS.length - 1 ? (
           <button type="button" className="cta grad" style={{ flex: 1 }} onClick={() => go(step + 1)}>
-            {step === 4 && !main && !fotos.length ? 'Saltar por ahora →' : step === 5 ? 'Revisar →' : 'Siguiente →'}
+            {step === 4 && !main && !fotos.length ? 'Saltar por ahora →' : step === 6 ? 'Revisar →' : 'Siguiente →'}
           </button>
         ) : (
           <Submit busy={busy} />

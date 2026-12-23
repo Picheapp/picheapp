@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { code, db, requireSession, type Session } from '@/lib/auth';
 import { canManage } from '@/lib/team';
 import { cleanItems, isJobStatus, prToIso, quoteTotals, STATUS_INFO, type JobStatus } from '@/lib/fsm';
-import { ensureFsm } from '@/lib/fsm-data';
+import { ensureFsm, fsmAllowed } from '@/lib/fsm-data';
 import { validPoint } from '@/lib/towns';
 
 const s = (f: FormData, k: string, max = 500) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -20,7 +20,14 @@ function client() {
 async function guardListing(listingId: string, next: string): Promise<Session> {
   const se = await requireSession(next);
   if (!listingId || !(await canManage(listingId, se))) redirect('/panel/servicio?error=permiso');
+  await requirePlan(se, listingId);
   return se;
+}
+
+/** Crear trabajos es del plan Pro o Premium. */
+async function requirePlan(se: Session, listingId: string) {
+  const { data } = await client().from('listings').select('plan,plan_until').eq('id', listingId).maybeSingle();
+  if (!fsmAllowed(se, (data as { plan?: string | null; plan_until?: string | null } | null) || {})) redirect(`/panel/servicio?negocio=${encodeURIComponent(listingId)}&error=plan`);
 }
 
 type JobRow = { id: string; listing_id: string; number: number; title: string; status: JobStatus; customer_name: string; customer_phone: string | null; customer_email: string | null; address: string; town: string; quote_items: unknown; quote_tax_pct: number; invoice_id: string | null; scheduled_at: string | null };
@@ -261,6 +268,7 @@ export async function jobFromBooking(f: FormData) {
   const c = client();
   const { data: b } = await c.from('bookings').select('id,listing_id,user_id,user_email,date,note,status').eq('id', bookingId).maybeSingle();
   if (!b || !(await canManage(b.listing_id as string, se))) redirect('/panel/servicio?error=permiso');
+  await requirePlan(se, b.listing_id as string);
   const { data: existing } = await c.from('service_jobs').select('id').eq('booking_id', bookingId).maybeSingle();
   if (existing) redirect(jobUrl(existing.id as string));
   const { data: p } = await c.from('profiles').select('full_name,phone').eq('id', b.user_id).maybeSingle();

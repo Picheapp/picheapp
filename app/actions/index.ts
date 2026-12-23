@@ -1,5 +1,8 @@
 'use server';
 
+import { cleanAreas } from '@/lib/business-areas';
+import { ensureAreasColumn } from '@/lib/areas-db';
+
 import { bookingErrorPath, bookingReturnPath } from '@/lib/branded-booking';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 
@@ -110,6 +113,12 @@ export async function createListing(formData: FormData) {
   if (error) {
     console.error('createListing', error);
     redirect('/publicar?error=guardar');
+  }
+  // Herramientas que escogió ("¿Qué quieres hacer en Pichea?"). Va aparte para que el negocio se guarde aunque falle esto.
+  const areas = cleanAreas(formData.getAll('modulos'));
+  if (areas.length && !(await ensureAreasColumn())) {
+    const admin = createAdminClient();
+    if (admin) await admin.from('listings').update({ modules: areas }).eq('id', id).eq('owner_id', user.id);
   }
   revalidatePath('/panel');
   redirect('/panel?nuevo=1');

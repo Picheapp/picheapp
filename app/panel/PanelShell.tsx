@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { DashHero, DTabs, Empty, Notice, PANEL_TABS } from '@/components/Dash';
 import type { Session } from '@/lib/auth';
-import { filterPanelTabs } from '@/lib/fsm';
+import { filterTabsByAreas } from '@/lib/business-areas';
 import { sectionsFor } from '@/lib/fsm-data';
 
 export default async function PanelShell({
@@ -24,7 +24,7 @@ export default async function PanelShell({
   empty?: boolean;
   children: ReactNode;
 }) {
-  const tabs = filterPanelTabs(PANEL_TABS, await sectionsFor(se));
+  const tabs = filterTabsByAreas(PANEL_TABS, await sectionsFor(se));
   return (
     <>
       <DashHero
