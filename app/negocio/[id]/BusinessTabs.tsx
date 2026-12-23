@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createBooking } from '@/app/actions';
 import { fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
+import { resourceAvailable } from '@/lib/resource-schedule';
+import calendar from './booking-calendar.module.css';
 import { weekLines, type Week } from '@/lib/hours';
 
 const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -27,11 +29,14 @@ type Props = {
     priceFrom?: number | null;
     extras?: { name: string; price: number }[];
     weekHours?: ([string, string] | null)[] | null;
-    resources?: { id: string; name: string; kind: string }[];
+    resources?: { id: string; name: string; kind: string; booking_schedule?: unknown }[];
+    bookedSlots?: Record<string, (string|null)[]>;
     services?: { name: string; price: number | null; duration?: string; description?: string }[];
     /** Pichea cobra la reserva con tarjeta (ajuste del admin). */
     onlinePay?: boolean;
   };
+  showDetails?: boolean;
+  branded?: boolean;
   /** días ocupados (confirmados) */
   busy?: string[];
   /** horas tomadas por fecha */
@@ -66,7 +71,7 @@ function Submit({ label }: { label: string }) {
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
-export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }: Props) {
+export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, showDetails = true, branded = false }: Props) {
   const mode: BookingMode = listing.mode || 'day';
   const tabs = listing.bookable ? ['Reservar', 'Info'] : ['Info'];
   const [tab, setTab] = useState(tabs[0]);
@@ -79,6 +84,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
     return [...busyIn, ...extra];
   }, [busyIn, listing.weekHours]);
   const [day, setDay] = useState(0);
+  const [datePage, setDatePage] = useState(0);
   const [time, setTime] = useState('');
   const [nights, setNights] = useState(1);
   const [picked, setPicked] = useState<number[]>([]);
@@ -100,16 +106,24 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
     setDays(d);
     const free = d.findIndex((x) => !busy.includes(x.iso));
     setDay(free < 0 ? 0 : free);
+    setDatePage(free < 0 ? 0 : Math.floor(free / 14));
   }, [busy]);
 
   const slots = useMemo(() => makeSlots(listing.openHour ?? 9, listing.closeHour ?? 18, listing.slotMinutes ?? 60), [listing.openHour, listing.closeHour, listing.slotMinutes]);
   const iso = days[day]?.iso || '';
   const dow = iso ? new Date(`${iso}T12:00:00`).getDay() : -1;
+  const unavailable = mode==='slot' && iso && listing.bookedSlots ? slots.filter(s=>{
+    const booked=listing.bookedSlots?.[iso+'|'+s] || [];
+    const resources=listing.resources||[];
+    if(!resources.length) return booked.length>0;
+    const free=resources.filter(r=>!booked.includes(r.id)&&resourceAvailable(r.booking_schedule,iso,s,listing.slotMinutes??60));
+    return free.length<=booked.filter(r=>r===null).length || (resId && !free.some(r=>r.id===resId));
+  }) : taken[iso] || [];
   const takenToday = [
-    ...(taken[iso] || []),
+    ...unavailable,
     ...(listing.weekHours && dow >= 0 ? slots.filter((s) => !slotInHours(listing.weekHours![dow], s, listing.slotMinutes ?? 60)) : []),
   ];
-  useEffect(() => setTime(''), [iso]);
+  useEffect(() => setTime(''), [iso, resId]);
 
   // en modo rango, no permitir que las noches choquen con un día ocupado
   const maxNights = useMemo(() => {
@@ -130,7 +144,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
     setBkErr('');
     if (n > step) {
       if (step === 0 && services.length > 0 && svc < 0) return setBkErr('Escoge un servicio.');
-      if (step === 1 && !iso) return setBkErr('Escoge una fecha.');
+      if (step === 1 && (!iso || busy.includes(iso))) return setBkErr('Escoge una fecha.');
       if (step === 1 && mode === 'slot' && !time) return setBkErr('Escoge una hora.');
     }
     setStep(n);
@@ -160,6 +174,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
       {tab === 'Reservar' && (
         <form id="reservar" action={createBooking} className="bk">
           <input type="hidden" name="listing_id" value={listing.id} />
+          {branded && <input type="hidden" name="vista_reserva" value="marca" />}
           <input type="hidden" name="date" value={iso} />
           {mode === 'slot' && <input type="hidden" name="time" value={time} />}
           {mode === 'range' && <input type="hidden" name="nights" value={nights} />}
@@ -238,29 +253,29 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
           {/* Paso 2: cuándo */}
           <div className="bk-step" hidden={step !== 1}>
             <span className="bk-title">{mode === 'range' ? '¿Qué día llegas o recoges?' : '¿Qué día?'}</span>
-            <div className="hscroll" style={{ gap: 8 }}>
-              {days.map((d, i) => {
-                const off = busy.includes(d.iso);
-                return (
-                  <button
-                    type="button"
-                    key={d.iso}
-                    className={`day${day === i ? ' on' : ''}`}
-                    style={{ width: 62, opacity: off ? 0.35 : 1, textDecoration: off ? 'line-through' : undefined }}
-                    disabled={off}
-                    title={off ? 'No disponible' : undefined}
-                    onClick={() => setDay(i)}
-                  >
-                    <small>{d.dow}</small>
-                    <strong>{d.num}</strong>
-                  </button>
-                );
-              })}
+            <div className={calendar.calendar} aria-label="Calendario de fechas">
+              <div className={calendar.head}>
+                <button type="button" aria-label="Fechas anteriores" disabled={datePage === 0} onClick={() => setDatePage(p => p - 1)}>‹</button>
+                <span aria-live="polite">{days.length > 0 ? `Días ${datePage * 14 + 1}–${Math.min(days.length, (datePage + 1) * 14)} de ${days.length}` : 'Cargando fechas…'}</span>
+                <button type="button" aria-label="Próximas fechas" disabled={(datePage + 1) * 14 >= days.length} onClick={() => setDatePage(p => p + 1)}>›</button>
+              </div>
+              <div className={calendar.days}>
+                {days.slice(datePage * 14, (datePage + 1) * 14).map((d, i) => {
+                  const off = busy.includes(d.iso);
+                  const index = datePage * 14 + i;
+                  return <button type="button" key={d.iso} className={calendar.day}
+                    aria-label={d.label + (off ? ', no disponible' : '')} aria-pressed={day === index}
+                    disabled={off} onClick={() => setDay(index)}>
+                    <small>{d.dow}</small><strong>{d.num}</strong>
+                  </button>;
+                })}
+              </div>
+              <p className={calendar.caption}>{when ? `Seleccionado: ${when}.` : 'Escoge una fecha.'} Los días tachados no están disponibles.</p>
             </div>
             {mode === 'slot' && (
               <>
                 <span className="bk-title">¿A qué hora?</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
+                <div className={calendar.slots}>
                   {slots.map((sl) => {
                     const off = takenToday.includes(sl);
                     return (
@@ -360,7 +375,7 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
       {tab === 'Info' && (
         <div id={listing.bookable ? undefined : 'reservar'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="info">{listing.about || 'Este negocio todavía no ha añadido su descripción.'}</div>
-          {listing.week ? (
+          {showDetails && (listing.week ? (
             <div className="info hours-box">
               <strong>Horario</strong>
               <ul className="hours-list">
@@ -378,13 +393,13 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {} }:
               <br />
               {listing.hours}
             </div>
-          ) : null}
-          {listing.website && (
+          ) : null)}
+          {showDetails && listing.website && (
             <a className="info" href={listing.website.startsWith('http') ? listing.website : `https://${listing.website}`} target="_blank" rel="noopener" style={{ fontWeight: 700, color: '#2b2b2b' }}>
               Sitio web ↗
             </a>
           )}
-          {listing.address && (
+          {showDetails && listing.address && (
             <div className="info">
               <strong>Dirección</strong>
               <br />

@@ -1,0 +1,28 @@
+'use client';
+import { useMemo, useState } from 'react';
+import CardView, { type CardData } from '@/components/connect/CardView';
+import { emptyProfile, type ProfileData } from '@/lib/connect-profile';
+import css from './tarjeta.module.css';
+
+const colors: [string, string][] = [['#0f5c5c', 'Verde azul'], ['#a3182b', 'Rojo vino'], ['#17305e', 'Azul marino'], ['#c2410c', 'Naranja'], ['#f4c430', 'Amarillo'], ['#111111', 'Negro']];
+const backs: [ProfileData['background'], string][] = [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Tu color']];
+const links = [['menu', 'Ver el menú', 'https://example.com/menu', false], ['order', 'Ordenar para recoger', 'https://example.com/orden', false], ['ig', 'Instagram', 'https://instagram.com/example', false], ['fb', 'Facebook', 'https://facebook.com/example', false], ['tt', 'TikTok', 'https://tiktok.com/@example', false]] as const;
+export const sample: CardData = {
+  id: null, name: 'Ana Pérez', role: 'Dueña', company: 'Café La Ceiba', logo: null, avatar: '/tarjeta-digital/perfil.jpg', cover: '/tarjeta-digital/cubierta.jpg', color: '#0f5c5c',
+  phone: '+17875550102', whatsapp: '+17875550102', email: 'ana@example.com', qr: '/tarjeta-digital/qr.svg', contact: '#', wallet: '#', google: null, share: null, business: null,
+  booking: { es: 'Agendar cita', en: 'Book now', href: null, schedule: { days: [1, 2, 3, 4, 5, 6], start_min: 540, end_min: 1020, slot_min: 60 } },
+  profile: { ...emptyProfile, bio: 'Café de Puerto Rico, tostado aquí. Catas privadas y desayunos para grupos.', links: links.map(([id, label, href, featured]) => ({ id, label, href, featured, on: true })) },
+};
+export default function Demo({ children, google = false }: { children: React.ReactNode; google?: boolean }) {
+  const [name, setName] = useState(''), [color, setColor] = useState(sample.color), [background, setBack] = useState<ProfileData['background']>('light');
+  const mine = name.trim(), card = useMemo<CardData>(() => ({ ...sample, color, google: google ? '#' : null, company: mine || sample.company, profile: { ...sample.profile, background } }), [mine, color, background, google]);
+  return <>
+    <div className={css.copy}>{children}
+      <div className={css.try}><label>Pruébala con tu negocio<input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Nombre de tu negocio" /></label>
+        <div className={css.swatches} role="group" aria-label="Color">{colors.map(([c, label]) => <button key={c} type="button" style={{ background: c }} aria-label={label} aria-pressed={color === c} onClick={() => setColor(c)} />)}</div>
+        <div className={css.backs} role="group" aria-label="Fondo">{backs.map(([v, label]) => <button key={v} type="button" aria-pressed={background === v} onClick={() => setBack(v)}>{label}</button>)}</div></div>
+    </div>
+    <div className={css.stage}><div className={css.phone}><div className={css.screen} tabIndex={0} role="region" aria-label="Demo de la tarjeta"><CardView card={card} demo /></div></div>
+      <p className={css.small}>Demo real: baja, toca y escoge una cita. Ana y Café La Ceiba son un ejemplo, y nada se envía.</p></div>
+  </>;
+}

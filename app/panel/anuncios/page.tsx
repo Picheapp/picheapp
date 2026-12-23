@@ -1,3 +1,4 @@
+import { businessTrialAccess } from '@/lib/business-trial';
 import Link from 'next/link';
 import { ActBtn, Chip, DTabs, Empty, Kpis, Sec } from '@/components/Dash';
 import AdMock from '@/components/AdMock';
@@ -70,6 +71,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
   const tab = sp.tab === 'clientes' ? 'clientes' : sp.tab === 'nueva' || !ads.length ? 'nueva' : 'campanas';
   const headlineOf = (id: string) => ads.find((a) => a.id === id)?.headline || '';
 
+  const canTryAds = process.env.VERCEL_ENV === 'preview' || await businessTrialAccess(se);
   return (
     <PanelShell
       se={se}
@@ -103,6 +105,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
       />
       {tab === 'nueva' && (
         <Sec title="Nueva campaña" last>
+          {canTryAds && <p className="sub"><Link className="btn-s ghost" href="/constructor-anuncios">Probar calendario y vistas de anuncios</Link> Sin reservar ni pagar.</p>}
           <AdBuilder listings={listings.map((l) => ({ id: l.id, name: l.name, photo: photos[l.id] || null }))} prices={prices} off={offNow} stripe={hasStripe()} action={createCampaign} />
         </Sec>
       )}

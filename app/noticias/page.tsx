@@ -1,3 +1,4 @@
+import { publicUrl, siteSections } from '@/lib/public-sections';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
 import { Empty, Sec } from '@/components/Dash';
@@ -5,7 +6,7 @@ import NewsCard from '@/components/NewsCard';
 import { getPosts, TOPICS } from '@/lib/news';
 
 export const revalidate = 300;
-export const metadata = { title: 'Noticias y blog — Pichea', description: 'Noticias de Puerto Rico explicadas en corto, con su fuente, y el blog de Pichea.' };
+export const metadata = { title: 'Pichea Noticias — Puerto Rico', description: siteSections.find(s => s.path === '/noticias')?.description, alternates: { canonical: publicUrl('/noticias') } };
 
 export default async function Noticias({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string }> }) {
   const sp = await searchParams;

@@ -1,0 +1,37 @@
+.ribbon { position:relative; z-index:1; background:linear-gradient(110deg,#bc164b,#a52a0e); color:#fff; border-bottom:2px solid #ff805e; }
+.inner { width:min(100%,1240px); margin-inline:auto; display:flex; align-items:center; justify-content:center; gap:16px; min-height:60px; padding:0 55px; position:relative; }
+.intro { display:flex; align-items:center; gap:8px; font-size:1rem; line-height:1.2; white-space:nowrap; }
+.logo { width:26px; height:26px; border-radius:7px; flex:none; }
+.stores { display:flex; align-items:center; gap:10px; flex:none; }
+.stores a { display:flex; align-items:center; justify-content:center; min-height:44px; border-radius:7px; }
+.stores img { display:block; max-width:none; width:auto; object-fit:contain; }
+.apple { height:40px; }
+.google { height:52px; margin-block:-4px; }
+.stores[data-locale=en] .google { height:60px; margin:-8px -10px; }
+.close { position:absolute; inset-inline-end:7px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:8px; background:transparent; color:#fff; font-size:24px; cursor:pointer; }
+.close:hover { background:#0003; }
+.inner :is(a,button):focus-visible { outline:2px solid white; outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+:global(html.app-mode) .ribbon { display:none; }
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) { .ribbon { display:none; } }
+@media(max-width:550px) {
+  .inner { flex-direction:column; gap:2px; padding:8px 6px 3px; }
+  .intro { min-height:26px; }
+  .close { top:0; transform:none; }
+}
+/* One pass on the background only; the official store artwork stays still. */
+.ribbon::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(106deg,transparent 37%,#fff0 41%,#fff3 47%,#fff8 50%,#fff3 52%,transparent 59%) no-repeat;
+  background-size:300% 100%;
+  background-position:right center;
+  animation:ribbon-glare 1.4s ease-out .18s 1 forwards;
+}
+@keyframes ribbon-glare {
+  from { background-position:right center; }
+  to { background-position:left center; }
+}
+@media (prefers-reduced-motion: reduce) { .ribbon::before { display:none; } }

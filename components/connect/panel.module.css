@@ -1,0 +1,67 @@
+/* Panel de Digital Business Cards: lista primero, luego el editor. */
+.wrap{display:flex;flex-direction:column;gap:18px;padding:0 0 28px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top h2{margin:0 12px 0 0;font-size:15px;font-weight:800;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
+.chip[aria-current=page]{background:#000;color:#fff;border-color:#000}
+.chip small{font-size:11px;font-weight:800;color:#16a34a}
+.chip[aria-current=page] small{color:#86efac}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.action{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
+.action i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#f4f4f5;font-style:normal;font-size:17px}
+.action.hot{background:linear-gradient(120deg,#f52235,#ff6a3d);border-color:transparent;color:#fff}
+.action.hot i{background:#ffffff2e;color:#fff}
+.action b{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.action.hot b{color:#ffe3dc}
+.guide{border:1px solid var(--line);border-radius:20px;background:#fff;padding:0 18px}
+.guide summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;font-size:16px;font-weight:800}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary span{font-size:13px;font-weight:700;color:var(--red)}
+.guide ol{margin:0;padding:0 0 18px;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;counter-reset:paso}
+.guide li{counter-increment:paso;position:relative;padding:14px 14px 14px 52px;border-radius:16px;background:#f7f7f8;font-size:14px;line-height:1.45;color:var(--muted)}
+.guide li::before{content:counter(paso);position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+.guide li strong{display:block;color:var(--text);font-size:15px;margin-bottom:2px}
+.stats{border-radius:24px;padding:20px;background:radial-gradient(circle at 85% 0,#2b1640,#000 60%);color:#fff;display:grid;gap:16px}
+.statsHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.statsHead h2{margin:0;font-size:18px;font-weight:800;color:#fff}
+.statsHead p{margin:0;font-size:13px;color:#b5b5be}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.tile{border-radius:16px;background:#ffffff12;border:1px solid #ffffff1f;padding:12px 14px}
+.tile span{display:block;font-size:12px;font-weight:700;color:#c9c9d1}
+.tile strong{display:block;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#fff}
+.spark{width:100%;height:64px;display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:22px;background:#fff;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px #0b152a0d}
+.cardTop{display:flex;gap:14px;padding:16px;align-items:center}
+.face{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;background:linear-gradient(135deg,#13264b,#2f8cff)}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.cardTop h3{margin:0;font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.cardTop p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.badge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#f4f4f5;color:#52525b}
+.badge.live{background:#dcfce7;color:#166534}
+.badge.warn{background:#fef3c7;color:#92400e}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mini div{padding:10px 6px;text-align:center}
+.mini div+div{border-left:1px solid var(--line)}
+.mini strong{display:block;font-size:18px;font-weight:800}
+.mini span{font-size:11px;font-weight:700;color:var(--muted)}
+.body{display:flex;gap:14px;padding:14px 16px;align-items:flex-start}
+.qr{flex:none;width:104px;height:104px;border-radius:14px;border:1px solid var(--line);padding:6px;background:#fff}
+.qr img{width:100%;height:100%;display:block}
+.btns{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+.btn.dark{background:#000;color:#fff;border-color:#000}
+.btn.wide{grid-column:1/-1}
+.wallets{display:flex;flex-direction:column;gap:8px;padding:0 16px 12px}
+.wallets>a{min-height:44px;display:grid;place-items:center;border-radius:12px;background:#000;color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+.wallets>a:global(.google-wallet-button){background:none;padding:0;min-height:0}
+.foot{display:flex;gap:8px;padding:0 16px 16px;margin-top:auto}
+.foot form{flex:1;display:flex}
+.foot .btn{flex:1}
+.empty{border:2px dashed var(--line);border-radius:22px;padding:28px;text-align:center;display:grid;gap:10px;justify-items:center}
+.empty p{margin:0;color:var(--muted)}
+html:global(.dark) .chip,html:global(.dark) .action,html:global(.dark) .guide,html:global(.dark) .card,html:global(.dark) .btn,html:global(.dark) .qr{background:#141414;color:#f2f2f2;border-color:#2a2a2a}
+html:global(.dark) .guide li{background:#1d1d1d}
+html:global(.dark) .action i{background:#262626}
+html:global(.dark) .chip[aria-current=page]{background:#fff;color:#000}
+@media (max-width:520px){.body{flex-direction:column;align-items:stretch}.qr{align-self:center;width:150px;height:150px}}

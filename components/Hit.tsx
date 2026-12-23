@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { AcquisitionCapture } from './DemandCapture';
 
 /** Identificador anónimo del navegador (para contar visitantes únicos). No guarda datos personales. */
 export function visitorId(): string {
@@ -88,7 +89,7 @@ export function VisitHit() {
   useEffect(() => {
     if (once('pichea:visit')) send({ kind: 'visit' });
   }, []);
-  return null;
+  return <AcquisitionCapture />;
 }
 
 export function trackClick(id: string, kind = 'click') {

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Tx,LanguageToggle } from './I18n';
-import Icon from './Icon';
+import { T,Tx,LanguageToggle } from './I18n';
+import Icon, { type IconName } from './Icon';
 import CatIcon from './CatIcon';
 import type { Session } from '@/lib/auth';
 import './dash.css';
@@ -44,22 +44,30 @@ export function Chip({ status, label }: { status: string; label?: string }) {
 /** Accesos entre los paneles según el rol del usuario. */
 export function RoleChips({ s, active }: { s: Session; active: string }) {
   const items = [
-    { href: '/perfil', label: 'Mi cuenta', show: true },
-    { href: '/panel', label: 'Mi negocio', show: true },
-    { href: '/vender', label: 'Vendedor', show: true },
-    { href: '/admin', label: 'Admin', show: s.isAdmin },
-    { href: '/sistema', label: 'Sistema', show: s.isSys },
+    { href: '/perfil', label: 'Mi cuenta', icon: 'user', tone: 'blue', show: true },
+    { href: '/panel', label: 'Mi negocio', icon: 'grid', tone: 'mint', show: true },
+    { href: '/vender', label: 'Vendedor', icon: 'bag', tone: 'amber', show: true },
+    { href: '/admin', label: 'Admin', icon: 'check', tone: 'violet', show: s.isAdmin },
+    { href: '/sistema', label: 'Sistema', icon: 'sliders', tone: 'sky', show: s.isSys },
   ];
+  const allowed = items.filter((i) => i.show);
+  const links = allowed.map((i) => (
+    <Link key={i.href} href={i.href} className={active === i.href ? 'on' : ''} aria-current={active === i.href ? 'page' : undefined}>
+      <Tx text={i.label}/>
+    </Link>
+  ));
   return (
-    <div className="role-chips">
-      {items
-        .filter((i) => i.show)
-        .map((i) => (
-          <Link key={i.href} href={i.href} className={active === i.href ? 'on' : ''}>
-            <Tx text={i.label}/>
+    <>
+      <div className="role-chips dashboard-desktop-panels">{links}</div>
+      <nav className="dashboard-mobile-panels" aria-label="Cambiar panel">
+        <span className="dashboard-mobile-panels-title"><T es="Mis paneles" en="My dashboards" /></span>
+        <div>{allowed.map(i => (
+          <Link key={i.href} href={i.href} prefetch={false} data-tone={i.tone} aria-current={active === i.href ? 'page' : undefined}>
+            <span className="dashboard-role-icon" aria-hidden="true"><Icon name={i.icon as IconName} size={18} /></span><Tx text={i.label} />
           </Link>
-        ))}
-    </div>
+        ))}</div>
+      </nav>
+    </>
   );
 }
 
@@ -70,16 +78,18 @@ export function DashHero({
   active,
   action,
   back,
+  compactMobile,
 }: {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   s?: Session;
   active?: string;
   action?: ReactNode;
   back?: string;
+  compactMobile?: boolean;
 }) {
   return (
-    <header className="dash-hero">
+    <header className={compactMobile ? "dash-hero admin-mobile-hero" : "dash-hero"}>
       <div className="row between">
         <div className="row gap-12" style={{ minWidth: 0 }}>
           {back && (
@@ -88,7 +98,7 @@ export function DashHero({
             </Link>
           )}
           <div style={{ minWidth: 0 }}>
-            <h1><Tx text={title}/></h1>
+            <h1>{typeof title === 'string' ? <Tx text={title}/> : title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
         </div>
@@ -105,35 +115,59 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
-  roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
-  busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
+  servicio: ['c','wrench'], restaurante: ['c','restaurant'], mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
+  busquedas: ['i', 'search'], importar: ['i', 'globe'], importer: ['c', 'briefcase'], 'social-ai': ['c', 'sparkles'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
 
-function TabIcon({ k }: { k: string }) {
+export function TabIcon({ k }: { k: string }) {
   const [kind, name] = TAB_ICONS[k] || ['i', 'grid'];
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean }) {
+export function DTabs({ base, tabs, tab, sub, desktopOnly }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; desktopOnly?: boolean }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
-  const links = (entries: DashboardTab[]) => entries.map((t) => (
-    <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={tab === t.key ? 'on' : ''} scroll={false} aria-current={tab === t.key ? 'page' : undefined}>
+  const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => {
+    const current = tab === t.key ? 'page' as const : undefined;
+    const className = current ? 'on' : '';
+    const content = <>
       {!sub && <TabIcon k={t.key} />}
       <span className="dt-l"><Tx text={t.label}/></span>
       {t.badge ? <em>{t.badge}</em> : null}
-    </Link>
-  ));
+    </>;
+    // Open these protected, dynamic reports as a fresh document even if the current dashboard router is stale.
+    if (base === '/admin' && t.key === 'estadisticas') {
+      return <a key={t.key} href="/admin/estadisticas" className={className} aria-current={current}>{content}</a>;
+    }
+    return <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={className} scroll={mobile} prefetch={mobile ? false : undefined} aria-current={current}>{content}</Link>;
+  });
+  const tones = ['blue','violet','mint','amber','sky'] as const;
+  const groupMarks: IconName[] = ['grid','star','pin','bag','sliders'];
+  const renderGroups = () => groups ? groups.map((group) => (
+    <div key={group.label} className="dt-group" role="group" aria-label={group.label}>
+      <span className="dt-group-title" aria-hidden="true"><Tx text={group.label}/></span>
+      <div className="dt-group-items">{links(group.tabs)}</div>
+    </div>
+  )) : links(tabs);
+  const navigationClass = sub ? 'dtabs dsub' : groups ? 'dtabs side dt-grouped' : 'dtabs side';
   return (
-    <nav className={sub ? 'dtabs dsub' : groups ? 'dtabs side dt-grouped' : 'dtabs side'} aria-label="Secciones">
-      {!sub && <span className="dt-head"><Tx text="Menú"/></span>}
-      {groups ? groups.map((group) => (
-        <div key={group.label} className="dt-group" role="group" aria-label={group.label}>
-          <span className="dt-group-title" aria-hidden="true"><Tx text={group.label}/></span>
-          <div className="dt-group-items">{links(group.tabs)}</div>
-        </div>
-      )) : links(tabs)}
-    </nav>
+    <>
+      <nav className={groups ? `${navigationClass} dashboard-desktop-nav` : navigationClass} aria-label="Secciones">
+        {!sub && <span className="dt-head"><Tx text="Menú"/></span>}
+        {renderGroups()}
+      </nav>
+      {groups && !desktopOnly && (
+        <nav className="dashboard-mobile-menu" aria-label="Secciones del panel">
+          <p><T es="Secciones" en="Sections" /></p>
+          {groups.map((group,i) => (
+            <details key={group.label} className="dashboard-mobile-section" data-tone={tones[i % tones.length]} open>
+              <summary><span className="dashboard-section-icon" aria-hidden="true"><Icon name={groupMarks[i % groupMarks.length]} size={17} /></span><Tx text={group.label} /></summary>
+              <div className="dt-group-items">{links(group.tabs, true)}</div>
+            </details>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }
 
@@ -291,15 +325,19 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'pagina', label: 'Mi página', href: '/panel/pagina' },
   { key: 'portafolio', label: 'Portafolio', href: '/panel/portafolio' },
   { key: 'facturas', label: 'Facturas', href: '/panel/facturas' },
+  ...(process.env.VERCEL_ENV === 'preview' ? [{ key:'impuestos', label:'Impuestos (prueba)', href:'/panel/impuestos' }] : []),
   { key: 'tienda', label: 'Tienda', href: '/panel/tienda' },
   { key: 'ofertas', label: 'Ofertas pagadas', href: '/panel/ofertas' },
   { key: 'cupones', label: 'Cupones' },
   { key: 'recursos', label: 'Recursos', href: '/panel/recursos' },
   { key: 'equipo', label: 'Equipo', href: '/panel/equipo' },
+  ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'Digital Business Cards', href:'/panel/connect' }] : []),
   { key: 'anuncios', label: 'Anuncios', href: '/panel/anuncios' },
   { key: 'resenas', label: 'Reseñas' },
   { key: 'reputacion', label: 'Centro de reputación', href: '/panel/reputacion' },
   { key: 'comunidad', label: 'Comunidad y turnos', href: '/panel/comunidad' },
+  { key: 'servicio', label: 'Servicio en campo', href: '/panel/servicio' },
+  { key: 'restaurante', label: 'Operación del restaurante', href: '/panel/restaurante' },
   { key: 'mesas', label: 'Plano de mesas', href: '/panel/mesas' },
   { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },
   { key: 'recompensas', label: 'Recompensas', href: '/panel/recompensas' },

@@ -1,0 +1,13 @@
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.card { min-width:0; border:1px solid var(--line,#dbe3f2); border-top:3px solid #2563eb; border-radius:16px; padding:13px 15px; background:#fff; color:var(--text,#152440); }
+.card[data-period="week"] { border-top-color:#7c3aed; }
+.card[data-period="all"] { border-top-color:#0891b2; }
+.card h3 { margin:0; font-size:16px; }
+.card p,.note { margin:3px 0 0; color:var(--muted,#465570); font-size:12px; }
+.card dl { margin:10px 0 0; }
+.card dl > div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:5px 0; border-top:1px solid var(--line,#dbe3f2); }
+.card dt { font-size:12px; }
+.card dd { margin:0; font-weight:800; font-variant-numeric:tabular-nums; }
+.note { margin-top:9px; }
+:global(html.dark) .card { background:#141414; }
+@media (max-width:800px) { .grid { grid-template-columns:1fr; } }

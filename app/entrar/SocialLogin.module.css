@@ -21,3 +21,10 @@
 .options .google, .options input { color: #151a23; background: white; border: 1px solid #c4c9d1; }
 .options .apple { color: white; background: black; border: 1px solid #737373; }
 .error { background: #fde2e4; color: #9b1c1c; border-radius: 12px; padding: 12px; font-weight: 600; }
+
+.providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.providers button:only-child { grid-column: 1 / -1; }
+.providers svg { flex-shrink: 0; }
+.providers button { padding-inline: 10px; line-height: 1.2; }
+@media (max-width: 440px) { .providers button { font-size: 14px; gap: 6px; } }
+@media (max-width: 350px) { .providers { grid-template-columns: minmax(0, 1fr); } }

@@ -13,9 +13,9 @@ export async function publicOffers(listingId: string): Promise<Offer[]> {
 }
 
 export const LEVELS = [
-  { min: 0, name: 'Bronce', perk: 'Gana puntos con cada compra, reserva y cupón.' },
-  { min: 100, name: 'Plata', perk: 'Eres cliente frecuente de Pichea. Sigue sumando para llegar a Oro.' },
-  { min: 500, name: 'Oro', perk: 'Estás entre los clientes más activos de Pichea.' },
+  { min: 0, name: 'Bronce', nameEn: 'Bronze', perk: 'Gana puntos con cada compra, reserva y cupón.', perkEn: 'Earn points with purchases, bookings and coupons.' },
+  { min: 100, name: 'Plata', nameEn: 'Silver', perk: 'Eres cliente frecuente de Pichea. Sigue sumando para llegar a Oro.', perkEn: 'You’re a Pichea regular. Keep earning points to reach Gold.' },
+  { min: 500, name: 'Oro', nameEn: 'Gold', perk: 'Estás entre los clientes más activos de Pichea.', perkEn: 'You’re one of Pichea’s most active customers.' },
 ];
 export function levelOf(points: number) {
   const i = LEVELS.reduce((k, l, j) => (points >= l.min ? j : k), 0);

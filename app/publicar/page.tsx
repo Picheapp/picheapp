@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import TopBar from '@/components/TopBar';
 import PublishForm from './PublishForm';
 import ListingForm from './ListingForm';
+import { AreaIcon } from './BusinessFormArea';
+import styles from './business-form-mobile.module.css';
 import { categories } from '@/lib/data';
 import { getUser } from '@/lib/supabase/server';
 import { hasSupabase } from '@/lib/supabase/env';
@@ -27,7 +29,7 @@ export default async function Publicar({
   const user = hasSupabase && !isMarket ? await getUser() : null;
 
   return (
-    <>
+    <div className={isMarket ? styles.normalPage : styles.page} data-pichea-light-mobile={isMarket ? undefined : ''}>
       <TopBar title="Publica en Pichea" />
       <section className="section" style={{ paddingBottom: 24 }}>
         {sp.error && ERRORS[sp.error] && (
@@ -41,8 +43,8 @@ export default async function Publicar({
         ) : (
           <>
             {hasSupabase && !isMarket && (
-              <div className="panel">
-                <h3>Crea tu cuenta y publica tú mismo</h3>
+              <div className={`panel ${styles.account}`}>
+                <h3><AreaIcon area="cuenta" />Crea tu cuenta y publica tú mismo</h3>
                 <p>Con una cuenta subes tus fotos, recibes reservas y manejas todo desde tu panel.</p>
                 <Link href="/entrar?next=/publicar" className="cta" style={{ height: 48, fontSize: 15 }}>
                   Entrar o crear cuenta
@@ -55,6 +57,6 @@ export default async function Publicar({
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

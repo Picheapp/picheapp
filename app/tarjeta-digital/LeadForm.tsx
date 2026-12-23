@@ -1,0 +1,27 @@
+'use client';
+import { useActionState, useEffect, useState } from 'react';
+import { requestCard } from '@/app/actions/connect-leads';
+import css from './tarjeta.module.css';
+
+export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; label: string }[]; whatsapp: string }) {
+  const [state, action, pending] = useActionState(requestCard, null);
+  const [source, setSource] = useState('');
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    setSource(['utm_source', 'utm_medium', 'utm_campaign'].map(k => p.get(k)).filter(Boolean).join(' / ').slice(0, 120));
+  }, []);
+  const v = state?.values ?? {};
+  if (state?.ok) return <div className={css.form} role="status"><h3>¡Listo!</h3><p>{state.message}</p><a className={css.secondary} href={whatsapp}>Escribir ahora por WhatsApp</a></div>;
+  return <form action={action} className={css.form}>
+    <label>Tu nombre<input name="name" defaultValue={v.name} autoComplete="name" maxLength={100} required /></label>
+    <label>Tu negocio<input name="business" defaultValue={v.business} autoComplete="organization" maxLength={120} required /></label>
+    <label>Teléfono o WhatsApp<input name="phone" defaultValue={v.phone} type="tel" autoComplete="tel" maxLength={40} placeholder="787-555-0102" required /></label>
+    <label>Email (opcional)<input name="email" defaultValue={v.email} type="email" autoComplete="email" maxLength={254} /></label>
+    <label>¿Cuántas tarjetas necesitas?<select name="plan" key={v.plan} defaultValue={v.plan ?? ''}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
+    <div className={css.trap} aria-hidden="true"><label>Sitio web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+    <input type="hidden" name="source" value={source} />
+    {state && <p role="alert" className={css.error}>{state.message}</p>}
+    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : 'Quiero mi tarjeta'}</button>
+    <p className={css.small}>Pichea usará estos datos para contactarte sobre tu tarjeta. No te cobramos nada al enviar. <a href="/privacidad">Privacidad</a></p>
+  </form>;
+}

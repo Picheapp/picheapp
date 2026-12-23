@@ -48,7 +48,10 @@ export default async function Evento({ params, searchParams }: { params: Promise
         <div style={{ aspectRatio: '16/9', background: '#F1E8FD', color: '#6B21A8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 900 }}>TIX</div>
       )}
       {error === 'agotado' && <Notice kind="err">No quedan suficientes boletos.</Notice>}
-      {e.status !== 'approved' && <Notice kind="err">Este evento está en revisión y todavía no es público.</Notice>}
+      {error === 'cantidad' && <Notice kind="err">Selecciona entre 1 y 10 boletos.</Notice>}
+      {error === 'precio' && <Notice kind="err">Cambió el precio. Verifica el nuevo precio antes de intentar otra vez.</Notice>}
+      {error === 'reserva' && <Notice kind="err">No se pudo reservar el boleto. Verifica la fecha y el tipo de boleto antes de intentar otra vez.</Notice>}
+      {e.status !== 'approved' && <Notice kind="err">{e.status === 'cancelled' ? 'Esta fecha fue cancelada.' : 'Esta fecha aún no está publicada.'}</Notice>}
       <section className="section" style={{ paddingBottom: 28 }}>
         <span style={{ color: '#F52235', fontWeight: 800, fontSize: 14, textTransform: 'capitalize' }}>{ftime(e.starts_at)}</span>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{e.title}</h1>
@@ -67,13 +70,14 @@ export default async function Evento({ params, searchParams }: { params: Promise
             e.status === 'approved' && (
               <form action={buyTicket} className="row gap-8">
                 <input type="hidden" name="event_id" value={id} />
+                {types.length === 0 && <input type="hidden" name="quoted_price" value={String(Number(e.price))} />}
                 {types.length > 0 && (
                   <div className="field" style={{ flex: 1 }}>
                     <select name="ticket_type" aria-label="Tipo de boleto" required>
                       {types.map((t) => {
                         const out = t.capacity !== null && (soldBy[t.id] || 0) >= t.capacity;
                         return (
-                          <option key={t.id} value={t.id} disabled={out}>
+                          <option key={t.id} value={`${t.id}:${Number(t.price)}`} disabled={out}>
                             {t.name} · {Number(t.price) > 0 ? money(t.price) : 'Gratis'}
                             {out ? ' (agotado)' : ''}
                           </option>
@@ -86,7 +90,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
                   <input name="qty" type="number" min={1} max={10} defaultValue={1} aria-label="Cantidad" />
                 </div>
                 <button className="cta" type="submit" style={{ height: 52, fontSize: 15 }}>
-                  {paid ? (hasStripe() ? 'Comprar boletos' : 'Reservar (pago en la entrada)') : 'Reservar gratis'}
+                  {types.some((t) => Number(t.price) > 0) && types.some((t) => Number(t.price) === 0) ? 'Obtener boletos' : paid ? (hasStripe() ? 'Comprar boletos' : 'Reservar (pago en la entrada)') : 'Reservar gratis'}
                 </button>
               </form>
             )

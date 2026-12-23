@@ -2,7 +2,10 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { noAdsHere } from './PageBanner';
+import { onlyOwn } from '@/lib/banner-promo';
+import { noAdsHere as blocked } from './PageBanner';
+
+const noAdsHere = (path: string) => blocked(path) || onlyOwn(path);
 
 export type SlotAd = { id: string; headline: string; sub: string | null; name: string; img: string | null; href: string; cta: string };
 

@@ -2,7 +2,9 @@ import { T,Tx } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
-import CatIcon from '@/components/CatIcon';
+import { publicUrl } from '@/lib/public-sections';
+import PublicSectionLinks from '@/components/PublicSectionLinks';
+import HomeShortcuts from '@/components/HomeShortcuts';
 import NearYou from '@/components/NearYou';
 import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
@@ -20,6 +22,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import TvSlider from '@/components/TvSlider';
 import { getTvVideos } from '@/lib/tv';
 import NewsCard from '@/components/NewsCard';
+import NewsSlider from '@/components/NewsSlider';
 import { getPosts } from '@/lib/news';
 import HomeToday from '@/components/HomeToday';
 import HomeNearbyOffers from '@/components/HomeNearbyOffers';
@@ -32,6 +35,11 @@ import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend'
 import PushPrompt from '@/components/PushPrompt';
 
 export const revalidate = 60;
+export const metadata = {
+  title: 'Pichea: negocios, restaurantes y eventos en Puerto Rico',
+  description: 'Descubre dónde comer, qué hacer y qué negocios hay cerca de ti en Puerto Rico. Explora alquileres, servicios, ofertas y eventos con Pichea.',
+  alternates: { canonical: publicUrl('/') },
+};
 
 const ROWS = [
   { title: 'Dónde comer', cats: ['restaurantes'] },
@@ -73,6 +81,13 @@ export default async function Home() {
   }
   const main = categories.filter((c) => c.section === 'principal');
   const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
+  // Premium: hasta 3 negocios con foto en el banner del inicio, en orden distinto cada hora.
+  const hourSeed = Math.floor(Date.now() / 36e5);
+  const premiumHero = listings
+    .filter((l) => l.plan === 'premium' && l.photo_url)
+    .sort((a, b) => ((a.id.length * 31 + hourSeed) % 7) - ((b.id.length * 31 + hourSeed) % 7))
+    .slice(0, 3)
+    .map((l) => ({ id: l.id, kicker: l.name.toUpperCase(), title: l.about ? l.about.slice(0, 70) : `${l.type} en ${l.town}`, cta: 'Ver negocio', href: `/negocio/${encodeURIComponent(l.id)}`, img: l.photo_url as string }));
   const seenPick = new Set(promoted.map((l) => l.id));
   const picks = [...promoted, ...listings.filter((l) => l.featured && !seenPick.has(l.id))].slice(0, 12);
 
@@ -114,7 +129,10 @@ export default async function Home() {
       <header className="home-top">
         <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
-          <HeroSlider ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))} />
+          <HeroSlider
+            ads={heroAds.filter((a) => a.image_url || a.photo).map((a) => ({ id: a.id, kicker: a.name.toUpperCase(), title: a.headline, cta: CTA_LABEL[a.cta] || 'Ver más', href: adHref(a), img: (a.image_url || a.photo) as string }))}
+            premium={premiumHero}
+          />
         </div>
         <nav className="hq-row" aria-label="Accesos rápidos">
           <Link href="/asistente" className="ai-pill">
@@ -157,46 +175,20 @@ export default async function Home() {
 
       <HomeWeather />
 
-      <section className="section">
-        <div className="hub">
-          <Link href="/radar"><i style={{background:"#EDF2F7",color:"#365775"}}><Icon name="pin" size={22}/></i><b>Pichea Radar</b><span><T es="Descubre qué hacer" en="Discover things to do"/></span></Link>
-          <Link href="/trip"><i style={{background:"#E4F2E7",color:"#1E6B3E"}}><CatIcon name="book" size={22}/></i><b>Pichea Trip</b><span><T es="Planifica tus salidas" en="Plan your outings"/></span></Link>
-          <Link href="/perfil/calendario"><i style={{background:"#F1E8FD",color:"#6B21A8"}}><CatIcon name="ticket" size={22}/></i><b><T es="Calendario" en="Calendar"/></b><span><T es="Tus citas y eventos" en="Your bookings & events"/></span></Link>
-          <Link href="/perfil/alertas"><i style={{background:"#FFF4D6",color:"#8A5A00"}}><Icon name="bell" size={22}/></i><b><T es="Alertas" en="Alerts"/></b><span><T es="No te pierdas nada" en="Never miss an update"/></span></Link>
-          <Link href="/mapa">
-            <i style={{ background: '#FFF4D6', color: '#8A5A00' }}>
-              <Icon name="pin" size={22} />
-            </i>
-            <b><Tx text="Mapa"/></b>
-            <span><T es="Negocios cerca de ti" en="Businesses near you"/></span>
-          </Link>
-          <Link href="/tareas">
-            <i style={{ background: '#E4F2E7', color: '#1E6B3E' }}>
-              <CatIcon name="wrench" size={22} />
-            </i>
-            <b><Tx text="Servicios"/></b>
-            <span><T es="Pide cotizaciones gratis" en="Request free quotes"/></span>
-          </Link>
-          <Link href="/eventos">
-            <i style={{ background: '#F1E8FD', color: '#6B21A8' }}>
-              <CatIcon name="ticket" size={22} />
-            </i>
-            <b><Tx text="Eventos"/></b>
-            <span><T es="Boletos con QR" en="QR tickets"/></span>
-          </Link>
-          <Link href="/clasificados">
-            <i style={{ background: '#E0F4FA', color: '#0F6E8C' }}>
-              <CatIcon name="percent" size={22} />
-            </i>
-            <b><Tx text="Clasificados"/></b>
-            <span><T es="Compra y vende" en="Buy and sell"/></span>
-          </Link>
-        </div>
-      </section>
+      <HomeShortcuts eventsEnabled={eventsEnabled} />
 
       {renderListingRow(ROWS[0]) ?? (
         <section className="section">
           <div className="section-title"><h2><Tx text="Dónde comer"/></h2><Link href="/explorar/restaurantes"><Tx text="Ver todos"/></Link></div>
+        </section>
+      )}
+      {news.posts.length > 0 && (
+        <section className="section home-news">
+          <NewsSlider>
+            {news.posts.map((p) => (
+              <NewsCard key={p.id} p={p} />
+            ))}
+          </NewsSlider>
         </section>
       )}
       {st.feature_events !== 'off' && <HomeEvents events={events} />}
@@ -226,19 +218,7 @@ export default async function Home() {
       <HomeToday plans={plans} day={day} />
       <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
 
-      {news.posts.length > 0 && (
-        <section className="section">
-          <div className="section-title">
-            <h2><Tx text="Noticias de Puerto Rico"/></h2>
-            <Link href="/noticias"><Tx text="Ver todas"/></Link>
-          </div>
-          <div className="hscroll">
-            {news.posts.map((p) => (
-              <NewsCard key={p.id} p={p} />
-            ))}
-          </div>
-        </section>
-      )}
+      <PublicSectionLinks eventsEnabled={eventsEnabled} />
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">
