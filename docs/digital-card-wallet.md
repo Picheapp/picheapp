@@ -11,6 +11,6 @@ Esta integración no usa las claves .p8 de Sign in with Apple, APNs ni App Store
 
 **Nota sobre Preview:** `PICHEA_CONNECT_ENABLED` solo está en Producción, así que en Preview las tarjetas no abren y no se puede probar el pase. Para probar ahí, activa también esa variable en Preview.
 
-**Pase:** muestra nombre, puesto, negocio, teléfono y email; el reverso lleva WhatsApp y los enlaces. El QR usa el enlace fijo `/connect/c/<id>`. En la app de iPhone el botón abre Safari (`components/WalletLink.tsx`), porque el visor de la app no puede abrir pases.
+**Pase:** diseño negro con franja azul y la X (`lib/wallet-strip.tsx` dibuja la franja con el nombre y el puesto; `lib/wallet-images.ts` tiene el logo). Al frente van negocio, teléfono y email. El reverso lleva enlaces que se tocan, porque Apple no permite botones propios al frente. El QR usa el enlace fijo `/connect/c/<id>`. En la app de iPhone el botón abre Safari (`components/WalletLink.tsx`).
 
 [Apple: Building a Pass](https://developer.apple.com/documentation/walletpasses/building-a-pass) · [Apple: Register a pass type ID](https://developer.apple.com/help/account/identifiers/register-a-pass-type-id)
