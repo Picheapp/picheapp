@@ -9,7 +9,7 @@ import css from './tarjeta.module.css';
 
 export const revalidate = 300;
 const title = 'Tarjeta digital para tu negocio | PICHEA Connect';
-const description = 'Tu tarjeta de presentación en el celular, con tu logo, WhatsApp, citas, código QR y Apple Wallet. Para negocios en Puerto Rico.';
+const description = 'Una tarjeta digital para tu negocio en Puerto Rico. Reúne tu WhatsApp, citas, redes y menú en un enlace que puedes compartir con un código QR.';
 export const metadata: Metadata = {
   title, description, alternates: { canonical: publicUrl('/tarjeta-digital') },
   openGraph: { title, description, url: publicUrl('/tarjeta-digital'), type: 'website', images: [{ url: publicUrl('/tarjeta-digital/portada.jpg'), width: 1200, height: 630, alt: 'Tarjeta digital de PICHEA Connect' }] },
@@ -41,16 +41,18 @@ export default async function TarjetaDigital() {
   const whatsapp = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent('Hola, quiero una tarjeta digital para mi negocio.');
   return <div className={css.page}>
     <section className={css.hero}><div className={css.inner}><Demo google={google}>
+      <span className={css.eyebrow}>PICHEA CONNECT · TARJETA DIGITAL</span>
       <h1>Tu negocio completo en un solo enlace</h1>
-      <p>Tarjeta digital con tus fotos, tu WhatsApp, tus citas y tus redes. La compartes con un código QR.</p>
-      <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a></div>
+      <p>Deja que tus clientes vean tu menú, te escriban por WhatsApp y pidan una cita desde la misma tarjeta. Compártela por enlace o con tu código QR.</p>
+      <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#ejemplo">Probar una tarjeta</a></div>
+      <ul className={css.benefits} aria-label="Lo que puedes compartir"><li>WhatsApp</li><li>Citas</li><li>Menú y enlaces</li><li>Código QR</li></ul>
       {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes</p>}
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
-      <div><h2>Mírala funcionando</h2><p>En 37 segundos: cómo la abre tu cliente, cómo pide una cita y cómo la cambias tú.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
+      <div><span className={css.eyebrow}>DEL QR A LA CITA</span><h2>Mira cómo se usa</h2><p>Así la abre tu cliente, te escribe y pide una cita. También verás cómo cambiar tus enlaces desde el panel.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p><div className={css.actions}><a className={css.outlineLight} href="#ejemplo">Abrir el ejemplo interactivo</a></div></div>
       <video controls playsInline preload="none" poster={img('video.jpg')} width={1080} height={1920}><source src={img('demo.mp4')} type="video/mp4" /><track kind="captions" srcLang="es" label="Español" src={img('demo.vtt')} /></video>
     </div></section>
-    <div className={css.rows}>{rows(google).map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>
+    <div className={css.rows}>{rows(google).map((r, i) => <section key={r.image} className={css.row} aria-labelledby={'feature-' + i}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><span className={css.eyebrow}>{['CITAS', 'ENLACES RÁPIDOS', 'TU MARCA', 'CARTERA DIGITAL'][i]}</span><h2 id={'feature-' + i}>{r.title}</h2><p>{r.text}</p>{r.image === 'wallet.webp' && <p className={css.small}>Vista de ejemplo en Apple Wallet.</p>}</div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
       <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p></li>)}</ul></section>}

@@ -17,12 +17,16 @@ export default function Demo({ children, google = false }: { children: React.Rea
   const [name, setName] = useState(''), [color, setColor] = useState(sample.color), [background, setBack] = useState<ProfileData['background']>('light');
   const mine = name.trim(), card = useMemo<CardData>(() => ({ ...sample, color, google: google ? '#' : null, company: mine || sample.company, profile: { ...sample.profile, background } }), [mine, color, background, google]);
   return <>
-    <div className={css.copy}>{children}
-      <div className={css.try}><label>Pruébala con tu negocio<input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Nombre de tu negocio" /></label>
+    <div className={css.copy}>{children}<p><a className={css.videoJump} href="#video">Ver cómo funciona en video ↓</a></p></div>
+    <div className={css.stage} id="ejemplo" aria-labelledby="titulo-ejemplo">
+      <div className={css.stageHeading}><span className={css.eyebrow}>EJEMPLO INTERACTIVO</span><h2 id="titulo-ejemplo">Café La Ceiba</h2><p>Desliza la tarjeta y prueba el calendario de citas.</p></div>
+      <div className={css.phone}><div className={css.screen} tabIndex={0} role="region" aria-label="Vista previa interactiva de la tarjeta"><CardView card={card} demo /></div></div>
+      <p className={css.small}>Ana y Café La Ceiba son ficticios. La prueba no envía datos ni crea citas.</p>
+      <details className={css.customize}><summary>Probar con el nombre y color de mi negocio</summary>
+        <div className={css.try}><label>Nombre de tu negocio<input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Escribe el nombre" /></label>
         <div className={css.swatches} role="group" aria-label="Color">{colors.map(([c, label]) => <button key={c} type="button" style={{ background: c }} aria-label={label} aria-pressed={color === c} onClick={() => setColor(c)} />)}</div>
         <div className={css.backs} role="group" aria-label="Fondo">{backs.map(([v, label]) => <button key={v} type="button" aria-pressed={background === v} onClick={() => setBack(v)}>{label}</button>)}</div></div>
+      </details>
     </div>
-    <div className={css.stage}><div className={css.phone}><div className={css.screen} tabIndex={0} role="region" aria-label="Demo de la tarjeta"><CardView card={card} demo /></div></div>
-      <p className={css.small}>Demo real: baja, toca y escoge una cita. Ana y Café La Ceiba son un ejemplo, y nada se envía.</p></div>
   </>;
 }
