@@ -1,0 +1,42 @@
+.page { display:grid; gap:24px; margin:16px auto 36px; width:min(calc(100% - 32px),1120px); min-width:0; }
+.hero { display:grid; gap:24px; padding:clamp(22px,5vw,54px); border-radius:20px; background:radial-gradient(ellipse at 92% 2%,#523283,transparent 60%),linear-gradient(120deg,#101b32,#152d55 77%); color:#fff; }
+.heroText { display:grid; gap:10px; }
+.heroText p { margin:0; max-width:55ch; line-height:1.5; color:#e1eaff; }
+.heroText p:first-child { font-weight:850; letter-spacing:.12em; font-size:12px; color:#c5dbff; }
+.heroText h1 { font-size:clamp(2rem,6vw,3.8rem); letter-spacing:-.04em; line-height:1.05; margin:0; color:#fff; }
+.jump,.footer { display:flex; flex-wrap:wrap; gap:8px; }
+.jump a,.footer a { display:inline-flex; align-items:center; min-height:44px; border-radius:9px; padding:6px 11px; font-size:13px; font-weight:800; text-decoration:none; }
+.jump a { background:#eff5ff; color:#152d55; }
+.jump a:last-child { background:#ffe9e4; color:#7b2433; }
+.section { min-width:0; scroll-margin-top:104px; }
+.section h2 { margin:0 0 12px; font-size:clamp(20px,5vw,27px); }
+.intro { color:var(--muted); margin:0 0 12px; font-size:14px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+.card { display:grid; grid-template-rows:auto 1fr; min-width:0; border:1px solid var(--line); overflow:hidden; border-radius:16px; background:var(--card,#fff); }
+.cover { position:relative; overflow:hidden; display:grid; align-content:space-between; aspect-ratio:2.35; max-height:180px; min-height:105px; padding:15px; isolation:isolate; background:linear-gradient(125deg,#1e3e78,#4066b3); color:#fff; }
+.cover[data-kind="audio"] { background:linear-gradient(125deg,#512b7c,#7551a4); }
+.cover[data-kind="mencion"] { background:linear-gradient(125deg,#1b5c6b,#267d83); }
+.cover[data-kind="comunicado"] { background:linear-gradient(120deg,#752444,#ad3c4a); }
+.cover span { width:fit-content; border:1px solid #fff8; padding:3px 7px; border-radius:99px; font-size:11px; font-weight:750; }
+.coverTitle { font-size:clamp(19px,5vw,26px); letter-spacing:-.02em; line-height:1.1; font-weight:850; overflow-wrap:anywhere; }
+.cover svg { position:absolute; z-index:-1; right:17px; top:50%; transform:translateY(-45%); opacity:.22; width:52px; height:52px; }
+.body { padding:14px; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.body h3,.body p { margin:0; }
+.body h3 { font-size:17px; line-height:1.3; }
+.body p { font-size:13px; line-height:1.5; color:var(--muted); }
+.body .byline { font-size:12px; }
+.body a { display:inline-flex; align-items:center; gap:6px; min-height:44px; color:#1b488f; font-size:14px; font-weight:850; margin-top:auto; width:fit-content; }
+.footer { border-top:1px solid var(--line); padding-top:12px; }
+.footer a { background:var(--card,#fff); border:1px solid var(--line); color:var(--text); }
+:global(html.dark) .body a { color:#a8caff; }
+.grid[data-releases="false"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cover { aspect-ratio:2.15; max-height:none; }
+.cover[data-kind="video"] { background:#172749; }
+.coverPhoto { position:absolute; inset:0; z-index:-3; width:100%; height:100%; object-fit:cover; object-position:center; }
+.cover:has(.coverPhoto)::before { content:""; position:absolute; inset:0; z-index:-2; background:linear-gradient(90deg,#0c152bc4,transparent 74%),linear-gradient(0deg,#080e22a6,transparent 45%); }
+.cover .coverLabel { background:#142140ec; }
+.coverBrand { width:fit-content; max-width:100%; display:flex; align-items:center; }
+.outletLogo { display:block; width:auto; height:48px; max-width:min(178px,100%); object-fit:contain; background:#fff; padding:8px 10px; border-radius:8px; box-shadow:0 2px 12px #0a163048; }
+.cover[data-kind="audio"] .outletLogo,.cover[data-kind="comunicado"] .outletLogo { width:58px; height:58px; padding:4px; }
+.photoCredit { position:absolute; bottom:5px; right:7px; font-size:10px; color:#fff; background:#101a2dd9; border-radius:3px; padding:2px 4px; }
+@media (max-width:600px) { .grid[data-releases="false"] { grid-template-columns:minmax(0,1fr); } }

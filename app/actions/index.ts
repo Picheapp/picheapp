@@ -1,5 +1,8 @@
 'use server';
 
+import { bookingErrorPath, bookingReturnPath } from '@/lib/branded-booking';
+import { acceptsPublicBookings } from '@/lib/public-booking';
+
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createAdminClient, createClient, getUser, isAdmin } from '@/lib/supabase/server';
@@ -8,6 +11,7 @@ import { getCategory } from '@/lib/data';
 import { addPoints, code as genCode, getSettings, notify } from '@/lib/auth';
 import { createCheckout, hasStripe } from '@/lib/stripe';
 import { importedBusyDays } from '@/lib/icalImport';
+import { isDate, resourceAvailable } from '@/lib/resource-schedule';
 import { addDays, fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
 import { weekOf } from '@/lib/hours';
 
@@ -114,31 +118,58 @@ export async function createListing(formData: FormData) {
 export async function createBooking(formData: FormData) {
   const listingId = str(formData, 'listing_id', 80);
   const date = str(formData, 'date', 10);
+  const returnPath = bookingReturnPath(listingId, formData.get('vista_reserva'));
   const supabase = await createClient();
   const user = await getUser();
   const admin = createAdminClient();
-  if (!supabase || !user || !admin) redirect(`/entrar?next=/negocio/${listingId}`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) redirect(`/negocio/${listingId}?error=fecha`);
+  if (!supabase || !user || !admin) redirect(`/entrar?next=${encodeURIComponent(returnPath)}`);
+  if (!isDate(date) || date < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) redirect(bookingErrorPath(returnPath, 'fecha'));
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours,services')
+    .select('status,bookable,owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours,services')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
+  if (!acceptsPublicBookings(l)) redirect(bookingErrorPath(returnPath, 'reservas-no-disponibles'));
   const mode = (l.booking_mode as BookingMode) || 'day';
 
   let time: string | null = null;
   let nights: number | null = null;
   let end_date: string | null = null;
   let amount: number | null = null;
+  let resource_id: string | null = null;
+  let resource_name: string | null = null;
+  const rid = str(formData, 'resource_id', 60);
+  if (rid && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(rid)) redirect(bookingErrorPath(returnPath,'recurso'));
 
   if (mode === 'slot') {
     time = str(formData, 'time', 5);
-    if (!makeSlots(l.open_hour, l.close_hour, l.slot_minutes).includes(time)) redirect(`/negocio/${listingId}?error=hora`);
-    const { count: nRes } = await admin.from('resources').select('id', { count: 'exact', head: true }).eq('listing_id', listingId).eq('active', true);
-    const { data: taken } = await admin.from('bookings').select('id').eq('listing_id', listingId).eq('date', date).eq('time', time).neq('status', 'cancelled').limit(50);
-    if (taken && taken.length >= Math.max(1, nRes || 0)) redirect(`/negocio/${listingId}?error=ocupado`);
+    if (!makeSlots(l.open_hour, l.close_hour, l.slot_minutes).includes(time)) redirect(bookingErrorPath(returnPath, 'hora'));
+    const [scheduled, existing] = await Promise.all([
+      admin.from('resources').select('id,name,booking_schedule').eq('listing_id',listingId).eq('active',true).order('sort').order('id'),
+      admin.from('bookings').select('resource_id').eq('listing_id',listingId).eq('date',date).eq('time',time).neq('status','cancelled'),
+    ]);
+    if (existing.error) redirect(bookingErrorPath(returnPath,'reserva'));
+    const scheduleColumnMissing = scheduled.error &&
+      ['42703','PGRST204'].includes(scheduled.error.code) &&
+      scheduled.error.message.includes('booking_schedule');
+    const legacy = scheduleColumnMissing
+      ? await admin.from('resources').select('id,name').eq('listing_id',listingId).eq('active',true).order('sort').order('id')
+      : null;
+    if ((scheduled.error && !legacy) || legacy?.error) redirect(bookingErrorPath(returnPath,'reserva'));
+    const active = legacy ? (legacy.data || []).map(r=>({...r, booking_schedule:null})) : scheduled.data || [];
+    const booked = existing.data || [];
+    const used=new Set(booked.map(b=>b.resource_id).filter(Boolean));
+    const eligible=active.filter(r=>resourceAvailable(r.booking_schedule,date,time!,l.slot_minutes));
+    const unassigned=booked.filter(b=>!b.resource_id).length;
+    const free=eligible.filter(r=>!used.has(r.id));
+    const selected=rid?free.find(r=>r.id===rid):free[0];
+    if (rid && !selected) redirect(bookingErrorPath(returnPath,'recurso'));
+    if (active.length ? free.length<=unassigned : booked.length>0) redirect(bookingErrorPath(returnPath,'ocupado'));
+    if (selected && (rid || active.some(r=>r.booking_schedule!=null))) {
+      resource_id=selected.id; resource_name=selected.name;
+    }
     amount = l.price_from ? Number(l.price_from) : null;
   } else if (mode === 'range') {
     nights = Math.max(1, Math.min(30, Number(formData.get('nights') || 1)));
@@ -151,7 +182,7 @@ export async function createBooking(formData: FormData) {
       .lt('date', end_date)
       .or(`end_date.gt.${date},and(end_date.is.null,date.gte.${date})`)
       .limit(1);
-    if (clash && clash.length) redirect(`/negocio/${listingId}?error=ocupado`);
+    if (clash && clash.length) redirect(bookingErrorPath(returnPath, 'ocupado'));
     amount = rangePrice(date, nights, l.price_day ? Number(l.price_day) : null, l.price_weekend ? Number(l.price_weekend) : null);
   } else {
     amount = l.price_from ? Number(l.price_from) : null;
@@ -162,8 +193,8 @@ export async function createBooking(formData: FormData) {
     const week = weekOf(l);
     if (week) {
       const span = nights ? Array.from({ length: nights }, (_, i) => addDays(date, i)) : [date];
-      if (span.some((d) => !week[new Date(`${d}T12:00:00Z`).getUTCDay()])) redirect(`/negocio/${listingId}?error=cerrado`);
-      if (time && !slotInHours(week[new Date(`${date}T12:00:00Z`).getUTCDay()], time, l.slot_minutes)) redirect(`/negocio/${listingId}?error=hora`);
+      if (span.some((d) => !week[new Date(`${d}T12:00:00Z`).getUTCDay()])) redirect(bookingErrorPath(returnPath, 'cerrado'));
+      if (time && !slotInHours(week[new Date(`${date}T12:00:00Z`).getUTCDay()], time, l.slot_minutes)) redirect(bookingErrorPath(returnPath, 'hora'));
     }
   }
 
@@ -171,7 +202,7 @@ export async function createBooking(formData: FormData) {
   if (mode !== 'slot' && l.ical_import) {
     const ext = await importedBusyDays(l.ical_import);
     const span = nights ? Array.from({ length: nights }, (_, i) => addDays(date, i)) : [date];
-    if (span.some((d) => ext.includes(d))) redirect(`/negocio/${listingId}?error=ocupado`);
+    if (span.some((d) => ext.includes(d))) redirect(bookingErrorPath(returnPath, 'ocupado'));
   }
 
   // Servicio escogido en el paso 1: su precio manda (citas y reservas por día).
@@ -185,35 +216,34 @@ export async function createBooking(formData: FormData) {
   const chosen = offered.filter((_, i) => formData.get(`extra_${i}`) === 'on');
   if (chosen.length) amount = Math.round(((amount || 0) + chosen.reduce((n, x) => n + Number(x.price || 0), 0)) * 100) / 100;
 
-  // Cupón
-  let coupon: string | null = str(formData, 'coupon', 30).toUpperCase() || null;
-  let discount: number | null = null;
-  if (coupon) {
-    const today = new Date().toISOString().slice(0, 10);
-    const { data: cp } = await admin.from('coupons').select('*').eq('listing_id', listingId).eq('code', coupon).eq('active', true).maybeSingle();
-    if (!cp || (cp.expires && cp.expires < today) || (cp.max_uses && cp.uses >= cp.max_uses)) redirect(`/negocio/${listingId}?error=cupon`);
-    if (amount) {
-      discount = Math.round(amount * cp.percent) / 100;
-      amount = Math.round((amount - discount) * 100) / 100;
-    }
-    await admin.from('coupons').update({ uses: cp.uses + 1 }).eq('id', cp.id);
-  } else coupon = null;
-
   // Recurso escogido (empleado, sala o equipo): no puede estar ocupado a esa hora/fecha.
-  let resource_id: string | null = null;
-  let resource_name: string | null = null;
-  const rid = str(formData, 'resource_id', 60);
-  if (rid) {
+  if (rid && mode !== 'slot') {
     const { data: rs } = await admin.from('resources').select('id,name').eq('id', rid).eq('listing_id', listingId).eq('active', true).maybeSingle();
-    if (rs) {
+    if (!rs) redirect(bookingErrorPath(returnPath,'recurso'));
+    {
       let q = admin.from('bookings').select('id').eq('resource_id', rs.id).eq('date', date).neq('status', 'cancelled');
       if (time) q = q.eq('time', time);
       const { data: clash } = await q.limit(1);
-      if (clash && clash.length) redirect(`/negocio/${listingId}?error=recurso#reservar`);
+      if (clash && clash.length) redirect(bookingErrorPath(returnPath, 'recurso'));
       resource_id = rs.id as string;
       resource_name = rs.name as string;
     }
   }
+
+  // Cupón
+  let coupon: string | null = str(formData, 'coupon', 30).toUpperCase() || null;
+  let discount: number | null = null;
+  let couponCounter: {id:string; uses:number} | null = null;
+  if (coupon) {
+    const today = new Date().toISOString().slice(0, 10);
+    const { data: cp } = await admin.from('coupons').select('*').eq('listing_id', listingId).eq('code', coupon).eq('active', true).maybeSingle();
+    if (!cp || (cp.expires && cp.expires < today) || (cp.max_uses && cp.uses >= cp.max_uses)) redirect(bookingErrorPath(returnPath, 'cupon'));
+    if (amount) {
+      discount = Math.round(amount * cp.percent) / 100;
+      amount = Math.round((amount - discount) * 100) / 100;
+    }
+    couponCounter={id:cp.id, uses:cp.uses};
+  } else coupon = null;
 
   const code = `R${genCode(7)}`;
   const noteIn = str(formData, 'note', 500);
@@ -236,8 +266,13 @@ export async function createBooking(formData: FormData) {
     note: (svc ? `Servicio: ${svc.name}${noteIn ? `. ${noteIn}` : ''}` : noteIn).slice(0, 600) || null,
   }).select('id').single();
   if (error) {
+    if (error.message === 'pichea_booking_capacity') redirect(bookingErrorPath(returnPath,'ocupado'));
+    if (error.message === 'pichea_booking_unavailable') redirect(bookingErrorPath(returnPath,'reservas-no-disponibles'));
     console.error('createBooking', error);
-    redirect(`/negocio/${listingId}?error=reserva`);
+    redirect(bookingErrorPath(returnPath, 'reserva'));
+  }
+  if (couponCounter) {
+    await admin.from('coupons').update({ uses: couponCounter.uses + 1 }).eq('id', couponCounter.id).eq('uses', couponCounter.uses);
   }
   const when = time ? `${date} ${fmtSlot(time)}` : nights ? `${date} (${nights} noche${nights > 1 ? 's' : ''})` : date;
   await notify(l.owner_id as string | null, `Nueva reserva: ${when} en ${l.name}`, '/panel?tab=reservas');
@@ -265,8 +300,8 @@ export async function setBookingStatus(formData: FormData) {
   if (!user || !admin) redirect('/entrar?next=/panel');
 
   // Solo el dueño del negocio (o el cliente cancelando la suya) puede cambiarla.
-  const { data: b } = await admin.from('bookings').select('id,user_id,listing_id,listings(owner_id)').eq('id', id).maybeSingle();
-  if (!b) return;
+  const { data: b } = await admin.from('bookings').select('id,user_id,listing_id,status,listings(owner_id)').eq('id', id).maybeSingle();
+  if (!b || b.status === status) return;
   const owner = (b as unknown as { listings: { owner_id: string | null } | null }).listings?.owner_id;
   let isOwner = owner === user.id;
   if (!isOwner && user.email) {
@@ -276,7 +311,12 @@ export async function setBookingStatus(formData: FormData) {
   const isCustomerCancel = b.user_id === user.id && status === 'cancelled';
   if (!isOwner && !isCustomerCancel && !isAdmin(user.email)) return;
 
-  await admin.from('bookings').update({ status }).eq('id', id);
+  const { data: saved, error: statusError } = await admin.from('bookings').update({ status }).eq('id', id).eq('status',b.status).select('id').maybeSingle();
+  if (statusError || !saved) {
+    // Do not notify or award points if capacity rejected a reopened appointment.
+    if (statusError) console.error('[booking] status not updated:', statusError.code);
+    return;
+  }
   if (isOwner && b.user_id !== user.id) {
     await notify(b.user_id as string, status === 'confirmed' ? '¡Tu reserva fue confirmada!' : 'Tu reserva fue cancelada por el negocio.', '/perfil?tab=reservas');
     if (status === 'confirmed') await addPoints(b.user_id as string, 20);
@@ -303,12 +343,4 @@ export async function adminUpdateListing(formData: FormData) {
   await admin.from('listings').update(patch).eq('id', id);
   revalidatePath('/admin');
   revalidatePath('/');
-}
-
-export async function deleteMyListing(formData: FormData) {
-  const supabase = await createClient();
-  const user = await getUser();
-  if (!supabase || !user) redirect('/entrar?next=/panel');
-  await supabase.from('listings').delete().eq('id', str(formData, 'id', 80)).eq('owner_id', user.id);
-  revalidatePath('/panel');
 }

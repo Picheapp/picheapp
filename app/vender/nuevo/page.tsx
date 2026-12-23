@@ -42,7 +42,7 @@ export default async function NuevoAnuncio({ searchParams }: { searchParams: Pro
           </div>
           <div className="field">
             <label htmlFor="description">Descripción</label>
-            <textarea id="description" name="description" rows={5} maxLength={3000} placeholder="Condición, millaje, detalles, cómo entregar…" />
+            <textarea id="description" name="description" rows={5} maxLength={3000} placeholder="Incluye condición y detalles. Para autos: Marca: Toyota y Año: 2019 (una línea por dato). Para propiedades: Cuartos: 3." />
           </div>
           <div className="field">
             <label htmlFor="foto">Foto (opcional, máx. 4 MB)</label>

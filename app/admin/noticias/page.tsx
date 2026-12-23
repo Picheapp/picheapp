@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, Chip, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import { db, fdate, requireAdmin } from '@/lib/auth';
@@ -89,7 +90,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
   return (
     <>
       <DashHero title="Noticias y blog" subtitle="El bot busca noticias de Puerto Rico; tú apruebas lo que sale" s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok === 'activado' && <Notice>Listo: noticias activadas.</Notice>}
       {sp.ok === '1' && <Notice>Cambios guardados.</Notice>}
       {sp.bot !== undefined && (
@@ -197,6 +198,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
           </Sec>
         </>
       )}
+      <PanelShortcuts base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

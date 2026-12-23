@@ -1,12 +1,12 @@
 export const agendaCategory = 'eventos-agenda';
 const eventColor = '#5B21B6';
 type TownPoint = (town: string) => [number, number] | null;
-type NativeEvent = { id: string; title: string; town: string; venue: string; starts_at: string; status: string };
+type NativeEvent = { id: string; title: string; town: string; venue: string; starts_at: string; status: string; photo_url?: string | null };
 type EditorialEvent = { slug: string; title: string; town: string; venue: string; startsAt: string; endsAt: string; date: string; time?: string };
 export type EventPin = {
   id: string; name: string; type: string; town: string; venue: string;
   lat: number; lng: number; cat: string; color: string; approximate: true;
-  kind: 'event'; href: string; when: string;
+  kind: 'event'; href: string; when: string; photo?: string | null;
 };
 
 const calendar = new Intl.DateTimeFormat('es-PR', {
@@ -15,20 +15,20 @@ const calendar = new Intl.DateTimeFormat('es-PR', {
 
 export function eventPins(native: NativeEvent[], editorial: EditorialEvent[], coords: TownPoint, now = Date.now()): EventPin[] {
   const pins = new Map<string, EventPin>();
-  function add(id: string, e: { title: string; town: string; venue: string }, href: string, when: string) {
+  function add(id: string, e: { title: string; town: string; venue: string }, href: string, when: string, photo?: string | null) {
     const point = coords(e.town);
     if (!point || pins.has(id)) return;
     const [lat, lng] = point;
     pins.set(id, {
       id, name: e.title, type: 'Evento', town: e.town, venue: e.venue,
-      lat, lng, cat: agendaCategory, color: eventColor, approximate: true, kind: 'event', href, when,
+      lat, lng, cat: agendaCategory, color: eventColor, approximate: true, kind: 'event', href, when, ...(photo ? {photo} : {}),
     });
   }
   for (const e of native) {
     const start = Date.parse(e.starts_at);
     if (e.status !== 'approved' || !Number.isFinite(start) || start < now ||
         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(e.id)) continue;
-    add(`event-native:${e.id}`, e, `/eventos/${e.id}`, calendar.format(start));
+    add(`event-native:${e.id}`, e, `/eventos/${e.id}`, calendar.format(start), e.photo_url);
   }
   for (const e of editorial) {
     const start = Date.parse(e.startsAt);

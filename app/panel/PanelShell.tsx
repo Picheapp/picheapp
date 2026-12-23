@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import Icon from '@/components/Icon';
@@ -34,10 +35,11 @@ export default function PanelShell({
           </Link>
         }
       />
-      <DTabs base="/panel" tab={tab} tabs={PANEL_TABS} />
+      <DTabs base="/panel" tab={tab} tabs={PANEL_TABS} desktopOnly />
       {ok && <Notice>{ok}</Notice>}
       {error && <Notice kind="err">{error}</Notice>}
       {empty ? <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica o reclama tu negocio primero.</Empty> : children}
+      <PanelShortcuts base="/panel" tab={tab} tabs={PANEL_TABS} />
     </>
   );
 }

@@ -1,0 +1,16 @@
+.formWrap { position: relative; }
+.formWrap .submit { width: auto; flex: 0 0 auto; font-weight: 750; padding-inline: 12px; min-height: 44px; }
+.suggestions { inset-inline: 0; position: absolute; top: calc(100% + 4px); z-index: 20; background: #fff; color: #101827; border: 1px solid #c1c8d3; border-radius: 14px; box-shadow: 0 12px 30px #08192a26; max-height: 54vh; overflow-y: auto; }
+.suggestions ul { margin: 0; padding: 4px; list-style: none; }
+.suggestions a { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 8px 12px; min-height: 44px; border-radius: 10px; }
+.suggestions a:hover, .suggestions a:focus-visible { background: #e9eff9; }
+.suggestions small { display: block; color: #46536a; }
+:global(html.dark) .suggestions { background: #181d27; color: #fff; border-color: #546275; }
+:global(html.dark) .suggestions small { color: #cbd5e1; }
+:global(html.dark) .suggestions a:hover, :global(html.dark) .suggestions a:focus-visible { background: #273347; }
+.filterTools, .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filterTools { margin-block: 5px 2px; }
+.filterTools form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filterTools select { min-height: 44px; max-width: 100%; color: inherit; }
+.tabs a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; text-decoration: none; }
+.sectionCards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }

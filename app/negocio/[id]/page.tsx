@@ -1,3 +1,7 @@
+import { listingPhotoCredit } from '@/lib/listing-photo-credit';
+import { businessTrialEnabled } from '@/lib/business-trial';
+import { businessBadges } from '@/lib/business-badges';
+import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
@@ -19,6 +23,9 @@ import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
 import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
+import BrandedBooking from './BrandedBooking';
+import { publicUrl } from '@/lib/public-sections';
+import ServiceCatalog from './ServiceCatalog';
 import FavButton from './FavButton';
 import Store from './Store';
 import AiSummary from './AiSummary';
@@ -35,18 +42,23 @@ import DealCard from '@/components/DealCard';
 import { activeAds, adHref } from '@/lib/ads';
 import { CTA_LABEL } from '@/lib/adFormats';
 import { getCommunity, reviewSignals, publicAuthors } from '@/lib/community';
-import Community, { ReportContent, CommunityNotice } from './Community';
+import Community, { CheckInBanner, ReportContent, CommunityNotice } from './Community';
 import ReviewMedia from './ReviewMedia';
 import { getReviewMedia } from '@/lib/review-media';
 import { voteHelpful } from '@/app/actions/community';
 import { TASK_CATS } from '@/lib/market';
 import styles from './community.module.css';
+import profile from './profile.module.css';
+import ProfileEssentials, { WhatsAppMark } from './ProfileEssentials';
+import { listingMap, listingWhatsApp } from '@/lib/business-profile';
+import { townCoords } from '@/lib/towns';
 
 export const revalidate = 60;
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{vista?:string}> }) {
   const { id } = await params;
   const l = await getListing(id);
+  if ((await searchParams).vista === 'reservas') return { title: l ? `Reservas · ${l.name}` : 'Reservas', robots: { index:false, follow:false }, alternates: { canonical: publicUrl(`/negocio/${encodeURIComponent(id)}`) } };
   return {
     title: l ? `${l.name} — ${l.type} en ${l.town} | Pichea` : 'Pichea',
     description: l?.about?.slice(0, 155),
@@ -72,9 +84,12 @@ function youtubeId(url: string | null | undefined) {
 
 type Review = { id: string; user_id: string; user_name: string | null; rating: number; body: string; reply: string | null; created_at: string; r_service: number | null; r_quality: number | null; r_price: number | null };
 
+import { commentSpamMessage } from '@/lib/public-comment-spam';
+
 const ERR: Record<string, string> = {
   fecha: 'Escoge una fecha válida.',
   reserva: 'No pudimos enviar la reserva. Intenta otra vez.',
+  'reservas-no-disponibles': 'Este negocio no está aceptando reservas por Pichea ahora mismo.',
   sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
   propio: 'No puedes reseñar tu propio negocio.',
   rating: 'Escoge de 1 a 5 estrellas.',
@@ -93,26 +108,37 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string }>;
+  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string; vista?: string }>;
 }) {
   const { id } = await params;
-  const { error, resena, reportado, comunidad } = await searchParams;
+  const { error, resena, reportado, comunidad, vista } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
+  const acceptsBookings = acceptsPublicBookings(l);
 
   const db = createAdminClient();
+  const branded = vista === 'reservas';
+  if (branded && (!acceptsBookings || !db || !(await businessTrialEnabled()))) notFound();
+  let availabilityReady = Boolean(db);
   let reviews: Review[] = [];
   let busy: string[] = [];
   const taken: Record<string, string[]> = {};
-  let resources: { id: string; name: string; kind: string }[] = [];
+  const bookedSlots: Record<string, (string|null)[]> = {};
+  let resourceSchedulesReady = false;
+  let resources: { id: string; name: string; kind: string; booking_schedule?: unknown }[] = [];
   let stories: StoryItem[] = [];
   let products: { id: string; name: string; price: number; stock: number | null; photo_url: string | null; description: string }[] = [];
   if (db) {
-    const [rs, pr] = await Promise.all([
-      db.from('resources').select('id,name,kind').eq('listing_id', id).eq('active', true).order('sort'),
+    const fetchResources=(select:string)=>db.from('resources').select(select).eq('listing_id', id).eq('active', true).order('sort').returns<typeof resources>();
+    const useSchedules=acceptsBookings && l.booking_mode==='slot';
+    const [initial, pr] = await Promise.all([
+      fetchResources(useSchedules?'id,name,kind,booking_schedule':'id,name,kind'),
       db.from('products').select('id,name,price,stock,photo_url,description').eq('listing_id', id).eq('active', true).order('created_at'),
     ]);
-    resources = (rs.data as typeof resources) || [];
+    resourceSchedulesReady=Boolean(useSchedules && !initial.error);
+    const rs=initial.error && useSchedules?await fetchResources('id,name,kind'):initial;
+    availabilityReady = availabilityReady && !rs.error;
+    resources = rs.data || [];
     const { data: sts } = await db.from('stories').select('id,url,kind,caption,listing_id').eq('listing_id', id).gt('expires_at', new Date().toISOString()).order('created_at');
     stories = (sts as StoryItem[]) || [];
     products = (pr.data as typeof products) || [];
@@ -121,16 +147,18 @@ export default async function BusinessPage({
     const today = new Date().toISOString().slice(0, 10);
     const [r, b] = await Promise.all([
       db.from('reviews').select('id,user_id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
-      l.bookable
-        ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
-        : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
+      acceptsBookings
+        ? db.from('bookings').select('date,end_date,time,status,resource_id').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
+        : Promise.resolve({ error: null, data: [] as { date: string; end_date: string | null; time: string | null; status: string; resource_id: string|null }[] }),
     ]);
+    availabilityReady = availabilityReady && !b.error;
     reviews = (r.data as Review[]) || [];
     const slotCount: Record<string, number> = {};
     const cap = Math.max(1, resources.length);
-    for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string }[]) || []) {
+    for (const x of (b.data as { date: string; end_date: string | null; time: string | null; status: string; resource_id: string|null }[]) || []) {
       if (x.time) {
         const k = `${x.date}|${x.time}`;
+        if(resourceSchedulesReady) (bookedSlots[k] ||= []).push(x.resource_id || null);
         slotCount[k] = (slotCount[k] || 0) + 1;
         if (slotCount[k] === cap) (taken[x.date] ||= []).push(x.time);
       }
@@ -139,8 +167,35 @@ export default async function BusinessPage({
         else busy.push(x.date);
       }
     }
-    if (l.bookable && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
+    if (acceptsBookings && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
     busy = [...new Set(busy)];
+  }
+  const settings = acceptsBookings ? await getSettings() : null;
+  const bookingDetails = {
+    id: l.id,
+    about: l.about,
+    address: l.address,
+    bg: l.bg,
+    bookable: Boolean(acceptsBookings),
+    website: l.website,
+    mode: (l.booking_mode as BookingMode) || 'day',
+    slotMinutes: l.slot_minutes,
+    openHour: l.open_hour,
+    closeHour: l.close_hour,
+    priceDay: l.price_day ? Number(l.price_day) : null,
+    priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
+    priceFrom: l.price_from ? Number(l.price_from) : null,
+    extras: l.extras || [],
+    weekHours: l.limit_to_hours ? weekOf(l) : null,
+    resources,
+    bookedSlots: resourceSchedulesReady && availabilityReady ? bookedSlots : undefined,
+    services: (l.services || []).slice(0, 30),
+    onlinePay: settings?.booking_online_pay === 'on' && hasStripe(),
+  };
+  if (branded) {
+    if (!availabilityReady) return <section className="section"><h1>Reservas · {l.name}</h1><p>Ahora mismo no se pudo confirmar la disponibilidad. Intenta de nuevo antes de enviar una solicitud.</p><Link href={`/negocio/${encodeURIComponent(l.id)}`}>Ver ficha del negocio</Link></section>;
+    return <BrandedBooking name={l.name} id={l.id} town={l.town} photo={l.photo_url} error={error ? ERR[error] : undefined}
+      props={{ listing:bookingDetails, showDetails:false, busy, taken }} />;
   }
   const [community, signals, authors] = await Promise.all([getCommunity(id), reviewSignals(id, reviews), publicAuthors(reviews.map(r=>r.user_id))]);
   const portfolioResult=db?await db.from("listing_portfolio").select("id,title,category,description,photo_url").eq("listing_id",id).order("created_at",{ascending:false}).limit(30):null;
@@ -163,15 +218,14 @@ export default async function BusinessPage({
   const taskCategory = TASK_CATS.find(c=>c.slug === (taskAliases[l.category] || l.category)) || (cat?.section==='servicios' ? TASK_CATS.find(c=>c.slug==='otros') : undefined);
   const week = weekOf(l);
   const phone = digits(l.phone);
-  const wa = digits(l.whatsapp) || phone;
-  const waText = encodeURIComponent(`Hola, te encontré en Pichea. Quisiera información sobre ${l.name}.`);
-  const mapsUrl =
-    l.lat && l.lng
-      ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
+  const whatsapp = listingWhatsApp(l.whatsapp, l.name);
+  const map = listingMap({ ...l, townCenter: townCoords(l.town) ?? (l.address ? townCoords(l.address) : null) });
+  const hasHours = Boolean(week || l.hours?.trim());
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
-  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
+  const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), settings ?? getSettings()]);
+
+  const photoCredit = l.photo_url ? listingPhotoCredit(l.photo_credit) : null;
 
   return (
     <div>
@@ -188,7 +242,7 @@ export default async function BusinessPage({
             image: img || undefined,
             telephone: l.phone || undefined,
             address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
-            geo: l.lat && l.lng ? { '@type': 'GeoCoordinates', latitude: l.lat, longitude: l.lng } : undefined,
+            geo: map?.exact ? { '@type': 'GeoCoordinates', latitude: map.exact[0], longitude: map.exact[1] } : undefined,
             openingHoursSpecification: week ? openingSpec(week) : undefined,
             aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
           }).replace(/</g, '\\u003c'),
@@ -211,16 +265,18 @@ export default async function BusinessPage({
         </div>
       </div>
 
-      <div className={`biz-sheet ${styles.profileSheet}`}>
+      <div className={`biz-sheet ${styles.profileSheet} ${profile.sheet}`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="kind">
             {l.type}
-            {l.plan && l.plan !== 'free' ? ' · ⭐ Recomendado' : ''}
           </span>
           <h1>
             {l.name}
             {l.verified ? <VBadge /> : null}
           </h1>
+          {businessBadges(l, hasHours).includes('Perfil reclamado') && (
+            <span className="meta">Perfil reclamado · El negocio administra esta ficha</span>
+          )}
           {reviews.length > 0 && (
             <a href="#resenas" className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
               <Stars n={avg} /> {avg.toFixed(1)} · {reviews.length} reseña{reviews.length === 1 ? '' : 's'}
@@ -234,62 +290,40 @@ export default async function BusinessPage({
           {week ? <OpenBadge week={week} /> : null}
         </div>
 
-        <nav className={styles.sectionNav} aria-label="Secciones del negocio">
+        {(whatsapp || phone || l.owner_id || web || map || acceptsBookings) && (
+          <div id="contacto" className={profile.actions} aria-label="Contactar al negocio">
+            {acceptsBookings && <a className={profile.reserve} data-track="booking" href="#informacion">Reservar ahora</a>}
+            {whatsapp && (
+              <a className={profile.whatsapp} href={whatsapp} target="_blank" rel="noopener noreferrer">
+                <WhatsAppMark /> WhatsApp
+              </a>
+            )}
+            {phone && <a href={`tel:+${phone}`}><Icon name="phone" size={19} /> Llamar</a>}
+            {l.owner_id && (
+              <form action={startConversation}>
+                <input type="hidden" name="kind" value="listing" />
+                <input type="hidden" name="ref" value={l.id} />
+                <button type="submit"><Icon name="chat" size={19} /> Chat en Pichea</button>
+              </form>
+            )}
+            {web && <a href={web} target="_blank" rel="noopener noreferrer"><Icon name="globe" size={19} /> Sitio web</a>}
+            {map && <a href="#ubicacion"><Icon name="pin" size={19} /> Ubicación</a>}
+          </div>
+        )}
+        <nav className={`${styles.sectionNav} ${profile.nav}`} aria-label="Secciones del negocio">
           <a href="#informacion">Información</a>
-          {community.ready && <a href="#comunidad">Mis lugares</a>}
-          {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
-          {portfolio.length>0&&<a href="#portafolio">Portafolio</a>}
+          {hasHours && <a href="#horario">Horario</a>}
+          {map && <a href="#ubicacion">Mapa</a>}
+          {products.length > 0 && <a href="#tienda">Productos</a>}
+          {(offers.length > 0 || deals.length > 0) && <a href="#ofertas">Ofertas</a>}
+          {portfolio.length > 0 && <a href="#portafolio">Portafolio</a>}
           <a href="#resenas">Reseñas</a>
+          {community.ready && <a href="#colecciones">Mis lugares</a>}
+          {community.ready && community.waitlistEnabled && <a href="#espera">Lista de espera</a>}
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
-        <div className="qacts">
-          <a className="qact" href={phone ? `tel:+${phone}` : `/reclamar/${l.id}`}>
-            <span>
-              <Icon name="phone" size={20} />
-            </span>
-            Llamar
-          </a>
-          {l.owner_id ? (
-            <form action={startConversation} style={{ display: 'contents' }}>
-              <input type="hidden" name="kind" value="listing" />
-              <input type="hidden" name="ref" value={l.id} />
-              <button className="qact" type="submit">
-                <span>
-                  <Icon name="chat" size={20} />
-                </span>
-                Mensaje
-              </button>
-            </form>
-          ) : (
-            <a className="qact" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener">
-              <span>
-                <Icon name="chat" size={20} />
-              </span>
-              Mensaje
-            </a>
-          )}
-          {web ? (
-            <a className="qact" href={web} target="_blank" rel="noopener">
-              <span>
-                <Icon name="globe" size={20} />
-              </span>
-              Web
-            </a>
-          ) : (
-            <span className="qact off" aria-disabled="true">
-              <span>
-                <Icon name="globe" size={20} />
-              </span>
-              Web
-            </span>
-          )}
-          <a className="qact" href={mapsUrl} target="_blank" rel="noopener">
-            <span>
-              <Icon name="route" size={20} />
-            </span>
-            Cómo llegar
-          </a>
-        </div>
+        <ProfileEssentials name={l.name} town={l.town} address={l.address} week={week} hours={l.hours?.trim() || null} map={map} />
+        <CheckInBanner id={l.id} data={community} code={comunidad}/>
 
         <div className="stats">
           {l.verified ? (
@@ -306,12 +340,12 @@ export default async function BusinessPage({
             </div>
           )}
           <div className="stat" style={{ background: '#EEF3F9' }}>
-            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : wa ? 'WhatsApp' : 'Contacto'}</b>
-            <span>{l.owner_id ? 'en la app' : wa ? 'responde directo' : 'en Pichea'}</span>
+            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : whatsapp ? 'WhatsApp' : 'Contacto'}</b>
+            <span>{l.owner_id ? 'en la app' : whatsapp ? 'contacto directo' : 'en Pichea'}</span>
           </div>
           <div className="stat" style={{ background: '#FFF4D6' }}>
-            <b style={{ color: '#8A5A00' }}>{l.bookable ? 'Reservas' : `${reviews.length} reseñas`}</b>
-            <span>{l.bookable ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
+            <b style={{ color: '#8A5A00' }}>{acceptsBookings ? 'Reservas' : `${reviews.length} reseñas`}</b>
+            <span>{acceptsBookings ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
           </div>
         </div>
 
@@ -322,9 +356,9 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {l.photo_url && l.photo_credit && (
+        {photoCredit && (
           <span className="credit">
-            Foto: <a href={l.photo_credit} target="_blank" rel="noopener">Wikimedia Commons</a> (licencia libre). <Link href="/creditos">Créditos</Link>
+            Foto: {photoCredit.href ? <a href={photoCredit.href} target="_blank" rel="noopener noreferrer">{photoCredit.label}</a> : photoCredit.label}{photoCredit.license && photoCredit.licenseUrl && <> · <a href={photoCredit.licenseUrl} target="_blank" rel="noopener noreferrer">{photoCredit.license}</a></>}. <Link href="/creditos">Créditos</Link>
           </span>
         )}
 
@@ -353,37 +387,22 @@ export default async function BusinessPage({
         )}
 
         <div id="informacion" style={{scrollMarginTop:90}}>
-        <BusinessTabs
-          listing={{
-            id: l.id,
-            about: l.about,
-            address: l.address,
-            bg: l.bg,
-            bookable: Boolean(l.bookable),
-            hours: l.hours,
-            week,
-            website: l.website,
-            mode: (l.booking_mode as BookingMode) || 'day',
-            slotMinutes: l.slot_minutes,
-            openHour: l.open_hour,
-            closeHour: l.close_hour,
-            priceDay: l.price_day ? Number(l.price_day) : null,
-            priceWeekend: l.price_weekend ? Number(l.price_weekend) : null,
-            priceFrom: l.price_from ? Number(l.price_from) : null,
-            extras: l.extras || [],
-            weekHours: l.limit_to_hours ? weekOf(l) : null,
-            resources,
-            services: (l.services || []).slice(0, 30),
-            onlinePay: st.booking_online_pay === 'on' && hasStripe(),
-          }}
+        {acceptsBookings ? <BusinessTabs
+          listing={bookingDetails}
+          showDetails={false}
           busy={busy}
           taken={taken}
-        />
+        /> : <div className="info">{l.about || 'Este negocio todavía no ha añadido su descripción.'}</div>}
         </div>
 
+        {products.length > 0 && <Store listingId={l.id} products={products} menu={l.category === 'restaurantes'} />}
+
         {(offers.length > 0 || deals.length > 0) && (
-          <div id="ofertas" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Ofertas</span>
+          <section id="ofertas" className={`${profile.block} ${profile.offers}`} aria-labelledby="listing-offers">
+            <div className={profile.blockHead}>
+              <span className={profile.blockIcon}><Icon name="star" size={22} /></span>
+              <div><h2 id="listing-offers">Ofertas</h2><p>Promociones disponibles</p></div>
+            </div>
             <div className="hscroll" style={{ gap: 10 }}>
               {deals.map((d) => (
                 <DealCard key={d.id} d={d} showBiz={false} />
@@ -401,7 +420,7 @@ export default async function BusinessPage({
                 </form>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {stories.length > 0 && (
@@ -411,22 +430,7 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {(l.services ?? []).length > 0 && (
-          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
-            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
-              {(l.services ?? []).map((sv, i) => (
-                <div key={i} className="svc">
-                  <div style={{ minWidth: 0 }}>
-                    <b>{sv.name}</b>
-                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
-                  </div>
-                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ServiceCatalog services={l.services || []} menu={l.category === 'restaurantes' && products.length === 0} bookable={Boolean(acceptsBookings)} />
 
         {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
@@ -462,8 +466,6 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
-
         {yt && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <span style={{ fontSize: 16, fontWeight: 800 }}>Pichea TV</span>
@@ -497,15 +499,15 @@ export default async function BusinessPage({
           </div>
         ))}
 
-        {taskCategory && <div className={styles.quoteCallout}>
+        {taskCategory && <div id="cotizar" className={styles.quoteCallout}>
           <div><h3>¿Necesitas presupuestos?</h3><p>Describe tu trabajo y recibe cotizaciones de profesionales en Pichea.</p></div>
           <Link className={styles.primary} href={`/tareas/nueva?category=${encodeURIComponent(taskCategory.slug)}&town=${encodeURIComponent(l.town)}`}>Pedir cotizaciones</Link>
         </div>}
         {portfolio.length>0&&<div id="portafolio" style={{scrollMarginTop:90}}><h2 style={{fontSize:19,marginBottom:12}}>Trabajos realizados</h2><div className="ops-grid">{portfolio.map(item=><article className="ops-card" key={item.id}><img src={item.photo_url} alt={item.title} className="ops-portfolio-photo" loading="lazy"/><span className="ops-pill">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}</article>)}</div></div>}
         <Community id={l.id} owner={Boolean(l.owner_id)} data={community} code={comunidad}/>
-        <div id="resenas" style={{ scrollMarginTop:90, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="row between">
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Reseñas</span>
+        <div id="resenas" className={styles.reviewsBlock}>
+          <div className={styles.reviewsBar}>
+            <div className={styles.reviewsTitle}><span aria-hidden="true"><Icon name="star" size={23}/></span><div><h2>Reseñas</h2><p>Experiencias de quienes ya visitaron.</p></div></div>
             {reviews.length > 0 && (
               <span className="row gap-8" style={{ fontSize: 13, fontWeight: 700 }}>
                 <Stars n={avg} /> {avg.toFixed(1)}
@@ -528,6 +530,7 @@ export default async function BusinessPage({
               ))}
             </div>
           )}
+          {commentSpamMessage(error) && <p className="info" role="alert">{commentSpamMessage(error)}</p>}
           {comunidad?.startsWith('archivo') && <CommunityNotice code={comunidad}/>}
           {resena === 'ok' && (
             <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 600 }}>
@@ -535,7 +538,7 @@ export default async function BusinessPage({
             </div>
           )}
           {resena==='revision'&&<div className="info">Tu edición se guardó. La reseña continúa bajo revisión.</div>}
-          {reviews.length === 0 && <div className="info">Todavía no hay reseñas. ¡Sé el primero!</div>}
+          {reviews.length === 0 && <div className={styles.reviewsEmpty}><div><strong>Todavía no hay reseñas</strong><p>¿Ya visitaste este lugar? Cuéntanos cómo te fue.</p></div><a href="#escribir-resena">Escribir reseña</a></div>}
           {reviews.map((r) => (
             <div key={r.id} className="info" style={{ background: '#fff', border: '1px solid #E6EAF0', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="row between">
@@ -564,7 +567,7 @@ export default async function BusinessPage({
               {community.signedIn && !signals[r.id]?.own && <ReportContent listingId={l.id} refId={r.id} kind="review"/>}
             </div>
           ))}
-          <form action={addReview} className="panel" style={{ gap: 10 }}>
+          <form id="escribir-resena" action={addReview} className="panel" style={{ gap: 10, scrollMarginTop: 90 }}>
             <input type="hidden" name="listing_id" value={l.id} />
             <h3>Escribe tu reseña</h3>
             <div className="rate-pick" role="radiogroup" aria-label="Estrellas">
@@ -655,7 +658,7 @@ export default async function BusinessPage({
         )}
       </div>
 
-      <div className="action-bar">
+      {(acceptsBookings || whatsapp || phone || l.owner_id || map) && <div className="action-bar">
         {l.owner_id ? (
           <form action={startConversation} style={{ display: 'contents' }}>
             <input type="hidden" name="kind" value="listing" />
@@ -664,18 +667,18 @@ export default async function BusinessPage({
               <Icon name="chat" size={22} />
             </button>
           </form>
-        ) : (
-          <a className="sq" href={wa ? `https://wa.me/${wa}?text=${waText}` : `/reclamar/${l.id}`} target={wa ? '_blank' : undefined} rel="noopener" aria-label="Escribir por WhatsApp">
-            <Icon name="chat" size={22} />
+        ) : whatsapp ? (
+          <a className="sq" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp">
+            <WhatsAppMark size={22} />
           </a>
-        )}
-        <a className="sq" href={phone ? `tel:+${phone}` : '#resenas'} aria-label="Llamar">
-          <Icon name="phone" size={22} />
-        </a>
-        <a className="cta" href={l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : '#resenas'}>
-          {l.bookable ? 'Reservar ahora' : 'Contactar'}
-        </a>
-      </div>
+        ) : null}
+        {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
+        {acceptsBookings || whatsapp || phone || l.owner_id ? (
+          <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
+            {acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+          </a>
+        ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
+      </div>}
     </div>
   );
 }

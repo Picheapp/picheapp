@@ -220,7 +220,8 @@ export type SiteStats = {
 export async function siteStats(days: number): Promise<SiteStats> {
   const dayList = daysBack(days);
   const since = new Date(Date.now() - days * 864e5).toISOString();
-  const rows = await fetchEvents({ since }, 60000);
+  // Separate voluntary research events use a different pseudonym and are not visit traffic.
+  const rows = await fetchEvents({ since, kinds: [...TRACK_KINDS] }, 60000);
   if (!rows) return { ready: false, visitsByDay: series([], dayList, () => false), visitors: 0, returning: 0, views: 0, contacts: 0, searches: 0, topQueries: [], topListings: [], viewsByListing: {}, towns: [] };
   const daysByVisitor = new Map<string, Set<string>>();
   for (const r of rows) {

@@ -1,6 +1,7 @@
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
 import { listings as sample, type Listing } from './data';
+import { activePlan } from './plans';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -13,6 +14,7 @@ export type DbListing = Listing & {
   website?: string | null;
   video_url?: string | null;
   plan?: string;
+  plan_until?: string | null;
   views?: number;
   clicks?: number;
   price_from?: number | null;
@@ -61,6 +63,7 @@ type Row = {
   website: string | null;
   video_url: string | null;
   plan: string;
+  plan_until?: string | null;
   views: number;
   clicks: number;
   price_from: number | null;
@@ -89,7 +92,7 @@ type Row = {
 export type Service = { name: string; price: number | null; duration?: string; description?: string };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,plan_until,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -101,7 +104,8 @@ export function fromRow(r: Row): DbListing {
     address: r.address,
     about: r.about,
     bg: r.bg,
-    featured: r.featured,
+    // A paid plan turns on featured; once the plan lapses the listing stops being featured too.
+    featured: r.featured && !(['pro', 'premium'].includes(r.plan) && activePlan(r.plan, r.plan_until) === 'free'),
     bookable: r.bookable,
     verified: r.verified,
     photo_url: r.photo_url,
@@ -114,7 +118,8 @@ export function fromRow(r: Row): DbListing {
     hours: r.hours,
     website: r.website,
     video_url: r.video_url,
-    plan: r.plan,
+    plan: activePlan(r.plan, r.plan_until),
+    plan_until: r.plan_until ?? null,
     views: r.views,
     clicks: r.clicks,
     price_from: r.price_from,
@@ -181,10 +186,32 @@ function sinRepetidas<T extends { photo_url?: string | null }>(l: T, rep: Set<st
 /** Tiene foto propia (no genérica ni repetida). */
 export const hasPhoto = (l: { photo_url?: string | null }) => Boolean(l.photo_url);
 
-export async function getListings(opts: { category?: string; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
+export async function getListingCategoryCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = Object.create(null);
+  const count = (rows: { category: string }[]) => {
+    for (const {category} of rows) counts[category] = (counts[category] || 0) + 1;
+  };
+  if (!hasSupabase) {
+    count(sampleAsDb);
+    return counts;
+  }
+  const client = publicClient();
+  const size = 500;
+  for (let offset=0; ; offset+=size) {
+    const {data,error} = await client.from('listings').select('category').eq('status','approved')
+      .order('id').range(offset,offset+size-1);
+    if (error || !data) return {};
+    count(data);
+    if (data.length<size) return counts;
+  }
+}
+
+export async function getListings(opts: { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
   if (!hasSupabase) {
     let out = sampleAsDb;
     if (opts.category) out = out.filter((l) => l.category === opts.category);
+    const allowed = opts.categories;
+    if (allowed?.length) out = out.filter((l) => allowed.includes(l.category));
     if (opts.featured) out = out.filter((l) => l.featured);
     if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
     if (opts.q) {
@@ -196,6 +223,7 @@ export async function getListings(opts: { category?: string; featured?: boolean;
 
   let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
   if (opts.category) query = query.eq('category', opts.category);
+  if (opts.categories?.length) query = query.in('category', opts.categories);
   if (opts.featured) query = query.eq('featured', true);
   if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
   if (opts.q) {
