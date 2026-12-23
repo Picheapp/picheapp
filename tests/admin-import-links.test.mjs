@@ -24,3 +24,15 @@ test('main desktop and mobile menus share tools with the other admin sections', 
   assert.match(read('app/admin/estadisticas/tabs.ts'), /ADMIN_V3_TABS = \[\.\.\.sections, \.\.\.ADMIN_TOOL_LINKS, ADMIN_CSV_LINK\]/);
   assert.match(read('app/admin/importer/page.tsx'), /requireAdmin\(tab === 'actualizar' \? '\/admin\/importer\?tab=actualizar' : '\/admin\/importer'\)/);
 });
+
+
+test('news puts only the full-width hero before its desktop sidebar; publisher and bot follow', () => {
+  const page = read('app/admin/noticias/page.tsx');
+  const hero = page.indexOf('<DashHero');
+  const sidebar = page.indexOf('<DTabs base="/admin" tab="noticias"');
+  assert.ok(hero >= 0 && sidebar > hero);
+  assert.doesNotMatch(page.slice(hero, sidebar), /<(?:Sec|Notice)\b/);
+  assert.ok(page.indexOf('Publicador de Pichea Noticias', sidebar) > sidebar);
+  assert.ok(page.indexOf('Bot de noticias', sidebar) > page.indexOf('Publicador de Pichea Noticias', sidebar));
+  assert.match(page, /<PanelShortcuts base="\/admin" tab="noticias" tabs=\{ADMIN_V3_TABS\}/);
+});
