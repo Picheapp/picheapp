@@ -50,7 +50,7 @@ export default async function TarjetaDigital() {
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
       <div><span className={css.eyebrow}>DEL QR A LA CITA</span><h2>Mira cómo se usa</h2><p>Así la abre tu cliente, te escribe y pide una cita. También verás cómo cambiar tus enlaces desde el panel.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p><div className={css.actions}><a className={css.outlineLight} href="#ejemplo">Abrir el ejemplo interactivo</a></div></div>
-      <video controls playsInline preload="none" poster={img('video.jpg')} width={1080} height={1920}><source src={img('demo.mp4')} type="video/mp4" /><track kind="captions" srcLang="es" label="Español" src={img('demo.vtt')} /></video>
+      <video controls playsInline preload="none" poster={img('pichea-digital-card-poster.webp')} width={720} height={1280}><source src={img('pichea-digital-card-site.mp4')} type="video/mp4" /><track kind="captions" srcLang="es" label="Español" src={img('pichea-digital-card-es.vtt')} /></video>
     </div></section>
     <div className={css.rows}>{rows(google).map((r, i) => <section key={r.image} className={css.row} aria-labelledby={'feature-' + i}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><span className={css.eyebrow}>{['CITAS', 'ENLACES RÁPIDOS', 'TU MARCA', 'CARTERA DIGITAL'][i]}</span><h2 id={'feature-' + i}>{r.title}</h2><p>{r.text}</p>{r.image === 'wallet.webp' && <p className={css.small}>Vista de ejemplo en Apple Wallet.</p>}</div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
