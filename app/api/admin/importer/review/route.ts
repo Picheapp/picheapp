@@ -33,7 +33,11 @@ export async function POST(req: Request) {
 
   const { data: cands, error } = await c.from('import_candidates').select('*').in('id', ids).eq('estado', 'pendiente');
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const resultado = { aprobados: 0, errores: [] as string[] };
+  const resultado = { aprobados: 0, aprobados_ids: [] as string[], errores: [] as string[] };
+  const pendientes = new Set((cands ?? []).map((cand) => cand.id));
+  for (const id of ids) {
+    if (!pendientes.has(id)) resultado.errores.push('Una ficha seleccionada ya no está pendiente. Actualiza la bandeja antes de continuar.');
+  }
 
   for (const [i, cand] of (cands ?? []).entries()) {
     const n = prepararDatos({ ...cand.datos as Negocio, solo_google: cand.solo_google ?? [] });
@@ -76,8 +80,15 @@ export async function POST(req: Request) {
       resultado.errores.push(`${n.nombre}: ${e1.message}`);
       continue;
     }
-    await c.from('import_candidates').update({ estado: 'aprobado', listing_id: fila.id, revisado_por: uid, revisado_at: ahora }).eq('id', cand.id);
+    const { data: linked, error: linkError } = await c.from('import_candidates')
+      .update({ estado: 'aprobado', listing_id: fila.id, revisado_por: uid, revisado_at: ahora })
+      .eq('id', cand.id).eq('estado', 'pendiente').select('id');
+    if (linkError || linked?.length !== 1) {
+      resultado.errores.push(`${name}: la ficha se guardó, pero no se pudo vincular al importador (ID: ${fila.id}). Revisa esa ficha antes de volver a intentar.`);
+      continue;
+    }
     resultado.aprobados++;
+    resultado.aprobados_ids.push(cand.id);
   }
   revalidatePath('/admin');
   revalidatePath('/');
