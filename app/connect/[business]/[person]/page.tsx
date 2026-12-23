@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { cleanLink, formatPhone } from '@/lib/connect-card';
 import { findCard, safeEmail, safeLinks } from '@/lib/connect-server';
 import { walletSigning } from '@/lib/digital-wallet';
+import WalletLink from '@/components/WalletLink';
 import styles from './card.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export default async function Profile({params}: {params: Promise<{business:strin
       </header>
       <nav aria-label="Contacto y enlaces" className={styles.links}>
         <a className={styles.primary} href={file+'/contact.vcf'}>Guardar contacto</a>
-        {walletSigning() && <a href={file+'/digital-card.pkpass'}>Añadir a Apple Wallet</a>}
+        {walletSigning() && <WalletLink href={file+'/digital-card.pkpass'} className={styles.wallet} />}
         {wa && <a href={'https://wa.me/'+wa.slice(1)} rel="noreferrer">WhatsApp</a>}
         {phone && <a href={'tel:'+phone}>Llamar</a>}
         {email && <a href={'mailto:'+encodeURIComponent(email).replace('%40','@')}>Correo electrónico</a>}

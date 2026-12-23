@@ -1,8 +1,8 @@
 import 'server-only';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
-import type { PublicCard } from '@/lib/connect-server';
+import { safeLinks, type PublicCard } from '@/lib/connect-server';
+import { walletImages } from '@/lib/wallet-images';
 
-const icons = ["iVBORw0KGgoAAAANSUhEUgAAAB0AAAAdCAYAAABWk2cPAAAAQ0lEQVR4nGMQNF/wn96YYdTSUUvpYikpYORYSqwDhoallKobtXTwxemgs5SQWUPLUmINHrV01NKBt5QWeNTSUUupggH9IXRtZwv1cwAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAADoAAAA6CAYAAADhu0ooAAAAdUlEQVR4nO3QwQ2AMAwEwbRANbRLp9ACkg2Ey1ja/43Hth/nCo2vB4CCgoKCJgaaFmhaZehTBwoKOje0+wGgoKA9w0BBQUFBK8O6DxQUdA5odRcoKOg9aPdgUFBQUFBQUFBQ0Legfwk0LdC0QNMCTQs0rWWgF6Lj0cAojOHPAAAAAElFTkSuQmCC","iVBORw0KGgoAAAANSUhEUgAAAFcAAABXCAYAAABxyNlsAAAA20lEQVR4nO3cwQ3CQBAEQadANKRLppAD0ujcUCP1e88VgK/H8/XWpuv0A345uHCbwYXbDC7cZnDhNoMLtxlcuM3gwm0GF26zOe4dBnc4uMPBHQ7ucHCHg3t4cIeDOxzc4eAOB3e4v8Ct34ULt3kXLtzmXbhwm3fhwm3evTXuqcEdDu5wcIeDOxzc4eB+ufU3woW7Gdzh4A4Hdzi4hyHgxoILtxlcuM3gwm0GF24zuHCbwYXbDC7cZnDhNvOPG7jN4MJtBhduM7hwm8GF2wwu3GZw4TaDC7cZXLjNPtTCGAk6gr8fAAAAAElFTkSuQmCC"];
 const readPem = (name: string) => Buffer.from(process.env[name] || '', 'base64').toString('utf8').trim();
 let cached: ReturnType<typeof parseSigning> | undefined;
 
@@ -36,24 +36,35 @@ export function walletSigning() {
   return cached && Date.now() < cached.expires ? cached : null;
 }
 
-export async function makeDigitalPass(card: PublicCard, profile: string, signing: NonNullable<ReturnType<typeof walletSigning>>) {
+type PassLinks = { profile: string; qr: string };
+
+export async function makeDigitalPass(card: PublicCard, links: PassLinks, signing: NonNullable<ReturnType<typeof walletSigning>>) {
   const { PKPass } = await import('passkit-generator');
-  const [icon, icon2, icon3] = icons.map(v => Buffer.from(v, 'base64'));
   const pass = new PKPass({
-    'icon.png': icon, 'icon@2x.png': icon2, 'icon@3x.png': icon3,
+    ...Object.fromEntries(Object.entries(walletImages).map(([name, data]) => [name, Buffer.from(data, 'base64')])),
     'pass.json': Buffer.from(JSON.stringify({ formatVersion: 1, generic: {} })),
   }, signing.certificates, {
     passTypeIdentifier: signing.passTypeIdentifier, teamIdentifier: signing.teamIdentifier,
     serialNumber: card.id, organizationName: 'Pichea', description: 'Tarjeta digital de ' + card.name,
-    logoText: 'Pichea Digital Card', backgroundColor: 'rgb(13, 29, 65)',
-    foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(163, 200, 255)',
+    logoText: 'Pichea', backgroundColor: 'rgb(0, 0, 0)',
+    foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(0, 174, 255)',
     sharingProhibited: false,
   });
   pass.type = 'generic';
-  pass.primaryFields.push({ key: 'name', label: 'CONTACTO', value: card.name });
+  pass.primaryFields.push({ key: 'name', label: card.job_title || 'CONTACTO', value: card.name });
   pass.secondaryFields.push({ key: 'company', label: 'NEGOCIO', value: card.company });
-  if (card.job_title) pass.auxiliaryFields.push({ key: 'role', label: 'PUESTO', value: card.job_title });
-  pass.backFields.push({ key: 'profile', label: 'Tarjeta digital actualizada', value: profile });
-  pass.setBarcodes(profile);
+  if (card.work_phone) pass.auxiliaryFields.push({ key: 'phone', label: 'TELÉFONO', value: card.work_phone });
+  if (card.work_email) pass.auxiliaryFields.push({ key: 'email', label: 'EMAIL', value: card.work_email });
+  // Reverso: iPhone convierte teléfonos, emails y enlaces en botones que se pueden tocar.
+  const back: [string, string, string | null][] = [
+    ['profile', 'Tarjeta digital', links.profile],
+    ['back-phone', 'Teléfono', card.work_phone],
+    ['back-whatsapp', 'WhatsApp', card.work_whatsapp && 'https://wa.me/' + card.work_whatsapp.replace(/\D/g, '')],
+    ['back-email', 'Email', card.work_email],
+    ...safeLinks(card.quick_links).map((l, i): [string, string, string] => ['link-' + i, l.label, l.href]),
+  ];
+  for (const [key, label, value] of back) if (value) pass.backFields.push({ key, label, value });
+  // El QR usa el enlace fijo de la tarjeta: sigue abriendo aunque cambie el nombre en el enlace público.
+  pass.setBarcodes({ format: 'PKBarcodeFormatQR', message: links.qr, messageEncoding: 'iso-8859-1' });
   return pass.getAsBuffer();
 }

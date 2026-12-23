@@ -6,6 +6,8 @@ import { makeShareLinks } from '@/lib/connect-card';
 import { saveConnectCard, setConnectVisibility } from '@/app/actions/connect';
 import { Sec } from '@/components/Dash';
 import PanelShell from '../PanelShell';
+import WalletLink from '@/components/WalletLink';
+import { walletSigning } from '@/lib/digital-wallet';
 
 export const dynamic='force-dynamic';
 export const metadata={title:'Digital Business Cards — PICHEA Connect'};
@@ -55,11 +57,11 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     {cards.length===0&&<p>Todavía no tienes tarjetas.</p>}
     {cards.map(card=>{
       const links=makeShareLinks(card.id,account.public_slug,card.slug);
-      const live=card.is_public&&list.status==='approved';
+      const live=card.is_public&&list.status==='approved', wallet=walletSigning();
       return <article key={card.id} className="panel form">
        <div><strong>{card.name}</strong><p className="sub">{live?'Publicada':card.is_public?'Oculta: listing sin aprobación':'Borrador'}</p></div>
        <Link href={route+'&edit='+encodeURIComponent(card.id)}>Editar tarjeta y enlaces</Link>
-       {live&&<><a href={links.profile}>Ver la tarjeta</a><label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
+       {live&&<><a href={links.profile}>Ver la tarjeta</a>{wallet&&<WalletLink href={'/connect/c/'+card.id+'/digital-card.pkpass'}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
        <form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className="cta" type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form>
       </article>;
     })}

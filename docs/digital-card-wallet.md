@@ -9,4 +9,8 @@ Esta integración no usa las claves .p8 de Sign in with Apple, APNs ni App Store
 5. Configura `PICHEA_WALLET_PASS_TYPE_ID`, `PICHEA_WALLET_TEAM_ID` y finalmente `PICHEA_WALLET_ENABLED=1` en Preview. Redeploy Preview. Abre una tarjeta activa en Safari de iPhone, pulsa **Añadir a Apple Wallet**, añade el pase y confirma que el QR abre la ficha pública correcta. Verifica que guardar contacto sigue descargando un vCard y que tarjetas desactivadas no emiten pases.
 6. Tras validar Preview, repite en Producción. No subir secretos a repositorios, tickets ni mensajería. Antes de vencimiento del certificado, reemite para el mismo Pass Type ID y redeploy. No se incluye un servidor de actualización ni revocación de pases ya instalados: el QR siempre apunta a la ficha pública actual y esta deja de abrir si se desactiva.
 
+**Nota sobre Preview:** `PICHEA_CONNECT_ENABLED` solo está en Producción, así que en Preview las tarjetas no abren y no se puede probar el pase. Para probar ahí, activa también esa variable en Preview.
+
+**Pase:** muestra nombre, puesto, negocio, teléfono y email; el reverso lleva WhatsApp y los enlaces. El QR usa el enlace fijo `/connect/c/<id>`. En la app de iPhone el botón abre Safari (`components/WalletLink.tsx`), porque el visor de la app no puede abrir pases.
+
 [Apple: Building a Pass](https://developer.apple.com/documentation/walletpasses/building-a-pass) · [Apple: Register a pass type ID](https://developer.apple.com/help/account/identifiers/register-a-pass-type-id)

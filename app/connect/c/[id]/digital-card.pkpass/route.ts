@@ -10,13 +10,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{id: 
   const card = await findCard(await params);
   if (!card) return new Response(null, { status: 404, headers: baseHeaders });
   try {
-    const pass = await makeDigitalPass(card, cardLinks(card).profile, signing);
+    const pass = await makeDigitalPass(card, cardLinks(card), signing);
     return new Response(Uint8Array.from(pass), { headers: {
       ...baseHeaders,
       'Content-Type': 'application/vnd.apple.pkpass',
       'Content-Disposition': 'attachment; filename="pichea-digital-card.pkpass"',
     } });
-  } catch {
+  } catch (error) {
+    console.error('Apple Wallet pass failed', error);
     return new Response('El pase no está disponible en este momento.', { status: 503, headers: baseHeaders });
   }
 }
