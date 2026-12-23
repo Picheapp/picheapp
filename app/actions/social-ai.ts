@@ -2,11 +2,12 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, audit } from '@/lib/auth';
-import { scan, generate, publishInstagram, reject, verifyInstagram, prepareExistingInstagram, recoverInstagram, publishBoth, completeJointWeb } from '@/lib/social-ai/service';
+import { scan, generate, publishInstagram, reject, verifyInstagram, prepareExistingInstagram, recoverInstagram, publishBoth, completeJointWeb, checkEditorialCovers, instagramJobLink } from '@/lib/social-ai/service';
 const PAGE='/admin/social-ai';
 export async function socialAction(f: FormData) {
  const s=await requireAdmin(PAGE);
  const id=String(f.get('id')||''), action=String(f.get('action')||'');
+ let instagramLink:string|undefined;
  let message=''; let failed=false;
  try {
   if(action==='scan') { const r=await scan(); message=r.created+' nuevas noticias. Fuentes no disponibles: '+(r.failed.join(', ')||'ninguna'); }
@@ -20,6 +21,8 @@ export async function socialAction(f: FormData) {
     message='Foto y texto listos. Todavía no se publicó en Instagram.';
    }
    else if(action==='generate') {await generate(id);message='Portadas generadas. Revisa imágenes y titulares.';}
+   else if(action==='inspect-covers') {await checkEditorialCovers(id);message='Las dos portadas pasaron la revisión técnica. No se publicó nada.';}
+   else if(action==='instagram-link') {instagramLink=await instagramJobLink(id);}
    else if(action==='both') {
     if(f.get('editorial_approved')!=='on')throw new Error('Confirma fuentes, artes y derechos antes de publicar.');
     await publishBoth(id);message='Publicación confirmada en Pichea e Instagram.';
@@ -30,8 +33,11 @@ export async function socialAction(f: FormData) {
    else if(action==='reject') {await reject(id);message='Noticia descartada.';}
    else throw new Error('Acción inválida.');
   }
-  await audit(s.user.email,'Pichea Social AI: '+action,id||undefined);
+  if(!['inspect-covers','instagram-link'].includes(action))await audit(s.user.email,'Pichea Social AI: '+action,id||undefined);
  } catch(e) { failed=true; message=e instanceof Error ? e.message.replace(/https?:\/\/\S+/g,'[url]').slice(0,250) : 'No se pudo completar.'; }
- revalidatePath(PAGE); revalidatePath('/noticias'); revalidatePath('/');
+ if(!failed&&instagramLink)redirect(instagramLink);
+ if(!['inspect-covers','instagram-link','verify'].includes(action)) {
+  revalidatePath(PAGE); revalidatePath('/noticias'); revalidatePath('/');
+ }
  redirect(PAGE+'?'+(failed?'error':'ok')+'='+encodeURIComponent(message));
 }

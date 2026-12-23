@@ -68,3 +68,13 @@ test('recuperación no envía el POST si Meta ya publicó o no confirma FINISHED
   assert.equal(posts,0);
  }
 });
+
+test('consulta el enlace de Meta sin una petición de publicación',async()=>{
+ const requests=[];
+ const client=new MetaClient('test','123',async(url,opt)=>{
+  requests.push(opt.method);
+  return url.pathname.endsWith('/123')?response({id:'123',username:'pichea.pr'}):response({id:'987',permalink:'https://www.instagram.com/p/abc/'});
+ });
+ assert.equal(await client.media('987'),'https://www.instagram.com/p/abc/');
+ assert.deepEqual(requests,['GET','GET']);
+});

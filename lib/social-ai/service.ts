@@ -1,3 +1,4 @@
+import { instagramPermalink, instagramTokenNotice } from './panel-status';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -27,12 +28,34 @@ function check(error: {message:string} | null) { if (error) throw new Error('Ope
 function safeError(e: unknown) { return e instanceof Error ? e.message.replace(/https?:\/\/\S+/g,'[url]').slice(0,250) : 'Error desconocido.'; }
 function imageKey() { return process.env.PICHEA_IMAGE_API_KEY || process.env.OPENAI_API_KEY || ''; }
 export function settings() {
- return { images: Boolean(imageKey()), instagram: Boolean(process.env.PICHEA_IG_ACCESS_TOKEN && process.env.PICHEA_IG_ACCOUNT_ID), automation: process.env.PICHEA_SOCIAL_AUTOMATION === '1', autoPublish: process.env.PICHEA_SOCIAL_AUTO_PUBLISH === '1' };
+ return { tokenNotice: instagramTokenNotice(process.env.PICHEA_IG_TOKEN_EXPIRES_AT), images: Boolean(imageKey()), instagram: Boolean(process.env.PICHEA_IG_ACCESS_TOKEN && process.env.PICHEA_IG_ACCOUNT_ID), automation: process.env.PICHEA_SOCIAL_AUTOMATION === '1', autoPublish: process.env.PICHEA_SOCIAL_AUTO_PUBLISH === '1' };
 }
 function meta() { return new MetaClient(process.env.PICHEA_IG_ACCESS_TOKEN || '',process.env.PICHEA_IG_ACCOUNT_ID || ''); }
 export async function verifyInstagram() { return meta().verify(); }
 export async function jobs() { const {data,error}=await database().from('social_ai_jobs').select('*').order('created_at',{ascending:false}).limit(40); check(error); return (data || []) as Job[]; }
 async function job(id:string) { const {data,error}=await database().from('social_ai_jobs').select('*').eq('id',id).single(); check(error); return data as Job; }
+export async function publicWebSlugs(items:Job[]) {
+ if(!items.length)return new Set<string>();
+ const {data,error}=await database().from('posts').select('slug').in('slug',items.map(j=>j.slug)).eq('status','approved');
+ check(error);
+ return new Set<string>((data||[]).map(p=>p.slug));
+}
+export async function instagramJobLink(id:string) {
+ const j=await job(id);
+ const link=instagramPermalink(await meta().media(j.ig_post_id||''));
+ if(!link)throw new Error('Meta todavía no tiene un enlace válido para esta publicación.');
+ return link;
+}
+export async function checkEditorialCovers(id:string){
+ const j=await job(id);
+ if(!j.web_image||!j.social_image||j.web_image===j.social_image)throw new Error('Adjunta dos portadas diferentes, una por canal.');
+ await validateCovers(j.web_image,j.social_image);
+}
+async function validateCovers(web:string,social:string){
+ const results=await Promise.allSettled([editorialAsset(web,false),editorialAsset(social,true)]);
+ const errors=results.flatMap((r,i)=>r.status==='rejected'?[(i===0?'Web: ':'Instagram: ')+safeError(r.reason)]:[]);
+ if(errors.length)throw new Error(errors.join(' · '));
+}
 async function transition(id:string, from:string, to:string, fields:Record<string,unknown>={}) {
  const {data,error}=await database().from('social_ai_jobs').update({...fields,state:to,updated_at:new Date().toISOString()}).eq('id',id).eq('state',from).select('id').maybeSingle();
  check(error); return Boolean(data);
@@ -317,7 +340,7 @@ export async function publishBoth(id:string){
    await coordinatedRelease({
     prepare:async()=>{
      await checkReleaseWindow(id);
-     await Promise.all([editorialAsset(j.web_image!,false),editorialAsset(j.social_image!,true)]);
+     await validateCovers(j.web_image!,j.social_image!);
      await privateWebDraft(j);
      claimed=await transition(id,j.state,'publishing',{last_error:JOINT_PREFIX+'comprobando Meta.'});
      if(!claimed)throw new Error('Otro proceso tomó esta noticia.');

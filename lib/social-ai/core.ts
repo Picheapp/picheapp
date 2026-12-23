@@ -79,6 +79,13 @@ export class MetaClient {
     if (String(data.id) !== this.account || String(data.username).toLowerCase() !== HANDLE) throw new Error('La cuenta autorizada no es @' + HANDLE);
     return {id: this.account, username: HANDLE};
   }
+  async media(id:string) {
+    if(!/^\d{1,30}$/.test(id))throw new Error('Falta un ID de publicación confirmado.');
+    await this.verify();
+    const data=await this.call(id,{fields:'id,permalink'});
+    if(String(data.id)!==id)throw new Error('Meta no confirmó el ID de la publicación.');
+    return data.permalink as unknown;
+  }
   async publishExistingContainer(container: string) {
     if (!/^\d{1,30}$/.test(container)) throw new Error('No hay un contenedor válido para recuperar.');
     await this.verify();
