@@ -23,7 +23,9 @@ El código está listo y apagado. Se prende con tres variables en Vercel (Produc
 - `PICHEA_GOOGLE_WALLET_ISSUER`: el Issuer ID de Google Pay & Wallet Console (solo números)
 - `PICHEA_GOOGLE_WALLET_KEY`: el archivo JSON completo de la cuenta de servicio
 
-La cuenta de servicio tiene que estar añadida como usuario en la consola de Wallet, con la Google Wallet API prendida. En modo demo solo la pueden guardar cuentas de prueba, hasta que Google apruebe la publicación. Antes de prenderla hay que poner el botón oficial de Google.
+La cuenta de servicio tiene que estar añadida como usuario en la consola de Wallet, con la Google Wallet API prendida. En modo demo solo la pueden guardar cuentas de prueba, hasta que Google apruebe la publicación.
+
+**Botón:** es el oficial de Google (`public/wallet/google-wallet-es.svg` y `-en.svg`, versiones esUS y enUS de los assets de Google). No se le cambia color, letra ni forma; solo el tamaño, con mínimo 48 px de alto y 8 px libres alrededor (`.google-wallet-button` en `components/v5.css`). En Android sale solo Google, en iPhone solo Apple y en computadora los dos. Sale en la tarjeta pública, en la vista previa del panel, en cada tarjeta del panel y en el demo de `/tarjeta-digital`. Esa página menciona la Billetera de Google solo cuando está prendida.
 
 ## Tarjeta y citas
 

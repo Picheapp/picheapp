@@ -13,9 +13,9 @@ export const sample: CardData = {
   booking: { es: 'Agendar cita', en: 'Book now', href: null, schedule: { days: [1, 2, 3, 4, 5, 6], start_min: 540, end_min: 1020, slot_min: 60 } },
   profile: { ...emptyProfile, bio: 'Café de Puerto Rico, tostado aquí. Catas privadas y desayunos para grupos.', links: links.map(([id, label, href, featured]) => ({ id, label, href, featured, on: true })) },
 };
-export default function Demo({ children }: { children: React.ReactNode }) {
+export default function Demo({ children, google = false }: { children: React.ReactNode; google?: boolean }) {
   const [name, setName] = useState(''), [color, setColor] = useState(sample.color), [background, setBack] = useState<ProfileData['background']>('light');
-  const mine = name.trim(), card = useMemo<CardData>(() => ({ ...sample, color, company: mine || sample.company, profile: { ...sample.profile, background } }), [mine, color, background]);
+  const mine = name.trim(), card = useMemo<CardData>(() => ({ ...sample, color, google: google ? '#' : null, company: mine || sample.company, profile: { ...sample.profile, background } }), [mine, color, background, google]);
   return <>
     <div className={css.copy}>{children}
       <div className={css.try}><label>Pruébala con tu negocio<input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Nombre de tu negocio" /></label>
