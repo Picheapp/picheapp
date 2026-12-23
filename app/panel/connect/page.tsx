@@ -3,9 +3,12 @@ import { notFound } from 'next/navigation';
 import { db, requireSession } from '@/lib/auth';
 import { connectEnabled, safeLinks, validCardId, type CardDraft } from '@/lib/connect-server';
 import { makeShareLinks } from '@/lib/connect-card';
-import { saveConnectCard, setConnectVisibility } from '@/app/actions/connect';
+import { saveConnectBooking, saveConnectBrand, saveConnectCard, setConnectVisibility } from '@/app/actions/connect';
 import { Sec } from '@/components/Dash';
 import PanelShell from '../PanelShell';
+import CardBrandEditor from '@/components/CardBrandEditor';
+import { brandUrl, readBrand } from '@/lib/connect-brand-server';
+import { picheaBooking, readBooking } from '@/lib/connect-booking';
 import WalletLink from '@/components/WalletLink';
 import { walletSigning } from '@/lib/digital-wallet';
 
@@ -31,6 +34,8 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const account=(ar?.data??null) as Account|null;
  const cardsRes=account&&c?await c.from('connect_cards').select('id,listing_id,slug,name,job_title,department,work_email,work_phone,work_whatsapp,photo_url,quick_links,is_public').eq('listing_id',account.listing_id).order('created_at',{ascending:true}).limit(1000):null;
  const cards=(cardsRes?.data??[]) as Card[];
+ const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
+ const shown=cards.find(x=>x.is_public&&list?.status==='approved');
  const edit=sp.edit&&validCardId(sp.edit)?cards.find(x=>x.id===sp.edit):undefined;
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  return <PanelShell se={s} tab="connect" subtitle="Digital Business Cards · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
@@ -54,6 +59,23 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      {edit&&<Link href={route}>Cancelar edición</Link>}
     </form>
    </Sec>
+   {list&&<Sec title="Botón de cita">
+    <form action={saveConnectBooking} className="form panel" key={'cita-'+list.id}>
+     <input type="hidden" name="listing_id" value={list.id}/>
+     <label className="field">Mostrar en la tarjeta<select name="enabled" defaultValue={booking?.enabled?'yes':'no'}><option value="yes">Sí</option><option value="no">No</option></select></label>
+     <label className="field">Texto en español<input name="label_es" maxLength={30} required defaultValue={booking?.label_es??'Agendar cita'} list="cita-es"/></label>
+     <label className="field">Texto en inglés<input name="label_en" maxLength={30} required defaultValue={booking?.label_en??'Book now'} list="cita-en"/></label>
+     <datalist id="cita-es">{['Agendar cita','Reservar ahora','Reservar mesa','Pedir cotización'].map(x=><option key={x} value={x}/>)}</datalist>
+     <datalist id="cita-en">{['Book now','Schedule appointment','Reserve a table','Get a quote'].map(x=><option key={x} value={x}/>)}</datalist>
+     <label className="field">Enlace para las citas (opcional)<input name="href" type="url" maxLength={1024} placeholder="https://" defaultValue={booking?.href??''}/></label>
+     <p className="sub">{pichea?'Si dejas el enlace vacío, el botón abre tus reservas en Pichea.':'Tu negocio no tiene las reservas de Pichea activas. Actívalas en Booking Pro o pon aquí el enlace de tu sistema de citas; sin eso, el botón no sale.'}</p>
+     <button className="cta" type="submit">Guardar botón</button>
+    </form>
+   </Sec>}
+   {brand?.allowed&&list&&<Sec title="Tu marca en la tarjeta"><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
+     person={cards[0]?{name:cards[0].name,role:cards[0].job_title,phone:cards[0].work_phone,email:cards[0].work_email}:null}
+     qr={shown?'/connect/c/'+shown.id+'/qr?format=svg':null} button={booking?.enabled&&(booking.href||pichea)?booking.label_es:null}
+     brand={{color:brand.color,logoBg:brand.logo_bg,mode:brand.strip_mode,logo:brandUrl(brand.logo_path),photo:brandUrl(brand.photo_path)}}/></Sec>}
    <Sec title={'Tarjetas activas: '+cards.filter(x=>x.is_public).length+' / '+account.max_active_cards} last>
     {cards.length===0&&<p>Todavía no tienes tarjetas.</p>}
     {cards.map(card=>{
@@ -62,7 +84,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
       return <article key={card.id} className="panel form">
        <div><strong>{card.name}</strong><p className="sub">{live?'Publicada':card.is_public?'Oculta: listing sin aprobación':'Borrador'}</p></div>
        <Link href={route+'&edit='+encodeURIComponent(card.id)}>Editar tarjeta y enlaces</Link>
-       {live&&<><a href={links.profile}>Ver la tarjeta</a>{wallet&&<WalletLink href={'/connect/c/'+card.id+'/digital-card.pkpass'}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
+       {live&&<><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={170} height={170}/><a href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar el código QR</a><a href={links.profile}>Ver la tarjeta</a>{wallet&&<WalletLink href={'/connect/c/'+card.id+'/digital-card.pkpass'}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
        <form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className="cta" type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form>
       </article>;
     })}

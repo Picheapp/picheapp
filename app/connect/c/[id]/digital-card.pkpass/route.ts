@@ -1,4 +1,6 @@
 import { cardLinks, findCard } from '@/lib/connect-server';
+import { bookingButton } from '@/lib/connect-booking';
+import { walletBrand } from '@/lib/connect-brand-server';
 import { makeDigitalPass, walletSigning } from '@/lib/digital-wallet';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +12,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{id: 
   const card = await findCard(await params);
   if (!card) return new Response(null, { status: 404, headers: baseHeaders });
   try {
-    const pass = await makeDigitalPass(card, cardLinks(card), signing);
+    const [brand, booking] = await Promise.all([walletBrand(card.listing_id), bookingButton(card.listing_id)]);
+    const pass = await makeDigitalPass(card, cardLinks(card), signing, brand, booking);
     return new Response(Uint8Array.from(pass), { headers: {
       ...baseHeaders,
       'Content-Type': 'application/vnd.apple.pkpass',

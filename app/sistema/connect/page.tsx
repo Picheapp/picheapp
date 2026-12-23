@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { db, requireSys } from '@/lib/auth';
 import { connectEnabled } from '@/lib/connect-server';
 import { DashHero, Notice, Sec } from '@/components/Dash';
-import { configureConnectPilot,updateConnectPlan } from '@/app/actions/connect';
+import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
 export const dynamic='force-dynamic';
 export const metadata={title:'Super Admin · PICHEA Connect'};
 type Plan={slug:string;label:string;max_active_cards:number|null;monthly_cents:number|null;visible:boolean};
@@ -24,6 +24,14 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     <label className="field">Acceso<select name="enabled" defaultValue="no"><option value="no">Desactivado</option><option value="yes">Activado</option></select></label>
     <button type="submit" className="cta">Guardar acceso</button>
     <p className="sub">El acceso manual no crea pagos ni cambia el plan del listing.</p>
+   </form>
+  </Sec>
+  <Sec title="Marca propia">
+   <form action={setConnectBrandAccess} className="form panel">
+    <label className="field">ID del listing<input name="listing_id" maxLength={120} required/></label>
+    <label className="field">Marca propia<select name="allowed" defaultValue="yes"><option value="yes">Activada</option><option value="no">Desactivada</option></select></label>
+    <button type="submit" className="cta">Guardar marca propia</button>
+    <p className="sub">Actívala a los negocios que pagan Connect. Su logo y color salen en las tarjetas y en Apple Wallet. Si la quitas, su diseño se guarda por si vuelven.</p>
    </form>
   </Sec>
   <Sec title="Catálogo de suscripciones" last>
