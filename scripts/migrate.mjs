@@ -687,6 +687,8 @@ try {
   await sql.unsafe(readFileSync(new URL('./portfolio.sql', import.meta.url), 'utf8'));
   await sql.unsafe(readFileSync(new URL('./discovery.sql', import.meta.url), 'utf8'));
   await sql.unsafe(readFileSync(new URL('./push.sql', import.meta.url), 'utf8'));
+  if (process.env.PICHEA_AGENDA_MIGRATE === '1') await sql.begin(async tx => { await tx.unsafe(readFileSync(new URL('./agenda.sql', import.meta.url), 'utf8')); });
+  if (process.env.PICHEA_COMMERCE_MIGRATE === '1') await sql.unsafe(readFileSync(new URL('./connect-commerce.sql', import.meta.url), 'utf8'));
   console.log('[migrate] Base de datos lista.');
   await sql.end();
 } catch (err) {
@@ -694,4 +696,3 @@ try {
   await sql.end({ timeout: 1 }).catch(() => {});
   process.exit(1);
 }
-

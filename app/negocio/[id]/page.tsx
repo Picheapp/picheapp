@@ -169,6 +169,9 @@ export default async function BusinessPage({
     l.lat && l.lng
       ? `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name}, ${l.address || l.town}, Puerto Rico`)}`;
+  const pro = process.env.PICHEA_AGENDA === '1' && await (await import('@/lib/agenda/server')).available(l.id).catch(()=>false);
+  const connectWebsite = process.env.PICHEA_COMMERCE_ENABLED === '1'
+    ? await (await import('@/lib/commerce-server')).websiteFor(l.id).catch(() => undefined) : undefined;
   const web = l.website ? (/^https?:\/\//i.test(l.website) ? l.website : `https://${l.website}`) : null;
   const yt = youtubeId(l.video_url);
   const [tv, offers, deals, sponsored, st] = await Promise.all([getTvVideos({ listingId: l.id }).then((r) => r.videos), publicOffers(l.id), liveDeals({ listingId: l.id, limit: 10 }).then((r) => r.deals), activeAds('listing', undefined, 1, { category: l.category, exclude: l.id }).catch(() => []), getSettings()]);
@@ -353,13 +356,14 @@ export default async function BusinessPage({
         )}
 
         <div id="informacion" style={{scrollMarginTop:90}}>
+        {pro && <a id="reservar" className="cta" href={'/citas/'+encodeURIComponent(l.id)}>Reservar cita</a>}
         <BusinessTabs
           listing={{
             id: l.id,
             about: l.about,
             address: l.address,
             bg: l.bg,
-            bookable: Boolean(l.bookable),
+            bookable: !pro && Boolean(l.bookable),
             hours: l.hours,
             week,
             website: l.website,
@@ -462,6 +466,7 @@ export default async function BusinessPage({
           </div>
         )}
 
+        {connectWebsite && <a className="cta" href={connectWebsite}>Ver website y ordenar →</a>}
         {products.length > 0 && <Store listingId={l.id} products={products} />}
 
         {yt && (
@@ -672,7 +677,7 @@ export default async function BusinessPage({
         <a className="sq" href={phone ? `tel:+${phone}` : '#resenas'} aria-label="Llamar">
           <Icon name="phone" size={22} />
         </a>
-        <a className="cta" href={l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : '#resenas'}>
+        <a className="cta" href={pro ? '/citas/'+encodeURIComponent(l.id) : l.bookable ? '#reservar' : wa ? `https://wa.me/${wa}?text=${waText}` : '#resenas'}>
           {l.bookable ? 'Reservar ahora' : 'Contactar'}
         </a>
       </div>

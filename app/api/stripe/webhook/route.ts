@@ -35,6 +35,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
   }
 
+  if (['invoice.paid','invoice.payment_failed','customer.subscription.deleted','customer.subscription.updated','checkout.session.completed','checkout.session.expired'].includes(event.type)) {
+    try {
+      const {membershipEvent}=await import('@/lib/agenda/membership')
+      if(await membershipEvent(event.type,event.data.object))return NextResponse.json({received:true})
+    }catch{
+      return NextResponse.json({error:'Membresía pendiente de conciliación'},{status:500})
+    }
+  }
+  if (event.data.object.metadata?.agenda_receipt && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
+    try {
+      const { settleAgenda } = await import('@/lib/agenda/server');
+      await settleAgenda(event.type, event.data.object);
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: 'Cita pendiente de conciliación' }, { status: 500 });
+    }
+  }
+
+  if (event.data.object.metadata?.cc_order && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
+    try {
+      const { commerceEvent } = await import('@/lib/commerce-server');
+      await commerceEvent(event.type, event.data.object);
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: 'Conciliación pendiente' }, { status: 500 });
+    }
+  }
+
   if (!PAYMENT_EVENTS.has(event.type)) return NextResponse.json({ received: true });
 
   const session = event.data.object;
@@ -52,4 +80,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No se pudo procesar el pago' }, { status: 500 });
   }
 }
-

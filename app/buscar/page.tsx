@@ -214,6 +214,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
           <div className="section-title">
             <h2>Negocios</h2>
           </div>
+          <Boost ids={found.map(x=>x.id)} />
           <Results
             list={found}
             ratings={ratings}
@@ -232,4 +233,16 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
       <div style={{ height: 24 }} />
     </>
   );
+}
+
+async function Boost({ids}:{ids:string[]}){
+ const key=process.env.PICHEA_BOOST_SECRET;
+ if(!key || process.env.PICHEA_AGENDA!=='1') return null;
+ const {boostResult,pathFor}=await import('@/lib/agenda/server');
+ const result=await boostResult(ids).catch(()=>undefined);
+ if(!result)return null;
+ const {createHmac}=await import('node:crypto');
+ const {local}=await import('@/lib/agenda/core');
+ const ref=createHmac('sha256',key).update(result.id+':'+local(new Date()).slice(0,10)).digest('hex');
+ return <Link className="panel" href={pathFor(result.id)+'?ref='+ref}><small>Patrocinado · Pichea Boost</small><b>{result.name} · Reservar cita →</b></Link>;
 }
