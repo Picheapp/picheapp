@@ -10,7 +10,7 @@ const googleButton = { es: { src: '/wallet/google-wallet-es.svg', w: 378, alt: '
 export default function WalletLink({ href, google = null, className, demo = false, onPick }: { href: string | null; google?: string | null; className?: string; demo?: boolean; onPick?: (wallet: 'apple' | 'google') => void }) {
   const [phone, setPhone] = useState<'apple' | 'google' | null>(null), { locale } = useLocale(), button = googleButton[locale === 'en' ? 'en' : 'es'];
   // Cada teléfono ve solo su Wallet. En computadora salen los dos.
-  useEffect(() => { const ua = navigator.userAgent; setPhone(/android/i.test(ua) ? 'google' : /iphone|ipad|ipod/i.test(ua) ? 'apple' : null); }, []);
+  useEffect(() => { const ua = navigator.userAgent; setPhone(/android/i.test(ua) ? 'google' : /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? 'apple' : null); }, []);
   const open = (e: React.MouseEvent<HTMLAnchorElement>, wallet: 'apple' | 'google') => {
     if (demo) return e.preventDefault();
     onPick?.(wallet);
@@ -19,7 +19,7 @@ export default function WalletLink({ href, google = null, className, demo = fals
     window.open(e.currentTarget.href, '_blank');
   };
   return <>
-    {href && (phone !== 'google' || !google) && <a href={href} className={className} onClick={e => open(e, 'apple')}><T es="Añadir a Apple Wallet" en="Add to Apple Wallet"/></a>}
+    {href && phone !== 'google' && <a href={href} className={className} onClick={e => open(e, 'apple')}><T es="Añadir a Apple Wallet" en="Add to Apple Wallet"/></a>}
     {google && phone !== 'apple' && <a href={google} className="google-wallet-button" onClick={e => open(e, 'google')}><img src={button.src} alt={button.alt} width={button.w} height={50} /></a>}
   </>;
 }
