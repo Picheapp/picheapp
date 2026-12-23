@@ -4,13 +4,13 @@ type Definition = readonly [label: string, keys: readonly string[]];
 const menus: Record<string, readonly Definition[]> = {
   '/panel': [
     ['Vista general', ['resumen', 'estadisticas', 'ai']],
-    ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'mesas', 'eventos']],
-    ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'billetera', 'plan']],
+    ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'connect', 'restaurante', 'mesas', 'eventos']],
+    ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'impuestos', 'billetera', 'plan']],
     ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'reputacion', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
-    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos', 'comunidad']],
+    ['Contenido y comunidad', ['tv', 'noticias', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
     ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
@@ -24,7 +24,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Ventas', ['anuncios', 'mensajes']],
   ],
   '/sistema': [
-    ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes']],
+    ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes', 'connect']],
     ['Acceso y moderación', ['usuarios', 'roles', 'moderacion']],
     ['Control y respaldo', ['dinero', 'auditoria', 'respaldo']],
   ],

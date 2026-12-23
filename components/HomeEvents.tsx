@@ -17,12 +17,12 @@ export default function HomeEvents({ events }: { events:Native[] }) {
         <h2 id="home-events-title"><Tx text="Eventos y conciertos"/></h2>
         <Link href="/eventos"><Tx text="Ver todos"/></Link>
       </div>
-      {rows.length ? <div className="hscroll">
+      {rows.length ? <div className="hscroll home-desktop-tiles home-event-tiles">
         {rows.map(row => {
           if (row.kind === 'native') {
             const e = row.event;
             return <Link key={'native-'+e.id} href={'/eventos/'+encodeURIComponent(e.id)} className="ev-card">
-              <div className="ev-ph" role={e.photo_url ? 'img' : undefined} aria-label={e.photo_url ? e.title : undefined}
+              <div className={e.photo_url ? "ev-ph" : "ev-ph ev-ph-missing"} role={e.photo_url ? 'img' : undefined} aria-label={e.photo_url ? e.title : undefined}
                 style={e.photo_url ? {backgroundImage:`url(${e.photo_url})`} : {display:'grid',placeItems:'center',color:'white'}}>
                 {!e.photo_url && <span aria-hidden="true"><Tx text="Evento"/></span>}
               </div>
@@ -35,7 +35,7 @@ export default function HomeEvents({ events }: { events:Native[] }) {
           const photo = editorialPhotos[e.slug];
           return <article key={'editorial-'+e.slug} className="ev-card">
             <Link href={'/cartelera/'+encodeURIComponent(e.slug)}>
-              <div className="ev-ph" style={!photo ? {display:'grid',placeItems:'center',color:'white'} : undefined}>
+              <div className={photo ? "ev-ph" : "ev-ph ev-ph-missing"} style={!photo ? {display:'grid',placeItems:'center',color:'white'} : undefined}>
                 {photo ? <img src={photo.path} alt={photo.caption} loading="lazy" style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}} /> :
                   <span aria-hidden="true">{e.category}</span>}
               </div>

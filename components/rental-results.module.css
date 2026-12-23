@@ -1,0 +1,11 @@
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr)); gap:14px; }
+.mapLink { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 10px; border:1px solid #bccde7; border-radius:10px; color:#173c77; font-size:13px; font-weight:800; background:#f2f7ff; text-decoration:none; }
+.mapNote { margin:0 0 6px; color:var(--muted); font-size:12px; line-height:1.5; }
+@media(min-width:1024px) {
+  :global(html:not(.app-mode)) .layout.layout:has(:global(.results-map)) { grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); }
+  :global(html:not(.app-mode)) .layout.layout:not(:has(:global(.results-map))) { grid-template-columns:minmax(0,1fr); }
+  :global(html:not(.app-mode)) .layout.layout :global(.results-side) { display:none; }
+  :global(html:not(.app-mode)) .layout.layout :global(.filters-sheet) { display:block; }
+  :global(html:not(.app-mode)) .layout.layout :global(.results-map) { display:block; }
+  :global(html:not(.app-mode)) .layout .mapLink { display:none; }
+}

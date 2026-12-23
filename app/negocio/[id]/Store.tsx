@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { placeOrder } from '@/app/actions/pro';
+import Icon from '@/components/Icon';
+import styles from './profile.module.css';
 
 type P = { id: string; name: string; price: number; stock: number | null; photo_url: string | null; description: string };
 
 const fmt = (n: number) => `$${n.toFixed(2).replace(/\.00$/, '')}`;
 
-export default function Store({ listingId, products }: { listingId: string; products: P[] }) {
+export default function Store({ listingId, products, menu = false }: { listingId: string; products: P[]; menu?: boolean }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [delivery, setDelivery] = useState('pickup');
   const total = products.reduce((n, p) => n + (qty[p.id] || 0) * Number(p.price), 0);
@@ -16,8 +18,11 @@ export default function Store({ listingId, products }: { listingId: string; prod
     setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(max ?? 50, (q[id] || 0) + d)) }));
 
   return (
-    <section id="tienda" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: 16, fontWeight: 800 }}>Tienda</span>
+    <section id="tienda" className={`${styles.block} ${styles.products}`} aria-labelledby="listing-products">
+      <div className={styles.blockHead}>
+        <span className={styles.blockIcon}><Icon name="bag" size={22} /></span>
+        <div><h2 id="listing-products">{menu ? 'Menú' : 'Productos'}</h2><p>{menu ? 'Platos y precios' : 'Catálogo de este negocio'}</p></div>
+      </div>
       <form action={placeOrder} className="store">
         <input type="hidden" name="listing_id" value={listingId} />
         <div className="store-grid">
@@ -27,7 +32,7 @@ export default function Store({ listingId, products }: { listingId: string; prod
               <div key={p.id} className="store-item">
                 {p.photo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photo_url} alt={p.name} />
+                  <img src={p.photo_url} alt={p.name} loading="lazy" />
                 ) : (
                   <div className="store-ph">🛍️</div>
                 )}

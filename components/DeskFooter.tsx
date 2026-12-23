@@ -20,6 +20,7 @@ export default function DeskFooter() {
           <Link href="/eventos">Eventos</Link>
           <Link href="/mapa">Mapa</Link>
           <Link href="/tv">Pichea TV</Link>
+          <Link href="/prensa">Prensa</Link>
         </div>
         <div className="dfoot-col">
           <b>Compra y vende</b>

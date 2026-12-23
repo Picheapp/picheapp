@@ -11,6 +11,11 @@ function platform() {
   return cap?.getPlatform?.() ?? 'web';
 }
 
+function inlineApple() {
+  return (window as Window & { webkit?: { messageHandlers?: { picheaInlineApple?: { postMessage(message: string): void } } } })
+    .webkit?.messageHandlers?.picheaInlineApple;
+}
+
 function ProviderIcon({ provider }: { provider: SocialProvider }) {
   if (provider === 'apple') return (
     <svg width="19" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -32,15 +37,17 @@ const appKey = 'pichea:pending-login';
 type Attempt = { provider: SocialProvider; flowId: string; expires: number };
 
 type Props = {
+  appearance?: 'default' | 'entry';
   next: string;
   disabled: boolean;
   onBusy: (busy: boolean) => void;
   clearMessage: () => void;
 };
 
-export default function SocialLogin({ next, disabled, onBusy, clearMessage }: Props) {
+export default function SocialLogin({ appearance = 'default', next, disabled, onBusy, clearMessage }: Props) {
   const { locale } = useLocale();
   const [ios, setIos] = useState(false);
+  const [nativeInline, setNativeInline] = useState(false);
   const [pending, setPending] = useState<SocialProvider | null>(null);
   const [waiting, setWaiting] = useState<Attempt | null>(null);
   const [error, setError] = useState('');
@@ -56,6 +63,7 @@ export default function SocialLogin({ next, disabled, onBusy, clearMessage }: Pr
   useEffect(() => {
     const os = platform();
     setIos(os === 'ios');
+    setNativeInline(os === 'ios' && !!inlineApple());
     if (os === 'android' || os === 'ios') {
       try {
         const saved = JSON.parse(sessionStorage.getItem(appKey) || 'null');
@@ -138,20 +146,22 @@ export default function SocialLogin({ next, disabled, onBusy, clearMessage }: Pr
             <T es="Cancelar" en="Cancel"/>
           </button>
         </form>
-      ) : (['google', 'apple'] as const).map(provider => {
+      ) : <div className={styles.providers} data-entry-providers={appearance === 'entry' ? 'stacked' : undefined}>{(appearance === 'entry' ? ['apple', 'google'] as const : ['google', 'apple'] as const).map(provider => {
         // TestFlight presents Apple's native button on /entrar, including token revocation support.
-        if (ios && provider === 'apple' && window.location.pathname === '/entrar') return null;
+        if (ios && !nativeInline && provider === 'apple' && window.location.pathname === '/entrar') return null;
         return (
           <button key={provider} type="button" className={styles[provider]} disabled={disabled}
             aria-busy={pending === provider} onClick={() => {
-              if (ios && provider === 'apple') window.location.assign('/entrar?next=' + encodeURIComponent(next));
+              if (ios && provider === 'apple' && nativeInline && window.location.pathname === '/entrar') {
+                inlineApple()?.postMessage('signIn');
+              } else if (ios && provider === 'apple') window.location.assign('/entrar?next=' + encodeURIComponent(next));
               else void start(provider);
             }}>
             <ProviderIcon provider={provider}/>
             <span>{pending === provider ? <T es="Conectando con" en="Connecting to"/> : <T es="Continuar con" en="Continue with"/>} {labels[provider]}</span>
           </button>
         );
-      })}
+      })}</div>}
       {error && <div role="alert" className={styles.error}>{error}</div>}
     </div>
   );

@@ -28,6 +28,6 @@ export const config = {
   matcher: [
     '/perfil/:path*', '/comunidad/:path*', '/recompensas', '/panel/:path*', '/admin/:path*', '/sistema/:path*', '/vender/:path*', '/mensajes/:path*',
     '/publicar/:path*', '/negocio/:path*', '/reclamar/:path*', '/clasificados/:path*', '/tareas/:path*',
-    '/eventos/:path*', '/boleto/:path*', '/reserva/:path*', '/planes', '/pago/:path*', '/api/fav', '/entrar/:path*', '/auth/:path*',
+    '/eventos/:path*', '/boleto/:path*', '/reserva/:path*', '/citas/:path*', '/planes', '/pago/:path*', '/api/fav', '/entrar/:path*', '/auth/:path*',
   ],
 };
