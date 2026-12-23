@@ -9,7 +9,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const listings = await getListings();
-  const statics = ['/', '/explorar', '/market', '/clasificados', '/tareas', '/eventos', '/mapa', '/links', '/tv', '/planes', '/publicar', '/ofertas', ...Object.values(guidePaths), ...siteSections.map(s => s.path)].filter(p => !categories.some(c => p === `/explorar/${c.slug}`));
+  const statics = ['/', '/explorar', '/market', '/clasificados', '/tareas', '/eventos', '/mapa', '/links', '/tv', '/planes', '/tarjeta-digital', '/publicar', '/ofertas', ...Object.values(guidePaths), ...siteSections.map(s => s.path)].filter(p => !categories.some(c => p === `/explorar/${c.slug}`));
   return [
     ...Array.from(new Set(statics)).map((p) => ({ url: publicUrl(p), changeFrequency: 'daily' as const, priority: p === '/' ? 1 : 0.7 })),
     ...categories.map((c) => ({ url: publicUrl(`/explorar/${c.slug}`), changeFrequency: 'weekly' as const, priority: 0.6 })),

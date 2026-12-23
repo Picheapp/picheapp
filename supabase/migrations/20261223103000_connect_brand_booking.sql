@@ -81,3 +81,20 @@ end;
 $$;
 revoke all on function public.connect_save_booking(text,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.connect_save_booking(text,uuid,jsonb) to service_role;
+
+-- Solicitudes de la página /tarjeta-digital.
+create table if not exists public.connect_leads (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(btrim(name)) between 1 and 100),
+  business text not null check (length(btrim(business)) between 1 and 120),
+  phone text not null check (phone ~ '^\+[1-9][0-9]{7,14}$'),
+  email text check (length(email) <= 254),
+  plan text check (length(plan) <= 60),
+  source text check (length(source) <= 120),
+  handled boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists connect_leads_recent on public.connect_leads (created_at desc);
+alter table public.connect_leads enable row level security;
+revoke all on public.connect_leads from public, anon, authenticated;
+grant select, insert, update, delete on public.connect_leads to service_role;

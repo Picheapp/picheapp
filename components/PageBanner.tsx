@@ -46,7 +46,7 @@ function promoFor(path: string): Promo {
 }
 
 /** Secciones donde no va banner: el inicio ya tiene su carrusel, y las páginas de trabajo, pago o impresión no lo necesitan. */
-export const SIN_BANNER = ['admin', 'sistema', 'panel', 'entrar', 'auth', 'factura', 'boleto', 'pedido', 'reserva', 'pago', 'mensajes', 'asistente', 'privacidad', 'creditos', 'cupon', 'mi-oferta', 'anuncio'];
+export const SIN_BANNER = ['admin', 'sistema', 'panel', 'entrar', 'auth', 'factura', 'boleto', 'pedido', 'reserva', 'pago', 'mensajes', 'asistente', 'privacidad', 'creditos', 'connect', 'tarjeta-digital', 'cupon', 'mi-oferta', 'anuncio'];
 
 /** True en páginas de trabajo, pago o impresión, donde no van anuncios. */
 export const noAdsHere = (path: string) => {

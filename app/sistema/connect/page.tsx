@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { db, requireSys } from '@/lib/auth';
 import { connectEnabled } from '@/lib/connect-server';
+import { setLeadHandled } from '@/app/actions/connect-leads';
 import { DashHero, Notice, Sec } from '@/components/Dash';
 import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
 export const dynamic='force-dynamic';
@@ -11,11 +12,20 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  if(!connectEnabled()) notFound();
  const s=await requireSys(), c=db(), sp=await searchParams;
  const {data,error}=await c?.from('connect_plans').select('slug,label,max_active_cards,monthly_cents,visible').order('sort_order')??{data:[],error:null};
+ const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
  return <>
   <DashHero title="PICHEA Connect" subtitle="Super Admin · Acceso y planes" s={s} active="/sistema" back="/sistema"/>
   {sp.ok&&<Notice>{String(sp.ok).slice(0,180)}</Notice>}
   {sp.error&&<Notice kind="err">{String(sp.error).slice(0,180)}</Notice>}
   {error&&<Notice kind="err">El catálogo todavía no está disponible en este entorno.</Notice>}
+  {leads&&<div id="solicitudes"><Sec title={'Solicitudes de tarjeta: '+leads.filter(x=>!x.handled).length+' por atender'}>
+   {!leads.length&&<p>Todavía no hay solicitudes de la página /tarjeta-digital.</p>}
+   {(leads as {id:string;name:string;business:string;phone:string;email:string|null;plan:string|null;source:string|null;handled:boolean;created_at:string}[]).map(x=><article key={x.id} className="panel form">
+    <div><strong>{x.business}</strong><p className="sub">{[x.name,x.email,x.plan&&'Plan '+x.plan,x.source&&'Vino de '+x.source,new Date(x.created_at).toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico'})].filter(Boolean).join(' · ')}</p></div>
+    <a href={'https://wa.me/'+x.phone.slice(1)}>WhatsApp {x.phone}</a>
+    <form action={setLeadHandled}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="handled" value={x.handled?'no':'yes'}/><button className="cta" type="submit">{x.handled?'Marcar por atender':'Marcar atendida'}</button></form>
+   </article>)}
+  </Sec></div>}
   <Sec title="Activación manual por listing">
    <form action={configureConnectPilot} className="form panel">
     <label className="field">ID del listing<input name="listing_id" maxLength={120} required/></label>

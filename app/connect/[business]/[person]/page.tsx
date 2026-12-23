@@ -25,7 +25,7 @@ export default async function Profile({params}: {params: Promise<{business:strin
       <header className={styles.hero} style={look?{background:look.bg,color:look.fg}:undefined}>
         <div className={styles.brand}>{logo && <img src={logo} alt="" width={28} height={28} style={brand?{objectFit:'contain'}:undefined} referrerPolicy="no-referrer" />}<span>{card.company}</span></div>
         {photo ? <img className={styles.avatar} src={photo} alt="" width={92} height={92} referrerPolicy="no-referrer" /> :
-          <div className={styles.avatar} aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</div>}
+          <div className={styles.avatar} aria-hidden="true" style={look?{background:look.end,color:look.fg}:undefined}>{card.name.trim()[0]?.toUpperCase()}</div>}
         <h1 id="connect-name" style={look?{color:look.fg}:undefined}>{card.name}</h1>
         <p style={look?{color:look.fg}:undefined}>{[card.job_title,card.department].filter(Boolean).join(' · ') || card.company}</p>
       </header>
