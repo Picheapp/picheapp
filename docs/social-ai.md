@@ -24,3 +24,9 @@ Los tests cubren deduplicación, datos recientes, validación de borradores, ide
 
 ## Operación
 Los contenidos anteriores de Pichea permanecen intactos. La cola se guarda en social_ai_jobs, protegida por RLS y acceso exclusivo de service_role. Las portadas JPEG se almacenan en el bucket público pichea-editorial; no se conceden permisos públicos de escritura. El modo inicial requiere aprobación humana. El modo automático opt-in utiliza una segunda revisión multimodal de hechos e imágenes, y requiere dos fuentes del mismo hecho. Las acusaciones, sucesos delicados y noticias sin corroboración se mantienen para revisión humana. La IA puede equivocarse: supervisar artículos publicados y desactivar el modo automático ante problemas. Los estados ambiguos no se reintentan automáticamente. El objetivo de 300 posts/mes requiere revisar frecuencia, presupuesto y calidad, no un pago por publicación a terceros.
+
+### Salida editorial coordinada
+- El administrador revisa fuentes, licencias, texto y las dos portadas antes de pulsar **Publicar en web e Instagram**. El botón trabaja con imágenes editoriales distintas: web 1200 × 675, Instagram 1080 × 1350. Los borradores con portadas ya preparadas no necesitan una clave de generación.
+- La web queda privada mientras Meta procesa la imagen. Tras obtener y guardar el ID real del post de Instagram, la misma acción hace pública la nota web. La publicación en dos servicios no es atómica: si la web falla tras el recibo, **Completar solo la web** termina la salida sin enviar un segundo post a Meta.
+- Si no hay recibo firme, revisa el contenedor/Instagram. No se reenvía automáticamente una operación ambigua ni se libera otra salida pendiente. Se mantiene el horario de 5 a. m. a 10 p. m. AST y una hora entre noticias.
+- La función programada previa no se activó ni se cambió. Las pruebas son simuladas y no envían publicaciones a Meta.

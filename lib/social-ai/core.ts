@@ -1,6 +1,6 @@
 // Pure helpers and official Meta Graph API client. No third-party publisher.
 export type Source = { title: string; url: string; name: string; description: string; date: string; region: 'PR' | 'World' };
-export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string } };
+export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string }; imageCredit?: string; editorialExpires?: string };
 export const HANDLE = 'pichea.pr';
 export const MEDIA_NOT_AVAILABLE = 'Meta rechazó la solicitud (HTTP 400, código 9007).';
 export function canRecoverMedia(j: {state:string;ig_container_id:string|null;ig_post_id:string|null;last_error:string|null}) {

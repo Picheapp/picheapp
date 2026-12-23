@@ -5,6 +5,8 @@ import { aiChat, aiJson } from '@/lib/ai';
 import { readFeed, slugify } from '@/lib/news';
 import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, canRecoverMedia, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
 
+import { JOINT_PREFIX, canCompleteWeb, coordinatedRelease, isAllowedEditorialAsset } from './release';
+
 const FEEDS: [string, string, 'PR' | 'World'][] = [
  ['El Nuevo Día','https://www.elnuevodia.com/arc/outboundfeeds/rss/?outputType=xml','PR'],
  ['Primera Hora','https://www.primerahora.com/arc/outboundfeeds/rss/?outputType=xml','PR'],
@@ -76,7 +78,7 @@ export async function scan(req?: Request, max=5) {
  } finally { await c.from('social_ai_control').update({lease_until:new Date(0).toISOString(),lease_owner:null}).eq('id',1).eq('lease_owner',owner); }
 }
 function sensitiveDuplicate(url:string, known:Set<string|null>) { return known.has(url); }
-async function generateJpeg(prompt:string, size:'1024x1024'|'1536x1024') {
+async function generateJpeg(prompt:string, size:'1024x1536'|'1536x1024') {
  const key=imageKey(); if(!key) throw new Error('Falta configurar el API de imágenes de OpenAI.');
  const r=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-image-1-mini',prompt,size,quality:'medium',output_format:'jpeg',n:1}),signal:AbortSignal.timeout(120000)});
  if(!r.ok) throw new Error('El servicio de imágenes no pudo generar el arte (HTTP '+r.status+').');
@@ -137,9 +139,9 @@ export async function generate(id:string) {
  try {
   const d=j.draft;
   const context='Ilustración conceptual editorial original, no fotografía documental. Noticia: '+d.title+'. Tema: '+d.topic+'. Evita rostros identificables, logos de terceros, heridas, violencia, texto ilegible y contenido engañoso. No representes sucesos reales como fotografías auténticas.';
-  const [webBuffer,socialBuffer]=await Promise.all([generateJpeg(context+' Imagen horizontal sin texto, composición periodística moderna, realista, sobria.', '1536x1024'),generateJpeg(context+' Arte cuadrado profesional, fondo oscuro azul marino, imagen temática dominante, tipografía blanca grande y clara. Escribe exactamente el encabezado PICHEA NOTICIAS y este titular en español: '+JSON.stringify(d.title)+'. Pie pequeño: ILUSTRACIÓN IA. Sin otro texto. Mantén márgenes amplios.', '1024x1024')]);
-  const web=await upload(id,'web',webBuffer);
-  const social=await upload(id,'instagram',socialBuffer);
+  const [webBuffer,socialBuffer]=await Promise.all([generateJpeg(context+' Imagen horizontal sin texto, composición periodística moderna, realista, sobria.', '1536x1024'),generateJpeg(context+' Arte vertical profesional, encuadre 4:5 dentro del 75% central del lienzo, fondo oscuro azul marino, imagen temática dominante, tipografía blanca grande y clara. Escribe exactamente el encabezado PICHEA NOTICIAS y este titular en español: '+JSON.stringify(d.title)+'. Pie pequeño: ILUSTRACIÓN IA. Sin otro texto. Mantén márgenes amplios.', '1024x1536')]);
+  const [webSized,socialSized]=await Promise.all([sharp(webBuffer).resize(1200,675,{fit:'cover'}).jpeg({quality:90}).toBuffer(),sharp(socialBuffer).resize(1080,1350,{fit:'cover'}).jpeg({quality:90}).toBuffer()]);
+  const [web,social]=await Promise.all([upload(id,'web',webSized),upload(id,'instagram',socialSized)]);
   await transition(id,'generating','ready',{web_image:web,social_image:social,last_error:null});
  } catch(e) { await transition(id,'generating','failed',{last_error:safeError(e)}); throw e; }
 }
@@ -235,4 +237,110 @@ export async function tick(req:Request) {
  }
  return result;
  } finally { await c.from('social_ai_control').update({tick_lease_until:new Date(0).toISOString(),tick_lease_owner:null}).eq('id',1).eq('tick_lease_owner',owner); }
+}
+
+async function editorialAsset(raw:string,vertical:boolean){
+ if(!isAllowedEditorialAsset(raw,process.env.NEXT_PUBLIC_SUPABASE_URL))throw new Error('Usa una portada JPEG del almacén editorial de Pichea.');
+ const r=await fetch(raw,{redirect:'error',signal:AbortSignal.timeout(10000),cache:'no-store'});
+ if(!r.ok||!/^image\/jpeg(?:;|$)/i.test(r.headers.get('content-type')||'')||!r.body)throw new Error('Una portada no está disponible públicamente como JPEG.');
+ const reader=r.body.getReader(); const chunks:Uint8Array[]=[]; let total=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();if(done)break;
+   total+=value.byteLength;if(total>8_000_000)throw new Error('Una portada excede 8 MB.');
+   chunks.push(value);
+  }
+ }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ const m=await sharp(Buffer.concat(chunks),{limitInputPixels:20_000_000,failOn:'warning'}).metadata();
+ if(m.format!=='jpeg'||!m.width||!m.height||(m.orientation && m.orientation!==1))throw new Error('Una portada no es un JPEG válido con orientación normal.');
+ if(vertical && (m.width!==1080||m.height!==1350))throw new Error('La portada de Instagram debe medir 1080 × 1350.');
+ if(!vertical && (m.width!==1200||m.height!==675))throw new Error('La portada web debe medir 1200 × 675.');
+}
+
+async function jointLease<T>(fn:()=>Promise<T>){
+ const c=database(),owner=randomUUID(),now=new Date();
+ // Share the scheduler lease. Do not race a scheduled editorial dispatch.
+ const lock=await c.from('social_ai_control').update({tick_lease_owner:owner,tick_lease_until:new Date(now.getTime()+360000).toISOString()}).eq('id',1).lt('tick_lease_until',now.toISOString()).select('id').maybeSingle();
+ check(lock.error);if(!lock.data)throw new Error('Hay una operación editorial en proceso.');
+ try{return await fn();}
+ finally{await c.from('social_ai_control').update({tick_lease_until:new Date(0).toISOString(),tick_lease_owner:null}).eq('id',1).eq('tick_lease_owner',owner);}
+}
+
+async function checkReleaseWindow(id:string){
+ const now=new Date();
+ const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Puerto_Rico'}).format(now));
+ if(hour<5||hour>=22)throw new Error('El horario de salida es de 5:00 a. m. a 10:00 p. m., Puerto Rico.');
+ const c=database(),since=new Date(now.getTime()-3600000).toISOString();
+ const [web,ig,open]=await Promise.all([
+  c.from('posts').select('id',{head:true,count:'exact'}).eq('author','Pichea Noticias').eq('status','approved').gte('published_at',since),
+  c.from('social_ai_jobs').select('id',{head:true,count:'exact'}).not('ig_post_id','is',null).gte('published_at',since),
+  c.from('social_ai_jobs').select('id',{head:true,count:'exact'}).neq('id',id).or('state.eq.publishing,state.eq.web_published,and(state.eq.needs_review,or(ig_container_id.not.is.null,ig_post_id.not.is.null))'),
+ ]);
+ check(web.error);check(ig.error);check(open.error);
+ if((web.count??1)||(ig.count??1))throw new Error('Aún no han pasado 60 minutos desde la última publicación.');
+ if(open.count??1)throw new Error('Primero resuelve la salida de la noticia anterior.');
+}
+async function privateWebDraft(j:Job) {
+ const c=database();
+ const prior=await c.from('posts').select('id,slug,status,author,kind').eq('id',j.id).maybeSingle();
+ check(prior.error);
+ if(prior.data){
+  const p=prior.data;
+  if(p.status!=='pending'||p.slug!==j.slug||p.author!=='Pichea Noticias'||p.kind!=='noticia')throw new Error('El borrador web no coincide o ya es público.');
+  return;
+ }
+ const d=j.draft;
+ const p=await c.from('posts').insert({id:j.id,slug:j.slug,kind:'noticia',title:d.title,summary:d.summary,body:d.body,topic:d.topic,image_url:j.web_image,image_credit:d.imageCredit||'Ilustración editorial de Pichea Noticias',source_name:d.sources[0].name,source_url:d.sources[0].url,status:'pending',author:'Pichea Noticias',published_at:null});
+ check(p.error);
+}
+async function makeJointWebPublic(j:Job) {
+ const c=database();const current=await job(j.id);
+ if(current.state!=='publishing'||!/^\d{1,30}$/.test(current.ig_post_id||''))throw new Error('Falta el recibo de Instagram; no se publicó en la web.');
+ const p=await c.from('posts').update({status:'approved',published_at:new Date().toISOString()}).eq('id',j.id).eq('slug',j.slug).eq('author','Pichea Noticias').eq('kind','noticia').eq('status','pending').select('id').maybeSingle();
+ check(p.error);
+ if(!p.data){
+  const prior=await c.from('posts').select('id').eq('id',j.id).eq('slug',j.slug).eq('author','Pichea Noticias').eq('status','approved').maybeSingle();
+  check(prior.error);if(!prior.data)throw new Error('La web todavía no está confirmada.');
+ }
+ if(!await transition(j.id,'publishing','published',{last_error:null}))throw new Error('Falta confirmar el estado final.');
+}
+
+export async function publishBoth(id:string){
+ return jointLease(async()=>{
+  const j=await job(id);
+  if(!['draft','ready'].includes(j.state)||!j.web_image||!j.social_image||j.ig_post_id||j.ig_container_id||!j.draft.sources.length||!j.draft.sources.every(s=>canonical(s.url)))throw new Error('El borrador debe tener dos portadas, fuentes y ningún envío anterior.');
+  if(j.web_image===j.social_image)throw new Error('Usa portadas distintas para web e Instagram.');
+  if(j.draft.editorialExpires && !(Date.parse(j.draft.editorialExpires)>Date.now()))throw new Error('La noticia venció; verifica la fecha antes de publicarla.');
+  const client=meta();
+  let claimed=false;
+  try{
+   await coordinatedRelease({
+    prepare:async()=>{
+     await checkReleaseWindow(id);
+     await Promise.all([editorialAsset(j.web_image!,false),editorialAsset(j.social_image!,true)]);
+     await privateWebDraft(j);
+     claimed=await transition(id,j.state,'publishing',{last_error:JOINT_PREFIX+'comprobando Meta.'});
+     if(!claimed)throw new Error('Otro proceso tomó esta noticia.');
+    },
+    publishInstagram:()=>client.publish(j.social_image!,caption(j.draft,j.slug),async container=>{
+     if(!await transition(id,'publishing','publishing',{ig_container_id:container}))throw new Error('No se pudo guardar el contenedor.');
+    }),
+    persistReceipt:async ig=>{
+     if(!await transition(id,'publishing','publishing',{ig_post_id:ig,published_at:new Date().toISOString(),last_error:JOINT_PREFIX+'Meta confirmado; falta web.'}))throw new Error('No se pudo guardar el recibo de Meta.');
+    },
+    finalizeWeb:()=>makeJointWebPublic(j),
+   });
+  }catch(e){
+   if(claimed)await transition(id,'publishing','needs_review',{last_error:JOINT_PREFIX+safeError(e)});
+   throw e;
+  }
+ });
+}
+export async function completeJointWeb(id:string){
+ return jointLease(async()=>{
+  const j=await job(id);
+  if(!canCompleteWeb(j)||!await transition(id,'needs_review','publishing'))throw new Error('No hay recibo de Instagram para completar la web.');
+  try{await makeJointWebPublic(j);}
+  catch(e){await transition(id,'publishing','needs_review',{last_error:JOINT_PREFIX+safeError(e)});throw e;}
+ });
 }
