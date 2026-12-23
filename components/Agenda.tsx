@@ -376,6 +376,18 @@ export default async function Agenda({
                 </form>
               </details>
             )}
+            {!admin && v.state === 'confirmed' && (
+              <details>
+                <summary>Cambiar horario</summary>
+                <form action={agendaAction}>
+                  {scope('move', v.id)}
+                  <input type="hidden" name="staff" value={v.staff} />
+                  {field('newDay', 'Fecha', local(v.start_at).slice(0, 10), 'date')}
+                  {field('time', 'Hora de Puerto Rico', local(v.start_at).slice(11), 'time')}
+                  <button>Confirmar nuevo horario</button>
+                </form>
+              </details>
+            )}
             {['confirmed', 'block'].includes(v.state) && !v.paid && (
               <details>
                 <summary>Cancelar</summary>

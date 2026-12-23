@@ -156,6 +156,10 @@ try {
   const [visit] = await db`select * from agenda.visit`;
   assert.equal(visit.amount, 3000);
   assert.equal((await db`select * from agenda.outbox`).length, 6);
+  await ok('move', { visit: visit.id, staff, time: '09:00' }, false);
+  await ok('move', { visit: visit.id, staff, time: '10:00' }, false);
+  const waitingUser = randomUUID();
+  user = waitingUser;
   await ok('wait', form, false);
   user = owner;
   const short = { ...form, main: cut.id, time: '10:15' };
@@ -166,6 +170,23 @@ try {
   assert.match(await submit('new', { ...short, time: '15:00', repeat: 2 }), /ocupado/);
   assert.equal((await db`select * from agenda.visit`).length, 3);
   await ok('move', { visit: visit.id, time: '13:00', staff });
+  assert.equal((await db`select * from agenda.outbox where recipient=${waitingUser}`).length, 1);
+  const cron = load('app/api/cron/agenda/route');
+  process.env.CRON_SECRET = 'local-fixture';
+  assert.equal((await cron.GET(new Request('https://example.invalid'))).status, 401);
+  const sent = [];
+  mocks['@/lib/auth'].notify = async (who) => sent.push(who);
+  const request = new Request('https://example.invalid', {
+    headers: { authorization: 'Bearer local-fixture' },
+  });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 200 });
+  process.env.AGENDA_FROM = 'test@example.org';
+  process.env.RESEND_API_KEY = 'fixture';
+  await cron.GET(request);
+  await cron.GET(request);
+  globalThis.fetch = realFetch;
+  assert.equal(sent.filter((x) => x === waitingUser).length, 1);
   await ok('credit', { kind: 'gift', price: 20, expires: day, collected: 1 });
   const [{ code }] = await db`select code from agenda.credit`;
   await ok('pay', { visit: visit.id, method: 'Crédito', code, collected: 1 });

@@ -293,6 +293,8 @@ export async function agendaAction(f: FormData) {
           const [v] =
             await t`insert into agenda.visit(id,shop,staff,customer,name,email,phone,sms,marketing,start_at,finish,busy,state,detail,amount,deposit,commission)
  values(${id},${shop},${person.id},${admin ? null : uid},${block ? 'Bloqueado' : name},${customerMail},${phone},${!admin && f.has('sms')},${!admin && f.has('marketing')},${date},${plan.finish},${plan.busy}::tstzmultirange,${block ? 'block' : due ? 'hold' : 'confirmed'},${t.json(detail)}::jsonb,${plan.amount},${due},${person.commission}) returning *`;
+          if (!admin)
+            await t`delete from agenda.waiting where shop=${shop} and staff=${person.id} and day=${local(date).slice(0, 10)} and customer=${uid} and service=${list[0].id}`;
           if (due) return checkout(t, v, l.owner_id, due, false);
           if (!block) await reminders(t, id);
         }
@@ -339,10 +341,14 @@ export async function agendaAction(f: FormData) {
             check(!v.paid, 'Primero concilia el reembolso del pago con el negocio.');
             await t`update agenda.visit set state='cancelled' where id=${v.id}`;
           } else {
-            check(admin && person?.active);
-            const date = at(day, val('time')),
+            check(person?.active && (admin || person.id === v.staff));
+            const date = at(val('newDay') || day, val('time')),
               plan = schedule(date, person, v.detail.items);
-            check(+date > Date.now() && day <= dayPlus(today, 365));
+            check(
+              +date > Date.now() + (admin ? 0 : settings.lead * 60000) &&
+                local(date).slice(0, 10) <= dayPlus(today, 365),
+            );
+            check(+date !== +v.start_at || v.staff !== person.id, 'Selecciona un horario diferente.');
             if (v.customer)
               check(
                 !(

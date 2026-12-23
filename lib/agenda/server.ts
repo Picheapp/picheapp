@@ -87,7 +87,7 @@ export async function view(id: string, day: string, admin: boolean) {
       admin && ctx.owner ? await t`select * from agenda.client where shop=${id} order by name limit 500` : [];
     const credits =
       admin && ctx.owner
-        ? await t`select * from agenda.credit where shop=${id} and remaining>0 and expires>=current_date order by expires limit 200`
+        ? await t`select * from agenda.credit where shop=${id} and remaining>0 and expires>=(now() at time zone 'America/Puerto_Rico')::date order by expires limit 200`
         : [];
     const occupied = ids.length
       ? await t<
@@ -121,6 +121,7 @@ export async function reminders(t: Tx, id: string) {
   }
 }
 export async function release(t: Tx, v: postgres.Row) {
+  if (v.state === 'block' || +v.start_at <= Date.now()) return;
   await t`with freed as (delete from agenda.waiting where shop=${v.shop} and staff=${v.staff} and day=${local(v.start_at).slice(0, 10)} and customer is distinct from ${v.customer} and service in (select (x->>'id')::uuid from jsonb_array_elements(${t.json(v.detail.items)}::jsonb) x) returning *) insert into agenda.outbox(shop,recipient,channel,destination,body,at_time,dedup) select shop,customer,'app','','Se liberó un horario en tu lista de espera. Revisa la disponibilidad.',now(),id::text from freed on conflict do nothing`;
 }
 export async function checkout(t: Tx, v: postgres.Row, owner: string, amount: number, admin: boolean) {
