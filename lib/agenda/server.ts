@@ -22,12 +22,20 @@ export function sql() {
     ssl: 'require',
   }));
 }
+// Retry only a pooler authentication timeout before application code has run.
+export async function withConnection<T>(run:()=>Promise<T>, started:()=>boolean=()=>false):Promise<T>{
+  try { return await run(); } catch (error) {
+    if (started() || !/EAUTHQUERY|auth_query secret check timed out/.test(String(error))) throw error;
+    await new Promise(resolve=>setTimeout(resolve,350));
+    return run();
+  }
+}
 export const pathFor = (id: string, admin = false) =>
   (admin ? '/panel/agenda/' : '/citas/') + encodeURIComponent(id);
 export async function available(id: string) {
   if (!enabled()) return false;
   const [a] =
-    await sql()`select 1 from agenda.shop s join public.listings l on s.id=l.id and s.owner=l.owner_id where s.id=${id} and s.enabled and l.bookable and l.status='approved'`;
+    await withConnection(async () => sql()`select 1 from agenda.shop s join public.listings l on s.id=l.id and s.owner=l.owner_id where s.id=${id} and s.enabled and l.bookable and l.status='approved'`);
   return !!a;
 }
 export async function boostResult(ids: string[]) {
@@ -70,7 +78,7 @@ export async function context(t: Tx, id: string, s: Session, admin: boolean, wri
 export async function view(id: string, day: string, admin: boolean) {
   if (!enabled()) notFound();
   const s = await requireSession(pathFor(id, admin));
-  return sql().begin(async (t) => {
+  return withConnection(() => sql().begin(async (t) => {
     const ctx = await context(t, id, s, admin, false);
     const ids = ctx.staff.map((p) => p.id);
     const visits =
@@ -108,7 +116,7 @@ export async function view(id: string, day: string, admin: boolean) {
       credits,
       occupied,
     };
-  });
+  }));
 }
 export async function reminders(t: Tx, id: string) {
   const [v] = await t`select * from agenda.visit where id=${id}`;

@@ -27,6 +27,7 @@ import {
   reminders,
   release,
   sql,
+  withConnection,
   enabled,
 } from '@/lib/agenda/server';
 import { createHmac } from 'node:crypto';
@@ -59,7 +60,9 @@ export async function agendaAction(f: FormData) {
   let next = '';
   try {
     check(enabled() && shop);
-    next = await sql().begin(async (t) => {
+    let started=false;
+    next = await withConnection(() => sql().begin(async (t) => {
+      started=true;
       const { l, owner, uid, settings, staff, items, email } = await context(t, shop, s, admin);
       const boss = admin && owner,
         person = staff.find((x) => x.id === val('staff'));
@@ -514,7 +517,7 @@ export async function agendaAction(f: FormData) {
         } else throw new Rule('Acción no disponible.');
       }
       return ok;
-    });
+    }), () => started);
   } catch (e) {
     if ((e as { digest?: string }).digest?.startsWith('NEXT_')) throw e;
     const msg =

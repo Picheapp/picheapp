@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { enabled, sql, pathFor } from '@/lib/agenda/server';
+import { enabled, sql, pathFor, withConnection } from '@/lib/agenda/server';
 import css from '@/components/agenda.module.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Booking Pro · Pichea' };
@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     .trim()
     .slice(0, 80);
   const shops = enabled()
-    ? await sql()`select l.id,l.name,l.town from agenda.shop s join public.listings l on l.id=s.id and s.owner=l.owner_id where s.enabled and l.bookable and l.status='approved' and strpos(lower(concat_ws(' ',l.name,l.town)),lower(${q}))>0 order by l.name limit 100`
+    ? await withConnection(async () => sql()`select l.id,l.name,l.town from agenda.shop s join public.listings l on l.id=s.id and s.owner=l.owner_id where s.enabled and l.bookable and l.status='approved' and strpos(lower(concat_ws(' ',l.name,l.town)),lower(${q}))>0 order by l.name limit 100`)
     : [];
   return (
     <main className={css.box}>
