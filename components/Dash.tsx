@@ -116,7 +116,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
   restaurante: ['c','restaurant'], mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
-  busquedas: ['i', 'search'], importar: ['i', 'globe'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
+  busquedas: ['i', 'search'], importar: ['i', 'globe'], importer: ['c', 'briefcase'], 'social-ai': ['c', 'sparkles'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
 
