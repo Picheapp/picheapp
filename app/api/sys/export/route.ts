@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db, getSession } from '@/lib/auth';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 const OK = new Set(['listings', 'profiles', 'bookings', 'reviews', 'orders', 'invoices', 'payments', 'events', 'tickets', 'classifieds']);
 
 const cell = (v: unknown) => {

@@ -5,6 +5,9 @@ import { canSeparateDuplicate } from '@/lib/importer/duplicate-review';
 import { prepararDatos } from '@/lib/importer/reglas';
 import type { Negocio } from '@/lib/buscador/tipos';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   const uid = await adminId();
   if (!uid) return NextResponse.json({error:'No autorizado'},{status:401});

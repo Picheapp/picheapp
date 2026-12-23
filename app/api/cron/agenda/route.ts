@@ -2,6 +2,9 @@ import { enabled, sql, settleAgenda, pathFor } from '@/lib/agenda/server';
 import { notify } from '@/lib/auth';
 import { stripe, accountReady } from '@/lib/agenda/payment';
 import { siteUrl } from '@/lib/stripe';
+
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   if (!process.env.CRON_SECRET || req.headers.get('authorization') !== 'Bearer ' + process.env.CRON_SECRET)

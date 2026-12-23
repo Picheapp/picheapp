@@ -4,6 +4,9 @@ import { db } from '@/lib/auth';
 import { adminId } from '@/lib/importer/admin';
 import { getCommonsPhoto, downloadCommonsPhoto } from '@/lib/importer/commons-photo';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 const json = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 export async function POST(req: Request) {

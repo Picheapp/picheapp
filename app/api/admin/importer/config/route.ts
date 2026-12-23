@@ -6,6 +6,9 @@ import { CATEGORIAS } from '@/lib/buscador/platea';
 import { categories } from '@/lib/data';
 import { iaDisponible } from '@/lib/importer/ia';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 export const dynamic = 'force-dynamic';
 
 export async function GET() {

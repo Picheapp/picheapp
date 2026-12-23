@@ -4,6 +4,9 @@ import { db } from '@/lib/auth';
 import { prepararDatos } from '@/lib/importer/reglas';
 import { adminId } from '@/lib/importer/admin';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {

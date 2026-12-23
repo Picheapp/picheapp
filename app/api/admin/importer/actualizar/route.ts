@@ -6,6 +6,9 @@ import { CATALOG_PAGE_SIZE, readCatalogPage } from '@/lib/importer/refresh-picke
 import { leerWebOficialVerificada } from '@/lib/importer/web';
 import { compareListing, confirmedPatch, sameSource, searchText, sourceLink, type RefreshRow } from '@/lib/importer/refresh-plan';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 const columns = 'id,status,name,town,phone,address,hours,website,category';
 const statuses = ['approved','pending'];
 const jsonError = (error: string, status: number) => NextResponse.json({ error }, { status });

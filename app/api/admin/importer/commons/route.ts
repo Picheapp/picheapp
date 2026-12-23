@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { adminId } from '@/lib/importer/admin';
 import { getCommonsPhoto } from '@/lib/importer/commons-photo';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   if (!(await adminId())) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   const body = await req.json().catch(() => null);

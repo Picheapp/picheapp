@@ -20,6 +20,10 @@ import styles from './catalog.module.css';
 
 export const metadata = { title: 'Buscar — Pichea' };
 
+// La misma búsqueda sin resultados no vuelve a pagar Pichea AI (evita que un robot gaste créditos).
+type AiSearch = { category?: string; town?: string; keywords?: string };
+const aiSearchMemo = new Map<string, AiSearch | null>();
+
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const STOP = new Set(['en', 'de', 'la', 'el', 'los', 'las', 'un', 'una', 'para', 'cerca', 'donde', 'quiero', 'busco', 'necesito', 'por', 'con', 'y', 'a', 'mi', 'me', 'hay', 'que', 'algo', 'lugar', 'sitio', 'bueno', 'buena', 'buenos', 'mejor', 'mejores']);
 const SYN: Record<string, string> = {
@@ -111,10 +115,16 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   const catalogPromise = searchable ? otherCatalogHits(smart?.catalogWords ?? q, town, 60) : Promise.resolve({ events: [], offers: [], market: [] });
   // The AI is last resort only; it cannot override explicitly selected filters.
   let aiNote: string | null = null;
-  if (q && found.length === 0 && !sp.municipio && !sp.categoria && !town && !category) {
-    const r = aiJson<{ category?: string; town?: string; keywords?: string }>(
-      await aiChat([{ role: 'user', content: 'Interpreta una búsqueda del directorio de Puerto Rico. Responde solo JSON con category, town y keywords. Categorías: ' + categories.map(c => c.slug).join(', ') + '. Búsqueda: ' + q }], { maxTokens: 120, temperature: 0 })
-    );
+  if (q && q.length <= 80 && found.length === 0 && !sp.municipio && !sp.categoria && !town && !category) {
+    const aiKey = searchText(q);
+    let r = aiSearchMemo.get(aiKey);
+    if (r === undefined) {
+      r = aiJson<AiSearch>(
+        await aiChat([{ role: 'user', content: 'Interpreta una búsqueda del directorio de Puerto Rico. Responde solo JSON con category, town y keywords. Categorías: ' + categories.map(c => c.slug).join(', ') + '. Búsqueda: ' + q }], { maxTokens: 120, temperature: 0 })
+      );
+      if (aiSearchMemo.size > 500) aiSearchMemo.clear();
+      aiSearchMemo.set(aiKey, r);
+    }
     const c = categories.find(c => c.slug === r?.category);
     const t = titles.find(x => searchText(x) === searchText(literal(r?.town) || ''));
     const k = literal(r?.keywords);

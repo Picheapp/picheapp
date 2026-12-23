@@ -10,6 +10,9 @@ import { categories } from '@/lib/data';
 import { prepararDatos } from '@/lib/importer/reglas';
 import type { Negocio } from '@/lib/buscador/tipos';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 export async function POST(req: Request) {
