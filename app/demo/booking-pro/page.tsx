@@ -1,6 +1,4 @@
-import Demo from './Demo';
-export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Booking Pro · Demostración', robots: { index: false, follow: false } };
+import { redirect } from 'next/navigation';
 export default function Page() {
-  return <Demo />;
+  redirect('/booking-pro');
 }
