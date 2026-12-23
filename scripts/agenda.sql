@@ -87,3 +87,24 @@ begin
 end $$;
 drop trigger if exists agenda_conflicts on agenda.visit;
 create trigger agenda_conflicts before insert or update of busy,state,staff on agenda.visit for each row execute function agenda.guard_visit();
+
+-- Recurring benefits are issued only after a signed invoice and Checkout verification.
+create table if not exists agenda.plan(
+ id uuid primary key default gen_random_uuid(),shop text not null,service uuid not null,
+ amount int not null check(amount between 50 and 99999999),
+ units int not null check(units between 1 and 100), active boolean not null default true,
+ foreign key (shop,service) references agenda.service(shop,id),unique(shop,id)
+);
+create table if not exists agenda.enrollment(
+ id uuid primary key,shop text not null,plan uuid not null,customer uuid not null,email text not null,
+ merchant text not null,session_id text unique not null,subscription text unique,
+ state text not null default 'pending' check(state in ('pending','active','ending','ended','expired','late')),
+ accepted timestamptz not null default now(), foreign key(shop,plan) references agenda.plan(shop,id)
+);
+create unique index if not exists one_enrollment on agenda.enrollment(customer,plan) where state not in ('ended','expired');
+create table if not exists agenda.billing_cycle(
+ invoice text primary key,enrollment uuid not null references agenda.enrollment,
+ starts timestamptz not null,ends timestamptz not null,credit text unique not null references agenda.credit,
+ check(ends>starts),unique(enrollment,starts)
+);
+alter table agenda.visit add column if not exists member_invoice text references agenda.billing_cycle(invoice);

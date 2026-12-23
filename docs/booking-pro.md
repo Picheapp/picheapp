@@ -25,3 +25,13 @@ El piloto se basa en el código de Connect del cambio 22. Si se integra por sepa
 ## Pruebas
 
 Con Node 24 y un PostgreSQL local vacío y desechable, usar AGENDA_TEST_PORT con el puerto de ese servidor y ejecutar node tests/agenda-flow.mjs. La prueba crea roles y tablas de prueba y requiere una cuenta local con permisos de creación. Nunca apuntarla a un túnel o a producción. Autenticación, Stripe y mensajería se simulan. Ejecutar también npx next build y repetir con Stripe sandbox antes de habilitar cobros.
+
+## Actualización · renovación mensual en sandbox
+
+La membresía manual de caja continúa disponible. Se añade una modalidad separada de suscripción mensual con Stripe Checkout, exclusivamente para pruebas. El interruptor PICHEA_AGENDA_MONTHLY=test requiere el modo test de Connect, una cuenta conectada de prueba y una clave de prueba. La lógica rechaza el modo live. No cambiar la clave de producción ni compartir la base de datos entre ambientes. Ejecutar de nuevo scripts/agenda.sql en el ambiente aislado.
+
+- Crear un plan para un servicio individual sin depósito. El precio y las sesiones se fijan al crear el plan. Cerrarlo a nuevas altas conserva las suscripciones existentes.
+- El cliente debe confirmar la renovación y pagar en Stripe. Suscribir el webhook firmado a checkout.session.completed, checkout.session.expired, invoice.paid, invoice.payment_failed, customer.subscription.updated y customer.subscription.deleted.
+- Cada factura pagada válida crea un crédito por periodo. Se verifican sesión, suscripción, destino, moneda, importe y fechas. Una notificación repetida no genera una segunda asignación. Los créditos anteriores no se acumulan. Se canjean desde la cita del titular, dentro del periodo vigente. Si cancela a tiempo se restituye la sesión. La cancelación de la renovación es al final del periodo. Los reembolsos de suscripción, disputas y excepciones de conciliación requieren revisión manual.
+- Antes de considerar habilitar dinero real validar sandbox, expiraciones, cobros fallidos y recuperación con el reloj de pruebas de Stripe. Confirmar métodos de baja y conciliación fuera de la ficha si se suspende al comercio.
+- La ruta /demo/booking-pro es exclusiva del preview o desarrollo. Tiene datos ficticios en memoria y usa las mismas reglas de horarios. No requiere una sesión de Pichea, no llama al proveedor de pagos ni envía avisos. Vercel puede pedir acceso al preview.

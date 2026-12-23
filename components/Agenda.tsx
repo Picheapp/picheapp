@@ -1,3 +1,4 @@
+import { monthly, monthlyView } from '@/lib/agenda/membership';
 import { view, pathFor } from '@/lib/agenda/server';
 import { at, local, money, clock, type Staff, type Service } from '@/lib/agenda/core';
 import { siteUrl } from '@/lib/stripe';
@@ -53,8 +54,9 @@ export default async function Agenda({
       day = sp.day;
     }
   } catch {}
-  const { l, owner, staff, items, settings, visits, stats, receipts, clients, credits, occupied } =
+  const { uid, l, owner, staff, items, settings, visits, stats, receipts, clients, credits, occupied } =
     await view(id, day, admin);
+  const { plans, memberships } = await monthlyView(id, uid, admin);
   const boss = admin && owner,
     people = staff
       .filter((x) => x.active)
@@ -167,6 +169,74 @@ export default async function Agenda({
       </header>
       {sp.error && <aside role="alert">{String(sp.error).slice(0, 200)}</aside>}
       {sp.ok && <aside role="status">Cambio guardado.</aside>}
+      {monthly() && settings?.enabled && (boss || !admin) && (
+        <details open={!!memberships.length}>
+          <summary>Membresías mensuales · prueba</summary>
+          {boss && (
+            <form action={agendaAction}>
+              {scope('newplan')}
+              <label>
+                Servicio sin depósito
+                <select name="service" required>
+                  {items
+                    .filter((i) => i.active && !i.extra && !i.deposit)
+                    .map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {field('amount', 'Precio mensual ($)', '', 'number')}
+              {field('units', 'Sesiones por mes', 1, 'number')}
+              <button>Crear plan de prueba</button>
+            </form>
+          )}
+          {plans
+            .filter((p) => !memberships.some((m) => m.plan === p.id))
+            .map((p) => (
+              <form action={agendaAction} key={p.id}>
+                {scope(boss ? 'archiveplan' : 'joinplan')}
+                <input type="hidden" name="plan" value={p.id} />
+                <b>
+                  {p.name} · {p.units} sesiones · {money(p.amount)} al mes
+                </b>
+                {!boss && (
+                  <label>
+                    <input type="checkbox" required name="recurring" />
+                    Acepto la renovación mensual hasta cancelar. Las sesiones sin usar vencen al finalizar
+                    cada periodo.
+                  </label>
+                )}
+                <button>{boss ? 'Cerrar a nuevas altas' : 'Suscribirme en Stripe de prueba'}</button>
+              </form>
+            ))}
+          {memberships.map((m) => (
+            <article key={m.id}>
+              <h3>
+                {m.name} · {money(m.amount)} al mes
+              </h3>
+              <p>
+                {m.remaining ?? 0} sesiones disponibles{' '}
+                {m.ends ? 'hasta ' + local(m.ends).replace('T', ' ') : ''}
+              </p>
+              {m.state === 'ending' ? (
+                <p>Renovación cancelada.</p>
+              ) : (
+                <form action={agendaAction}>
+                  {scope('leaveplan')}
+                  <input type="hidden" name="member" value={m.id} />
+                  <label>
+                    <input type="checkbox" name="cancelPlan" required />
+                    Confirmo la cancelación de la renovación o del alta pendiente.
+                  </label>
+                  <button>Cancelar renovación</button>
+                </form>
+              )}
+            </article>
+          ))}
+        </details>
+      )}
       {boss && (
         <details open={!settings?.enabled}>
           <summary>Configuración del negocio</summary>
@@ -311,6 +381,19 @@ export default async function Agenda({
               <small>Registro · {v.detail.accepted}</small>
             </details>
           )}
+          {!admin &&
+            v.state === 'confirmed' &&
+            !v.paid &&
+            v.detail.items.length === 1 &&
+            memberships
+              .filter((m) => m.remaining > 0 && m.service === v.detail.items[0].id)
+              .map((m) => (
+                <form key={m.id} action={agendaAction}>
+                  {scope('redeem', v.id)}
+                  <input type="hidden" name="member" value={m.id} />
+                  <button>Usar una sesión de mi membresía</button>
+                </form>
+              ))}
           {v.state === 'confirmed' && v.amount > v.paid && (
             <>
               <form action={agendaAction}>
@@ -363,7 +446,7 @@ export default async function Agenda({
                 </form>
               </>
             )}
-            {boss && v.state === 'confirmed' && v.paid > 0 && (
+            {boss && v.state === 'confirmed' && !v.member_invoice && v.paid > 0 && (
               <details>
                 <summary>Reembolso por Stripe</summary>
                 <form action={agendaAction}>
@@ -388,7 +471,7 @@ export default async function Agenda({
                 </form>
               </details>
             )}
-            {['confirmed', 'block'].includes(v.state) && !v.paid && (
+            {['confirmed', 'block'].includes(v.state) && (!v.paid || v.member_invoice) && (
               <details>
                 <summary>Cancelar</summary>
                 <form action={agendaAction}>

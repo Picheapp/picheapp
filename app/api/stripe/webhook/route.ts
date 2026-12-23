@@ -35,6 +35,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
   }
 
+  if (['invoice.paid','invoice.payment_failed','customer.subscription.deleted','customer.subscription.updated','checkout.session.completed','checkout.session.expired'].includes(event.type)) {
+    try {
+      const {membershipEvent}=await import('@/lib/agenda/membership')
+      if(await membershipEvent(event.type,event.data.object))return NextResponse.json({received:true})
+    }catch{
+      return NextResponse.json({error:'Membresía pendiente de conciliación'},{status:500})
+    }
+  }
   if (event.data.object.metadata?.agenda_receipt && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
     try {
       const { settleAgenda } = await import('@/lib/agenda/server');

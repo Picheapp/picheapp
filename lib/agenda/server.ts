@@ -87,7 +87,7 @@ export async function view(id: string, day: string, admin: boolean) {
       admin && ctx.owner ? await t`select * from agenda.client where shop=${id} order by name limit 500` : [];
     const credits =
       admin && ctx.owner
-        ? await t`select * from agenda.credit where shop=${id} and remaining>0 and expires>=(now() at time zone 'America/Puerto_Rico')::date order by expires limit 200`
+        ? await t`select * from agenda.credit where shop=${id} and not exists(select 1 from agenda.billing_cycle where credit=code) and remaining>0 and expires>=(now() at time zone 'America/Puerto_Rico')::date order by expires limit 200`
         : [];
     const occupied = ids.length
       ? await t<

@@ -84,6 +84,7 @@ process.env.PICHEA_AGENDA = '1';
 mocks['@/lib/commerce'] = load('lib/commerce');
 const core = (mocks['./core'] = mocks['@/lib/agenda/core'] = load('lib/agenda/core'));
 const server = (mocks['@/lib/agenda/server'] = load('lib/agenda/server'));
+const membership = (mocks['@/lib/agenda/membership'] = load('lib/agenda/membership'));
 const { agendaAction } = load('app/actions/agenda');
 const day = core.dayPlus(core.local(new Date()).slice(0, 10), 3);
 async function submit(op, fields = {}, admin = true) {
@@ -199,6 +200,63 @@ try {
   await ok('done', { visit: visit.id });
   const result = await server.view('salon', day, true);
   assert.ok(result.occupied.length);
+  for (const [kind, time] of [
+    ['membership', '08:00'],
+    ['package', '08:30'],
+  ]) {
+    const email = kind + '@example.org';
+    await ok('credit', { kind, email, price: '45', count: 3, item: cut.id, collected: 1, expires: day });
+    const [pass] = await db`select * from agenda.credit where kind=${kind}`;
+    await ok('new', { ...short, time, email });
+    const [v] = await db`select id from agenda.visit where email=${email}`;
+    await ok('pay', { visit: v.id, method: 'Crédito', code: pass.code, collected: 1, prior: 0 });
+    assert.equal((await db`select remaining from agenda.credit where code=${pass.code}`)[0].remaining, 2);
+  }
+  await ok('block', { staff, time: '12:00', repeat: 1, length: 30, weeks: 1 });
+  const [{ id: bid }] = await db`select id from agenda.visit where state='block'`;
+  assert.match(await submit('new', { ...short, time: '12:00' }), /ocupado/);
+  await ok('cancel', { visit: bid });
+  await ok('new', { ...short, time: '12:00' });
+  await ok('new', { ...short, time: '09:00', repeat: 3 });
+  await ok('configure', { enabled: 1, boost: 1, lead: 0, cutoff: 24 });
+  assert.equal((await server.boostResult(['salon'])).id, 'salon');
+  assert.equal(await server.available('salon'), true);
+  function component(path) {
+    const source = readFileSync('components/' + path + '.tsx', 'utf8');
+    const js = ts.transpileModule(source, {
+      compilerOptions: {
+        jsx: ts.JsxEmit.ReactJSX,
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    }).outputText;
+    const out = {};
+    Function('exports', 'require', js)(out, (s) => mocks[s] ?? require(s));
+    return out;
+  }
+  mocks['./agenda.module.css'] = {};
+  mocks['@/app/actions/agenda'] = { agendaAction };
+  mocks['./AgendaBooking'] = component('AgendaBooking');
+  const comp = component('Agenda').default;
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const html = async (admin) =>
+    renderToStaticMarkup(
+      await comp({ admin, params: Promise.resolve({ id: 'salon' }), searchParams: Promise.resolve({ day }) }),
+    );
+  const dashboard = await html(true);
+  assert.ok(
+    dashboard.includes('Cierre diario') && dashboard.includes('Mar') && dashboard.includes('Paquete'),
+  );
+  user = client;
+  const page = await html(false);
+  assert.ok(
+    page.includes('Confirmar cita') &&
+      !page.includes('Cierre diario') &&
+      !page.includes(emp + '@example.org'),
+  );
+  console.log('PASS HTML dashboard and customer views');
+  user = owner;
   await ok('service', { ...svc, item: color.id, deposit: 10 });
   user = client;
   const pay = { ...form, revision: await revision(), time: '16:00' };
@@ -231,6 +289,94 @@ try {
   assert.equal((await server.view('salon', day, true)).credits.length, 0);
   assert.match(await submit('configure', { enabled: '1' }), /Activa primero/);
   assert.equal(core.contacts('nombre,email,telefono\n"Mar, Ana",ana@example.org,123')[0].name, 'Mar, Ana');
+  user = owner;
+  process.env.PICHEA_AGENDA_MONTHLY = 'test';
+  await ok('newplan', { service: cut.id, amount: '70', units: 3 });
+  const [plan] = await db`select * from agenda.plan`;
+  user = client;
+  const provider = mocks['@/lib/commerce-server'];
+  const baseStripe = provider.stripe;
+  let sub,
+    cs,
+    inv,
+    ending = false;
+  const now = Math.floor(Date.now() / 1000);
+  provider.stripe = async (path, body) => {
+    if (path === 'checkout/sessions') {
+      assert.equal(body.mode, 'subscription');
+      assert.equal(body['subscription_data[transfer_data][destination]'], 'acct_demo');
+      cs = {
+        id: 'cs_m',
+        livemode: false,
+        subscription: 'sub_month',
+        metadata: { bp_member: body.client_reference_id },
+        client_reference_id: body.client_reference_id,
+        url: 'https://checkout.stripe.com/mock',
+      };
+      sub = {
+        id: cs.subscription,
+        metadata: cs.metadata,
+        livemode: false,
+        transfer_data: { destination: 'acct_demo' },
+        status: 'active',
+      };
+      inv = {
+        id: 'in_1',
+        livemode: false,
+        status: 'paid',
+        billing_reason: 'subscription_create',
+        currency: 'usd',
+        total: 7000,
+        amount_paid: 7000,
+        parent: { subscription_details: { subscription: sub.id, metadata: sub.metadata } },
+        lines: { data: [{ amount: 7000, period: { start: now - 100, end: now + 30 * 86400 } }] },
+      };
+      return cs;
+    }
+    if (path === 'checkout/sessions/cs_m') return cs;
+    if (path === 'subscriptions/sub_month') {
+      if (body?.cancel_at_period_end) ending = true;
+      return { ...sub, cancel_at_period_end: ending };
+    }
+    if (path.startsWith('invoices/')) return inv;
+    return baseStripe(path, body);
+  };
+  assert.match(await submit('joinplan', { plan: plan.id }, false), /Confirma/);
+  assert.match(await submit('joinplan', { plan: plan.id, recurring: 1 }, false), /checkout.stripe.com/);
+  assert.match(await submit('joinplan', { plan: plan.id, recurring: 1 }, false), /pendiente/);
+  const event = membership.membershipEvent;
+  inv.amount_paid = 1;
+  await assert.rejects(event('invoice.paid', inv));
+  inv.amount_paid = 7000;
+  await Promise.all([event('invoice.paid', inv), event('invoice.paid', inv)]);
+  await event('checkout.session.completed', cs);
+  const [member] = (await membership.monthlyView('salon', client, false)).memberships;
+  assert.equal(member.remaining, 3);
+  await ok('new', { ...short, time: '17:30', revision: await revision() }, false);
+  const [booked] = await db`select * from agenda.visit where customer=${client} and state='confirmed'`;
+  await ok('redeem', { visit: booked.id, member: member.id }, false);
+  assert.equal((await membership.monthlyView('salon', client, false)).memberships[0].remaining, 2);
+  await ok('cancel', { visit: booked.id }, false);
+  assert.equal((await membership.monthlyView('salon', client, false)).memberships[0].remaining, 3);
+  inv = {
+    ...inv,
+    id: 'in_2',
+    billing_reason: 'subscription_cycle',
+    lines: { data: [{ amount: 7000, period: { start: now + 30 * 86400, end: now + 60 * 86400 } }] },
+  };
+  await event('invoice.paid', inv);
+  assert.equal((await db`select * from agenda.billing_cycle`).length, 2);
+  assert.equal((await db`select * from agenda.receipt where method='Membresía Stripe'`).length, 2);
+  user = waitingUser;
+  assert.match(await submit('leaveplan', { member: member.id, cancelPlan: 1 }, false), /No se encontró/);
+  user = client;
+  await ok('leaveplan', { member: member.id, cancelPlan: 1 }, false);
+  assert.equal((await membership.monthlyView('salon', client, false)).memberships[0].state, 'ending');
+  await event('customer.subscription.deleted', sub);
+  assert.equal((await membership.monthlyView('salon', client, false)).memberships.length, 0);
+  console.log(
+    'PASS monthly subscription, replay, authorization, redemption, reversal, renewal and cancellation',
+  );
   console.log(
     'PASS · SQL, staff access, duplicate booking, processing, buffers, series rollback, movement, credit, cash, Stripe mock, replay, expiry and CSV',
   );

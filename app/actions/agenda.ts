@@ -1,4 +1,5 @@
 'use server';
+import { monthly, subscribe, stopRenewal } from '@/lib/agenda/membership';
 import { redirect } from 'next/navigation';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { requireSession } from '@/lib/auth';
@@ -71,7 +72,23 @@ export async function agendaAction(f: FormData) {
           check(item);
           return item;
         });
-      if (op === 'google') {
+      if (op === 'newplan') {
+        check(boss && monthly() && settings?.enabled);
+        const item = selected([val('service')])[0],
+          amount = usd('amount'),
+          units = number('units', 1, 100);
+        check(item.active && !item.extra && !item.deposit && amount >= 50);
+        await t`insert into agenda.plan(shop,service,amount,units) values(${shop},${item.id},${amount},${units})`;
+      } else if (op === 'archiveplan') {
+        check(boss && monthly());
+        await t`update agenda.plan set active=false where shop=${shop} and id=${val('plan')}`;
+      } else if (op === 'joinplan') {
+        check(!admin && email && f.has('recurring'), 'Confirma el cobro mensual.');
+        return subscribe(t, shop, l.owner_id, uid, email, val('plan'));
+      } else if (op === 'leaveplan') {
+        check(!admin && f.has('cancelPlan'));
+        await stopRenewal(t, shop, uid, val('member'));
+      } else if (op === 'google') {
         check(boss && settings.enabled && f.has('approve'));
         await googleLink(shop, l.owner_id);
       } else if (op === 'configure') {
@@ -80,6 +97,13 @@ export async function agendaAction(f: FormData) {
           'Activa primero las reservas por hora en una ficha aprobada.',
         );
         const on = f.has('enabled');
+        if (!on)
+          check(
+            !(
+              await t`select 1 from agenda.enrollment where shop=${shop} and state not in ('ended','expired') limit 1`
+            ).length,
+            'Debes atender las membresías vigentes antes de apagar la agenda.',
+          );
         if (on) {
           check(
             items.some((i) => i.active && !i.extra) && staff.some((p) => p.active),
@@ -167,6 +191,13 @@ export async function agendaAction(f: FormData) {
         };
         if (val('item')) {
           selected([val('item')]);
+          if (!fields.active || fields.extra || fields.deposit)
+            check(
+              !(
+                await t`select 1 from agenda.plan p join agenda.enrollment e on p.id=e.plan where p.service=${val('item')} and e.state not in ('ended','expired') limit 1`
+              ).length,
+              'Hay membresías activas para este servicio.',
+            );
           await t`update agenda.service set ${t(fields)} where id=${val('item')} and shop=${shop}`;
         } else await t`insert into agenda.service ${t({ ...fields, shop })}`;
         await t`update agenda.shop set revision=gen_random_uuid() where id=${shop}`;
@@ -338,7 +369,11 @@ export async function agendaAction(f: FormData) {
             'Contacta al negocio para cambios fuera del plazo.',
           );
           if (op === 'cancel') {
-            check(!v.paid, 'Primero concilia el reembolso del pago con el negocio.');
+            if (v.member_invoice) {
+              await t`update agenda.credit set remaining=remaining+1 where code=(select credit from agenda.billing_cycle where invoice=${v.member_invoice})`;
+              await t`update agenda.receipt set status='refunded' where visit=${v.id} and method='Crédito'`;
+              await t`update agenda.visit set paid=0,member_invoice=null where id=${v.id}`;
+            } else check(!v.paid, 'Primero concilia el reembolso del pago con el negocio.');
             await t`update agenda.visit set state='cancelled' where id=${v.id}`;
           } else {
             check(person?.active && (admin || person.id === v.staff));
@@ -349,6 +384,13 @@ export async function agendaAction(f: FormData) {
                 local(date).slice(0, 10) <= dayPlus(today, 365),
             );
             check(+date !== +v.start_at || v.staff !== person.id, 'Selecciona un horario diferente.');
+            if (v.member_invoice)
+              check(
+                (
+                  await t`select 1 from agenda.billing_cycle where invoice=${v.member_invoice} and starts<=${date} and ends>${date}`
+                ).length,
+                'Selecciona una fecha dentro de la membresía.',
+              );
             if (v.customer)
               check(
                 !(
@@ -360,6 +402,21 @@ export async function agendaAction(f: FormData) {
           }
           await reminders(t, v.id);
           await release(t, v);
+        } else if (op === 'redeem') {
+          check(
+            monthly() &&
+              !admin &&
+              v.customer === uid &&
+              !v.paid &&
+              v.detail.items.length === 1 &&
+              +v.start_at > Date.now(),
+          );
+          const [benefit] =
+            await t`select b.credit,b.invoice from agenda.billing_cycle b join agenda.enrollment e on e.id=b.enrollment join agenda.credit c on b.credit=c.code where e.id=${val('member')} and e.shop=${shop} and e.customer=${uid} and b.starts<=now() and b.ends>now() and b.starts<=${v.start_at} and b.ends>${v.start_at} and c.service=${v.detail.items[0].id} and c.remaining>0 for update of c`;
+          check(benefit, 'La cita debe estar dentro del periodo pagado y tener sesiones disponibles.');
+          await t`update agenda.credit set remaining=remaining-1 where code=${benefit.credit}`;
+          await t`update agenda.visit set member_invoice=${benefit.invoice},paid=amount where id=${v.id}`;
+          await t`insert into agenda.receipt(shop,visit,method,amount,reference) values(${shop},${v.id},'Crédito',${balance},${benefit.invoice})`;
         } else if (op === 'card') {
           check(balance > 0);
           return checkout(t, v, l.owner_id, balance, admin);
@@ -372,7 +429,7 @@ export async function agendaAction(f: FormData) {
           let amount = usd('amount');
           if (method === 'Crédito') {
             const [card] =
-              await t`select * from agenda.credit where shop=${shop} and code=${code} and expires>=${today} and remaining>0 for update`;
+              await t`select * from agenda.credit where shop=${shop} and code=${code} and not exists(select 1 from agenda.billing_cycle where credit=${code}) and expires>=${today} and remaining>0 for update`;
             check(card, 'Crédito inválido o vencido.');
             const gift = card.kind === 'gift';
             check(
