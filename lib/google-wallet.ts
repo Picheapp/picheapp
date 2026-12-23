@@ -5,18 +5,22 @@ export type GoogleCard = { id: string; name: string; role: string | null; compan
 // Google recomienda no pasar de este largo: algunos navegadores cortan el enlace.
 export const LINK_MAX = 1800;
 
-export function readAccount(issuer = '', json = ''): Account | null {
-  if (!/^\d{10,25}$/.test(issuer.trim())) return null;
+// Si algo falla, dice qué paso falló, nunca el valor: la llave es secreta.
+export function readAccount(issuer = '', json = '', why: (reason: string) => void = () => {}): Account | null {
+  if (!/^\d{10,25}$/.test(issuer.trim())) return why('issuer'), null;
+  let data: { client_email?: unknown; private_key?: unknown };
+  try { data = JSON.parse(json.trim()); } catch { return why('json (largo ' + json.length + ')'), null; }
+  const { client_email: email, private_key } = data ?? {};
+  if (typeof email !== 'string' || !email.endsWith('.gserviceaccount.com')) return why('client_email'), null;
+  if (typeof private_key !== 'string') return why('private_key falta'), null;
   try {
-    const { client_email: email, private_key } = JSON.parse(json);
-    if (typeof email !== 'string' || !email.endsWith('.gserviceaccount.com')) return null;
-    const key = createPrivateKey(private_key);
-    return key.asymmetricKeyType === 'rsa' ? { issuer: issuer.trim(), email, key } : null;
-  } catch { return null; }
+    const key = createPrivateKey(private_key.replace(/\\n/g, '\n'));
+    return key.asymmetricKeyType === 'rsa' ? { issuer: issuer.trim(), email, key } : (why('private_key no es RSA'), null);
+  } catch { return why('private_key no se pudo leer'), null; }
 }
 let cached: Account | null | undefined;
 export function googleWallet() {
-  if (cached === undefined) cached = process.env.PICHEA_GOOGLE_WALLET_ENABLED === '1' ? readAccount(process.env.PICHEA_GOOGLE_WALLET_ISSUER, process.env.PICHEA_GOOGLE_WALLET_KEY) : null;
+  if (cached === undefined) cached = process.env.PICHEA_GOOGLE_WALLET_ENABLED === '1' ? readAccount(process.env.PICHEA_GOOGLE_WALLET_ISSUER, process.env.PICHEA_GOOGLE_WALLET_KEY, reason => console.warn('Google Wallet apagado: revisa ' + reason)) : null;
   return cached;
 }
 const text = (es: string, en = es) => ({ defaultValue: { language: 'es', value: es }, ...(en !== es ? { translatedValues: [{ language: 'en', value: en }] } : {}) });
