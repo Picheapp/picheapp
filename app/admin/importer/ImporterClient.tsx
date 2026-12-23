@@ -33,6 +33,10 @@ async function request<T>(route: string, body?: unknown): Promise<T> {
     ? { cache: "no-store" }
     : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => null);
+  if (r.status === 403 && r.headers.get("x-vercel-mitigated") === "challenge") {
+    throw new Error("Vercel no pudo verificar este navegador. La solicitud no llegó a Pichea.");
+  }
+  if (r.status === 401) throw new Error(data?.error || "Tu sesión de administrador no está activa. Vuelve a iniciar sesión.");
   if (!r.ok || data === null) throw new Error(data?.error || `El servidor respondió ${r.status}.`);
   return data as T;
 }
@@ -201,10 +205,13 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
     if (busy || !ids.length) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const r = await request<{ aprobados?: number; rechazados?: number; errores?: string[] }>("review", { ids, accion: action, publicar: publish });
+      const r = await request<{ aprobados?: number; rechazados?: number; aprobados_ids?: string[]; errores?: string[] }>("review", { ids, accion: action, publicar: publish });
       setProgress(action === "aprobar" ? `${r.aprobados ?? 0} ${publish ? "publicadas" : "guardadas como borrador"}.` : `${r.rechazados ?? 0} rechazadas.`);
       if (r.errores?.length) setNotice(r.errores.join(" · "));
-      setChecked(new Set());
+      if (action === "aprobar" && r.errores?.length) {
+        const finished = new Set(r.aprobados_ids ?? []);
+        setChecked((selected) => new Set([...selected].filter((id) => !finished.has(id))));
+      } else setChecked(new Set());
       await loadQueue();
     } catch (e) { setError(message(e)); }
     finally { setBusy(false); }
