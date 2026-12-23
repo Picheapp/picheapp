@@ -17,13 +17,18 @@ Esta integración no usa las claves .p8 de Sign in with Apple, APNs ni App Store
 
 ## Google Wallet
 
-El código está listo y apagado. Se prende con tres variables en Vercel (Production). La llave es secreta: nunca va en el código.
+El código está listo y apagado. Se prende con tres variables de servidor en Vercel, primero en Preview. La llave es secreta: nunca va en el código.
 
 - `PICHEA_GOOGLE_WALLET_ENABLED` = `1`
 - `PICHEA_GOOGLE_WALLET_ISSUER`: el Issuer ID de Google Pay & Wallet Console (solo números)
 - `PICHEA_GOOGLE_WALLET_KEY`: el archivo JSON completo de la cuenta de servicio
 
-La cuenta de servicio tiene que estar añadida como usuario en la consola de Wallet, con la Google Wallet API prendida. En modo demo solo la pueden guardar cuentas de prueba, hasta que Google apruebe la publicación. Antes de prenderla hay que poner el botón oficial de Google.
+La cuenta de servicio tiene que estar añadida como usuario en la consola de Wallet, con la Google Wallet API prendida. En modo demo solo la pueden guardar cuentas de prueba, hasta que Google apruebe la publicación. El botón oficial de Google (español de EE. UU. e inglés) aparece en la tarjeta pública y en Mi negocio cuando se habilita el emisor.
+
+1. Completa el registro de [Google Pay & Wallet Console](https://pay.google.com/business/console/). Crea una clase **Generic** con el sufijo `pichea_tarjeta`.
+2. Habilita **Google Wallet API** en Google Cloud, crea una cuenta de servicio dedicada y añádela al emisor de Google Wallet con rol Developer. Guarda su JSON únicamente como variable sensible de Vercel.
+3. Prueba el guardado desde una tarjeta pública en Android con una cuenta de prueba del emisor; valida que el QR abra la tarjeta y que las no públicas no emitan pases. El vCard y Apple Wallet no se modifican.
+4. Solicita [acceso de publicación](https://developers.google.com/wallet/generic/getting-started/issuer-onboarding). Luego de la aprobación y de validar Preview, habilita producción y verifica con un usuario fuera de la lista de pruebas.
 
 ## Tarjeta y citas
 

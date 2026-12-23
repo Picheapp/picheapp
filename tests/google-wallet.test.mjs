@@ -24,3 +24,13 @@ test('stays short enough for browsers and always keeps the full card link', () =
   assert.ok(url.length <= LINK_MAX, String(url.length));
   assert.equal(open(url).payload.genericObjects[0].linksModuleData.uris[0].description, 'Ver tarjeta');
 });
+
+test('offers an official localized Google badge on both public and owner cards when configured', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+  const [button, panel] = await Promise.all([read('components/WalletLink.tsx'), read('app/panel/connect/page.tsx')]);
+  assert.match(button, /google-wallet-es-us\.svg/);
+  assert.match(button, /google-wallet-en-us\.svg/);
+  assert.match(panel, /google=\{google\s*\?/);
+  for (const lang of ['es', 'en']) assert.match(await read('public/google-wallet-' + lang + '-us.svg'), /^<svg /);
+});
