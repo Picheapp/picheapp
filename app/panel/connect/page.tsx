@@ -94,13 +94,13 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     {cards.length===0&&<p>Todavía no tienes tarjetas.</p>}
     {cards.map(card=>{
       const links=makeShareLinks(card.id,account.public_slug,card.slug);
-      const live=card.is_public&&list.status==='approved', wallet=walletSigning();
+      const live=card.is_public&&list.status==='approved', wallet=walletSigning(), google=googleWallet();
       return <article key={card.id} className="panel form">
        <div><strong>{card.name}</strong><p className="sub">{live?'Publicada':card.is_public?'Oculta: listing sin aprobación':'Borrador'}</p></div>
        <Link href={route+'&edit='+encodeURIComponent(card.id)}>Editar tarjeta</Link>
        {(()=>{const mine=stats.filter(x=>x.card_id===card.id),sum=(k:string)=>mine.filter(x=>x.item===k).reduce((n,x)=>n+x.hits,0),links=[...new Set(mine.map(x=>x.item))].filter(k=>itemName[k]).map(k=>itemName[k]+' '+sum(k)),other=mine.filter(x=>x.item!=='view'&&!itemName[x.item]).reduce((n,x)=>n+x.hits,0);
         return mine.length?<p className="sub">Últimos 30 días: {sum('view')} visitas. Toques: {[...links,...(other?['Enlaces '+other]:[])].join(', ')||'ninguno'}.</p>:null;})()}
-       {live&&<><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={170} height={170}/><a href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar el código QR</a><a href={links.profile}>Ver la tarjeta</a>{wallet&&<WalletLink href={'/connect/c/'+card.id+'/digital-card.pkpass'}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
+       {live&&<><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={170} height={170}/><a href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar el código QR</a><a href={links.profile}>Ver la tarjeta</a>{(wallet||google)&&<WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/>}<label className="field">Enlace para grabar en NFC<input type="url" readOnly value={links.nfc}/></label></>}
        <form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className="cta" type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form>
       </article>;
     })}

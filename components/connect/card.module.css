@@ -32,3 +32,5 @@
 @keyframes sweep{0%{transform:translateX(-110%)}26%,100%{transform:translateX(110%)}}@keyframes turn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.card[data-shine] .cover::after,.card[data-shine] .main::after{display:none}.card[data-shine] .avatar::before{animation:none}}
 @media(prefers-reduced-motion:reduce){.card *{transition:none!important}}
+
+.card .save a[data-wallet="google"]{justify-self:center;max-width:100%;padding:0;border:0;background:transparent}
