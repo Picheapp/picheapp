@@ -33,6 +33,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  return <PanelShell se={s} tab="connect" subtitle="Digital Business Cards · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
      ok={typeof sp.ok==='string'?sp.ok.slice(0,180):null} error={typeof sp.error==='string'?sp.error.slice(0,180):null}>
+  <Sec title="Booking Pro"><Link className="cta" href="/panel/agenda">Gestionar citas y servicios</Link></Sec>
   <Sec title="Escoge tu listing">
    <form method="get" action="/panel/connect" className="form panel">
      <label className="field">Negocio<select name="listing" defaultValue={list?.id}>{owned.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>

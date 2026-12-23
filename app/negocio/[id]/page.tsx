@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
 
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { initials, listingImage, VBadge } from '@/components/ListingCard';
 import CatIcon from '@/components/CatIcon';
@@ -115,9 +115,12 @@ export default async function BusinessPage({
   const l = await getListing(id);
   if (!l) notFound();
   const acceptsBookings = acceptsPublicBookings(l);
+  const pro = acceptsBookings && await (await import('@/lib/agenda/server')).available(l.id).catch(()=>false);
+  const proHref = '/citas/' + encodeURIComponent(l.id);
 
   const db = createAdminClient();
   const branded = vista === 'reservas';
+  if (branded && pro) redirect(proHref);
   if (branded && (!acceptsBookings || !db || !(await businessTrialEnabled()))) notFound();
   let availabilityReady = Boolean(db);
   let reviews: Review[] = [];
@@ -292,7 +295,7 @@ export default async function BusinessPage({
 
         {(whatsapp || phone || l.owner_id || web || map || acceptsBookings) && (
           <div id="contacto" className={profile.actions} aria-label="Contactar al negocio">
-            {acceptsBookings && <a className={profile.reserve} data-track="booking" href="#informacion">Reservar ahora</a>}
+            {acceptsBookings && <a className={profile.reserve} data-track="booking" href={pro ? proHref : "#informacion"}>Reservar ahora</a>}
             {whatsapp && (
               <a className={profile.whatsapp} href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <WhatsAppMark /> WhatsApp
@@ -387,7 +390,7 @@ export default async function BusinessPage({
         )}
 
         <div id="informacion" style={{scrollMarginTop:90}}>
-        {acceptsBookings ? <BusinessTabs
+        {pro ? <a className="cta" href={proHref}>Ver horarios y reservar</a> : acceptsBookings ? <BusinessTabs
           listing={bookingDetails}
           showDetails={false}
           busy={busy}
@@ -674,7 +677,7 @@ export default async function BusinessPage({
         ) : null}
         {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
         {acceptsBookings || whatsapp || phone || l.owner_id ? (
-          <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
+          <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={pro ? proHref : acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
             {acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
           </a>
         ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
