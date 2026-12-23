@@ -49,7 +49,7 @@ const steps:[string,string][]=[
  ['Botón de cita','En "Botón de cita" pones el texto en español e inglés y escoges calendario propio, Booking Pro o un enlace.'],
  ['Publícala y compártela','Toca "Publicar". Copia el enlace, compártelo por WhatsApp, imprime el código QR o grábalo en una tarjeta NFC.'],
  ['Guárdala en el Wallet','Desde la tarjeta, en iPhone sale "Añadir a Apple Wallet" y en Android "Agregar a la Billetera de Google".'],
- ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
+ ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, clics en Wallet y toques de los últimos 30 días.'],
 ];
 
 export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;new?:string;ok?:string;error?:string}>}){
@@ -98,7 +98,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
      <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
      <div className={css.tile}><span>Contactos guardados</span><strong>{all.contacts}</strong></div>
-     <div className={css.tile}><span>Guardadas en Wallet</span><strong>{all.wallet}</strong></div>
+     <div className={css.tile}><span>Clics en Wallet</span><strong>{all.wallet}</strong></div>
      <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
     </div>
     <Spark rows={stats}/>
@@ -113,7 +113,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
         <div className={css.face}>{card.photo_url?<img src={card.photo_url} alt=""/>:<span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
         <div><h3>{card.name}</h3>{role&&<p>{role}</p>}<span className={css.badge+' '+(isLive?css.live:card.is_public?css.warn:'')}>{isLive?'Publicada':card.is_public?'Oculta: el negocio espera aprobación':'Borrador'}</span></div>
        </div>
-       <div className={css.mini}><div><strong>{mine.views}</strong><span>Visitas</span></div><div><strong>{mine.scans}</strong><span>Escaneos</span></div><div><strong>{mine.contacts}</strong><span>Contactos</span></div><div><strong>{mine.wallet}</strong><span>Wallet</span></div></div>
+       <div className={css.mini}><div><strong>{mine.views}</strong><span>Visitas</span></div><div><strong>{mine.scans}</strong><span>Escaneos</span></div><div><strong>{mine.contacts}</strong><span>Contactos</span></div><div><strong>{mine.wallet}</strong><span>Clics en Wallet</span></div></div>
        <div className={css.body}>
         {isLive&&<div className={css.qr}><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={104} height={104}/></div>}
         <div className={css.btns}>
