@@ -14,3 +14,17 @@ Esta integración no usa las claves .p8 de Sign in with Apple, APNs ni App Store
 **Pase:** diseño negro con franja azul y la X (`lib/wallet-strip.tsx` dibuja la franja con el nombre y el puesto; `lib/wallet-images.ts` tiene el logo). Al frente van negocio, teléfono y email. El reverso lleva enlaces que se tocan, porque Apple no permite botones propios al frente. El QR usa el enlace fijo `/connect/c/<id>`. En la app de iPhone el botón abre Safari (`components/WalletLink.tsx`).
 
 [Apple: Building a Pass](https://developer.apple.com/documentation/walletpasses/building-a-pass) · [Apple: Register a pass type ID](https://developer.apple.com/help/account/identifiers/register-a-pass-type-id)
+
+## Google Wallet
+
+El código está listo y apagado. Se prende con tres variables en Vercel (Production). La llave es secreta: nunca va en el código.
+
+- `PICHEA_GOOGLE_WALLET_ENABLED` = `1`
+- `PICHEA_GOOGLE_WALLET_ISSUER`: el Issuer ID de Google Pay & Wallet Console (solo números)
+- `PICHEA_GOOGLE_WALLET_KEY`: el archivo JSON completo de la cuenta de servicio
+
+La cuenta de servicio tiene que estar añadida como usuario en la consola de Wallet, con la Google Wallet API prendida. En modo demo solo la pueden guardar cuentas de prueba, hasta que Google apruebe la publicación. Antes de prenderla hay que poner el botón oficial de Google.
+
+## Tarjeta y citas
+
+`connect_profiles` guarda portada, foto, enlaces y estilo de cada tarjeta. `connect_booking` guarda el horario del negocio y `connect_appointments` las citas. `connect_book` revisa horario, choques y límites en la base de datos. Si falta alguna tabla, la tarjeta sigue abriendo con sus datos básicos.

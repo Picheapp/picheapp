@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { LOGO_MAX, PHOTO_MAX, luminance, mix, nameSize, palette } from '@/lib/connect-brand';
+import { shrink } from '@/lib/shrink-image';
 import css from './CardBrandEditor.module.css';
 
 type Props = {
@@ -13,25 +14,6 @@ type Props = {
 const swatches: [string, string][] = [['#111111', 'Negro'], ['#5b2d16', 'Marrón'], ['#17305e', 'Azul marino'], ['#0b6fb8', 'Azul'], ['#a3182b', 'Rojo vino'], ['#c2410c', 'Naranja'], ['#0f6b4f', 'Verde'], ['#f4c430', 'Amarillo'], ['#f3eee6', 'Crema']];
 const toHex = (a: number[]) => '#' + a.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 
-// Achica la imagen en el teléfono hasta que pese menos que el límite del servidor.
-async function shrink(file: File, max: number, limit: number, type: 'image/png' | 'image/jpeg') {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    for (let side = max; side >= 120; side = Math.round(side * .75)) {
-      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * k));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, type, .85));
-      if (blob && blob.size <= limit) return { canvas, blob };
-    }
-    throw new Error('too large');
-  } finally { URL.revokeObjectURL(url); }
-}
 // Si el logo trae fondo sólido se usa ese mismo color. Si es transparente, uno que contraste con el logo.
 function pickColor(canvas: HTMLCanvasElement): { color: string; solid: boolean } {
   const { width: w, height: h } = canvas, d = canvas.getContext('2d')!.getImageData(0, 0, w, h).data;

@@ -5,7 +5,7 @@ import { walletImages } from '@/lib/wallet-images';
 import { brandIcon, brandLogo, walletStrip } from '@/lib/wallet-strip';
 import { cssRgb, palette } from '@/lib/connect-brand';
 import type { BookingButton } from '@/lib/connect-booking';
-import type { WalletBrand } from '@/lib/connect-brand-server';
+import type { BrandImage, WalletBrand } from '@/lib/connect-brand-server';
 
 const readPem = (name: string) => Buffer.from(process.env[name] || '', 'base64').toString('utf8').trim();
 let cached: ReturnType<typeof parseSigning> | undefined;
@@ -50,34 +50,35 @@ const english: Record<string, string> = { 'NEGOCIO': 'BUSINESS', 'CONTACTO': 'CO
   'Citas': 'Appointments', 'Hecho con': 'Made with' };
 const showPhone = (v: string) => v.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
 
-export async function makeDigitalPass(card: PublicCard, links: PassLinks, signing: NonNullable<ReturnType<typeof walletSigning>>, wanted: WalletBrand | null = null, booking: BookingButton | null = null) {
+export async function makeDigitalPass(card: PublicCard, links: PassLinks, signing: NonNullable<ReturnType<typeof walletSigning>>, wanted: WalletBrand | null = null, booking: BookingButton | null = null, face: BrandImage | null = null, logo = true) {
   const { PKPass } = await import('passkit-generator');
   const longCompany = card.company.length > 20;
   const lines = { name: card.name, role: card.job_title, company: longCompany ? card.company : null };
   // Si la franja no se puede dibujar, el pase sale igual con el nombre como texto.
   let brand = wanted, own: Record<string, Buffer> = {};
   if (brand) try {
-    const b = brand, made = await Promise.all([2, 3].flatMap(scale => [brandLogo(b, scale), brandIcon(b, scale), walletStrip(lines, scale, b)]));
-    own = { 'logo@2x.png': made[0], 'icon@2x.png': made[1], 'strip@2x.png': made[2], 'logo@3x.png': made[3], 'icon@3x.png': made[4], 'strip@3x.png': made[5], 'logo.png': made[0], 'icon.png': made[1] };
+    const b = brand, made = await Promise.all([2, 3].flatMap(scale => [brandLogo(b, scale), brandIcon(b, scale), walletStrip(lines, scale, b, face, logo)]));
+    own = { 'icon@2x.png': made[1], 'strip@2x.png': made[2], 'icon@3x.png': made[4], 'strip@3x.png': made[5], 'icon.png': made[1], ...(logo ? { 'logo@2x.png': made[0], 'logo@3x.png': made[3], 'logo.png': made[0] } : {}) };
   } catch (error) {
     console.error('Apple Wallet brand failed', error);
     brand = null;
     own = {};
   }
-  const strips = brand ? [own['strip@2x.png'], own['strip@3x.png']] : await Promise.all([2, 3].map(scale => walletStrip(lines, scale))).catch(error => {
+  const strips = brand ? [own['strip@2x.png'], own['strip@3x.png']] : await Promise.all([2, 3].map(scale => walletStrip(lines, scale, null, face))).catch(error => {
     console.error('Apple Wallet strip failed', error);
     return null;
   });
   const colors = brand && palette(brand.color, brand.logoBg);
   const pass = new PKPass({
-    ...Object.fromEntries(Object.entries(walletImages).map(([name, data]) => [name, Buffer.from(data, 'base64')])),
+    // Sin logo propio tampoco sale el de Pichea en su lugar.
+    ...Object.fromEntries(Object.entries(walletImages).filter(([name]) => !brand || logo || !name.startsWith('logo')).map(([name, data]) => [name, Buffer.from(data, 'base64')])),
     ...(strips ? { 'strip@2x.png': strips[0], 'strip@3x.png': strips[1] } : {}), ...own,
     'pass.json': Buffer.from(JSON.stringify({ formatVersion: 1, storeCard: {} })),
   }, signing.certificates, {
     passTypeIdentifier: signing.passTypeIdentifier, teamIdentifier: signing.teamIdentifier,
     serialNumber: card.id, organizationName: 'Pichea',
     description: ['Tarjeta digital de ' + card.name, card.job_title, card.company].filter(Boolean).join(', '),
-    ...(brand ? (longCompany ? {} : { logoText: card.company }) : { logoText: 'Pichea' }),
+    ...(brand ? (longCompany && logo ? {} : { logoText: card.company }) : { logoText: 'Pichea' }),
     backgroundColor: colors ? cssRgb(colors.bg) : 'rgb(0, 0, 0)',
     foregroundColor: colors ? cssRgb(colors.fg) : 'rgb(255, 255, 255)', labelColor: colors ? cssRgb(colors.label) : 'rgb(127, 211, 255)',
     sharingProhibited: false,

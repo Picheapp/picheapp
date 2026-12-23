@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { db } from '@/lib/auth';
 import { WHATSAPP_NUMBER } from '@/lib/config';
 import { publicUrl } from '@/lib/public-sections';
+import Demo from './Demo';
 import LeadForm from './LeadForm';
 import css from './tarjeta.module.css';
 
@@ -16,16 +17,17 @@ type Plan = { slug: string; label: string; max_active_cards: number | null; mont
 const usd = new Intl.NumberFormat('es-PR', { style: 'currency', currency: 'USD' });
 const img = (n: string) => '/tarjeta-digital/' + n;
 const rows = [
-  { image: 'marca.webp', w: 600, h: 772, alt: 'Editor de Pichea con el logo, el color y la franja de la tarjeta', title: 'Se ve como tu negocio', text: 'Sube tu logo y escoge tu color o una foto del local. Ves la tarjeta cambiar mientras la haces, y el diseño sale en las de todo tu equipo.' },
-  { image: 'botones.webp', w: 600, h: 772, alt: 'Tarjeta digital con botones para agendar cita, guardar contacto, WhatsApp y llamar', title: 'Un toque y ya te contactaron', text: 'WhatsApp, llamada, email, menú, redes y un botón de cita con el texto que tú quieras, en español y en inglés.' },
-  { image: 'wallet.webp', w: 600, h: 772, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: 'Guardada en Apple Wallet', text: 'En iPhone, tu cliente la guarda junto a sus tarjetas y boletos. Tu nombre y tu QR quedan a la mano.' },
+  { image: 'cita.webp', w: 720, h: 900, alt: 'Calendario de la tarjeta con los días y las horas disponibles', title: 'Escogen la fecha de su cita ahí mismo', text: 'Tú pones los días, el horario y cuánto dura. Tu cliente ve las horas libres, escoge una y te llega el aviso. El botón dice lo que tú quieras, en español y en inglés.' },
+  { image: 'enlaces.webp', w: 720, h: 900, alt: 'Tarjeta digital con el menú, las órdenes, las redes y el botón de guardar contacto', title: 'Todos tus enlaces en uno', text: 'Menú, órdenes, redes, página y videos de YouTube que se ven dentro de la tarjeta. Los ordenas, destacas o apagas cuando quieras. Es el único enlace que necesitas en tu bio.' },
+  { image: 'editor.webp', w: 720, h: 900, alt: 'Editor de Pichea con la foto de portada, la foto de perfil y los enlaces', title: 'La cambias desde tu teléfono', text: 'Portada, foto de perfil, colores, botones y fondo. Ves la tarjeta mientras la editas, y también cuántas personas la visitaron y qué tocaron.' },
+  { image: 'wallet.webp', w: 720, h: 900, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: 'Guardada en Apple Wallet', text: 'En iPhone, tu cliente la guarda junto a sus tarjetas y boletos. Puedes poner tu cara, tu logo o los dos, y quitarlos cuando quieras.' },
 ];
-const steps = [['Nos escribes', 'Llenas el formulario y te ayudamos a escoger el plan.'], ['La diseñas', 'Pones tu logo, tu color, tus datos y tus enlaces.'], ['La compartes', 'Por enlace, por WhatsApp o con el código QR en tu local, tu guagua o tu uniforme.']];
+const steps = [['Nos escribes', 'Llenas el formulario y te ayudamos a escoger el plan.'], ['La diseñas', 'Pones tus fotos, tu color, tus datos y tus enlaces.'], ['La compartes', 'Por enlace, por WhatsApp o con el código QR en tu local, tu guagua o tu uniforme.']];
 const faq = [
-  ['¿Funciona en Android?', 'Sí. La tarjeta es un enlace que abre en cualquier teléfono. Lo único que es solo para iPhone es guardarla en Apple Wallet.'],
+  ['¿Funciona en Android?', 'Sí. La tarjeta es un enlace que abre en cualquier teléfono. Apple Wallet es solo para iPhone.'],
   ['¿Mi cliente tiene que bajar una app?', 'No. Escanea el código o abre el enlace, y ya.'],
   ['¿Y si cambio de número o de puesto?', 'Lo cambias en tu panel. El enlace y el código QR siguen siendo los mismos, así que lo que ya imprimiste sirve. Quien la tenga en Apple Wallet debe añadirla otra vez para ver los datos nuevos ahí.'],
-  ['¿Cómo funcionan las citas?', 'El botón puede abrir tus reservas de Pichea o el sistema de citas que ya usas.'],
+  ['¿Cómo funcionan las citas?', 'Tu tarjeta trae su propio calendario: escoges tus días y tu horario, y tu cliente pide la hora. Tú la confirmas. Si ya usas otro sistema de citas, el botón puede abrir ese.'],
   ['¿Cómo pago?', 'Por ahora activamos los planes contigo, sin compra en línea. Te contactamos después de que envíes el formulario.'],
 ];
 
@@ -35,15 +37,14 @@ export default async function TarjetaDigital() {
   const cards = (p: Plan) => p.max_active_cards === null ? 'Equipos grandes' : p.max_active_cards === 1 ? '1 tarjeta' : 'Hasta ' + p.max_active_cards + ' tarjetas';
   const whatsapp = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent('Hola, quiero una tarjeta digital para mi negocio.');
   return <div className={css.page}>
-    <section className={css.hero}><div className={css.inner}>
-      <div className={css.copy}><h1>Tu tarjeta de negocio, en el celular de tus clientes</h1>
-        <p>Con tu logo, tu WhatsApp, tus citas y tu código QR. Y en iPhone, guardada en Apple Wallet.</p>
-        <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a></div>
-        {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes</p>}</div>
-      <img className={css.shot} src={img('portada.webp')} width={1000} height={960} alt="La tarjeta digital abierta en un teléfono y guardada en Apple Wallet" fetchPriority="high" />
-    </div></section>
+    <section className={css.hero}><div className={css.inner}><Demo>
+      <h1>Tu negocio completo en un solo enlace</h1>
+      <p>Tarjeta digital con tus fotos, tu WhatsApp, tus citas y tus redes. La compartes con un código QR.</p>
+      <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a></div>
+      {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes</p>}
+    </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
-      <div><h2>Mírala funcionando</h2><p>En menos de un minuto: cómo se ve, cómo la abre tu cliente y cómo se guarda en Wallet.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
+      <div><h2>Mírala funcionando</h2><p>En 37 segundos: cómo la abre tu cliente, cómo pide una cita y cómo la cambias tú.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
       <video controls playsInline preload="none" poster={img('video.jpg')} width={1080} height={1920}><source src={img('demo.mp4')} type="video/mp4" /><track kind="captions" srcLang="es" label="Español" src={img('demo.vtt')} /></video>
     </div></section>
     <div className={css.rows}>{rows.map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>

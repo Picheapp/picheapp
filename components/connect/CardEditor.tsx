@@ -1,0 +1,95 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { PHOTO_MAX, palette } from '@/lib/connect-brand';
+import { cleanLink, formatPhone } from '@/lib/connect-card';
+import { MAX_LINKS, network, youtubeId, type ProfileData, type ProfileLink } from '@/lib/connect-profile';
+import { shrink } from '@/lib/shrink-image';
+import CardView, { type CardData } from './CardView';
+import css from './editor.module.css';
+
+type Fields = { name: string; slug: string; job_title: string; department: string; work_email: string; work_phone: string; work_whatsapp: string };
+type Props = { action: (f: FormData) => void | Promise<void>; listingId: string; id: string | null; live: boolean; canPublish: boolean; address: string; photoUrl: string | null; fields: Fields; card: CardData };
+const slugify = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+// Acepta "instagram.com/minegocio" y le pone el https://.
+const fullLink = (v: string) => { const t = v.trim(); return !t ? '' : /^[a-z][a-z\d+.-]*:/i.test(t) ? t.replace(/^http:/i, 'https:') : 'https://' + t; };
+const kind = (href: string) => network(href) ?? (youtubeId(href) ? 'Video de YouTube' : null);
+
+function Buttons({ live, canPublish, ready }: { live: boolean; canPublish: boolean; ready: boolean }) {
+  const { pending } = useFormStatus();
+  return <div className={css.actions}>
+    {live || !canPublish ? <button type="submit" className="cta" disabled={pending || !ready}>{pending ? 'Guardando…' : live ? 'Guardar cambios' : 'Guardar borrador'}</button>
+      : <><button type="submit" name="publish" value="yes" className="cta" disabled={pending || !ready}>{pending ? 'Guardando…' : 'Guardar y publicar'}</button><button type="submit" className={css.plain} disabled={pending || !ready}>Guardar borrador</button></>}
+  </div>;
+}
+export default function CardEditor({ action, listingId, id, live, canPublish, address, photoUrl, fields, card }: Props) {
+  const [f, setF] = useState(fields), [p, setP] = useState<ProfileData>(card.profile), [pics, setPics] = useState({ avatar: card.avatar, cover: card.cover });
+  const [note, setNote] = useState(''), [view, setView] = useState<'edit' | 'see'>('edit'), [autoSlug, setAutoSlug] = useState(!fields.slug), [dirty, setDirty] = useState(false);
+  const files = useRef<{ avatar?: Blob; cover?: Blob }>({}), next = useRef(0);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const set = (k: keyof Fields, v: string) => { setDirty(true); setF(o => ({ ...o, [k]: v, ...(k === 'name' && autoSlug ? { slug: slugify(v) } : {}) })); };
+  const put = (v: Partial<ProfileData>) => { setDirty(true); setP(o => ({ ...o, ...v })); };
+  const link = (at: number, v: Partial<ProfileLink>) => put({ links: p.links.map((l, i) => i === at ? { ...l, ...v } : l) });
+  const move = (at: number, by: number) => { const links = [...p.links]; [links[at], links[at + by]] = [links[at + by], links[at]]; put({ links }); };
+  const add = () => { let nid = ''; do nid = 'n' + next.current++; while (p.links.some(l => l.id === nid)); put({ links: [...p.links, { id: nid, label: '', href: '', featured: false, on: true }] }); };
+  async function choose(k: 'avatar' | 'cover', input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const { canvas, blob } = await shrink(file, k === 'avatar' ? 640 : 1200, PHOTO_MAX, 'image/jpeg');
+      files.current[k] = blob; setDirty(true); setNote('');
+      setPics(o => ({ ...o, [k]: canvas.toDataURL('image/jpeg', .85) }));
+    } catch { setNote('No pudimos abrir esa imagen. Usa PNG o JPG.'); }
+  }
+  const drop = (k: 'avatar' | 'cover') => { delete files.current[k]; setDirty(true); setPics(o => ({ ...o, [k]: null })); };
+  const phoneBad = (v: string) => Boolean(v.trim() && !formatPhone(v));
+  const badLinks = p.links.filter(l => (l.label || l.href) && !(l.label.trim() && cleanLink(fullLink(l.href))));
+  const ready = Boolean(f.name.trim() && f.slug) && !badLinks.length && !phoneBad(f.work_phone) && !phoneBad(f.work_whatsapp);
+  const clean = { ...p, links: p.links.filter(l => l.label.trim() && cleanLink(fullLink(l.href))).map(l => ({ ...l, label: l.label.trim(), href: fullLink(l.href) })) };
+  function submit(data: FormData) {
+    data.set('profile', JSON.stringify(clean));
+    for (const k of ['avatar', 'cover'] as const) { const b = files.current[k]; if (b) data.set(k, b, k + '.jpg'); else if (!pics[k]) data.set(k + '_off', 'yes'); }
+    setDirty(false);
+    return action(data);
+  }
+  const preview: CardData = { ...card, ...pics, name: f.name.trim() || 'Tu nombre', role: f.job_title.trim() || f.department.trim() || null, phone: formatPhone(f.work_phone || ' '), whatsapp: formatPhone(f.work_whatsapp || ' '), email: f.work_email.trim() || null, profile: clean };
+  const look = palette(card.color);
+  const input = (k: keyof Fields, label: string, type: string, max: number, extra: React.InputHTMLAttributes<HTMLInputElement> = {}, bad = '') => <label className={css.field}>{label}<input name={k} type={type} maxLength={max} value={f[k]} onChange={e => set(k, e.target.value)} aria-invalid={Boolean(bad)} {...extra} />{bad && <small className={css.bad}>{bad}</small>}</label>;
+  const picture = (k: 'avatar' | 'cover', label: string) => <div className={css.pic}><div className={k === 'avatar' ? css.round : css.wide}>{pics[k] && <img src={pics[k]!} alt="" />}</div><div><b>{label}</b><div className={css.row}><label className={css.file}>{pics[k] ? 'Cambiar' : 'Subir'}<input type="file" aria-label={label} accept="image/png,image/jpeg,image/webp" onChange={e => choose(k, e.currentTarget)} /></label>{pics[k] && <button type="button" className={css.plain} onClick={() => drop(k)}>Quitar</button>}</div></div></div>;
+  const pick = <K extends 'shape' | 'background'>(k: K, label: string, all: [ProfileData[K], string][]) => <fieldset className={css.set}><legend>{label}</legend><div className={css.row}>{all.map(([v, t]) => <label key={v} className={css.chip}><input type="radio" name={'_' + k} checked={p[k] === v} onChange={() => put({ [k]: v })} />{t}</label>)}</div></fieldset>;
+  return <form action={submit} className={css.wrap} data-view={view}>
+    <input type="hidden" name="listing_id" value={listingId} />{id && <input type="hidden" name="id" value={id} />}<input type="hidden" name="photo_url" value={photoUrl ?? ''} />
+    <div className={css.tabs} role="group" aria-label="Vista"><button type="button" aria-pressed={view === 'edit'} onClick={() => setView('edit')}>Editar</button><button type="button" aria-pressed={view === 'see'} onClick={() => setView('see')}>Ver tarjeta</button></div>
+    <div className={css.controls}>
+      <section><h3>Fotos</h3>{picture('cover', 'Foto de portada')}{picture('avatar', 'Foto de perfil')}{note && <p role="alert" className={css.bad}>{note}</p>}</section>
+      <section><h3>Tus datos</h3>
+        {input('name', 'Nombre', 'text', 100, { required: true, autoComplete: 'off' })}
+        <div className={css.two}>{input('job_title', 'Puesto', 'text', 100)}{input('department', 'Departamento (opcional)', 'text', 100)}</div>
+        <label className={css.field}>Descripción corta<textarea rows={2} maxLength={200} value={p.bio} onChange={e => put({ bio: e.target.value })} /><small>{p.bio.length}/200</small></label>
+        <div className={css.two}>{input('work_phone', 'Teléfono', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_phone) ? 'Escribe los 10 números.' : '')}{input('work_whatsapp', 'WhatsApp', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_whatsapp) ? 'Escribe los 10 números.' : '')}</div>
+        {input('work_email', 'Email', 'email', 254)}
+        <label className={css.field}>Dirección de tu tarjeta<input name="slug" value={f.slug} maxLength={60} required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e => { setAutoSlug(false); set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')); }} /><small>{address}{f.slug || 'tu-nombre'}{live && f.slug !== fields.slug ? '. Si la cambias, el enlace anterior deja de funcionar. El código QR sigue igual.' : ''}</small></label></section>
+      <section><h3>Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen juntas al final y los videos de YouTube se ven dentro de la tarjeta.</p>
+        <ol className={css.links}>{p.links.map((l, i) => { const what = kind(fullLink(l.href)), bad = badLinks.includes(l); return <li key={l.id} data-off={!l.on || undefined}>
+          <div className={css.two}><label className={css.field}>Texto<input value={l.label} maxLength={60} placeholder="Ver menú" onChange={e => link(i, { label: e.target.value })} /></label>
+            <label className={css.field}>Enlace<input value={l.href} maxLength={1024} inputMode="url" autoCapitalize="none" placeholder="minegocio.com/menu" aria-invalid={bad} onChange={e => { const href = e.target.value, w = kind(fullLink(href)); link(i, { href, ...(!l.label && w ? { label: w } : {}) }); }} /></label></div>
+          {bad && <small className={css.bad}>{l.label.trim() ? 'Revisa el enlace.' : 'Escribe el texto del botón.'}</small>}{what && <small>{what}</small>}
+          <div className={css.row}><label className={css.check}><input type="checkbox" checked={l.on} onChange={e => link(i, { on: e.target.checked })} />Mostrar</label>{!what && <label className={css.check}><input type="checkbox" checked={l.featured} onChange={e => link(i, { featured: e.target.checked })} />Destacar</label>}
+            <span className={css.tools}><button type="button" disabled={!i} onClick={() => move(i, -1)} aria-label={'Subir ' + (l.label || 'enlace')}>↑</button><button type="button" disabled={i === p.links.length - 1} onClick={() => move(i, 1)} aria-label={'Bajar ' + (l.label || 'enlace')}>↓</button><button type="button" onClick={() => put({ links: p.links.filter((_, j) => j !== i) })} aria-label={'Borrar ' + (l.label || 'enlace')}>✕</button></span></div></li>; })}</ol>
+        {p.links.length < MAX_LINKS && <button type="button" className={css.add} onClick={add}>Añadir enlace</button>}</section>
+      <section><h3>Estilo</h3>{pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
+      <section><h3>En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
+        <label className={css.check}><input type="checkbox" checked={p.wallet.face} onChange={e => put({ wallet: { ...p.wallet, face: e.target.checked } })} />Mostrar mi foto</label>
+        {card.logo && <label className={css.check}><input type="checkbox" checked={p.wallet.logo} onChange={e => put({ wallet: { ...p.wallet, logo: e.target.checked } })} />Mostrar el logo</label>}
+        <p className={css.hint}>{p.wallet.face && !pics.avatar ? 'Sube tu foto de perfil arriba para que salga aquí. ' : ''}{card.logo ? 'El logo se cambia en “Tu marca en la tarjeta”. ' : ''}Quien ya guardó la tarjeta tiene que añadirla otra vez para ver el cambio.</p></section>
+      <Buttons live={live} canPublish={canPublish} ready={ready} />
+    </div>
+    <div className={css.preview}><CardView card={preview} demo /></div>
+  </form>;
+}

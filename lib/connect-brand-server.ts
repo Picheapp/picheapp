@@ -19,7 +19,7 @@ export function brandUrl(path: string | null) {
   const c = db();
   return c && path?.startsWith(FOLDER) ? c.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
 }
-async function load(path: string | null): Promise<BrandImage | null> {
+export async function loadImage(path: string | null): Promise<BrandImage | null> {
   const c = db();
   if (!c || !path?.startsWith(FOLDER)) return null;
   const { data } = await c.storage.from(BUCKET).download(path);
@@ -31,7 +31,7 @@ export async function walletBrand(listingId: string): Promise<WalletBrand | null
   try {
     const b = await readBrand(listingId);
     if (!b?.allowed) return null;
-    const [logo, photo] = await Promise.all([load(b.logo_path), b.strip_mode === 'photo' ? load(b.photo_path) : null]);
+    const [logo, photo] = await Promise.all([loadImage(b.logo_path), b.strip_mode === 'photo' ? loadImage(b.photo_path) : null]);
     return logo && { color: b.color, logoBg: b.logo_bg, logo, photo };
   } catch (error) {
     console.error('Connect brand failed', error);

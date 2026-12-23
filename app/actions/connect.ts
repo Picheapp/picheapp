@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { audit, db, requireSession, requireSys } from '@/lib/auth';
 import { createConnectSubscriptionTest, connectStripeTestConfig } from '@/lib/connect-checkout-test';
 import { cleanLink } from '@/lib/connect-card';
+import { SLOTS, cleanProfile } from '@/lib/connect-profile';
+import { readProfile } from '@/lib/connect-profile-server';
 import { LOGO_MAX, PHOTO_MAX, cleanColor } from '@/lib/connect-brand';
 import { readBrand, removeBrandImages, storeBrandImage } from '@/lib/connect-brand-server';
 import { connectEnabled, draftFromForm, validCardId, validSlug, value } from '@/lib/connect-server';
@@ -12,16 +14,6 @@ const ownerPage='/panel/connect', adminPage='/sistema/connect';
 const error = (page:string, msg:string) => redirect(page+'?error='+encodeURIComponent(msg));
 const done = (page:string, msg:string) => redirect(page+'?ok='+encodeURIComponent(msg));
 function guard(){if(!connectEnabled()) notFound();}
-
-export async function saveConnectCard(f:FormData) {
-  guard();
-  const s=await requireSession(ownerPage);
-  const c=db(), listing=value(f,'listing_id',120), id=value(f,'id',36), draft=draftFromForm(f);
-  if(!c || !listing || !draft || (id&&!validCardId(id))) return error(ownerPage,'Revisa el nombre, el enlace y los datos de contacto.');
-  const r=await c.rpc('connect_save_draft',{p_listing_id:listing,p_card_id:id||null,p_actor:s.user.id,p_data:draft});
-  if(r.error||!r.data) return error(ownerPage,'No se guardó. Verifica que el negocio tenga Connect activo y que el enlace no esté repetido.');
-  done(ownerPage,'Tarjeta guardada como borrador. Publícala cuando esté lista.');
-}
 
 export async function setConnectVisibility(f:FormData) {
   guard();
@@ -80,14 +72,64 @@ export async function saveConnectBrand(f:FormData) {
 export async function saveConnectBooking(f:FormData) {
   guard();
   const s=await requireSession(ownerPage);
-  const c=db(), listing=value(f,'listing_id',120), es=value(f,'label_es',30), en=value(f,'label_en',30)||es, link=value(f,'href',1024), href=link?cleanLink(link):null;
+  const c=db(), listing=value(f,'listing_id',120), es=value(f,'label_es',30), en=value(f,'label_en',30)||es, link=value(f,'href',1024), href=link?cleanLink(link):null, mode=value(f,'mode',10);
   const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&'+kind+'='+encodeURIComponent(msg));
+  const days=[...new Set(f.getAll('days').map(Number))].filter(d=>Number.isInteger(d)&&d>=0&&d<=6).sort();
+  const [start_min,end_min,slot_min]=['start_min','end_min','slot_min'].map(k=>Number(value(f,k,5)));
   if(!c||!listing||!es) return page('error','Escribe el texto del botón.');
-  if(link&&!href) return page('error','El enlace tiene que empezar con https://');
+  if(!['calendar','pichea','link'].includes(mode)) return page('error','Escoge qué abre el botón.');
+  if(mode==='link'&&!href) return page('error','Escribe el enlace de tus citas. Tiene que empezar con https://');
+  if(!days.length) return page('error','Escoge por lo menos un día para citas.');
+  if(![start_min,end_min].every(n=>Number.isInteger(n)&&n>=0&&n<=1440)||!SLOTS.includes(slot_min)||end_min-start_min<slot_min) return page('error','Revisa el horario: tiene que caber por lo menos una cita.');
   const enabled=value(f,'enabled',3)==='yes';
-  const r=await c.rpc('connect_save_booking',{p_listing_id:listing,p_actor:s.user.id,p_data:{enabled,label_es:es,label_en:en,href}});
-  if(r.error||r.data!==true) return page('error','No se guardó el botón. Verifica que Connect siga activo.');
-  page('ok',enabled?'Botón guardado. Ya sale en las tarjetas de tu equipo.':'Botón guardado, pero está apagado.');
+  const r=await c.rpc('connect_save_booking',{p_listing_id:listing,p_actor:s.user.id,p_data:{enabled,label_es:es,label_en:en,href,mode,days,start_min,end_min,slot_min}});
+  if(r.error||r.data!==true) return page('error','No se guardaron las citas. Verifica que Connect siga activo.');
+  page('ok',enabled?'Citas guardadas. El botón ya sale en las tarjetas de tu equipo.':'Citas guardadas, pero el botón está apagado.');
+}
+
+// Guarda la tarjeta completa. Si estaba publicada, sigue publicada.
+export async function saveConnectPage(f:FormData) {
+  guard();
+  const s=await requireSession(ownerPage);
+  const c=db(), listing=value(f,'listing_id',120), id=value(f,'id',36);
+  const page=(kind:'ok'|'error',msg:string,edit='')=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+(edit?'&edit='+edit:'')+'&'+kind+'='+encodeURIComponent(msg));
+  let raw:unknown; try { raw=JSON.parse(value(f,'profile',40000)||'{}'); } catch { return page('error','No se pudo leer la tarjeta. Intenta otra vez.',id); }
+  const data=cleanProfile(raw);
+  // Los primeros enlaces también van en la tarjeta base, que es la que usa Apple Wallet.
+  f.set('links',data.links.filter(l=>l.on).slice(0,8).map(l=>l.label.replaceAll('|','/')+'|'+l.href).join('\n'));
+  const draft=draftFromForm(f);
+  if(!c||!listing||!draft||(id&&!validCardId(id))) return page('error','Revisa el nombre, el enlace, los teléfonos y el email.',id);
+  const own=await c.from('listings').select('id').eq('id',listing).eq('owner_id',s.user.id).maybeSingle();
+  if(!own.data) return page('error','Ese negocio no es tuyo.');
+  const old=id?(await c.from('connect_cards').select('id,quick_links,is_public').eq('id',id).eq('listing_id',listing).maybeSingle()).data:null;
+  if(id&&!old) return page('error','No encontramos esa tarjeta.');
+  const before=old?await readProfile(old):null;
+  const [avatar,cover]=await Promise.all([storeBrandImage(f.get('avatar'),listing,PHOTO_MAX),storeBrandImage(f.get('cover'),listing,PHOTO_MAX)]);
+  const fresh=[avatar,cover].filter((p):p is string=>typeof p==='string');
+  const undo=async(msg:string,edit=id)=>{ await removeBrandImages(fresh); return page('error',msg,edit); };
+  if(avatar===false||cover===false) return undo('No se pudo guardar una foto. Usa PNG o JPG.');
+  if(value(f,'avatar_off',3)==='yes') draft.photo_url=null;
+  const r=await c.rpc('connect_save_draft',{p_listing_id:listing,p_card_id:id||null,p_actor:s.user.id,p_data:draft});
+  if(r.error||!r.data) return undo('No se guardó. Verifica que Connect esté activo y que ese enlace no lo use otra tarjeta.');
+  const saved=String(r.data);
+  const next={avatar:avatar||(value(f,'avatar_off',3)==='yes'?null:before?.avatar_path??null),cover:cover||(value(f,'cover_off',3)==='yes'?null:before?.cover_path??null)};
+  const live=old?.is_public||value(f,'publish',3)==='yes';
+  const p=await c.rpc('connect_save_profile',{p_card_id:saved,p_actor:s.user.id,p_data:data,p_avatar:next.avatar,p_cover:next.cover});
+  const shown=live?(await c.rpc('connect_set_visibility',{p_listing_id:listing,p_card_id:saved,p_actor:s.user.id,p_publish:true})).data===true:false;
+  if(p.error||p.data!==true) return undo('Se guardaron tus datos, pero no las fotos ni el estilo. Intenta otra vez.',saved);
+  await removeBrandImages([before?.avatar_path!==next.avatar?before?.avatar_path??null:null,before?.cover_path!==next.cover?before?.cover_path??null:null]);
+  if(live&&!shown) return page('error','Se guardó como borrador. Para publicarla, verifica que tu negocio esté aprobado y que te queden tarjetas en el plan.',saved);
+  page('ok',shown?'Tarjeta guardada y publicada.':'Tarjeta guardada como borrador. Publícala cuando esté lista.');
+}
+
+export async function setAppointment(f:FormData) {
+  guard();
+  const s=await requireSession(ownerPage), c=db(), id=value(f,'id',36), status=value(f,'status',10), listing=value(f,'listing_id',120);
+  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&'+kind+'='+encodeURIComponent(msg)+'#citas');
+  if(!c||!validCardId(id)) return page('error','No encontramos esa cita.');
+  const r=await c.rpc('connect_set_appointment',{p_id:id,p_actor:s.user.id,p_status:status});
+  if(r.error||r.data!==true) return page('error','No se pudo cambiar la cita.');
+  page('ok',status==='confirmed'?'Cita confirmada. Avísale a tu cliente por WhatsApp.':'Cita cancelada. Esa hora vuelve a estar disponible.');
 }
 
 export async function updateConnectPlan(f:FormData) {
