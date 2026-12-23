@@ -3,6 +3,8 @@ import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/Dashb
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { filterPanelTabs } from '@/lib/fsm';
+import { sectionsFor } from '@/lib/fsm-data';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
 import { setBookingStatus } from '@/app/actions';
@@ -111,7 +113,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     : [];
 
   const showBusinessTrial = tab === 'resumen' && listings.length > 0 && await businessTrialAccess(se);
-  const dashboardTabs = PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
+  const dashboardTabs = filterPanelTabs(PANEL_TABS, await sectionsFor(se)).map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
 
   const vista = (
     <>

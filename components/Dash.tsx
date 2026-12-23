@@ -115,7 +115,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   anuncios: ['c', 'mic'], resenas: ['i', 'star'], mensajes: ['i', 'chat'], eventos: ['c', 'ticket'], boletos: ['c', 'ticket'],
   billetera: ['c', 'bag'], plan: ['c', 'sparkles'], pedidos: ['c', 'cart'], productos: ['c', 'bag'], favoritos: ['i', 'heart'],
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
-  restaurante: ['c','restaurant'], mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
+  servicio: ['c','wrench'], restaurante: ['c','restaurant'], mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
   busquedas: ['i', 'search'], importar: ['i', 'globe'], importer: ['c', 'briefcase'], 'social-ai': ['c', 'sparkles'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
   marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
 };
@@ -336,6 +336,7 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'resenas', label: 'Reseñas' },
   { key: 'reputacion', label: 'Centro de reputación', href: '/panel/reputacion' },
   { key: 'comunidad', label: 'Comunidad y turnos', href: '/panel/comunidad' },
+  { key: 'servicio', label: 'Servicio en campo', href: '/panel/servicio' },
   { key: 'restaurante', label: 'Operación del restaurante', href: '/panel/restaurante' },
   { key: 'mesas', label: 'Plano de mesas', href: '/panel/mesas' },
   { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },

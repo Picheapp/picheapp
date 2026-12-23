@@ -5,6 +5,8 @@ import { Sec } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
 import { myListings } from '@/lib/panel';
 import { selectedRestaurant, storeOrdersHref } from '@/lib/restaurant-ops';
+import { redirect } from 'next/navigation';
+import { sectionsFor } from '@/lib/fsm-data';
 import PanelShell from '../PanelShell';
 import styles from './restaurante.module.css';
 
@@ -15,6 +17,8 @@ export default async function RestaurantOps({searchParams}: {searchParams: Promi
   const s = await requireSession('/panel/restaurante');
   const sp = await searchParams;
   const listings = await myListings(s);
+  // Un proveedor de servicio (plomero, limpieza, aire…) no tiene salón ni cocina: va a su panel de servicio en campo.
+  if (!(await sectionsFor(s)).restaurant) redirect(`/panel/servicio${sp.negocio ? `?negocio=${encodeURIComponent(sp.negocio)}` : ''}`);
   const l = selectedRestaurant(listings, sp.negocio);
   const c = db();
   const counters = c && l ? await Promise.all(['pending','confirmed','ready'].map(async (status) => {

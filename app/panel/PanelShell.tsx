@@ -4,8 +4,10 @@ import type { ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { DashHero, DTabs, Empty, Notice, PANEL_TABS } from '@/components/Dash';
 import type { Session } from '@/lib/auth';
+import { filterPanelTabs } from '@/lib/fsm';
+import { sectionsFor } from '@/lib/fsm-data';
 
-export default function PanelShell({
+export default async function PanelShell({
   se,
   tab,
   subtitle,
@@ -22,6 +24,7 @@ export default function PanelShell({
   empty?: boolean;
   children: ReactNode;
 }) {
+  const tabs = filterPanelTabs(PANEL_TABS, await sectionsFor(se));
   return (
     <>
       <DashHero
@@ -35,11 +38,11 @@ export default function PanelShell({
           </Link>
         }
       />
-      <DTabs base="/panel" tab={tab} tabs={PANEL_TABS} desktopOnly />
+      <DTabs base="/panel" tab={tab} tabs={tabs} desktopOnly />
       {ok && <Notice>{ok}</Notice>}
       {error && <Notice kind="err">{error}</Notice>}
       {empty ? <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica o reclama tu negocio primero.</Empty> : children}
-      <PanelShortcuts base="/panel" tab={tab} tabs={PANEL_TABS} />
+      <PanelShortcuts base="/panel" tab={tab} tabs={tabs} />
     </>
   );
 }
