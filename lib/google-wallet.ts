@@ -5,11 +5,28 @@ export type GoogleCard = { id: string; name: string; role: string | null; compan
 // Google recomienda no pasar de este largo: algunos navegadores cortan el enlace.
 export const LINK_MAX = 1800;
 
+function firstObject(text: string) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0, quoted = false, escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (escaped) escaped = false; else if (c === '\\') escaped = true; else if (c === '"') quoted = false; continue; }
+    if (c === '"') quoted = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return text.slice(start, i + 1);
+  }
+  return null;
+}
 // Si algo falla, dice qué paso falló, nunca el valor: la llave es secreta.
 export function readAccount(issuer = '', json = '', why: (reason: string) => void = () => {}): Account | null {
   if (!/^\d{10,25}$/.test(issuer.trim())) return why('issuer'), null;
   let data: { client_email?: unknown; private_key?: unknown };
-  try { data = JSON.parse(json.trim()); } catch { return why('json (largo ' + json.length + ')'), null; }
+  try { data = JSON.parse(json.trim()); } catch {
+    // Si el archivo se pegó dos veces o con texto de más, se usa el primer bloque { ... } completo.
+    const first = firstObject(json);
+    try { data = JSON.parse(first ?? ''); } catch { return why('json (largo ' + json.length + ')'), null; }
+  }
   const { client_email: email, private_key } = data ?? {};
   if (typeof email !== 'string' || !email.endsWith('.gserviceaccount.com')) return why('client_email'), null;
   if (typeof private_key !== 'string') return why('private_key falta'), null;
