@@ -101,6 +101,9 @@ export default async function ConnectPanel({
           </button>
         </form>
       </Sec>
+      {list && process.env.PICHEA_AGENDA === '1' && <Sec title="Booking Pro">
+        <Link className="cta" href={'/panel/agenda/'+encodeURIComponent(list.id)}>Agenda, servicios y caja</Link>
+      </Sec>}
       {account && list && process.env.PICHEA_COMMERCE_ENABLED === '1' && (
         <Sec title="Website y comercio">
           <Link className="cta" href={'/panel/connect/comercio?listing='+encodeURIComponent(list.id)}>Administrar website, locales y órdenes →</Link>

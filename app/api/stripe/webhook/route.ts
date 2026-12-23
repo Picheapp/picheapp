@@ -35,6 +35,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
   }
 
+  if (event.data.object.metadata?.agenda_receipt && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
+    try {
+      const { settleAgenda } = await import('@/lib/agenda/server');
+      await settleAgenda(event.type, event.data.object);
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: 'Cita pendiente de conciliación' }, { status: 500 });
+    }
+  }
+
   if (event.data.object.metadata?.cc_order && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
     try {
       const { commerceEvent } = await import('@/lib/commerce-server');

@@ -119,6 +119,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'resumen' && (
         <>
           <PushToggle />
+          {process.env.PICHEA_AGENDA === '1' && listings.length > 0 && <Sec title="Booking Pro">
+            {listings.map(x => <Link key={x.id} className="cta" href={'/panel/agenda/'+encodeURIComponent(x.id)}>Agenda · {x.name}</Link>)}
+          </Sec>}
           <Sec>
             <BigStats
               items={[

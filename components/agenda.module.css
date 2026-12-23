@@ -1,0 +1,191 @@
+.box {
+  color: #101931;
+  background: #f4f6fb;
+  border-radius: 24px;
+  max-width: 1120px;
+  margin: 12px auto;
+  padding: clamp(12px, 3vw, 26px);
+  line-height: 1.45;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.box header {
+  background:
+    radial-gradient(circle at 95% 0, #3046ab 0, transparent 55%), linear-gradient(130deg, #050609, #111a3d);
+  color: white;
+  border-radius: 20px;
+  padding: 26px 20px;
+}
+.box header small {
+  letter-spacing: 0.14em;
+  color: #cbdbff;
+  font-weight: 800;
+}
+.box h1 {
+  font-size: clamp(25px, 4vw, 38px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 16px 0 6px;
+}
+.box h2,
+.box h3 {
+  margin: 14px 0 8px;
+  letter-spacing: -0.03em;
+}
+.box p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+.box summary {
+  font-weight: 750;
+  cursor: pointer;
+  padding: 4px;
+}
+.box summary::marker {
+  color: #3454c6;
+}
+.box article,
+.box details,
+.board > div,
+.box aside {
+  margin: 12px 0;
+  background: white;
+  border: 1px solid #e1e6f1;
+  border-radius: 16px;
+  padding: 15px;
+  min-width: 0;
+}
+.box aside {
+  border-inline-start: 4px solid #3454c6;
+}
+.box aside[role='alert'] {
+  border-color: #f52235;
+}
+.box form,
+.box label {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  min-width: 0;
+}
+.box label {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+}
+.box input:not([type='checkbox']),
+.box select,
+.box textarea {
+  background: #fff;
+  color: #111932;
+  border-radius: 11px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #ccd4e4;
+}
+.box label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.box input[type='checkbox'] {
+  flex-shrink: 0;
+  accent-color: #2649c9;
+  width: 19px;
+  height: 19px;
+}
+.box button {
+  border: none;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  font-weight: 750;
+  background: #d80b2c;
+  color: white;
+}
+.box button.light,
+.box button.ticket {
+  color: #1c399e;
+  background: #edf2ff;
+}
+.box button.ticket {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+  margin: 6px 0;
+  cursor: grab;
+}
+.box button:hover {
+  filter: brightness(0.94);
+}
+.box .row,
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.total {
+  background: #111932;
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px;
+}
+.grid,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 10px;
+}
+.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.stats article {
+  padding: 12px 8px;
+}
+.stats small {
+  font-size: 12px;
+}
+.stats strong {
+  display: block;
+  font-size: 25px;
+  letter-spacing: -0.05em;
+}
+.board {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  align-items: flex-start;
+  scroll-snap-type: x proximity;
+}
+.board > div {
+  min-width: 210px;
+  flex: 1;
+  scroll-snap-align: start;
+}
+.box img {
+  display: block;
+  margin: 10px auto;
+}
+@media (max-width: 500px) {
+  .box details,
+  .box article {
+    padding: 11px;
+  }
+  .box details details {
+    padding: 9px;
+  }
+  .stats small {
+    font-size: 11px;
+  }
+}
