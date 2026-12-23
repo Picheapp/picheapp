@@ -146,6 +146,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           </Sec>}
           <PushToggle />
           <Sec>
+            <BusinessHint kind="store" title="Probar Booking Pro" href="/demo/booking-pro">Explora la agenda del equipo, mueve citas y prueba las membresías con datos ficticios. Sin cobros.</BusinessHint>
+          </Sec>
+          <Sec>
             <BusinessMetrics
               items={[
                 {
