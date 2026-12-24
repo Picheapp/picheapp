@@ -6,8 +6,10 @@ import { palette } from '@/lib/connect-brand';
 import { network, youtubeId, type ProfileData, type Schedule } from '@/lib/connect-profile';
 import BookingSheet from './BookingSheet';
 import css from './card.module.css';
+import CardContactForm from './CardContactForm';
 
 export type CardData = {
+  gallery?: (string | null)[];
   id: string | null; name: string; role: string | null; company: string; logo: string | null; avatar: string | null; cover: string | null;
   color: string; phone: string | null; whatsapp: string | null; email: string | null; profile: ProfileData;
   booking: { es: string; en: string; href: string | null; schedule: Schedule | null } | null;
@@ -75,6 +77,9 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       {socials.length > 0 && <div className={css.socials}>{socials.map(l => <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" onClick={e => { stop(e); track(l.id); }}>{network(l.href)}</a>)}</div>}
       {demo && <div className={css.save}><WalletLink href={card.wallet} google={card.google} className={css.wallet} demo onPick={track} /></div>}
     </div>
+    {card.gallery?.some(Boolean) && <section aria-label="Galería de fotos" style={{padding:'14px 0'}}><h2><T es="Galería de fotos" en="Photo gallery" /></h2>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{card.gallery.map((photo,i)=>photo&&<a href={photo} target="_blank" rel="noreferrer" key={i} onClick={stop}><img src={photo} alt={(locale==='en'?'Gallery photo ':'Foto de galería ')+(i+1)} loading="lazy" width="320" height="240" style={{display:'block',width:'100%',height:'auto',aspectRatio:'4 / 3',objectFit:'cover',borderRadius:10}} /></a>)}</div></section>}
+    {p.capture && card.id && !demo && <CardContactForm cardId={card.id} business={card.company} english={locale==='en'} />}
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}
     <footer className={css.foot}>{card.business && <a href={card.business} onClick={stop}><T es="Ver negocio en Pichea" en="View business on Pichea" /></a>}<a href="/tarjeta-digital" onClick={stop}><T es="Hecho con Pichea" en="Made with Pichea" /></a></footer>
     {open && card.booking?.schedule && <BookingSheet cardId={demo ? null : card.id} schedule={card.booking.schedule} title={locale === 'en' ? card.booking.en : card.booking.es} color={{ background: look.bg, color: look.fg }} onClose={() => setOpen(false)} />}

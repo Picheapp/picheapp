@@ -65,6 +65,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const account=(list&&accounts.find(a=>a.listing_id===list.id))??null;
  const cardsRes=account&&c?await c.from('connect_cards').select('id,listing_id,slug,name,job_title,department,work_email,work_phone,work_whatsapp,photo_url,quick_links,is_public').eq('listing_id',account.listing_id).order('created_at',{ascending:true}).limit(1000):null;
  const cards=(cardsRes?.data??[]) as Card[];
+ const inbox=account?.enabled&&c&&cards.length?await c.from('connect_card_contacts').select('id,card_id,name,email,phone,note,created_at').eq('recipient_id',s.user.id).in('card_id',cards.map(card=>card.id)).order('created_at',{ascending:false}).limit(50):null;
  const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
  const shown=cards.find(x=>x.is_public&&list?.status==='approved');
  const edit=sp.edit&&validCardId(sp.edit)?cards.find(x=>x.id===sp.edit):undefined;
@@ -93,6 +94,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
    <div className={css.actions}>
     <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
     {shown&&<a className={css.action} href={makeShareLinks(shown.id,account.public_slug,shown.slug).profile} target="_blank" rel="noreferrer"><i aria-hidden="true">👁</i><span>Ver mi tarjeta<b>Como la ven tus clientes</b></span></a>}
+    <a className={css.action} href="#contactos-connect"><i aria-hidden="true">✉</i><span>Contactos<b>Mensajes recibidos</b></span></a>
     <a className={css.action} href="#marca-connect"><i aria-hidden="true">◈</i><span>Marca<b>Logo, colores y fotos</b></span></a>
     <Link className={css.action} href="/panel/agenda"><i aria-hidden="true">📅</i><span>Booking Pro<b>Citas y servicios</b></span></Link>
     {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{appointments.length} por atender</b></span></a>}
@@ -153,6 +155,12 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
     </article>)}</div></Sec>}
    <div id="crear">
+   <section id="contactos-connect" aria-label="Contactos recibidos" style={{scrollMarginTop:88}}>
+ <Sec title="Contactos recibidos"><p>Hasta 50 contactos recientes de tus tarjetas.</p>
+ {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<ul>{inbox.data.map(le=><li key={le.id} style={{marginBlock:9}}><strong>{le.name}</strong> · {cards.find(card=>card.id===le.card_id)?.name}<br/>
+ {[le.phone,le.email].filter(Boolean).join(' · ')} · {when.format(new Date(le.created_at))}
+ {le.note&&<p>{le.note}</p>}</li>)}</ul>:<p>No hay mensajes todavía. Activa el formulario desde Editar tarjeta.</p>}</Sec>
+ </section>
    <div id="marca-connect" style={{scrollMarginTop:88}}>
    <Sec title="Marca"><p>Personaliza tu tarjeta desde aquí. El logo y el color son del negocio; la foto de perfil y la portada se guardan para cada tarjeta.</p>
     {brand?.allowed&&<div><h3>Logo, color y estilo del negocio</h3><p className="sub">Estos cambios aplican a las tarjetas de este negocio.</p><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
@@ -167,7 +175,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
      fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
      card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
-      profile:profile?.data??emptyProfile,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
+      profile:profile?.data??emptyProfile,gallery:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
     {(edit||cards.length>0)&&<p><Link href={route}>Cerrar el editor</Link></p>}
    </Sec>:null}
    </div>

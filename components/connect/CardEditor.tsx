@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { PHOTO_MAX, palette } from '@/lib/connect-brand';
 import { cleanLink, formatPhone } from '@/lib/connect-card';
-import { MAX_LINKS, network, youtubeId, type ProfileData, type ProfileLink } from '@/lib/connect-profile';
+import { GALLERY_SLOTS, MAX_LINKS, network, youtubeId, type ProfileData, type ProfileLink } from '@/lib/connect-profile';
 import { shrink } from '@/lib/shrink-image';
 import CardView, { type CardData } from './CardView';
 import css from './editor.module.css';
@@ -52,13 +52,32 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
   const badLinks = p.links.filter(l => (l.label || l.href) && !(l.label.trim() && cleanLink(fullLink(l.href))));
   const ready = Boolean(f.name.trim() && f.slug) && !badLinks.length && !phoneBad(f.work_phone) && !phoneBad(f.work_whatsapp);
   const clean = { ...p, links: p.links.filter(l => l.label.trim() && cleanLink(fullLink(l.href))).map(l => ({ ...l, label: l.label.trim(), href: fullLink(l.href) })) };
+  const [gallery, setGallery] = useState<(string | null)[]>(() => Array.from({length:GALLERY_SLOTS},(_,i)=>card.gallery?.[i]??null));
+  const galleryFiles = useRef<Record<number, Blob>>({});
+  async function chooseGallery(index:number, input:HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const { canvas, blob } = await shrink(file, 1200, 450_000, 'image/jpeg');
+      galleryFiles.current[index] = blob;
+      setGallery(list => list.map((v,i)=>i===index?canvas.toDataURL('image/jpeg',.85):v));
+      setDirty(true);
+      setNote('');
+    } catch { setNote('No pudimos preparar esa foto. Usa PNG o JPG.'); }
+    finally { input.value = ''; }
+  }
   function submit(data: FormData) {
-    data.set('profile', JSON.stringify(clean));
+    data.set('profile', JSON.stringify({ ...clean, gallery: [] }));
+    gallery.forEach((url,i)=>{
+      const blob = galleryFiles.current[i];
+      if(blob) data.set('gallery'+i,blob,'galeria-'+i+'.jpg');
+      else if(!url) data.set('gallery'+i+'_off','yes');
+    });
     for (const k of ['avatar', 'cover'] as const) { const b = files.current[k]; if (b) data.set(k, b, k + '.jpg'); else if (!pics[k]) data.set(k + '_off', 'yes'); }
     setDirty(false);
     return action(data);
   }
-  const preview: CardData = { ...card, ...pics, name: f.name.trim() || 'Tu nombre', role: f.job_title.trim() || f.department.trim() || null, phone: formatPhone(f.work_phone || ' '), whatsapp: formatPhone(f.work_whatsapp || ' '), email: f.work_email.trim() || null, profile: clean };
+  const preview: CardData = { ...card, ...pics, name: f.name.trim() || 'Tu nombre', role: f.job_title.trim() || f.department.trim() || null, phone: formatPhone(f.work_phone || ' '), whatsapp: formatPhone(f.work_whatsapp || ' '), email: f.work_email.trim() || null, profile: clean, gallery };
   const look = palette(card.color);
   const input = (k: keyof Fields, label: string, type: string, max: number, extra: React.InputHTMLAttributes<HTMLInputElement> = {}, bad = '') => <label className={css.field}>{label}<input name={k} type={type} maxLength={max} value={f[k]} onChange={e => set(k, e.target.value)} aria-invalid={Boolean(bad)} {...extra} />{bad && <small className={css.bad}>{bad}</small>}</label>;
   const picture = (k: 'avatar' | 'cover', label: string) => <div className={css.pic}><div className={k === 'avatar' ? css.round : css.wide}>{pics[k] && <img src={pics[k]!} alt="" />}</div><div><b>{label}</b><div className={css.row}><label className={css.file}>{pics[k] ? 'Cambiar' : 'Subir'}<input type="file" aria-label={label} accept="image/png,image/jpeg,image/webp" onChange={e => choose(k, e.currentTarget)} /></label>{pics[k] && <button type="button" className={css.plain} onClick={() => drop(k)}>Quitar</button>}</div></div></div>;
@@ -75,6 +94,21 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
         <div className={css.two}>{input('work_phone', 'Teléfono', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_phone) ? 'Escribe los 10 números.' : '')}{input('work_whatsapp', 'WhatsApp', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_whatsapp) ? 'Escribe los 10 números.' : '')}</div>
         {input('work_email', 'Email', 'email', 254)}
         <label className={css.field}>Dirección de tu tarjeta<input name="slug" value={f.slug} maxLength={60} required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e => { setAutoSlug(false); set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')); }} /><small>{address}{f.slug || 'tu-nombre'}{live && f.slug !== fields.slug ? '. Si la cambias, el enlace anterior deja de funcionar. El código QR sigue igual.' : ''}</small></label></section>
+      <section><h3>Formulario de contacto</h3>
+        <p className={css.hint}>Quien abra esta tarjeta puede compartir su teléfono o correo contigo sin iniciar sesión. Los mensajes llegan a Connect, no a otras cuentas.</p>
+        <label className={css.check}><input type="checkbox" checked={p.capture===true} onChange={e=>put({capture:e.target.checked})}/>Mostrar formulario en esta tarjeta</label>
+      </section>
+      <section><h3>Galería de fotos y video</h3>
+        <p className={css.hint}>Añade hasta cuatro fotos. Para mostrar un video, pega el enlace de YouTube en «Enlaces».</p>
+        {gallery.map((image,i)=><div className={css.pic} key={i}>
+          <div className={css.wide}>{image&&<img src={image} alt={'Vista previa '+(i+1)} />}</div>
+          <div><b>Foto {i+1}</b><div className={css.row}>
+            <label className={css.file}>{image?'Cambiar':'Subir'}<input type="file" aria-label={'Foto de galería '+(i+1)} accept="image/png,image/jpeg,image/webp" onChange={e=>void chooseGallery(i,e.currentTarget)} /></label>
+            {image&&<button type="button" className={css.plain} onClick={()=>{delete galleryFiles.current[i];setGallery(list=>list.map((v,j)=>j===i?null:v));setDirty(true);}}>Quitar</button>}
+          </div></div>
+        </div>)}
+        {note && <p role="alert" className={css.bad}>{note}</p>}
+      </section>
       <section><h3>Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen juntas al final y los videos de YouTube se ven dentro de la tarjeta.</p>
         <ol className={css.links}>{p.links.map((l, i) => { const what = kind(fullLink(l.href)), bad = badLinks.includes(l); return <li key={l.id} data-off={!l.on || undefined}>
           <div className={css.two}><label className={css.field}>Texto<input value={l.label} maxLength={60} placeholder="Ver menú" onChange={e => link(i, { label: e.target.value })} /></label>

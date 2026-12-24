@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { audit, db, requireSession, requireSys } from '@/lib/auth';
 import { createConnectSubscriptionTest, connectStripeTestConfig } from '@/lib/connect-checkout-test';
 import { cleanLink } from '@/lib/connect-card';
-import { SLOTS, cleanProfile } from '@/lib/connect-profile';
+import { SLOTS, GALLERY_SLOTS, cleanProfile } from '@/lib/connect-profile';
 import { readProfile } from '@/lib/connect-profile-server';
 import { LOGO_MAX, PHOTO_MAX, cleanColor } from '@/lib/connect-brand';
 import { readBrand, removeBrandImages, storeBrandImage } from '@/lib/connect-brand-server';
@@ -104,11 +104,13 @@ export async function saveConnectPage(f:FormData) {
   const old=id?(await c.from('connect_cards').select('id,quick_links,is_public').eq('id',id).eq('listing_id',listing).maybeSingle()).data:null;
   if(id&&!old) return page('error','No encontramos esa tarjeta.');
   const before=old?await readProfile(old):null;
-  const [avatar,cover]=await Promise.all([storeBrandImage(f.get('avatar'),listing,PHOTO_MAX),storeBrandImage(f.get('cover'),listing,PHOTO_MAX)]);
-  const fresh=[avatar,cover].filter((p):p is string=>typeof p==='string');
+  const [avatar,cover,...gallery]=await Promise.all([storeBrandImage(f.get('avatar'),listing,PHOTO_MAX),storeBrandImage(f.get('cover'),listing,PHOTO_MAX),...Array.from({length:GALLERY_SLOTS},(_,i)=>storeBrandImage(f.get('gallery'+i),listing,450_000))]);
+  const fresh=[avatar,cover,...gallery].filter((p):p is string=>typeof p==='string');
   const undo=async(msg:string,edit=id)=>{ await removeBrandImages(fresh); return page('error',msg,edit); };
-  if(avatar===false||cover===false) return undo('No se pudo guardar una foto. Usa PNG o JPG.');
+  if(avatar===false||cover===false||gallery.includes(false)) return undo('No se pudo guardar una foto. Usa PNG o JPG.');
   if(value(f,'avatar_off',3)==='yes') draft.photo_url=null;
+  const oldGallery=before?.data.gallery??[];
+  data.gallery=gallery.map((path,i)=>path||(value(f,'gallery'+i+'_off',3)==='yes'?null:oldGallery[i]??null));
   const r=await c.rpc('connect_save_draft',{p_listing_id:listing,p_card_id:id||null,p_actor:s.user.id,p_data:draft});
   if(r.error||!r.data) return undo('No se guardó. Verifica que Connect esté activo y que ese enlace no lo use otra tarjeta.');
   const saved=String(r.data);
@@ -117,7 +119,7 @@ export async function saveConnectPage(f:FormData) {
   const p=await c.rpc('connect_save_profile',{p_card_id:saved,p_actor:s.user.id,p_data:data,p_avatar:next.avatar,p_cover:next.cover});
   const shown=live?(await c.rpc('connect_set_visibility',{p_listing_id:listing,p_card_id:saved,p_actor:s.user.id,p_publish:true})).data===true:false;
   if(p.error||p.data!==true) return undo('Se guardaron tus datos, pero no las fotos ni el estilo. Intenta otra vez.',saved);
-  await removeBrandImages([before?.avatar_path!==next.avatar?before?.avatar_path??null:null,before?.cover_path!==next.cover?before?.cover_path??null:null]);
+  await removeBrandImages([before?.avatar_path!==next.avatar?before?.avatar_path??null:null,before?.cover_path!==next.cover?before?.cover_path??null:null,...oldGallery.map((path,i)=>path!==data.gallery?.[i]?path:null)]);
   if(live&&!shown) return page('error','Se guardó como borrador. Para publicarla, verifica que tu negocio esté aprobado y que te queden tarjetas en el plan.',saved);
   page('ok',shown?'Tarjeta guardada y publicada.':'Tarjeta guardada como borrador. Publícala cuando esté lista.');
 }
