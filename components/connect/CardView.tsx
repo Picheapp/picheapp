@@ -20,6 +20,15 @@ const paths = {
 };
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
+// Only direct Google review links explicitly entered by the business get this label.
+export function isGoogleReview(href: string): boolean {
+  try {
+    const u = new URL(href);
+    if (u.protocol !== 'https:') return false;
+    return (u.hostname === 'search.google.com' && u.pathname === '/local/writereview' && Boolean(u.searchParams.get('placeid'))) ||
+      (u.hostname === 'g.page' && /^\/r\/[^/]+\/review\/?$/.test(u.pathname));
+  } catch { return false; }
+}
 export default function CardView({ card, demo = false, start = false }: { card: CardData; demo?: boolean; start?: boolean }) {
   const [open, setOpen] = useState(start && Boolean(card.booking?.schedule)), [copied, setCopied] = useState(false), [play, setPlay] = useState<string | null>(null), { locale } = useLocale();
   const { profile: p } = card, look = palette(card.color), dark = p.background === 'dark' || (p.background === 'color' && look.fg === '#ffffff');
@@ -48,6 +57,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
+    {card.contact && <div className={css.stack}><div className={css.save}>{card.contact && <a className={css.main} style={main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a>}</div></div>}
     <nav className={css.quick} aria-label={locale === 'en' ? 'Contact' : 'Contacto'}>
       {card.phone && quick('phone', 'tel:' + card.phone, 'Llamar', 'Call')}
       {card.whatsapp && quick('chat', 'https://wa.me/' + card.whatsapp.replace(/\D/g, ''), 'WhatsApp', 'WhatsApp')}
@@ -61,12 +71,9 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       {links.map(l => { const video = youtubeId(l.href);
         return video ? <div key={l.id} className={css.video}>{play === l.id ? <iframe src={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1'} title={l.label} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
           : <button type="button" onClick={() => { track(l.id); setPlay(l.id); }} style={{ backgroundImage: `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)` }}><span>▶</span><b>{l.label}</b></button>}</div>
-          : <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" className={css.link} style={l.featured ? { ...main, borderColor: 'transparent' } : undefined} onClick={e => { stop(e); track(l.id); }}>{l.label}</a>; })}
+          : <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" className={css.link} style={l.featured ? { ...main, borderColor: 'transparent' } : undefined} onClick={e => { stop(e); track(l.id); }}>{isGoogleReview(l.href) ? <T es="Dejar una reseña en Google" en="Leave a Google review" /> : l.label}</a>; })}
       {socials.length > 0 && <div className={css.socials}>{socials.map(l => <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" onClick={e => { stop(e); track(l.id); }}>{network(l.href)}</a>)}</div>}
-      <div className={css.save}>
-        {card.contact && <a href={card.contact} onClick={e => { stop(e); track('contact'); }}><T es="Guardar contacto" en="Save contact" /></a>}
-        <WalletLink href={card.wallet} google={card.google} className={css.wallet} demo={demo} onPick={track} />
-      </div>
+      {demo && <div className={css.save}><WalletLink href={card.wallet} google={card.google} className={css.wallet} demo onPick={track} /></div>}
     </div>
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}
     <footer className={css.foot}>{card.business && <a href={card.business} onClick={stop}><T es="Ver negocio en Pichea" en="View business on Pichea" /></a>}<a href="/tarjeta-digital" onClick={stop}><T es="Hecho con Pichea" en="Made with Pichea" /></a></footer>

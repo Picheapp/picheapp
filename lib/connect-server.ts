@@ -1,5 +1,5 @@
 import 'server-only';
-import { db } from '@/lib/auth';
+import { db, getSession } from '@/lib/auth';
 import { cleanLink, formatPhone, makeShareLinks } from '@/lib/connect-card';
 
 export const connectEnabled = () => process.env.PICHEA_CONNECT_ENABLED === '1';
@@ -51,3 +51,21 @@ export async function findCard(by: { id: string } | { business: string; person: 
   return (data as PublicCard|null) ?? null;
 }
 export const cardLinks = (card: PublicCard) => makeShareLinks(card.id,card.business_slug,card.slug);
+
+/** Wallet passes are for the signed-in owner managing this listing’s Connect account. */
+export async function findManagedWalletCard(id: string): Promise<PublicCard | null> {
+  if (!connectEnabled() || !validCardId(id)) return null;
+  const session = await getSession();
+  if (!session || session.profile.banned) return null;
+  const c = db();
+  if (!c) return null;
+  const card = await findCard({ id });
+  if (!card) return null;
+  const [listing, account] = await Promise.all([
+    c.from('listings').select('id').eq('id', card.listing_id).eq('owner_id', session.user.id).maybeSingle(),
+    c.from('connect_accounts').select('listing_id').eq('listing_id', card.listing_id)
+      .eq('activated_owner_id', session.user.id).eq('enabled', true).maybeSingle(),
+  ]);
+  if (listing.error || account.error || !listing.data || !account.data) return null;
+  return card;
+}
