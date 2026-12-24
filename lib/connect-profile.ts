@@ -2,7 +2,7 @@
 import { cleanLink } from './connect-card.ts';
 
 export type ProfileLink = { id: string; label: string; href: string; featured: boolean; on: boolean };
-export type ProfileData = { bio: string; shape: 'round' | 'pill' | 'square'; background: 'light' | 'color' | 'dark'; shine: boolean; wallet: { face: boolean; logo: boolean }; links: ProfileLink[]; capture?: boolean; gallery?: (string | null)[] };
+export type ProfileData = { buttonColor?: string; bio: string; shape: 'round' | 'pill' | 'square'; background: 'light' | 'color' | 'dark'; shine: boolean; wallet: { face: boolean; logo: boolean }; links: ProfileLink[]; capture?: boolean; gallery?: (string | null)[] };
 export type Schedule = { days: number[]; start_min: number; end_min: number; slot_min: number };
 export const GALLERY_SLOTS = 4;
 export const MAX_LINKS = 30, SLOTS = [15, 30, 45, 60, 90, 120];
@@ -20,10 +20,10 @@ export function cleanProfile(raw: unknown): ProfileData {
     seen.add(id);
     return [{ id, label, href, featured: x.featured === true, on: x.on !== false }];
   });
-  return { bio: text(o.bio, 200), shape: one(o.shape, ['round', 'pill', 'square'], 'round'), background: one(o.background, ['light', 'color', 'dark'], 'light'), shine: o.shine !== false, wallet: { face: (o.wallet as { face?: unknown } | undefined)?.face !== false, logo: (o.wallet as { logo?: unknown } | undefined)?.logo !== false }, links, capture: o.capture === true, gallery: (Array.isArray(o.gallery) ? o.gallery : []).slice(0,GALLERY_SLOTS).map(v => typeof v === 'string' && /^connect-brand\/[a-z0-9_\-]+\/[a-f0-9-]{36}\.(png|jpg)$/i.test(v) ? v : null) };
+  return { ...(typeof o.buttonColor === "string" && /^#[a-f0-9]{6}$/i.test(o.buttonColor) ? { buttonColor: o.buttonColor } : {}), bio: text(o.bio, 200), shape: one(o.shape, ['round', 'pill', 'square'], 'round'), background: one(o.background, ['light', 'color', 'dark'], 'light'), shine: o.shine !== false, wallet: { face: (o.wallet as { face?: unknown } | undefined)?.face !== false, logo: (o.wallet as { logo?: unknown } | undefined)?.logo !== false }, links, capture: o.capture === true, gallery: (Array.isArray(o.gallery) ? o.gallery : []).slice(0,GALLERY_SLOTS).map(v => typeof v === 'string' && /^connect-brand\/[a-z0-9_\-]+\/[a-f0-9-]{36}\.(png|jpg)$/i.test(v) ? v : null) };
 }
 
-const networks: [RegExp, string][] = [[/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'Facebook'], [/(^|\.)tiktok\.com$/, 'TikTok'], [/(^|\.)linkedin\.com$/, 'LinkedIn'],
+const networks: [RegExp, string][] = [[/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)(wa\.me|whatsapp\.com)$/, 'WhatsApp'], [/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'Facebook'], [/(^|\.)tiktok\.com$/, 'TikTok'], [/(^|\.)linkedin\.com$/, 'LinkedIn'],
   [/(^|\.)(x\.com|twitter\.com)$/, 'X'], [/(^|\.)threads\.(net|com)$/, 'Threads'], [/(^|\.)pinterest\.com$/, 'Pinterest'], [/(^|\.)snapchat\.com$/, 'Snapchat'], [/^open\.spotify\.com$/, 'Spotify']];
 export function network(href: string) {
   try { const host = new URL(href).hostname; return networks.find(([re]) => re.test(host))?.[1] ?? null; } catch { return null; }

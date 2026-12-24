@@ -13,7 +13,7 @@ type Props = { action: (f: FormData) => void | Promise<void>; listingId: string;
 const slugify = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
 // Acepta "instagram.com/minegocio" y le pone el https://.
 const fullLink = (v: string) => { const t = v.trim(); return !t ? '' : /^[a-z][a-z\d+.-]*:/i.test(t) ? t.replace(/^http:/i, 'https:') : 'https://' + t; };
-const kind = (href: string) => network(href) ?? (youtubeId(href) ? 'Video de YouTube' : null);
+const kind = (href: string) => youtubeId(href) ? 'Video de YouTube' : network(href);
 
 function Buttons({ live, canPublish, ready }: { live: boolean; canPublish: boolean; ready: boolean }) {
   const { pending } = useFormStatus();
@@ -123,7 +123,12 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
           <div className={css.row}><label className={css.check}><input type="checkbox" checked={l.on} onChange={e => link(i, { on: e.target.checked })} />Mostrar</label>{!what && <label className={css.check}><input type="checkbox" checked={l.featured} onChange={e => link(i, { featured: e.target.checked })} />Destacar</label>}
             <span className={css.tools}><button type="button" disabled={!i} onClick={() => move(i, -1)} aria-label={'Subir ' + (l.label || 'enlace')}>↑</button><button type="button" disabled={i === p.links.length - 1} onClick={() => move(i, 1)} aria-label={'Bajar ' + (l.label || 'enlace')}>↓</button><button type="button" onClick={() => put({ links: p.links.filter((_, j) => j !== i) })} aria-label={'Borrar ' + (l.label || 'enlace')}>✕</button></span></div></li>; })}</ol>
         {p.links.length < MAX_LINKS && <button type="button" className={css.add} onClick={add}>Añadir enlace</button>}</section>
-      <section id="editar-estilo" tabIndex={-1} data-tone="iris" aria-labelledby="editar-estilo-titulo"><h3 id="editar-estilo-titulo">Estilo</h3>{pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
+      <section id="editar-estilo" tabIndex={-1} data-tone="iris" aria-labelledby="editar-estilo-titulo"><h3 id="editar-estilo-titulo">Estilo</h3>
+        <label>Color de los botones principales
+          <input type="color" style={{width: '100%', height: 48, padding: 3, cursor: 'pointer'}} value={p.buttonColor || card.color} onChange={e => put({ buttonColor: e.target.value })} />
+        </label>
+        <button type="button" className={css.plain} onClick={() => put({ buttonColor: undefined })}>Usar el color de la marca</button>
+        {pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
       <section id="editar-wallet" tabIndex={-1} data-tone="navy" aria-labelledby="editar-wallet-titulo"><h3 id="editar-wallet-titulo">En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
         <label className={css.check}><input type="checkbox" checked={p.wallet.face} onChange={e => put({ wallet: { ...p.wallet, face: e.target.checked } })} />Mostrar mi foto</label>
         {card.logo && <label className={css.check}><input type="checkbox" checked={p.wallet.logo} onChange={e => put({ wallet: { ...p.wallet, logo: e.target.checked } })} />Mostrar el logo</label>}
