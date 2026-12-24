@@ -9,15 +9,15 @@ import css from './agenda.module.css';
 import QRCode from 'qrcode';
 export type AgendaParams = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ day?: string; error?: string; ok?: string; ref?: string; ajuste?: string }>;
+  searchParams: Promise<{ day?: string; error?: string; ok?: string; ref?: string; ajuste?: string; accion?: string }>;
 };
 const settingsAreas = [
-  { key: 'reservas', name: 'Reservas', detail: 'Activación y cancelaciones', color: 'blue' },
-  { key: 'equipo', name: 'Equipo', detail: 'Profesionales y turnos', color: 'violet' },
-  { key: 'servicios', name: 'Servicios', detail: 'Precios y duración', color: 'pink' },
-  { key: 'pagos', name: 'Pagos y caja', detail: 'Stripe, cierre y comisiones', color: 'teal' },
-  { key: 'clientes', name: 'Clientes y planes', detail: 'Contactos, paquetes y membresías', color: 'violet' },
-  { key: 'compartir', name: 'Compartir', detail: 'Enlace, QR y Google', color: 'blue' },
+  { key: 'reservas', name: 'Reservas', detail: 'Activación y cancelaciones', color: 'blue', icon: 'M4 6h16v14H4zM8 3v6m8-6v6M4 11h16' },
+  { key: 'equipo', name: 'Equipo', detail: 'Profesionales y turnos', color: 'violet', icon: 'M4 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m0-6a4 4 0 0 1 4 4v2M10 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6m6 0a3 3 0 0 1 0 6' },
+  { key: 'servicios', name: 'Servicios', detail: 'Precios y duración', color: 'pink', icon: 'M4 8h16v12H4zM9 8V5h6v3M4 13h16m-9 0v2h2v-2' },
+  { key: 'pagos', name: 'Pagos y caja', detail: 'Stripe, cierre y comisiones', color: 'teal', icon: 'M4 6h16v12H4zM4 10h16M7 15h4' },
+  { key: 'clientes', name: 'Clientes y planes', detail: 'Contactos, paquetes y membresías', color: 'amber', icon: 'M5 4h14v16H5zM8 16c0-3 8-3 8 0m-4-9a2 2 0 1 0 0 4 2 2 0 0 0 0-4' },
+  { key: 'compartir', name: 'Compartir', detail: 'Enlace, QR y Google', color: 'indigo', icon: 'M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8' },
 ] as const;
 const states: Record<string, string> = {
   done: 'Completada',
@@ -96,6 +96,9 @@ export default async function Agenda({
   const area = boss ? settingsAreas.find((a) => a.key === sp.ajuste) : undefined;
   const showAgenda = !area;
   const agendaHref = pathFor(id, admin) + '?day=' + encodeURIComponent(day);
+
+  const settingsHref = (key: (typeof settingsAreas)[number]['key']) => agendaHref + '&ajuste=' + key + '#ajustes';
+  const manualShortcut = boss && showAgenda && settings?.enabled && sp.accion === 'nueva-cita';
 
   function scope(op: string, visit = '') {
     return (
@@ -188,7 +191,7 @@ export default async function Agenda({
     );
   }
   return (
-    <div className={css.box} data-admin={admin || undefined}>
+    <div className={css.box} data-admin={admin || undefined} data-setting={area?.key}>
       <header>
         <small>PICHEA · BOOKING PRO</small>
         <h1>{l.name}</h1>
@@ -199,14 +202,39 @@ export default async function Agenda({
           ← {admin ? 'Mis negocios' : 'Volver al negocio'}
         </a>
       </p>
-      {boss && <nav aria-label="Áreas de Booking Pro" className={css.settingsNav}>
-        <div className={css.navHead}><h2>Booking Pro</h2><a href={agendaHref} className={css.dayLink} aria-current={showAgenda ? 'page' : undefined}>Agenda del día</a></div>
-        <div className={css.settingsGrid}>
-          {settingsAreas.map(item => <a key={item.key} data-color={item.color} href={agendaHref+'&ajuste='+item.key+'#ajustes'} aria-current={area?.key===item.key?'page':undefined}>
-            <strong>{item.name}</strong><small>{item.detail}</small>
-          </a>)}
-        </div>
-      </nav>}
+      {boss && <>
+        <section aria-label="Resumen de Booking Pro" className={css.ownerOverview}>
+          <div className={css.overviewHead}>
+            <h2>Resumen rápido</h2>
+            <small>Citas del {new Intl.DateTimeFormat('es-PR', { day: 'numeric', month: 'short', timeZone: 'America/Puerto_Rico' }).format(at(day, '12:00'))}</small>
+          </div>
+          <dl className={css.overviewStats}>
+            <div><dt>Citas del día</dt><dd>{visits.filter(v => v.state !== 'block').length}</dd></div>
+            <div><dt>Confirmadas</dt><dd>{visits.filter(v => v.state === 'confirmed').length}</dd></div>
+            <div><dt>Completadas</dt><dd>{visits.filter(v => v.state === 'done').length}</dd></div>
+            <div><dt>Profesionales activos</dt><dd>{people.length}</dd></div>
+            <div><dt>Servicios activos</dt><dd>{items.filter(i => i.active && !i.extra).length}</dd></div>
+          </dl>
+          <nav aria-label="Accesos rápidos" className={css.quickLinks}>
+            {settings?.enabled && <a href={agendaHref + '&accion=nueva-cita#nueva-cita'}>＋ Nueva cita</a>}
+            <a href={settingsHref('equipo')}>Editar turnos</a>
+            <a href={settingsHref('servicios')}>Editar servicios</a>
+            <a href={settingsHref('compartir')}>Enlace y QR</a>
+          </nav>
+        </section>
+        <nav aria-label="Áreas de Booking Pro" className={css.settingsNav}>
+          <div className={css.navHead}>
+            <h2>Configuración</h2>
+            <a href={agendaHref} className={css.dayLink} aria-current={showAgenda ? 'page' : undefined}>Agenda del día</a>
+          </div>
+          <div className={css.settingsGrid}>
+            {settingsAreas.map(item => <a key={item.key} data-color={item.color} href={settingsHref(item.key)} aria-current={area?.key === item.key ? 'page' : undefined}>
+              <span className={css.settingIcon} aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon} /></svg></span>
+              <span><strong>{item.name}</strong><small>{item.detail}</small></span>
+            </a>)}
+          </div>
+        </nav>
+      </>}
       <div id="ajustes" className={css.sectionStart}>
         {area && <h2>{area.name}</h2>}
         {sp.error && <aside role="alert">{String(sp.error).slice(0, 200)}</aside>}
@@ -312,8 +340,10 @@ export default async function Agenda({
         <section className={css.settingsPanel} aria-label="Activación y política de reservas">
           <form action={agendaAction}>
             {scope('configure')}
-            {field('lead', 'Anticipación mínima (minutos)', settings?.lead ?? 60, 'number')}
-            {field('cutoff', 'Límite de cancelación (horas antes)', settings?.cutoff ?? 24, 'number')}
+            <div className={css.grid}>
+              {field('lead', 'Anticipación mínima (minutos)', settings?.lead ?? 60, 'number')}
+              {field('cutoff', 'Límite de cancelación (horas antes)', settings?.cutoff ?? 24, 'number')}
+            </div>
             <label>
               Política de cancelaciones y ausencias
               <textarea name="policy" maxLength={1000} defaultValue={settings?.policy} />
@@ -334,7 +364,7 @@ export default async function Agenda({
         </section>
       )}
       {showAgenda && <>
-      {admin && (
+      {admin && !boss && (
         <div className={css.stats}>
           <article>
             <small>Citas</small>
@@ -373,7 +403,7 @@ export default async function Agenda({
         />
       )}
       {settings?.enabled && (
-        <details open={!admin}>
+        <details id="nueva-cita" open={!admin || !!manualShortcut}>
           <summary>{admin ? '+ Cita manual' : 'Horarios y servicios'}</summary>
           <BookingForm
             key={day + settings.revision}
