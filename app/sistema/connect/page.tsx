@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import ConnectLookup from '@/components/connect/ConnectLookup';
 import { db, requireSys } from '@/lib/auth';
 import { connectEnabled } from '@/lib/connect-server';
 import { setLeadHandled } from '@/app/actions/connect-leads';
@@ -13,6 +14,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  const s=await requireSys(), c=db(), sp=await searchParams;
  const selected=typeof sp.listing==='string'?sp.listing.trim().slice(0,120):'';
  const selectedAccount=selected&&c?await c.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled').eq('listing_id',selected).maybeSingle():null;
+ const selectedListing=selected&&c?await c.from('listings').select('id,name,town,owner_id').eq('id',selected).maybeSingle():null;
+ const suggestedSlug=selectedListing?.data?.name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60).replace(/-$/,'') ?? '';
  const q=typeof sp.q==='string'?sp.q.replace(/[^\p{L}\p{N} -]+/gu,' ').trim().slice(0,80):'';
  const estado=sp.estado==='activo'||sp.estado==='pausado'?sp.estado:'';
  const page=Math.max(1,Math.min(10000,Number.parseInt(typeof sp.p==='string'?sp.p:'')||1));
@@ -52,8 +55,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
   </Sec>
   <div id="membresias"><Sec title="Membresías de Connect">
     <p className="sub">Estas son las cuentas de acceso manual a Connect. El cupo no confirma un plan pagado. El catálogo de Connect y los pagos de Pichea se administran por separado.</p>
+    <ConnectLookup view="access"/>
     <form action={base+'#membresias'} className="panel form">
-      <label className="field">Buscar negocio<input name="q" maxLength={80} defaultValue={q}/></label>
       <label className="field">Estado de acceso<select name="estado" defaultValue={estado}>
         <option value="">Todos</option><option value="activo">Habilitado</option><option value="pausado">Deshabilitado</option>
       </select></label>
@@ -94,24 +97,30 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
    </article>)}
   </Sec></div>
   <div id="membresia-connect"><Sec title="Activación manual por listing">
-   <form action={configureConnectPilot} className="form panel">
-    <label className="field">ID del listing<input name="listing_id" maxLength={120} defaultValue={selected} required/></label>
-    <label className="field">Enlace del negocio<input name="slug" defaultValue={selectedAccount?.data?.public_slug??''} placeholder="mi-negocio" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={60} required/></label>
+   {!selectedListing?.data ? <p>Escoge el negocio en el buscador de arriba para cargar su acceso.</p> :
+   <form key={selected} action={configureConnectPilot} className="form panel">
+    <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
+    <p><strong>{selectedListing.data.name}</strong> · {selectedListing.data.town}</p>
+    <p className="sub">{selectedAccount?.data ? 'Cuenta de Connect existente' : 'Este negocio todavía no tiene Connect.'}</p>
+    <label className="field">Enlace del negocio<input name="slug" defaultValue={selectedAccount?.data?.public_slug??(suggestedSlug==='c'?'':suggestedSlug)} placeholder="mi-negocio" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={60} required/></label>
     <label className="field">Tarjetas activas permitidas<input name="max_active_cards" type="number" defaultValue={selectedAccount?.data?.max_active_cards??1} min={1} max={1000} required/></label>
     <label className="field">Acceso<select name="enabled" defaultValue={selectedAccount?.data?.enabled?'yes':'no'}><option value="no">Desactivado</option><option value="yes">Activado</option></select></label>
-    <button type="submit" className="cta" disabled={!!selectedAccount?.error}>Guardar acceso</button>
+    <button type="submit" className="cta" disabled={!!selectedAccount?.error || !selectedListing.data.owner_id}>Guardar acceso</button>
     {selectedAccount?.error&&<p role="alert">No se pudo leer el acceso existente. No hagas cambios hasta volver a cargarlo.</p>}
+    {!selectedListing.data.owner_id&&<p role="alert">El negocio necesita un dueño asignado antes de activar Connect.</p>}
     <p className="sub">El acceso manual no crea pagos ni cambia el plan del listing.</p>
-   </form>
+   </form>}
   </Sec>
   </div>
   <Sec title="Marca propia">
-   <form action={setConnectBrandAccess} className="form panel">
-    <label className="field">ID del listing<input name="listing_id" maxLength={120} required/></label>
+   {!selectedListing?.data || !selectedAccount?.data ? <p>Selecciona un negocio que ya tenga Connect para administrar su marca.</p> :
+   <form key={selected} action={setConnectBrandAccess} className="form panel">
+    <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
+    <p><strong>{selectedListing.data.name}</strong></p>
     <label className="field">Marca propia<select name="allowed" defaultValue="yes"><option value="yes">Activada</option><option value="no">Desactivada</option></select></label>
     <button type="submit" className="cta">Guardar marca propia</button>
     <p className="sub">Actívala a los negocios que pagan Connect. Su logo y color salen en las tarjetas y en Apple Wallet. Si la quitas, su diseño se guarda por si vuelven.</p>
-   </form>
+   </form>}
   </Sec>
   <div id="catalogo"><Sec title="Catálogo de suscripciones" last>
    <p>Los precios son solo del complemento Connect. El listing básico sigue gratis. <Link href="/planes#connect">Ver catálogo de cara al cliente</Link></p>
