@@ -88,6 +88,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
    <div className={css.actions}>
     <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
     {shown&&<a className={css.action} href={makeShareLinks(shown.id,account.public_slug,shown.slug).profile} target="_blank" rel="noreferrer"><i aria-hidden="true">👁</i><span>Ver mi tarjeta<b>Como la ven tus clientes</b></span></a>}
+    <a className={css.action} href="#marca-connect"><i aria-hidden="true">◈</i><span>Marca<b>Logo, colores y fotos</b></span></a>
     <Link className={css.action} href="/panel/agenda"><i aria-hidden="true">📅</i><span>Booking Pro<b>Citas y servicios</b></span></Link>
     {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{appointments.length} por atender</b></span></a>}
     <a className={css.action} href="#boton-cita"><i aria-hidden="true">🗓</i><span>Botón de cita<b>{button?'Encendido':'Apagado'}</b></span></a>
@@ -137,6 +138,15 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
     </article>)}</div></Sec>}
    <div id="crear">
+   <div id="marca-connect" style={{scrollMarginTop:88}}>
+   <Sec title="Marca"><p>Personaliza tu tarjeta desde aquí. El logo y el color son del negocio; la foto de perfil y la portada se guardan para cada tarjeta.</p>
+    {brand?.allowed&&<div><h3>Logo, color y estilo del negocio</h3><p className="sub">Estos cambios aplican a las tarjetas de este negocio.</p><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
+     person={cards[0]?{name:cards[0].name,role:cards[0].job_title,phone:cards[0].work_phone,email:cards[0].work_email}:null}
+     qr={shown?'/connect/c/'+shown.id+'/qr?format=svg':null} button={button?.href||button?.schedule?button.es:null}
+     brand={{color:brand.color,logoBg:brand.logo_bg,mode:brand.strip_mode,logo:brandUrl(brand.logo_path),photo:brandUrl(brand.photo_path)}}/></div>}
+    {!brand?.allowed&&<p className="sub">La edición del logo y color del negocio no está habilitada en esta cuenta. Puedes cambiar las fotos de cada tarjeta en su editor.</p>}
+    {!showEditor&&<div><h3>Foto de perfil y portada</h3><p className="sub">Escoge la tarjeta que quieres personalizar.</p><ul>{cards.map(c=><li key={c.id}><Link href={route+'&edit='+encodeURIComponent(c.id)+'#marca-fotos'}>Editar fotos de {c.name}</Link></li>)}</ul></div>}
+   </Sec>
    {showEditor?<Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
     <CardEditor key={edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
      address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
@@ -145,6 +155,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
       profile:profile?.data??emptyProfile,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
     {(edit||cards.length>0)&&<p><Link href={route}>Cerrar el editor</Link></p>}
    </Sec>:null}
+   </div>
    </div>
    <div id="boton-cita">
    <Sec title="Botón de cita">
@@ -160,10 +171,6 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     </form>
    </Sec>
    </div>
-   {brand?.allowed&&<Sec title="Tu marca en la tarjeta" last><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
-     person={cards[0]?{name:cards[0].name,role:cards[0].job_title,phone:cards[0].work_phone,email:cards[0].work_email}:null}
-     qr={shown?'/connect/c/'+shown.id+'/qr?format=svg':null} button={button?.href||button?.schedule?button.es:null}
-     brand={{color:brand.color,logoBg:brand.logo_bg,mode:brand.strip_mode,logo:brandUrl(brand.logo_path),photo:brandUrl(brand.photo_path)}}/></Sec>}
    </>}
   </div>
  </PanelShell>;
