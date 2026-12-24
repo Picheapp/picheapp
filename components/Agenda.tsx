@@ -6,6 +6,7 @@ import { siteUrl } from '@/lib/stripe';
 import { agendaAction } from '@/app/actions/agenda';
 import { Board, BookingForm } from './AgendaBooking';
 import css from './agenda.module.css';
+import { agendaBrand } from '@/lib/agenda/branding';
 import QRCode from 'qrcode';
 export type AgendaParams = {
   params: Promise<{ id: string }>;
@@ -18,6 +19,7 @@ const settingsAreas = [
   { key: 'pagos', name: 'Pagos y caja', detail: 'Stripe, cierre y comisiones', color: 'teal', icon: 'M4 6h16v12H4zM4 10h16M7 15h4' },
   { key: 'clientes', name: 'Clientes y planes', detail: 'Contactos, paquetes y membresías', color: 'amber', icon: 'M5 4h14v16H5zM8 16c0-3 8-3 8 0m-4-9a2 2 0 1 0 0 4 2 2 0 0 0 0-4' },
   { key: 'compartir', name: 'Compartir', detail: 'Enlace, QR y Google', color: 'indigo', icon: 'M12 15V4m-4 4 4-4 4 4M5 12v8h14v-8' },
+  { key: 'marca', name: 'Marca', detail: 'Color, logo y fotos', color: 'mint', icon: 'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1 1 0 0 1 .5-1.8H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3zM7 10h.01M10 6.9h.01M15 7h.01M17.5 10h.01' },
 ] as const;
 const states: Record<string, string> = {
   done: 'Completada',
@@ -95,6 +97,7 @@ export default async function Agenda({
     link = siteUrl() + pathFor(id);
   const area = boss ? settingsAreas.find((a) => a.key === sp.ajuste) : undefined;
   const showAgenda = !area;
+  const brand = agendaBrand(id, settings?.branding);
   const agendaHref = pathFor(id, admin) + '?day=' + encodeURIComponent(day);
 
   const settingsHref = (key: (typeof settingsAreas)[number]['key']) => agendaHref + '&ajuste=' + key + '#ajustes';
@@ -192,10 +195,16 @@ export default async function Agenda({
   }
   return (
     <div className={css.box} data-admin={admin || undefined} data-setting={area?.key}>
-      <header>
-        <small>PICHEA · BOOKING PRO</small>
-        <h1>{l.name}</h1>
-        <p>{admin ? (settings?.enabled ? 'Agenda activa' : 'En configuración') : 'Reserva tu cita'}</p>
+      <header data-branded={brand ? 'true' : undefined} style={brand ? {'--booking-accent': brand.color} as React.CSSProperties : undefined}>
+        {brand?.cover && <img className={css.brandCover} src={brand.cover} alt="" />}
+        <div className={css.brandIdentity}>
+          {brand?.logo && <img className={css.brandLogo} src={brand.logo} alt="" />}
+          <div><small>PICHEA · BOOKING PRO</small>
+            <h1>{l.name}</h1>
+            <p>{admin ? (settings?.enabled ? 'Agenda activa' : 'En configuración') : 'Reserva tu cita'}</p>
+          </div>
+          {brand?.avatar && <img className={css.brandAvatar} src={brand.avatar} alt="Foto de perfil" />}
+        </div>
       </header>
       <p>
         <a href={admin ? '/panel/agenda' : '/negocio/' + encodeURIComponent(id)}>
@@ -240,6 +249,29 @@ export default async function Agenda({
         {sp.error && <aside role="alert">{String(sp.error).slice(0, 200)}</aside>}
         {sp.ok && <aside role="status">Cambio guardado.</aside>}
       </div>
+      {area?.key === 'marca' && (
+        <section className={css.settingsPanel} aria-label="Marca de la página de reservas">
+          <p>Personaliza la página de citas de este negocio. No cambia la ficha del directorio ni la tarjeta de Connect.</p>
+          <form action={agendaAction}>
+            {scope('branding')}
+            <div className={css.brandColor}>{field('brandColor','Color de la marca',brand?.color ?? '#2455b6','color')}</div>
+            <div className={css.brandGrid}>
+              {([
+                ['logo', 'Logo', brand?.logo],
+                ['avatar', 'Foto de perfil', brand?.avatar],
+                ['cover', 'Foto de portada', brand?.cover],
+              ] as const).map(([key, label, current]) => (
+                <div key={key} className={css.brandField}>
+                  <label>{label}<input type="file" name={key} accept="image/png,image/jpeg" /></label>
+                  {current && <label><input type="checkbox" name={'remove_' + key} /> Quitar {label.toLowerCase()}</label>}
+                </div>
+              ))}
+            </div>
+            <p>JPG o PNG, hasta 1 MB por imagen. Si no subes una nueva, se conserva la anterior.</p>
+            <button>Guardar marca</button>
+          </form>
+        </section>
+      )}
       {area?.key === 'pagos' && (
         <details open>
           <summary>Método de cobro · {ready ? 'Stripe conectado' : 'Cobro en caja'}</summary>

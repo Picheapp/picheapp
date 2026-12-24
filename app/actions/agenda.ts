@@ -5,6 +5,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { requireSession } from '@/lib/auth';
 import { safeEmail, validCardId } from '@/lib/connect-server';
 import { siteUrl } from '@/lib/stripe';
+import { removeAgendaBrandFiles, uploadAgendaBrand } from '@/lib/agenda/branding';
 import { stripe, live, accountReady, verifyMerchant } from '@/lib/agenda/payment';
 import { cents } from '@/lib/commerce';
 import {
@@ -60,10 +61,11 @@ export async function agendaAction(f: FormData) {
   const settingsArea = admin ? new Map([
     ['configure','reservas'], ['staff','equipo'], ['service','servicios'],
     ['connectStripe','pagos'], ['newplan','clientes'], ['archiveplan','clientes'],
-    ['credit','clientes'], ['import','clientes'], ['google','compartir'],
+    ['credit','clientes'], ['import','clientes'], ['google','compartir'], ['branding','marca'],
   ]).get(op) : undefined;
   const returnTo = settingsArea ? back + '&ajuste=' + settingsArea : back;
   let next = '';
+  let oldBrandFiles: string[] = [];
   try {
     check(enabled() && shop);
     let started=false;
@@ -133,6 +135,12 @@ export async function agendaAction(f: FormData) {
       } else if (op === 'google') {
         check(boss && settings.enabled && f.has('approve'));
         await googleLink(shop, l.owner_id);
+      } else if (op === 'branding') {
+        check(boss, 'Solo el dueño puede cambiar la marca.');
+        check(settings?.branding !== undefined, 'La configuración de marca todavía no está activa.');
+        const assets = await uploadAgendaBrand(shop, f, settings.branding);
+        oldBrandFiles = assets.old;
+        await t`update agenda.shop set branding=${t.json(assets.brand)} where id=${shop} and owner=${uid}`;
       } else if (op === 'configure') {
         check(
           boss && (!f.has('enabled') || l.status === 'approved'),
@@ -534,5 +542,6 @@ export async function agendaAction(f: FormData) {
           : 'No se pudo completar la operación. Revisa los datos y la conexión.';
     redirect(returnTo + '&error=' + encodeURIComponent(msg) + (settingsArea ? '#ajustes' : ''));
   }
+  if (oldBrandFiles.length) await removeAgendaBrandFiles(shop, oldBrandFiles).catch(() => undefined);
   redirect(next);
 }

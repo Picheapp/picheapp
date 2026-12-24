@@ -260,3 +260,16 @@
 .box [id='nueva-cita'], .sectionStart { scroll-margin-top:88px; }
 @media(max-width:560px) { .overviewStats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:360px) { .settingIcon { width:25px; height:25px; } .settingsGrid a { gap:6px; } }
+
+.settingsGrid a[data-color='mint'] { background:#edf8f4; border-color:#cde9e0; color:#126252; }
+.box > header[data-branded='true'] { position:relative; overflow:hidden; color:#16213a; background:#f6f8fb; border:1px solid #dbe4f3; border-block-start:4px solid var(--booking-accent); padding:0; }
+.box > header[data-branded='true'] small { color:#354766; }
+.brandCover { display:block; width:100%; height:clamp(80px,16vw,160px); object-fit:cover; }
+.brandIdentity { display:flex; gap:12px; align-items:center; min-width:0; }
+[data-branded='true'] .brandIdentity { padding:14px; }
+.brandLogo, .brandAvatar { width:clamp(38px,8vw,56px); aspect-ratio:1; flex:none; border:1px solid #dbe4f3; background:#fff; border-radius:12px; object-fit:contain; }
+.brandAvatar { margin-inline-start:auto; border-radius:50%; object-fit:cover; }
+.brandColor { max-width:168px; }
+.brandGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.brandField { border:1px solid #dce3f0; background:#f8fafc; border-radius:10px; padding:5px 8px 8px; min-width:0; }
+@media(max-width:690px) { .brandGrid { grid-template-columns:1fr; } }
