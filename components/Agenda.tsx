@@ -9,8 +9,16 @@ import css from './agenda.module.css';
 import QRCode from 'qrcode';
 export type AgendaParams = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ day?: string; error?: string; ok?: string; ref?: string }>;
+  searchParams: Promise<{ day?: string; error?: string; ok?: string; ref?: string; ajuste?: string }>;
 };
+const settingsAreas = [
+  { key: 'reservas', name: 'Reservas', detail: 'Activación y cancelaciones', color: 'blue' },
+  { key: 'equipo', name: 'Equipo', detail: 'Profesionales y turnos', color: 'violet' },
+  { key: 'servicios', name: 'Servicios', detail: 'Precios y duración', color: 'pink' },
+  { key: 'pagos', name: 'Pagos y caja', detail: 'Stripe, cierre y comisiones', color: 'teal' },
+  { key: 'clientes', name: 'Clientes y planes', detail: 'Contactos, paquetes y membresías', color: 'violet' },
+  { key: 'compartir', name: 'Compartir', detail: 'Enlace, QR y Google', color: 'blue' },
+] as const;
 const states: Record<string, string> = {
   done: 'Completada',
   confirmed: 'Confirmada',
@@ -85,6 +93,10 @@ export default async function Agenda({
         active,
       })),
     link = siteUrl() + pathFor(id);
+  const area = boss ? settingsAreas.find((a) => a.key === sp.ajuste) : undefined;
+  const showAgenda = !area;
+  const agendaHref = pathFor(id, admin) + '?day=' + encodeURIComponent(day);
+
   function scope(op: string, visit = '') {
     return (
       <>
@@ -176,7 +188,7 @@ export default async function Agenda({
     );
   }
   return (
-    <div className={css.box}>
+    <div className={css.box} data-admin={admin || undefined}>
       <header>
         <small>PICHEA · BOOKING PRO</small>
         <h1>{l.name}</h1>
@@ -187,9 +199,22 @@ export default async function Agenda({
           ← {admin ? 'Mis negocios' : 'Volver al negocio'}
         </a>
       </p>
-      {boss && (
-        <details>
-          <summary>Pagos · {ready ? 'Stripe conectado' : 'Cobro en caja'}</summary>
+      {boss && <nav aria-label="Áreas de Booking Pro" className={css.settingsNav}>
+        <div className={css.navHead}><h2>Booking Pro</h2><a href={agendaHref} className={css.dayLink} aria-current={showAgenda ? 'page' : undefined}>Agenda del día</a></div>
+        <div className={css.settingsGrid}>
+          {settingsAreas.map(item => <a key={item.key} data-color={item.color} href={agendaHref+'&ajuste='+item.key+'#ajustes'} aria-current={area?.key===item.key?'page':undefined}>
+            <strong>{item.name}</strong><small>{item.detail}</small>
+          </a>)}
+        </div>
+      </nav>}
+      <div id="ajustes" className={css.sectionStart}>
+        {area && <h2>{area.name}</h2>}
+        {sp.error && <aside role="alert">{String(sp.error).slice(0, 200)}</aside>}
+        {sp.ok && <aside role="status">Cambio guardado.</aside>}
+      </div>
+      {area?.key === 'pagos' && (
+        <details open>
+          <summary>Método de cobro · {ready ? 'Stripe conectado' : 'Cobro en caja'}</summary>
           <p>
             Registra efectivo, ATH Móvil o terminal después de cobrar. Con Stripe Connect puedes recibir
             depósitos y pagos con tarjeta.
@@ -207,9 +232,7 @@ export default async function Agenda({
           )}
         </details>
       )}
-      {sp.error && <aside role="alert">{String(sp.error).slice(0, 200)}</aside>}
-      {sp.ok && <aside role="status">Cambio guardado.</aside>}
-      {monthly() && (ready || memberships.length > 0) && settings?.enabled && (boss || !admin) && (
+      {monthly() && (ready || memberships.length > 0) && settings?.enabled && (!admin || area?.key === 'clientes') && (
         <details open={!!memberships.length}>
           <summary>Membresías mensuales</summary>
           {boss && (
@@ -277,15 +300,16 @@ export default async function Agenda({
           ))}
         </details>
       )}
-      {boss && (
-        <details open={!settings?.enabled}>
-          <summary>Configuración del negocio</summary>
-          <h3>Equipo</h3>
-          {professional()}
-          {staff.map((p) => professional(p))}
-          <h3>Servicios</h3>
-          {service()}
-          {items.map((i) => service(i))}
+      {area?.key === 'equipo' && <section aria-label="Profesionales y turnos">
+        <p>Define quién atiende las citas y en qué horarios.</p>
+        {professional()}{staff.map((p) => professional(p))}
+      </section>}
+      {area?.key === 'servicios' && <section aria-label="Servicios y precios">
+        <p>Organiza los servicios que ofreces, su precio y duración.</p>
+        {service()}{items.map((i) => service(i))}
+      </section>}
+      {area?.key === 'reservas' && (
+        <section className={css.settingsPanel} aria-label="Activación y política de reservas">
           <form action={agendaAction}>
             {scope('configure')}
             {field('lead', 'Anticipación mínima (minutos)', settings?.lead ?? 60, 'number')}
@@ -307,8 +331,9 @@ export default async function Agenda({
             {flag('enabled', 'Usar Booking Pro para las citas de esta ficha', settings?.enabled)}
             <button>Guardar configuración</button>
           </form>
-        </details>
+        </section>
       )}
+      {showAgenda && <>
       {admin && (
         <div className={css.stats}>
           <article>
@@ -531,10 +556,15 @@ export default async function Agenda({
           <button className={css.light}>Desactivar promociones</button>
         </form>
       )}
-      {boss && (
-        <>
-          <details>
+      </>}
+      {area?.key === 'pagos' && (
+          <details open>
             <summary>Cierre diario y comisiones</summary>
+            <form method="get" className={css.row} action={pathFor(id, admin)}>
+              <input type="hidden" name="ajuste" value="pagos" />
+              <label>Fecha · Puerto Rico<input type="date" name="day" defaultValue={day} required /></label>
+              <button>Ver cierre</button>
+            </form>
             <p>Movimientos por fecha de cobro. Los créditos canjeados no generan otra entrada de dinero.</p>
             {receipts.map((r) => (
               <p key={r.method}>
@@ -554,8 +584,10 @@ export default async function Agenda({
               </article>
             ))}
           </details>
+      )}
+      {area?.key === 'clientes' && <>
           <details>
-            <summary>Regalos, paquetes y membresías</summary>
+            <summary>Regalos y paquetes</summary>
             <form action={agendaAction}>
               {scope('credit')}
               <label>
@@ -621,9 +653,12 @@ export default async function Agenda({
               </p>
             ))}
           </details>
-          {settings?.enabled && (
-            <details>
-              <summary>Compartir y conectar</summary>
+      </>}
+      {area?.key === 'compartir' && (!settings?.enabled ? (
+        <p>Activa Booking Pro desde <a href={agendaHref+'&ajuste=reservas#ajustes'}>Reservas</a> para habilitar los enlaces y el QR.</p>
+      ) : (
+            <details open>
+              <summary>Enlace, código QR e integraciones</summary>
               {process.env.AGENDA_GOOGLE_LOCATIONS && (
                 <form action={agendaAction}>
                   {scope('google')}
@@ -645,9 +680,7 @@ export default async function Agenda({
                 />
               </label>
             </details>
-          )}
-        </>
-      )}
+      ))}
     </div>
   );
 }

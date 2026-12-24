@@ -57,6 +57,12 @@ export async function agendaAction(f: FormData) {
   const today = local(new Date()).slice(0, 10);
   const day = val('day') || today;
   const back = url + '?day=' + encodeURIComponent(/^\d{4}-\d\d-\d\d$/.test(day) ? day : today);
+  const settingsArea = admin ? new Map([
+    ['configure','reservas'], ['staff','equipo'], ['service','servicios'],
+    ['connectStripe','pagos'], ['newplan','clientes'], ['archiveplan','clientes'],
+    ['credit','clientes'], ['import','clientes'], ['google','compartir'],
+  ]).get(op) : undefined;
+  const returnTo = settingsArea ? back + '&ajuste=' + settingsArea : back;
   let next = '';
   try {
     check(enabled() && shop);
@@ -69,7 +75,7 @@ export async function agendaAction(f: FormData) {
       const name = val('name'),
         phone = val('phone', 32),
         mail = val('email', 254).toLowerCase();
-      const ok = back + '&ok=1';
+      const ok = returnTo + '&ok=1' + (settingsArea ? '#ajustes' : '');
       const selected = (ids: string[]) =>
         ids.map((id) => {
           const item = items.find((x) => x.id === id);
@@ -526,7 +532,7 @@ export async function agendaAction(f: FormData) {
         : (e as { code?: string }).code === '23P01'
           ? 'El horario está ocupado. Prueba otro o únete a la lista de espera.'
           : 'No se pudo completar la operación. Revisa los datos y la conexión.';
-    redirect(back + '&error=' + encodeURIComponent(msg));
+    redirect(returnTo + '&error=' + encodeURIComponent(msg) + (settingsArea ? '#ajustes' : ''));
   }
   redirect(next);
 }
