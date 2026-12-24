@@ -43,7 +43,11 @@ export async function savePost(f: FormData) {
   };
   const publish = s(f, 'publish', 10) === '1';
   if (id) {
-    const { error } = await c!.from('posts').update({ ...fields, ...(publish ? { status: 'approved', published_at: new Date().toISOString() } : {}) }).eq('id', id);
+    const { data: current, error: lookupError } = await c!.from('posts').select('kind,status').eq('id', id).maybeSingle();
+    if (lookupError || !current) redirect('/admin/noticias?error=nota-no-disponible');
+    if (current.kind === 'noticia' && publish && current.status !== 'approved') redirect('/admin/noticias?error=usar-publicador');
+    if (current.kind === 'noticia' && current.status === 'approved' && !fields.image_url) redirect('/admin/noticias?error=falta-portada');
+    const { error } = await c!.from('posts').update({ ...fields, ...(publish && current.status !== 'approved' ? { status: 'approved', published_at: new Date().toISOString() } : {}) }).eq('id', id);
     if (error) redirect(`/admin/noticias?error=${encodeURIComponent(error.message.slice(0, 120))}`);
   } else {
     const { error } = await c!.from('posts').insert({ ...fields, slug: slugify(title), kind: 'blog', author: se.name, status: publish ? 'approved' : 'pending', published_at: publish ? new Date().toISOString() : null });
@@ -59,7 +63,12 @@ export async function postAction(f: FormData) {
   if (!c) redirect('/admin/noticias');
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
-  if (action === 'approve') await c!.from('posts').update({ status: 'approved', published_at: new Date().toISOString() }).eq('id', id);
+  if (action === 'approve') {
+    const { data, error } = await c!.from('posts').update({ status: 'approved', published_at: new Date().toISOString() })
+      .eq('id', id).eq('kind', 'blog').neq('status', 'approved').select('id').maybeSingle();
+    if (error) redirect('/admin/noticias?error=nota-no-disponible');
+    if (!data) redirect('/admin/noticias?error=usar-publicador');
+  }
   if (action === 'reject') await c!.from('posts').update({ status: 'rejected' }).eq('id', id);
   if (action === 'unpublish') await c!.from('posts').update({ status: 'pending' }).eq('id', id);
   if (action === 'delete') await c!.from('posts').delete().eq('id', id);

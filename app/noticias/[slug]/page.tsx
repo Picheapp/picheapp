@@ -6,6 +6,7 @@ import NewsCard, { NewsCover } from '@/components/NewsCard';
 import { fdate } from '@/lib/auth';
 import { getPost, getPosts, topicOf } from '@/lib/news';
 import { getListing } from '@/lib/db';
+import { publicUrl } from '@/lib/public-sections';
 
 export const revalidate = 300;
 
@@ -13,7 +14,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const p = await getPost(slug);
   if (!p || p.status !== 'approved') return { title: 'Noticias — Pichea' };
-  return { title: `${p.title} — Pichea`, description: p.summary.slice(0, 160) };
+  const canonical = publicUrl(`/noticias/${encodeURIComponent(p.slug)}`);
+  const description = p.summary.slice(0, 160);
+  return {
+    title: `${p.title} — Pichea`,
+    description,
+    alternates: { canonical },
+    robots: { googleBot: { 'max-image-preview': 'large' as const } },
+    openGraph: {
+      type: 'article' as const, url: canonical, title: p.title, description,
+      ...(p.image_url ? { images: [p.image_url] } : {}),
+      ...(p.published_at ? { publishedTime: p.published_at } : {}),
+    },
+  };
 }
 
 export default async function Nota({ params }: { params: Promise<{ slug: string }> }) {
@@ -34,9 +47,11 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
             headline: p.title,
             description: p.summary,
             datePublished: p.published_at,
+            mainEntityOfPage: publicUrl(`/noticias/${encodeURIComponent(p.slug)}`),
+            ...(p.image_url ? { image: [p.image_url] } : {}),
             author: { '@type': 'Organization', name: 'Pichea' },
             ...(p.source_url ? { isBasedOn: p.source_url, citation: p.source_url } : {}),
-          }),
+          }).replace(/</g, '\\u003c'),
         }}
       />
       <Sec>
