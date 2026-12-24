@@ -13,7 +13,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Importación y noticias', ['importer', 'noticias', 'social-ai']],
     ['Contenido y comunidad', ['tv', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
     ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
-    ['Operaciones y ventas', ['reservas', 'pagos', 'anuncios', 'pedidos']],
+    ['Operaciones y ventas', ['connect', 'reservas', 'pagos', 'anuncios', 'pedidos']],
   ],
   '/perfil': [
     ['Mi actividad', ['resumen', 'notificaciones', 'alertas', 'calendario', 'trip', 'favoritos', 'colecciones', 'comunidad', 'recompensas', 'resenas', 'busquedas']],
@@ -25,7 +25,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Ventas', ['anuncios', 'mensajes']],
   ],
   '/sistema': [
-    ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes', 'connect']],
+    ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes', 'connect', 'connect-cards']],
     ['Acceso y moderación', ['usuarios', 'roles', 'moderacion']],
     ['Control y respaldo', ['dinero', 'auditoria', 'respaldo']],
   ],

@@ -56,7 +56,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
   const dashboardTabs = [
     { key: 'resumen', label: 'Estado' },
     { key: 'conexiones', label: 'Llaves' },
-    ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }] : []),
+    ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }, { key:'connect-cards', label:'Tarjetas digitales', href:'/sistema/connect/tarjetas' }] : []),
     { key: 'dinero', label: 'Dinero' },
     { key: 'moderacion', label: 'Moderación' },
     { key: 'usuarios', label: 'Usuarios' },

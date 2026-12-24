@@ -55,6 +55,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
     { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
     ...ADMIN_TOOL_LINKS,
+    ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED === '1'
+      ? [{ key:'connect', label:'Connect · Tarjetas digitales', href:'/sistema/connect/tarjetas' }] : []),
     { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
     { key: 'negocios', label: 'Negocios', badge: pendL ?? undefined },
     { key: 'reclamos', label: 'Reclamos', badge: pendClaims ?? undefined },
