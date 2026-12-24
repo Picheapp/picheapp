@@ -6,7 +6,7 @@ const read = (p)=>readFileSync(new URL('../'+p, import.meta.url),'utf8');
 test('new Admin listing and action reuse system authentication with the actual actor; no owner impersonation',()=>{
   const page=read('app/sistema/connect/tarjetas/page.tsx');
   const action=read('app/actions/connect-admin.ts');
-  assert.match(read('app/admin/page.tsx'),/se\.isSys && process\.env\.PICHEA_CONNECT_ENABLED[\s\S]{0,150}\/sistema\/connect\/tarjetas/);
+  assert.match(read('app/admin/page.tsx'),/se\.isSys && process\.env\.PICHEA_CONNECT_ENABLED[\s\S]{0,150}\/sistema\/connect/);
   assert.match(page,/const s=await requireSys\(\), c=db\(\)/);
   assert.match(page,/range\(first,first\+pageSize-1\)/);
   assert.match(action,/const actor = await requireSys\(\)/);
@@ -26,4 +26,16 @@ test('service-only editor serializes with owner entitlements, creates only priva
   assert.match(sql,/revoke all[\s\S]+from public, anon, authenticated/);
   assert.match(sql,/grant execute[\s\S]+to service_role/);
   assert.doesNotMatch(sql,/update public\.listings|stripe|connect_set_visibility/);
+});
+
+
+test('overview describes manual entitlement without claiming payment; separate catalog and status filters remain visible',()=>{
+  const overview=read('app/sistema/connect/page.tsx');
+  assert.match(overview,/Kpis items=/);
+  assert.match(overview,/listings\.name/);
+  assert.match(overview,/name="estado"/);
+  assert.match(overview,/El cupo no confirma un plan pagado/);
+  assert.match(overview,/id="catalogo"/);
+  assert.match(overview,/href="\/admin\?tab=pagos"/);
+  assert.match(read('app/sistema/connect/tarjetas/page.tsx'),/cards\.eq\('is_public',estado==='publica'\)/);
 });

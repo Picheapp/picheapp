@@ -19,17 +19,19 @@ const url=(o:Record<string,string|number|undefined>)=>{
 const plans={free:'Gratis',pro:'Pro',premium:'Premium'};
 
 export default async function AdminConnectCards({searchParams}:{searchParams:Promise<{
-  q?:string; negocio?:string; listing?:string; editar?:string; nueva?:string; p?:string; ok?:string; error?:string;
+  q?:string; negocio?:string; listing?:string; editar?:string; nueva?:string; p?:string; estado?:string; ok?:string; error?:string;
 }>}) {
   if (!connectEnabled()) notFound();
   const s=await requireSys(), c=db(), sp=await searchParams;
   const rawListing=text(sp.listing,120), q=term(sp.q), company=term(sp.negocio), id=text(sp.editar,36);
+  const estado=sp.estado==='publica'||sp.estado==='borrador'?sp.estado:'';
   const page=Math.min(10000,Math.max(1,Number.parseInt(text(sp.p,7))||1)), first=(page-1)*pageSize;
   if(!c) return <Notice kind="err">No se pudo conectar al catálogo de tarjetas.</Notice>;
 
   const cards=c.from('connect_cards').select('id,listing_id,name,slug,job_title,is_public,created_at',{count:'exact'})
     .order('created_at',{ascending:false}).order('id',{ascending:false}).range(first,first+pageSize-1);
   if(rawListing) cards.eq('listing_id',rawListing);
+  if(estado) cards.eq('is_public',estado==='publica');
   if(q) cards.or('name.ilike.%'+q+'%,slug.ilike.%'+q.replaceAll(' ','-')+'%');
   const [cardRes, businessRes, editRes]=await Promise.all([
     cards,
@@ -50,7 +52,7 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
   const uses=validAccess && listingId ? await c.from('connect_cards').select('id',{count:'exact',head:true}).eq('listing_id',listingId).eq('is_public',true) : null;
   const editing=!!(validAccess && (card || (!id && sp.nueva==='1')));
   const plan=listing ? activePlan(listing.plan,listing.plan_until) : 'free';
-  const paging={q,listing:rawListing};
+  const paging={q,estado,listing:rawListing};
   return <>
     <DashHero title="Tarjetas digitales" subtitle="PICHEA Connect · Super Admin" s={s} active="/sistema" back="/sistema/connect"/>
     {sp.ok&&<Notice>{text(sp.ok)}</Notice>}{sp.error&&<Notice kind="err">{text(sp.error)}</Notice>}
@@ -100,6 +102,7 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
       <form className="panel form" action={path}>
         {rawListing&&<input type="hidden" name="listing" value={rawListing}/>}
         <label className="field">Nombre o enlace de la tarjeta<input name="q" defaultValue={q} maxLength={80}/></label>
+        <label className="field">Estado de la tarjeta<select name="estado" defaultValue={estado}><option value="">Todas</option><option value="publica">Marcada pública</option><option value="borrador">Borrador</option></select></label>
         <button className="btn-s" type="submit">Buscar tarjetas</button>
       </form>
       {cardRes.error?<p role="alert">No se pudo cargar el listado de tarjetas.</p>:<>
