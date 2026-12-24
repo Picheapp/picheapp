@@ -86,19 +86,25 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
     <input type="hidden" name="listing_id" value={listingId} />{id && <input type="hidden" name="id" value={id} />}<input type="hidden" name="photo_url" value={photoUrl ?? ''} />
     <div className={css.tabs} role="group" aria-label="Vista"><button type="button" aria-pressed={view === 'edit'} onClick={() => setView('edit')}>Editar</button><button type="button" aria-pressed={view === 'see'} onClick={() => setView('see')}>Ver tarjeta</button></div>
     <div className={css.controls}>
-      <section id="marca-fotos" style={{scrollMarginTop:88}}><h3>Foto de perfil y portada</h3><p className={css.hint}>Estos cambios solo aplican a esta tarjeta.</p>{picture('cover', 'Foto de portada')}{picture('avatar', 'Foto de perfil')}{note && <p role="alert" className={css.bad}>{note}</p>}</section>
-      <section><h3>Tus datos</h3>
+      <nav className={css.shortcuts} aria-label="Accesos rápidos a los ajustes">
+        <p>Ir a una sección</p>
+        <div><a href="#marca-fotos" data-tone="ink">Fotos</a><a href="#editar-datos" data-tone="violet">Perfil</a><a href="#editar-contacto" data-tone="blue">Contacto</a><a href="#editar-formulario" data-tone="rose">Formulario</a><a href="#editar-galeria" data-tone="amber">Galería</a><a href="#editar-enlaces" data-tone="teal">Enlaces</a><a href="#editar-estilo" data-tone="iris">Estilo</a><a href="#editar-wallet" data-tone="navy">Wallet</a></div>
+      </nav>
+      <section id="marca-fotos" tabIndex={-1} data-tone="ink" aria-labelledby="marca-fotos-titulo"><h3 id="marca-fotos-titulo">Foto de perfil y portada</h3><p className={css.hint}>Estos cambios solo aplican a esta tarjeta.</p>{picture('cover', 'Foto de portada')}{picture('avatar', 'Foto de perfil')}{note && <p role="alert" className={css.bad}>{note}</p>}</section>
+      <section id="editar-datos" tabIndex={-1} data-tone="violet" aria-labelledby="editar-datos-titulo"><h3 id="editar-datos-titulo">Tus datos</h3>
         {input('name', 'Nombre', 'text', 100, { required: true, autoComplete: 'off' })}
         <div className={css.two}>{input('job_title', 'Puesto', 'text', 100)}{input('department', 'Departamento (opcional)', 'text', 100)}</div>
         <label className={css.field}>Descripción corta<textarea rows={2} maxLength={200} value={p.bio} onChange={e => put({ bio: e.target.value })} /><small>{p.bio.length}/200</small></label>
+      </section>
+      <section id="editar-contacto" tabIndex={-1} data-tone="blue" aria-labelledby="editar-contacto-titulo"><h3 id="editar-contacto-titulo">Datos de contacto</h3>
         <div className={css.two}>{input('work_phone', 'Teléfono', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_phone) ? 'Escribe los 10 números.' : '')}{input('work_whatsapp', 'WhatsApp', 'tel', 40, { placeholder: '787-555-0102' }, phoneBad(f.work_whatsapp) ? 'Escribe los 10 números.' : '')}</div>
         {input('work_email', 'Email', 'email', 254)}
         <label className={css.field}>Dirección de tu tarjeta<input name="slug" value={f.slug} maxLength={60} required pattern="[a-z0-9]+(-[a-z0-9]+)*" onChange={e => { setAutoSlug(false); set('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-')); }} /><small>{address}{f.slug || 'tu-nombre'}{live && f.slug !== fields.slug ? '. Si la cambias, el enlace anterior deja de funcionar. El código QR sigue igual.' : ''}</small></label></section>
-      <section><h3>Formulario de contacto</h3>
+      <section id="editar-formulario" tabIndex={-1} data-tone="rose" aria-labelledby="editar-formulario-titulo"><h3 id="editar-formulario-titulo">Formulario de contacto</h3>
         <p className={css.hint}>Quien abra esta tarjeta puede compartir su teléfono o correo contigo sin iniciar sesión. Los mensajes llegan a Connect, no a otras cuentas.</p>
         <label className={css.check}><input type="checkbox" checked={p.capture===true} onChange={e=>put({capture:e.target.checked})}/>Mostrar formulario en esta tarjeta</label>
       </section>
-      <section><h3>Galería de fotos y video</h3>
+      <section id="editar-galeria" tabIndex={-1} data-tone="amber" aria-labelledby="editar-galeria-titulo"><h3 id="editar-galeria-titulo">Galería de fotos y video</h3>
         <p className={css.hint}>Añade hasta cuatro fotos. Para mostrar un video, pega el enlace de YouTube en «Enlaces».</p>
         {gallery.map((image,i)=><div className={css.pic} key={i}>
           <div className={css.wide}>{image&&<img src={image} alt={'Vista previa '+(i+1)} />}</div>
@@ -109,7 +115,7 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
         </div>)}
         {note && <p role="alert" className={css.bad}>{note}</p>}
       </section>
-      <section><h3>Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen juntas al final y los videos de YouTube se ven dentro de la tarjeta.</p>
+      <section id="editar-enlaces" tabIndex={-1} data-tone="teal" aria-labelledby="editar-enlaces-titulo"><h3 id="editar-enlaces-titulo">Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen juntas al final y los videos de YouTube se ven dentro de la tarjeta.</p>
         <ol className={css.links}>{p.links.map((l, i) => { const what = kind(fullLink(l.href)), bad = badLinks.includes(l); return <li key={l.id} data-off={!l.on || undefined}>
           <div className={css.two}><label className={css.field}>Texto<input value={l.label} maxLength={60} placeholder="Ver menú" onChange={e => link(i, { label: e.target.value })} /></label>
             <label className={css.field}>Enlace<input value={l.href} maxLength={1024} inputMode="url" autoCapitalize="none" placeholder="minegocio.com/menu" aria-invalid={bad} onChange={e => { const href = e.target.value, w = kind(fullLink(href)); link(i, { href, ...(!l.label && w ? { label: w } : {}) }); }} /></label></div>
@@ -117,8 +123,8 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
           <div className={css.row}><label className={css.check}><input type="checkbox" checked={l.on} onChange={e => link(i, { on: e.target.checked })} />Mostrar</label>{!what && <label className={css.check}><input type="checkbox" checked={l.featured} onChange={e => link(i, { featured: e.target.checked })} />Destacar</label>}
             <span className={css.tools}><button type="button" disabled={!i} onClick={() => move(i, -1)} aria-label={'Subir ' + (l.label || 'enlace')}>↑</button><button type="button" disabled={i === p.links.length - 1} onClick={() => move(i, 1)} aria-label={'Bajar ' + (l.label || 'enlace')}>↓</button><button type="button" onClick={() => put({ links: p.links.filter((_, j) => j !== i) })} aria-label={'Borrar ' + (l.label || 'enlace')}>✕</button></span></div></li>; })}</ol>
         {p.links.length < MAX_LINKS && <button type="button" className={css.add} onClick={add}>Añadir enlace</button>}</section>
-      <section><h3>Estilo</h3>{pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
-      <section><h3>En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
+      <section id="editar-estilo" tabIndex={-1} data-tone="iris" aria-labelledby="editar-estilo-titulo"><h3 id="editar-estilo-titulo">Estilo</h3>{pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
+      <section id="editar-wallet" tabIndex={-1} data-tone="navy" aria-labelledby="editar-wallet-titulo"><h3 id="editar-wallet-titulo">En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
         <label className={css.check}><input type="checkbox" checked={p.wallet.face} onChange={e => put({ wallet: { ...p.wallet, face: e.target.checked } })} />Mostrar mi foto</label>
         {card.logo && <label className={css.check}><input type="checkbox" checked={p.wallet.logo} onChange={e => put({ wallet: { ...p.wallet, logo: e.target.checked } })} />Mostrar el logo</label>}
         <p className={css.hint}>{p.wallet.face && !pics.avatar ? 'Sube tu foto de perfil arriba para que salga aquí. ' : ''}{card.logo ? 'El logo se cambia en la sección “Marca”. ' : ''}Quien ya guardó la tarjeta tiene que añadirla otra vez para ver el cambio.</p></section>
