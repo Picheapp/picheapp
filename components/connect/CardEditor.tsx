@@ -67,7 +67,7 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
     <input type="hidden" name="listing_id" value={listingId} />{id && <input type="hidden" name="id" value={id} />}<input type="hidden" name="photo_url" value={photoUrl ?? ''} />
     <div className={css.tabs} role="group" aria-label="Vista"><button type="button" aria-pressed={view === 'edit'} onClick={() => setView('edit')}>Editar</button><button type="button" aria-pressed={view === 'see'} onClick={() => setView('see')}>Ver tarjeta</button></div>
     <div className={css.controls}>
-      <section><h3>Fotos</h3>{picture('cover', 'Foto de portada')}{picture('avatar', 'Foto de perfil')}{note && <p role="alert" className={css.bad}>{note}</p>}</section>
+      <section id="marca-fotos" style={{scrollMarginTop:88}}><h3>Foto de perfil y portada</h3><p className={css.hint}>Estos cambios solo aplican a esta tarjeta.</p>{picture('cover', 'Foto de portada')}{picture('avatar', 'Foto de perfil')}{note && <p role="alert" className={css.bad}>{note}</p>}</section>
       <section><h3>Tus datos</h3>
         {input('name', 'Nombre', 'text', 100, { required: true, autoComplete: 'off' })}
         <div className={css.two}>{input('job_title', 'Puesto', 'text', 100)}{input('department', 'Departamento (opcional)', 'text', 100)}</div>
@@ -87,7 +87,7 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
       <section><h3>En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
         <label className={css.check}><input type="checkbox" checked={p.wallet.face} onChange={e => put({ wallet: { ...p.wallet, face: e.target.checked } })} />Mostrar mi foto</label>
         {card.logo && <label className={css.check}><input type="checkbox" checked={p.wallet.logo} onChange={e => put({ wallet: { ...p.wallet, logo: e.target.checked } })} />Mostrar el logo</label>}
-        <p className={css.hint}>{p.wallet.face && !pics.avatar ? 'Sube tu foto de perfil arriba para que salga aquí. ' : ''}{card.logo ? 'El logo se cambia en “Tu marca en la tarjeta”. ' : ''}Quien ya guardó la tarjeta tiene que añadirla otra vez para ver el cambio.</p></section>
+        <p className={css.hint}>{p.wallet.face && !pics.avatar ? 'Sube tu foto de perfil arriba para que salga aquí. ' : ''}{card.logo ? 'El logo se cambia en la sección “Marca”. ' : ''}Quien ya guardó la tarjeta tiene que añadirla otra vez para ver el cambio.</p></section>
       <Buttons live={live} canPublish={canPublish} ready={ready} />
     </div>
     <div className={css.preview}><CardView card={preview} demo /></div>
