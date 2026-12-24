@@ -7,6 +7,7 @@ import { saveConnectBooking, saveConnectBrand, saveConnectPage, setAppointment, 
 import { Sec } from '@/components/Dash';
 import PanelShell from '../PanelShell';
 import CardBrandEditor from '@/components/CardBrandEditor';
+import { palette } from '@/lib/connect-brand';
 import { brandUrl, readBrand } from '@/lib/connect-brand-server';
 import { picheaBooking, readBooking } from '@/lib/connect-booking';
 import CardEditor from '@/components/connect/CardEditor';
@@ -52,7 +53,7 @@ const steps:[string,string][]=[
  ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
 ];
 
-export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;new?:string;ok?:string;error?:string}>}){
+export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;ok?:string;error?:string}>}){
  if(!connectEnabled()) notFound();
  const sp=await searchParams,s=await requireSession('/panel/connect'),c=db();
  const listingRes=await c?.from('listings').select('id,name,status').eq('owner_id',s.user.id).order('name').limit(100);
@@ -67,14 +68,18 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
  const shown=cards.find(x=>x.is_public&&list?.status==='approved');
  const edit=sp.edit&&validCardId(sp.edit)?cards.find(x=>x.id===sp.edit):undefined;
+ const qrCard=list?.status==='approved'&&sp.qr&&validCardId(sp.qr)?cards.find(x=>x.id===sp.qr&&x.is_public):undefined;
  const since=new Date(Date.now()-30*86_400_000).toISOString().slice(0,10);
- const [apptRes,statRes,profile]=account?.enabled&&c?await Promise.all([
+ const [apptRes,statRes,profile,qrProfile]=account?.enabled&&c?await Promise.all([
   c.from('connect_appointments').select('id,name,phone,note,starts_at,status').eq('listing_id',account.listing_id).neq('status','cancelled').gte('starts_at',new Date(Date.now()-86_400_000).toISOString()).order('starts_at').limit(200),
   cards.length?c.from('connect_stats').select('card_id,day,item,hits').in('card_id',cards.map(x=>x.id)).gte('day',since).limit(5000):null,
   edit?readProfile(edit):null,
- ]):[null,null,null];
+  qrCard?readProfile(qrCard):null,
+ ]):[null,null,null,null];
  const appointments=(apptRes?.data??[]) as Appointment[], stats=(statRes?.data??[]) as Stat[];
  const mark=brand?.allowed?brand:null, color=mark?.color??'#13264b';
+ const qrPalette=palette(color,mark?.logo_bg), qrLogo=mark?brandUrl(mark.logo_path):null;
+ const qrAvatar=profileImage(qrProfile?.avatar_path??null)??qrCard?.photo_url, qrCover=profileImage(qrProfile?.cover_path??null);
  const button=booking?.enabled?{es:booking.label_es,en:booking.label_en,href:booking.mode==='link'?booking.href:booking.mode==='pichea'?pichea:null,schedule:booking.mode==='calendar'?booking:null}:null;
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  const wallet=walletSigning(), google=googleWallet(), all=totals(stats), live=cards.filter(x=>x.is_public).length;
@@ -105,7 +110,17 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <Spark rows={stats}/>
    </section>
    <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>
-    {cards.length===0?<div className={css.empty}><p>Todavía no tienes tarjetas. Crea la primera abajo.</p></div>:
+    {qrCard&&<section id="qr-presentacion" className={css.qrPresentation} aria-labelledby="qr-nombre">
+    <div className={css.qrDisplay} style={{background:qrPalette.bg,color:qrPalette.fg}}>
+     {qrCover&&<img className={css.qrCover} src={qrCover} alt="" />}
+     <div className={css.qrIdentity}>{qrAvatar&&<img src={qrAvatar} alt="" />}{qrLogo&&qrLogo!==qrAvatar&&<img src={qrLogo} alt="" />}</div>
+     <h3 id="qr-nombre">{qrCard.name}</h3><p>{list.name} · Escanea para abrir mi tarjeta</p>
+     <img className={css.qrCode} src={'/connect/c/'+qrCard.id+'/qr?format=svg'} alt={'Código QR de '+qrCard.name} width={240} height={240}/>
+    </div>
+    <p className="sub">Esta vista usa tu marca y las fotos disponibles sin tapar el código QR. Apple Wallet y Google Wallet muestran los elementos que admite cada plataforma; si ya guardaste un pase, puede que tengas que añadirlo de nuevo.</p>
+    <Link href={route+'#marca-connect'}>Editar marca</Link>{' · '}<Link href={route}>Cerrar presentación</Link>
+   </section>}
+   {cards.length===0?<div className={css.empty}><p>Todavía no tienes tarjetas. Crea la primera abajo.</p></div>:
     <div className={css.cards}>{cards.map(card=>{
       const links=makeShareLinks(card.id,account.public_slug,card.slug), mine=totals(stats.filter(x=>x.card_id===card.id));
       const isLive=card.is_public&&list.status==='approved', role=[card.job_title,card.department].filter(Boolean).join(' · ');
@@ -120,7 +135,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
         <div className={css.btns}>
          {isLive&&<a className={css.btn+' '+css.dark+' '+css.wide} href={links.profile} target="_blank" rel="noreferrer">Ver la tarjeta</a>}
          <Link className={css.btn} href={route+'&edit='+encodeURIComponent(card.id)+'#crear'}>Editar</Link>
-         {isLive&&<><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
+         {isLive&&<><Link className={css.btn} href={route+'&qr='+encodeURIComponent(card.id)+'#qr-presentacion'}>Mostrar mi QR</Link><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
         </div>
        </div>
        {isLive&&(wallet||google)&&<div className={css.wallets}><WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/></div>}
