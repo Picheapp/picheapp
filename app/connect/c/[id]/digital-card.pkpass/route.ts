@@ -1,4 +1,4 @@
-import { cardLinks, findCard } from '@/lib/connect-server';
+import { cardLinks, findManagedWalletCard } from '@/lib/connect-server';
 import { bookingButton } from '@/lib/connect-booking';
 import { loadImage, walletBrand } from '@/lib/connect-brand-server';
 import { readProfile } from '@/lib/connect-profile-server';
@@ -10,7 +10,7 @@ const baseHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Opti
 export async function GET(_request: Request, { params }: { params: Promise<{id: string}> }) {
   const signing = walletSigning();
   if (!signing) return new Response(null, { status: 404, headers: baseHeaders });
-  const card = await findCard(await params);
+  const card = await findManagedWalletCard((await params).id).catch(() => null);
   if (!card) return new Response(null, { status: 404, headers: baseHeaders });
   try {
     const [brand, booking, p] = await Promise.all([walletBrand(card.listing_id), bookingButton(card.listing_id, cardLinks(card).profile), readProfile(card)]);

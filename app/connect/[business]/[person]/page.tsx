@@ -6,8 +6,6 @@ import { brandUrl, readBrand } from '@/lib/connect-brand-server';
 import { cleanLink, formatPhone } from '@/lib/connect-card';
 import { profileImage, readProfile } from '@/lib/connect-profile-server';
 import { cardLinks, findCard, safeEmail } from '@/lib/connect-server';
-import { googleWallet } from '@/lib/google-wallet';
-import { walletSigning } from '@/lib/digital-wallet';
 import Visit from './Visit';
 import styles from './card.module.css';
 
@@ -31,7 +29,7 @@ export default async function Profile({ params, searchParams }: Params) {
     avatar: profileImage(p.avatar_path) ?? (card.photo_url && cleanLink(card.photo_url)) ?? null, cover: profileImage(p.cover_path),
     color: brand?.color ?? '#13264b', phone: card.work_phone && formatPhone(card.work_phone), whatsapp: card.work_whatsapp && formatPhone(card.work_whatsapp), email: card.work_email && safeEmail(card.work_email),
     profile: p.data, booking: booking && { es: booking.es, en: booking.en, href: booking.schedule ? null : booking.href, schedule: booking.schedule },
-    qr: file + '/qr?format=svg', contact: file + '/contact.vcf', wallet: walletSigning() ? file + '/digital-card.pkpass' : null, google: googleWallet() ? file + '/google-wallet' : null, share: url.profile, business: '/negocio/' + encodeURIComponent(card.listing_id),
+    qr: file + '/qr?format=svg', contact: file + '/contact.vcf', wallet: null, google: null, share: url.profile, business: '/negocio/' + encodeURIComponent(card.listing_id),
   };
   return <div className={styles.page}><Visit id={card.id} /><CardView card={data} start={(await searchParams).cita === '1'} /></div>;
 }

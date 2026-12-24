@@ -3,13 +3,13 @@ import { brandUrl, readBrand } from '@/lib/connect-brand-server';
 import { palette } from '@/lib/connect-brand';
 import { formatPhone } from '@/lib/connect-card';
 import { profileImage, readProfile } from '@/lib/connect-profile-server';
-import { cardLinks, findCard, safeEmail } from '@/lib/connect-server';
+import { cardLinks, findManagedWalletCard, safeEmail } from '@/lib/connect-server';
 import { googleWallet, saveLink } from '@/lib/google-wallet';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const headers = { 'Cache-Control': 'private, no-store' }, account = googleWallet(), card = account && await findCard(await params);
+  const headers = { 'Cache-Control': 'private, no-store' }, account = googleWallet(), card = account && await findManagedWalletCard((await params).id).catch(() => null);
   if (!account || !card) return new Response(null, { status: 404, headers });
   try {
     const links = cardLinks(card), [row, booking, p] = await Promise.all([readBrand(card.listing_id), bookingButton(card.listing_id, links.profile), readProfile(card)]), brand = row?.allowed ? row : null;

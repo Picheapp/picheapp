@@ -46,6 +46,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       <div className={css.avatar} style={{ borderColor: page, background: look.end, color: look.fg }}>{card.avatar ? <img src={card.avatar} alt={card.name} /> : card.logo ? <img src={card.logo} alt={card.company} /> : <span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
       <h1>{card.name}</h1>
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
+      {!demo && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 999, padding: '5px 10px', background: 'var(--soft)', color: 'var(--muted)', fontSize: 12, fontWeight: 650 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} /><T es="Tarjeta digital" en="Digital card" /></span>}
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
     <nav className={css.quick} aria-label={locale === 'en' ? 'Contact' : 'Contacto'}>
@@ -64,8 +65,8 @@ export default function CardView({ card, demo = false, start = false }: { card: 
           : <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" className={css.link} style={l.featured ? { ...main, borderColor: 'transparent' } : undefined} onClick={e => { stop(e); track(l.id); }}>{l.label}</a>; })}
       {socials.length > 0 && <div className={css.socials}>{socials.map(l => <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" onClick={e => { stop(e); track(l.id); }}>{network(l.href)}</a>)}</div>}
       <div className={css.save}>
-        {card.contact && <a href={card.contact} onClick={e => { stop(e); track('contact'); }}><T es="Guardar contacto" en="Save contact" /></a>}
-        <WalletLink href={card.wallet} google={card.google} className={css.wallet} demo={demo} onPick={track} />
+        {card.contact && <a href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a>}
+        {demo && <WalletLink href={card.wallet} google={card.google} className={css.wallet} demo onPick={track} />}
       </div>
     </div>
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}

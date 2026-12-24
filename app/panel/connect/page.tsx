@@ -48,7 +48,7 @@ const steps:[string,string][]=[
  ['Ponle fotos y estilo','Sube la foto de portada y la de perfil, escoge el fondo y el brillo, y añade tus enlaces y videos.'],
  ['Botón de cita','En "Botón de cita" pones el texto en español e inglés y escoges calendario propio, Booking Pro o un enlace.'],
  ['Publícala y compártela','Toca "Publicar". Copia el enlace, compártelo por WhatsApp, imprime el código QR o grábalo en una tarjeta NFC.'],
- ['Guárdala en el Wallet','Desde la tarjeta, en iPhone sale "Añadir a Apple Wallet" y en Android "Agregar a la Billetera de Google".'],
+ ['Guárdala en el Wallet','Desde este panel puedes añadir tu tarjeta a Apple Wallet en iPhone o a Google Wallet en Android. Quien escanea el QR puede guardar tu contacto, no añadir tu pase.'],
  ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
 ];
 
@@ -98,7 +98,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
      <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
      <div className={css.tile}><span>Contactos guardados</span><strong>{all.contacts}</strong></div>
-     <div className={css.tile}><span>Guardadas en Wallet</span><strong>{all.wallet}</strong></div>
+     <div className={css.tile}><span>Clics en Wallet</span><strong>{all.wallet}</strong></div>
      <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
     </div>
     <Spark rows={stats}/>
