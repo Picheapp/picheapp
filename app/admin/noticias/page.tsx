@@ -65,9 +65,11 @@ function PostForm({ p }: { p?: Post }) {
         </div>
       </div>
       <div className="row gap-8">
-        <button className="btn-s" type="submit" name="publish" value="1">
-          {p?.status === 'approved' ? 'Guardar' : 'Guardar y publicar'}
-        </button>
+        {p?.kind === 'noticia' && p.status !== 'approved' ? <Link href="/admin/social-ai">Ir al Publicador de noticias →</Link> : (
+          <button className="btn-s" type="submit" name="publish" value="1">
+            {p?.status === 'approved' ? 'Guardar' : 'Guardar y publicar'}
+          </button>
+        )}
         {p?.status !== 'approved' && (
           <button className="btn-s ghost" type="submit" name="publish" value="0">
             Guardar sin publicar
@@ -101,7 +103,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
           {sp.fallaron ? ` No pudo leer: ${sp.fallaron}.` : ''}
         </Notice>
       )}
-      {sp.error && <Notice kind="err">No se pudo: {sp.error === 'titulo' ? 'falta el título.' : sp.error}</Notice>}
+      {sp.error && <Notice kind="err">No se pudo: {({ titulo: 'falta el título.', 'usar-publicador': 'Usa el Publicador de noticias y revisa las dos portadas antes de enviar.', 'falta-portada': 'Una noticia publicada no puede quedarse sin portada.', 'nota-no-disponible': 'No se pudo cargar la nota.' } as Record<string, string>)[sp.error] || sp.error}</Notice>}
 
       {!ready ? (
         <Sec last>
@@ -164,7 +166,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
                   </span>
                   {p.summary && <div className="info">{p.summary}</div>}
                   <div className="acts">
-                    {p.status !== 'approved' && <ActBtn action={postAction} fields={{ id: p.id, action: 'approve' }} label="Publicar" kind="green" />}
+                    {p.status !== 'approved' && (p.kind === 'noticia' ? <Link href="/admin/social-ai">Publicar con portadas →</Link> : <ActBtn action={postAction} fields={{ id: p.id, action: 'approve' }} label="Publicar" kind="green" />)}
                     {p.status === 'approved' && (
                       <Link href={`/noticias/${p.slug}`} className="btn-s ghost">
                         Ver

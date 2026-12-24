@@ -203,3 +203,14 @@ export async function runNewsBot(opts: { max?: number; feeds?: string[] } = {}):
   }
   return report;
 }
+
+export async function getNewsSitemapEntries(): Promise<Array<{slug: string; published_at: string}>> {
+  const client = createAdminClient();
+  if (!client) return [];
+  const { data, error } = await client.from('posts').select('slug,published_at')
+    .eq('status', 'approved').eq('kind', 'noticia').not('published_at', 'is', null)
+    .order('published_at', { ascending: false }).limit(1000);
+  if (error) throw error;
+  return (data ?? []).filter((row): row is {slug:string;published_at:string} =>
+    typeof row.slug === 'string' && !!row.slug && typeof row.published_at === 'string');
+}
