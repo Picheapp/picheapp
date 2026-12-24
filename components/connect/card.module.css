@@ -32,3 +32,23 @@
 @keyframes sweep{0%{transform:translateX(-110%)}26%,100%{transform:translateX(110%)}}@keyframes turn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.card[data-shine] .cover::after,.card[data-shine] .main::after{display:none}.card[data-shine] .avatar::before{animation:none}}
 @media(prefers-reduced-motion:reduce){.card *{transition:none!important}}
+
+/* Profile chrome adapts to the business palette; existing card shape and shine settings win. */
+.card{border:1px solid var(--line);box-shadow:0 2px 4px #0b152a0a,0 28px 64px #0b152a24}
+.cover{height:clamp(142px,37vw,184px)}
+.avatar{box-shadow:0 4px 14px #0b152a26}
+.who{padding-inline:clamp(14px,5vw,24px)}
+.role{color:var(--muted)!important}
+.contactBlock{padding:18px clamp(14px,5vw,22px) 0}
+.contactBlock .main{border:1px solid transparent;box-shadow:0 6px 14px #11182720}
+.quick{padding:14px 12px 4px;gap:8px;flex-wrap:wrap}
+.quick i,.link{background:color-mix(in srgb,var(--brand) 7%,var(--soft))}
+.quick i{border:1px solid var(--line)}
+.stack,.examples{padding-inline:clamp(14px,5vw,22px)}
+.stack:empty{display:none}
+.examples{display:grid;gap:10px;padding-bottom:22px}
+.examples>span:first-child{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.095em;font-weight:750;text-align:left}
+.examples .link{justify-content:space-between;text-align:left;font-size:15px}
+.qr{border-top:1px solid var(--line)}
+.qr img{max-width:100%;height:auto;padding:8px;border:1px solid #d5d9e0}
+@media(max-width:360px){.quick{gap:6px}.quick a,.quick button{flex-basis:64px;font-size:12px}.quick i{width:48px;height:48px}}

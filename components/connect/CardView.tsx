@@ -8,6 +8,7 @@ import BookingSheet from './BookingSheet';
 import css from './card.module.css';
 
 export type CardData = {
+  example?: boolean;
   id: string | null; name: string; role: string | null; company: string; logo: string | null; avatar: string | null; cover: string | null;
   color: string; phone: string | null; whatsapp: string | null; email: string | null; profile: ProfileData;
   booking: { es: string; en: string; href: string | null; schedule: Schedule | null } | null;
@@ -49,7 +50,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
   const quick = (key: 'phone' | 'chat' | 'mail', href: string, es: string, en: string): ReactNode => <a key={key} href={href} onClick={e => { stop(e); track(key); }}><i><Icon d={paths[key]} /></i><T es={es} en={en} /></a>;
   // El reflejo sigue el dedo o el mouse; sin tocar, pasa solo cada varios segundos.
   const light = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--x', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); };
-  return <article className={css.card} data-shape={p.shape} data-shine={p.shine || undefined} onPointerMove={p.shine ? light : undefined} style={{ background: page, color: ink, '--line': dark ? '#ffffff33' : '#d5d9e0', '--soft': dark ? '#ffffff1f' : '#f1f3f6', '--muted': dark ? '#e3e5ea' : '#4a5363' } as React.CSSProperties} aria-label={card.name}>
+  return <article className={css.card} data-shape={p.shape} data-shine={p.shine || undefined} onPointerMove={p.shine ? light : undefined} style={{ background: page, color: ink, '--line': dark ? '#ffffff33' : '#d5d9e0', '--soft': dark ? '#ffffff1f' : '#f1f3f6', '--muted': dark ? '#e3e5ea' : '#4a5363', '--brand': look.bg } as React.CSSProperties} aria-label={card.name}>
     <div className={css.cover} style={{ background: `linear-gradient(115deg, ${look.bg}, ${look.end})` }}>{card.cover ? <img src={card.cover} alt="" /> : card.logo && card.avatar && <img className={css.mark} src={card.logo} alt="" />}</div>
     <div className={css.who}>
       <div className={css.avatar} style={{ borderColor: page, background: look.end, color: look.fg }}>{card.avatar ? <img src={card.avatar} alt={card.name} /> : card.logo ? <img src={card.logo} alt={card.company} /> : <span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
@@ -57,7 +58,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
-    {card.contact && <div className={css.stack}><div className={css.save}>{card.contact && <a className={css.main} style={main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a>}</div></div>}
+    {card.contact && <div className={css.contactBlock}><a className={css.main} style={main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a></div>}
     <nav className={css.quick} aria-label={locale === 'en' ? 'Contact' : 'Contacto'}>
       {card.phone && quick('phone', 'tel:' + card.phone, 'Llamar', 'Call')}
       {card.whatsapp && quick('chat', 'https://wa.me/' + card.whatsapp.replace(/\D/g, ''), 'WhatsApp', 'WhatsApp')}
@@ -75,6 +76,12 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       {socials.length > 0 && <div className={css.socials}>{socials.map(l => <a key={l.id} href={l.href} target={demo ? undefined : '_blank'} rel="noreferrer" onClick={e => { stop(e); track(l.id); }}>{network(l.href)}</a>)}</div>}
       {demo && <div className={css.save}><WalletLink href={card.wallet} google={card.google} className={css.wallet} demo onPick={track} /></div>}
     </div>
+    {card.example && <nav className={css.examples} aria-label={locale === 'en' ? 'Explore Pichea' : 'Explora Pichea'}>
+      <span><T es="Enlaces de ejemplo" en="Example links" /></span>
+      <a className={css.link} href="/links"><T es="Redes y enlaces de Pichea" en="Pichea links and socials" /><span aria-hidden="true">↗</span></a>
+      <a className={css.link} href="/tarjeta-digital"><T es="Ver qué incluye la tarjeta digital" en="Explore digital card features" /><span aria-hidden="true">↗</span></a>
+      <a className={css.link} href="/mapa"><T es="Explorar el mapa de negocios" en="Explore the business map" /><span aria-hidden="true">↗</span></a>
+    </nav>}
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}
     <footer className={css.foot}>{card.business && <a href={card.business} onClick={stop}><T es="Ver negocio en Pichea" en="View business on Pichea" /></a>}<a href="/tarjeta-digital" onClick={stop}><T es="Hecho con Pichea" en="Made with Pichea" /></a></footer>
     {open && card.booking?.schedule && <BookingSheet cardId={demo ? null : card.id} schedule={card.booking.schedule} title={locale === 'en' ? card.booking.en : card.booking.es} color={{ background: look.bg, color: look.fg }} onClose={() => setOpen(false)} />}

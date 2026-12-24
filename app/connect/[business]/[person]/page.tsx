@@ -19,16 +19,18 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return { title, description, robots, openGraph: { title, description, url: cardLinks(card).profile, type: 'profile', ...(image ? { images: [{ url: image }] } : {}) } };
 }
 export default async function Profile({ params, searchParams }: Params) {
-  const card = await findCard(await params);
+  const identity = await params;
+  const card = await findCard(identity);
   if (!card) notFound();
   const url = cardLinks(card), file = '/connect/c/' + card.id;
   const [row, booking, p] = await Promise.all([readBrand(card.listing_id), bookingButton(card.listing_id, url.profile), readProfile(card)]), brand = row?.allowed ? row : null;
+  const example = identity.business === 'pichea-marketing-agency' && identity.person === 'equipo';
   const data: CardData = {
     id: card.id, name: card.name, role: card.job_title ?? card.department, company: card.company,
     logo: (brand && brandUrl(brand.logo_path)) || (card.company_photo && cleanLink(card.company_photo)) || null,
     avatar: profileImage(p.avatar_path) ?? (card.photo_url && cleanLink(card.photo_url)) ?? null, cover: profileImage(p.cover_path),
     color: brand?.color ?? '#13264b', phone: card.work_phone && formatPhone(card.work_phone), whatsapp: card.work_whatsapp && formatPhone(card.work_whatsapp), email: card.work_email && safeEmail(card.work_email),
-    profile: p.data, booking: booking && { es: booking.es, en: booking.en, href: booking.schedule ? null : booking.href, schedule: booking.schedule },
+    profile: p.data, example, booking: booking && { es: booking.es, en: booking.en, href: booking.schedule ? null : booking.href, schedule: booking.schedule },
     qr: file + '/qr?format=svg', contact: file + '/contact.vcf', wallet: null, google: null, share: url.profile, business: '/negocio/' + encodeURIComponent(card.listing_id),
   };
   return <div className={styles.page}><Visit id={card.id} /><CardView card={data} start={(await searchParams).cita === '1'} /></div>;
