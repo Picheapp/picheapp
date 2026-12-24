@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import ConnectLookup from '@/components/connect/ConnectLookup';
 import { DashHero, Notice, Sec } from '@/components/Dash';
 import { db, fdate, requireSys } from '@/lib/auth';
 import { connectEnabled, validCardId } from '@/lib/connect-server';
@@ -23,7 +24,7 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
 }>}) {
   if (!connectEnabled()) notFound();
   const s=await requireSys(), c=db(), sp=await searchParams;
-  const rawListing=text(sp.listing,120), q=term(sp.q), company=term(sp.negocio), id=text(sp.editar,36);
+  const rawListing=text(sp.listing,120), q=term(sp.q), id=text(sp.editar,36);
   const estado=sp.estado==='publica'||sp.estado==='borrador'?sp.estado:'';
   const page=Math.min(10000,Math.max(1,Number.parseInt(text(sp.p,7))||1)), first=(page-1)*pageSize;
   if(!c) return <Notice kind="err">No se pudo conectar al catálogo de tarjetas.</Notice>;
@@ -33,9 +34,8 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
   if(rawListing) cards.eq('listing_id',rawListing);
   if(estado) cards.eq('is_public',estado==='publica');
   if(q) cards.or('name.ilike.%'+q+'%,slug.ilike.%'+q.replaceAll(' ','-')+'%');
-  const [cardRes, businessRes, editRes]=await Promise.all([
+  const [cardRes, editRes]=await Promise.all([
     cards,
-    company ? c.from('listings').select('id,name,town').ilike('name','%'+company+'%').order('name').limit(30) : null,
     validCardId(id) ? c.from('connect_cards').select('id,listing_id,slug,name,job_title,department,work_email,work_phone,work_whatsapp,is_public').eq('id',id).maybeSingle() : null,
   ]);
   const card=editRes?.data && (!rawListing || editRes.data.listing_id===rawListing) ? editRes.data : null;
@@ -56,17 +56,7 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
   return <>
     <DashHero title="Tarjetas digitales" subtitle="PICHEA Connect · Super Admin" s={s} active="/sistema" back="/sistema/connect"/>
     {sp.ok&&<Notice>{text(sp.ok)}</Notice>}{sp.error&&<Notice kind="err">{text(sp.error)}</Notice>}
-    <Sec title="Buscar negocio">
-      <form className="panel form" action={path}>
-        <label className="field">Nombre del negocio<input name="negocio" defaultValue={company} maxLength={80} required/></label>
-        <button className="btn-s" type="submit">Buscar negocio</button>
-      </form>
-      {businessRes?.error&&<Notice kind="err">No se pudo buscar negocios.</Notice>}
-      {businessRes?.data?.map(x=><div className="panel" key={x.id}>
-        <strong>{x.name}</strong><p className="sub">{x.town}</p><Link href={url({listing:x.id})}>Ver tarjetas y membresías</Link>
-      </div>)}
-      {businessRes?.data?.length===0&&<p>No encontré negocios que coincidan.</p>}
-    </Sec>
+    <Sec title="Buscar negocio"><ConnectLookup view="cards"/></Sec>
     {listing&&<Sec title={listing.name}>
       <div className="panel form">
         <p><strong>Connect:</strong> {validAccess ? 'Activo' : account?.enabled ? 'Requiere verificar el dueño' : 'Sin acceso activo'}
