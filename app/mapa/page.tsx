@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import { db, featureOn } from '@/lib/auth';
 import { events as editorialEvents } from '@/app/cartelera/events';
 import { agendaCategory, eventPins } from './event-pins';
@@ -51,6 +52,8 @@ export default async function Mapa({ searchParams }: { searchParams: Promise<{ c
     <>
       <TopBar title="Mapa" back="/" />
       <section className="section" style={{ paddingBottom: 28 }}>
+        <details style={{marginBottom:10}}><summary style={{padding:'12px 0',cursor:'pointer'}}>Cómo buscar en el mapa</summary>
+        <NextStep title="Explora una zona" hint="Elige una categoría, mueve el mapa y toca «Buscar en esta zona». Para ver lugares cercanos, toca «Cerca de mí» y permite el acceso a tu ubicación." actions={[["Ver directorio","/explorar"]]} /></details>
         <MapView pins={pins} cats={cats} initialCategory={params.categoria === 'alquileres' && cats.some(c => c.slug === 'alquileres') ? 'alquileres' : ''} />
         <p className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''} en el mapa. Los eventos se ubican por pueblo; consulta el recinto en la ficha.</p>
       </section>

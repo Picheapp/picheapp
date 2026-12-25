@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import { businessTrialAccess } from '@/lib/business-trial';
 import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import PanelShortcuts from '@/components/PanelShortcuts';
@@ -173,6 +174,15 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               Ver todas las estadísticas
             </Link>
           </Sec>
+          {listings.length>0 && <NextStep title={pending.length?'Reservas por confirmar · '+pending.length:noReply?'Reseñas por responder · '+noReply:'Gestiona tu negocio'}
+ hint={pending.length?'Revisa la fecha y la disponibilidad antes de confirmar.':noReply?'Contesta las reseñas pendientes desde tu panel.':'Abre tus herramientas diarias o revisa qué falta en cada perfil.'}
+ actions={[
+   ...(pending.length ? [['Confirmar reservas','/panel?tab=reservas'] as [string,string]]:[]),
+   ...(noReply ? [['Responder reseñas','/panel?tab=resenas'] as [string,string]]:[]),
+   ['Agenda','/panel/agenda'],
+   ...dashboardTabs.filter(x=>['facturas','connect'].includes(x.key)&&x.href).map(x=>[x.key==='connect'?'Digital Card':x.label,x.href!] as [string,string]),
+   ['Completar perfiles','#completar-perfiles']
+ ]}/>}
           <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
           {listings.length > 0 && <>
             <BusinessHint kind="map" title="Mira cómo van tus fichas por zona" href="/panel/estadisticas">Toca una región para ver sus visitas y contactos.</BusinessHint>
@@ -214,7 +224,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 </div>
               </Sec>
               <BusinessHint kind="store" title="Pon tu ficha al día" href="/panel/pagina">Empieza por los horarios, el contacto y una foto clara.</BusinessHint>
-              <Sec title="Tu perfil" last>
+              <div id="completar-perfiles" style={{scrollMarginTop:100}}/><Sec title="Tu perfil" last>
                 <div className="list">
                   {listings.map((l) => {
                     const cp = completeness(l, { products: prodCounts[l.id] || 0 });
@@ -234,7 +244,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                           <>
                             <span className="m">Te falta:</span>
                             <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
-                              {missing.slice(0, 5).map((x) => (
+                              {missing.map((x) => (
                                 <Link key={x.key} href={x.href} className="btn-s ghost">
                                   + {x.label}
                                 </Link>

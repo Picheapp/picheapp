@@ -315,6 +315,7 @@ export default async function BusinessPage({
         )}
         <nav className={`${styles.sectionNav} ${profile.nav}`} aria-label="Secciones del negocio">
           <a href="#informacion">Información</a>
+          {!l.claimed && <a href={'/reclamar/'+l.id}>Reclamar negocio</a>}
           {hasHours && <a href="#horario">Horario</a>}
           {map && <a href="#ubicacion">Mapa</a>}
           {products.length > 0 && <a href="#tienda">Productos</a>}
@@ -678,7 +679,7 @@ export default async function BusinessPage({
         {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
         {acceptsBookings || whatsapp || phone || l.owner_id ? (
           <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={pro ? proHref : acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
-            {acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+            {pro ? 'Solicitar servicio' : acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
           </a>
         ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
       </div>}

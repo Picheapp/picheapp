@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import { publicUrl, siteSections } from '@/lib/public-sections';
 import Link from 'next/link';
 import TopBar from '@/components/TopBar';
@@ -34,7 +35,7 @@ export default async function Ofertas() {
   return (
     <>
       <TopBar title="Ofertas" />
-      <Sec title="Mis pases">
+      <div id="mis-pases" style={{scrollMarginTop:100}}/><Sec title="Mis pases">
         <p className="sub">Aquí encuentras el QR de tus cupones guardados y ofertas compradas.</p>
         {!se ? <Link href="/entrar?next=%2Fofertas" className="pill-btn">Inicia sesión para ver tus pases</Link> : null}
         {se && !mine.length && !freePasses.length && <p className="sub">Todavía no tienes pases guardados.</p>}
@@ -56,12 +57,12 @@ export default async function Ofertas() {
           })}
         </div>
       </Sec>
-      {free.length > 0 && <Sec title="Cupones gratis">
+      {free.length > 0 && <Sec title="Cupones gratis"><div id="cupones-gratis" style={{scrollMarginTop:150}}/>
         <p className="sub">Guardar el cupón no cuesta nada. El descuento aplica a la compra en el negocio, según sus condiciones.</p>
         <div className="list">{free.map(o => <BrowseActionCard key={o.id} kind="offer" href={'/negocio/' + o.listing_id + '#ofertas'} title={o.title || o.percent + '% de descuento'} photo={o.listings?.photo_url} town={[o.listings?.name, o.listings?.town].filter(Boolean).join(' · ')} price="Cupón gratis" status={[o.percent + '% de descuento', o.expires && 'Hasta el ' + prOfferDeadline(o.expires)].filter(Boolean).join(' · ')} action="Ver y guardar cupón" />)}</div>
       </Sec>}
       <Sec title="Ofertas para comprar" last>
-        {!deals.length ? <Empty cta={{ href: '/panel/ofertas', label: 'Publicar una oferta' }}>No hay ofertas pagadas disponibles ahora mismo.</Empty> : <div className="list">
+        {!deals.length ? <NextStep title="No hay ofertas de pago por ahora" hint={free.length?'Puedes guardar los cupones gratis de arriba y ver el QR en Mis pases.':'Explora negocios cerca de ti o vuelve más tarde para ver las nuevas ofertas.'} actions={[[free.length?'Cupones gratis':'Ver mapa',free.length?'#cupones-gratis':'/mapa'],['Explorar','/explorar'],['Publicar oferta','/panel/ofertas']]} /> : <div className="list">
           {deals.map(d => {
             const booking = dealBookingRequirement(d.terms);
             const pct = savePct(d);

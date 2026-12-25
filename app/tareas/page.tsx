@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { Chip, Empty, Sec } from '@/components/Dash';
@@ -76,6 +77,7 @@ export default async function Tareas({ searchParams }: { searchParams: Promise<{
           ))}
         </div>
       </Sec>
+      <Sec><NextStep title="Compara cotizaciones" hint="Pide el desglose de materiales, mano de obra y fecha disponible." actions={[["Mis solicitudes","/perfil?tab=tareas"]]} steps={['Describe el trabajo y el pueblo. Evita publicar tu dirección exacta.','Revisa las propuestas y aclara qué incluye cada precio.','Acuerda la fecha y el total con el profesional.']} /></Sec>
       <Sec title="Trabajos abiertos" right={<span className="sub">¿Eres profesional? Cotiza</span>} last>
         {items.length === 0 ? (
           <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>No hay trabajos abiertos en esta categoría.</Empty>

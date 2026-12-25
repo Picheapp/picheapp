@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import { businessTrialAccess } from '@/lib/business-trial';
 import Link from 'next/link';
 import { ActBtn, Chip, DTabs, Empty, Kpis, Sec } from '@/components/Dash';
@@ -104,7 +105,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
         ]}
       />
       {tab === 'nueva' && (
-        <Sec title="Nueva campaña" last>
+        <Sec title="Nueva campaña" last><NextStep title="Planifica tu anuncio" hint="Escoge la ubicación, revisa las fechas y comprueba el precio antes de enviar." actions={ads.length?[['Mis campañas','/panel/anuncios?tab=campanas']]:[]} steps={['Usa una foto clara con el producto en el centro.','Explica la oferta en una línea y comprueba el destino.','Revisa el estado de la campaña desde tu panel.']} />
           {canTryAds && <p className="sub"><Link className="btn-s ghost" href="/constructor-anuncios">Probar calendario y vistas de anuncios</Link> Sin reservar ni pagar.</p>}
           <AdBuilder listings={listings.map((l) => ({ id: l.id, name: l.name, photo: photos[l.id] || null }))} prices={prices} off={offNow} stripe={hasStripe()} action={createCampaign} />
         </Sec>

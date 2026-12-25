@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { T,Tx,LanguageToggle } from '@/components/I18n';
@@ -113,8 +114,11 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       unreadMsgs = count || 0;
     }
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'}).format(new Date());
   const upcoming = bookings.filter((b) => b.date >= today && b.status !== 'cancelled');
+  const nowPR = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'America/Puerto_Rico'}).format(new Date());
+  const nextVisit = upcoming.filter(b=>b.date>today||!b.time||b.time.slice(0,5)>=nowPR)
+    .sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
   const unread = notifs.filter((n) => !n.read).length;
   const profileTabs = [
     { key: 'resumen', label: 'Resumen' },
@@ -188,6 +192,8 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             </div>
           </Sec>
         )}
+        {tab==='resumen' && <NextStep title="Mi día" hint={nextVisit ? (nextVisit.listings?.name||'Reserva')+' · '+fdate(nextVisit.date,{weekday:'long',day:'numeric',month:'long'})+(nextVisit.time?' · '+fmtSlot(nextVisit.time):'')+' · Revisa el estado en Reservas.' : 'Aquí encontrarás tus reservas, boletos y cupones para tu próxima salida.'}
+          actions={[[nextVisit?'Mis reservas':'Explorar',nextVisit?'/perfil?tab=reservas':'/explorar'],['Boletos','/perfil?tab=boletos'],['Mis pases','/ofertas#mis-pases'],['Puntos','/recompensas'],['Calendario','/perfil/calendario']]} />}
         <ProfileShortcuts tabs={profileTabs} tab={tab} />
 
         {tab === 'resumen' && (

@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { ADMIN_CSV_LINK, ADMIN_TOOL_LINKS } from './admin-tool-links';
 import Link from 'next/link';
@@ -85,6 +86,10 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         desktopOnly
       />
 
+      {tab === 'resumen' && <NextStep title="Calidad del directorio" hint="Revisa fichas publicadas y corrige datos incompletos antes de destacarlas." actions={[
+          ['Sin portada','/admin?tab=negocios&status=noPhoto'],['Sin teléfono','/admin?tab=negocios&status=noPhone'],['Sin reclamar','/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
+          ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED==='1' ? [['Solicitudes de tarjetas','/sistema/connect#solicitudes'] as [string,string]]:[])
+        ]}/>}
       {tab === 'resumen' && <AdminOverview metrics={metrics} entries={reviewQueue} queueComplete={queueComplete} />}
       {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
       {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Puedes volver a publicarla desde Por aprobar.</Notice>}
@@ -112,6 +117,9 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
   let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,gallery,plan,plan_until,views');
   if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
   if (['pending', 'approved', 'rejected'].includes(status || '')) query = query.eq('status', status as string);
+  if(status==='noPhoto') query=query.eq('status','approved').or('photo_url.is.null,photo_url.eq.""');
+  if(status==='noPhone') query=query.eq('status','approved').or('phone.is.null,phone.eq.""');
+  if(status==='unclaimed') query=query.eq('status','approved').or('claimed.is.null,claimed.eq.false');
   if (status === 'featured') query = query.eq('featured', true);
   if (status === 'unverified') query = query.eq('verified', false);
   const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
@@ -133,6 +141,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         <nav className="admin-business-filters" aria-label="Filtrar negocios">
           {[
             { key: 'all', label: 'Todos' },
+            { key:'noPhoto',label:'Sin portada' },{ key:'noPhone',label:'Sin teléfono' },{ key:'unclaimed',label:'Sin reclamar' },
             { key: 'pending', label: 'Por aprobar' },
             { key: 'approved', label: 'Publicados' },
             { key: 'unverified', label: 'Sin verificar' },
@@ -146,7 +155,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         </div>
         <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
       </Sec>
-      <Sec title={status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
+      <Sec title={status==='noPhoto'?'Publicados sin portada':status==='noPhone'?'Publicados sin teléfono':status==='unclaimed'?'Publicados sin reclamar':status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
         {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <DashboardBusinessGrid>{all.map((l) => <AdminBusinessCard key={l.id} l={l} />)}</DashboardBusinessGrid>}
       </Sec>
     </>

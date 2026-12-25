@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import { requireSession, db } from '@/lib/auth';
 import { manageableIds } from '@/lib/team';
@@ -23,6 +24,7 @@ export default async function Page() {
         <h1>Booking Pro</h1>
         <p>Agenda, equipo y cobros</p>
       </header>
+      <NextStep title="Prepara tu agenda" hint="Abre el negocio que quieres gestionar." steps={['Añade los servicios con precio y duración.','Asigna el equipo y revisa los horarios disponibles.','Activa las reservas y comprueba la disponibilidad en tu ficha pública.']} />
       <h2>Mis negocios</h2>
       {shops.map((l) => (
         <article key={l.id}>

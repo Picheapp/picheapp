@@ -16,7 +16,7 @@ export const metadata = { title: 'Eventos en Puerto Rico — Pichea', descriptio
 
 type E = { id: string; title: string; venue: string; town: string; starts_at: string; price: number; photo_url: string | null };
 
-export default async function Eventos() {
+export default async function Eventos({searchParams}:{searchParams:Promise<{dia?:string;pueblo?:string}>}) {
   if (!(await featureOn('feature_events'))) return <Off name="Eventos" />;
   const c = db();
   let items: E[] = [];
@@ -30,7 +30,14 @@ export default async function Eventos() {
       .limit(100);
     items = (data as E[]) || [];
   }
-  const rows = sortUpcomingEvents(items, editorialEvents);
+  const catalog = sortUpcomingEvents(items, editorialEvents);
+  const filters=await searchParams;
+  const towns=Array.from(new Set(catalog.map(x=>x.event.town).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es'));
+  const town=towns.find(x=>x===filters.pueblo)||'';
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'}).format(new Date());
+  const day=typeof filters.dia==='string' && /^\d{4}-\d{2}-\d{2}$/.test(filters.dia) && filters.dia>=today ? filters.dia : '';
+  const start=Date.parse(day+'T00:00:00-04:00');
+  const rows=catalog.filter(r=>(!town||r.event.town===town)&&(!day||(r.date<start+86400000&&(r.kind==='editorial'?Date.parse(r.event.endsAt)>start:r.date>=start))));
   return (
     <>
       <header className="hero">
@@ -44,7 +51,13 @@ export default async function Eventos() {
       </header>
       <Sec last>
         <p><Link href={guidePaths.weekend}><T es="Ver la agenda de este fin de semana" en="See this weekend’s event guide" /></Link></p>
-        {rows.length === 0 ? (
+        <form action="/eventos" className="row" style={{gap:10,flexWrap:'wrap',alignItems:'end',marginBlock:16}}>
+          <label className="field">Pueblo<select name="pueblo" defaultValue={town}><option value="">Todo Puerto Rico</option>{towns.map(t=><option key={t}>{t}</option>)}</select></label>
+          <label className="field">Fecha<input type="date" name="dia" min={today} defaultValue={day}/></label>
+          <button type="submit" className="btn-s" style={{minHeight:44}}>Filtrar</button>
+          {(day||town)&&<Link className="btn-s ghost" href="/eventos">Quitar filtros</Link>}
+        </form>
+        {!rows.length && (day||town) ? <Empty cta={{href:'/eventos',label:'Ver todos los eventos'}}>No encontramos eventos con estos filtros.</Empty> : rows.length === 0 ? (
           <Empty cta={{ href: '/panel/evento', label: 'Publicar un evento' }}>Pronto verás los eventos aquí. ¿Organizas uno? Publícalo gratis.</Empty>
         ) : (
           <div className="list events-mixed">

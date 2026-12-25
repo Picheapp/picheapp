@@ -79,6 +79,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
   qrCard?readProfile(qrCard):null,
  ]):[null,null,null,null];
  const appointments=(apptRes?.data??[]) as Appointment[], stats=(statRes?.data??[]) as Stat[];
+ const toConfirm=appointments.filter(a=>a.status!=='confirmed' && Date.parse(a.starts_at)>=Date.now()).length;
  const mark=brand?.allowed?brand:null, color=mark?.color??'#13264b';
  const qrPalette=palette(color,mark?.logo_bg), qrLogo=mark?brandUrl(mark.logo_path):null;
  const qrAvatar=profileImage(qrProfile?.avatar_path??null)??qrCard?.photo_url, qrCover=profileImage(qrProfile?.cover_path??null);
@@ -100,7 +101,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <a className={css.action} href="#contactos-connect"><i aria-hidden="true">✉</i><span>Contactos<b>Mensajes recibidos</b></span></a>
     <a className={css.action} href="#marca-connect"><i aria-hidden="true">◈</i><span>Marca<b>Logo, colores y fotos</b></span></a>
     <Link className={css.action} href="/panel/agenda"><i aria-hidden="true">📅</i><span>Booking Pro<b>Citas y servicios</b></span></Link>
-    {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{appointments.length} por atender</b></span></a>}
+    {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{toConfirm} por confirmar</b></span></a>}
     <a className={css.action} href="#boton-cita"><i aria-hidden="true">🗓</i><span>Botón de cita<b>{button?'Encendido':'Apagado'}</b></span></a>
    </div>
    <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
@@ -155,7 +156,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <ol>{steps.map(([t,d])=><li key={t}><strong>{t}</strong>{d}</li>)}</ol>
    </details>
    {appointments.length>0&&<Sec title="Citas pedidas"><div id="citas" className="form">{appointments.map(a=><article key={a.id} className="panel form">
-     <div><strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
+     <div><span className={css.badge}>{a.status==='confirmed'?'Confirmada':Date.parse(a.starts_at)<Date.now()?'Hora pasada':'Por confirmar'}</span> <strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
      <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>
      {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
     </article>)}</div></Sec>}
