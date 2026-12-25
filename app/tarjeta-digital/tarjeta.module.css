@@ -102,3 +102,16 @@
 .join{background:linear-gradient(130deg,#dff5ff 2%,#eae5ff 60%,#ffe7f0)}
 .mobileBar{background:#fff}.mobileBar>a:first-child{color:#3a288f}
 @media(forced-colors:active){.copy h1 span{color:CanvasText;background:none}}
+
+.quickLead{margin-top:19px;background:#fff;border:1px solid #cdd8f6;border-top:4px solid #6544da;border-radius:19px;padding:14px 15px;max-width:540px}
+.quickLead h2{font-size:23px}
+.quickLead>p{margin-top:5px;color:#455574;font-size:14px}
+.quickLead .form{padding:0;border:0;background:transparent;border-radius:0;margin-top:11px;gap:9px}
+.quickLead .form input,.quickLead .form select{min-height:44px}
+.quickLead .form .primary{min-height:46px}
+.leadDetails{border:1px solid #d8e0f6;border-radius:10px;background:#f6f8ff}
+.leadDetails summary{padding:10px 9px;cursor:pointer;color:#26389e;font-weight:700;font-size:13px;min-height:42px}
+.leadOptional{padding:1px 9px 10px;display:grid;gap:8px}
+.demoLink{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:750;text-underline-offset:3px}
+.join .inbox{margin-top:0}.join .inbox .actions{margin-top:0}
+@media(min-width:550px){.quickLead .form{grid-template-columns:repeat(2,minmax(0,1fr))}.quickLead .form label:has(input[name="phone"]),.quickLead .form>.leadDetails,.quickLead .form>.primary,.quickLead .form>p{grid-column:1/-1}}
