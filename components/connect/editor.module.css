@@ -27,7 +27,7 @@
 .shortcuts{border:1px solid #dce1eb;border-radius:16px;background:#f7f9fe;color:#17233a;padding:12px;min-width:0}
 .shortcuts p{font-weight:780;margin:0 0 5px;font-size:14px}
 .shortcuts>div{display:flex;flex-wrap:wrap;gap:4px 6px}
-.shortcuts a,.controls>section[data-tone]{--tint:#f1f4fb;--edge:#c7d4ec;--ink:#243955}
+.shortcuts button,.controls>section[data-tone]{--tint:#f1f4fb;--edge:#c7d4ec;--ink:#243955}
 .shortcuts [data-tone=ink],.controls>section[data-tone=ink]{--tint:#eff1f5;--edge:#bdc7d5;--ink:#121823}
 .shortcuts [data-tone=violet],.controls>section[data-tone=violet]{--tint:#f4efff;--edge:#d9c8fa;--ink:#4c2577}
 .shortcuts [data-tone=blue],.controls>section[data-tone=blue]{--tint:#edf4ff;--edge:#c9def9;--ink:#19467d}
@@ -36,12 +36,18 @@
 .shortcuts [data-tone=teal],.controls>section[data-tone=teal]{--tint:#eaf7f7;--edge:#badee1;--ink:#12575e}
 .shortcuts [data-tone=iris],.controls>section[data-tone=iris]{--tint:#eff0ff;--edge:#cfd3fa;--ink:#353d82}
 .shortcuts [data-tone=navy],.controls>section[data-tone=navy]{--tint:#edf1fa;--edge:#c6d4ec;--ink:#25395d}
-.shortcuts a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:1px solid var(--edge);color:var(--ink);background:var(--tint);border-radius:999px;font-size:13px;font-weight:730;text-decoration:none}
-.shortcuts a:hover{text-decoration:underline}
+.shortcuts button{font:inherit;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:1px solid var(--edge);color:var(--ink);background:var(--tint);border-radius:999px;font-size:13px;font-weight:730;text-decoration:none}
+.shortcuts button:hover{text-decoration:underline}
+.shortcuts button[aria-current=step]{background:var(--ink);border-color:var(--ink);color:#fff}
 .controls>section[data-tone]{border:1px solid var(--edge);background:var(--tint);color:#182335;padding:14px;border-radius:16px;scroll-margin-top:108px;gap:12px}
 .controls>section[data-tone] h3{color:var(--ink);font-size:18px}
 .controls>section[data-tone=ink] h3{background:#171a24;color:#fff;border-radius:8px;padding:8px 11px}
-.controls>section[data-tone]:target,.controls>section[data-tone]:focus-visible,.shortcuts a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.controls>section[data-tone]:target,.controls>section[data-tone]:focus-visible,.shortcuts button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .controls>section[data-tone] .links li{background:#fff}
 .controls>section[data-tone] input[type=checkbox],.controls>section[data-tone] input[type=radio]{accent-color:var(--ink)}
 @media(max-width:559px){.controls>section[data-tone]{padding:12px}.pic{gap:10px}.wide{width:92px;height:52px}}
+.controls>section[hidden]{display:none}
+.shortcuts{scroll-margin-top:108px}
+.partNav{display:flex;flex-wrap:wrap;gap:10px}
+.partNav button{min-height:44px;padding:0 16px;border:1px solid #8a93a0;border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.partNav button:last-child{margin-left:auto}

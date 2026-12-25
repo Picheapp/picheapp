@@ -53,7 +53,7 @@ export async function saveConnectBrand(f:FormData) {
   guard();
   const s=await requireSession(ownerPage);
   const c=db(), listing=value(f,'listing_id',120), color=cleanColor(value(f,'color',7)), mode=value(f,'strip_mode',5);
-  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&'+kind+'='+encodeURIComponent(msg));
+  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&paso=marca&'+kind+'='+encodeURIComponent(msg));
   if(!c||!listing||!color||!['logo','photo'].includes(mode)) return page('error','Escoge un color y una franja.');
   // El permiso se revisa antes de subir archivos y otra vez al guardar, dentro de la base de datos.
   const own=await c.from('listings').select('id').eq('id',listing).eq('owner_id',s.user.id).maybeSingle();
@@ -73,7 +73,7 @@ export async function saveConnectBooking(f:FormData) {
   guard();
   const s=await requireSession(ownerPage);
   const c=db(), listing=value(f,'listing_id',120), es=value(f,'label_es',30), en=value(f,'label_en',30)||es, link=value(f,'href',1024), href=link?cleanLink(link):null, mode=value(f,'mode',10);
-  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&'+kind+'='+encodeURIComponent(msg));
+  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&paso=cita&'+kind+'='+encodeURIComponent(msg));
   const days=[...new Set(f.getAll('days').map(Number))].filter(d=>Number.isInteger(d)&&d>=0&&d<=6).sort();
   const [start_min,end_min,slot_min]=['start_min','end_min','slot_min'].map(k=>Number(value(f,k,5)));
   if(!c||!listing||!es) return page('error','Escribe el texto del botón.');
@@ -92,7 +92,7 @@ export async function saveConnectPage(f:FormData) {
   guard();
   const s=await requireSession(ownerPage);
   const c=db(), listing=value(f,'listing_id',120), id=value(f,'id',36);
-  const page=(kind:'ok'|'error',msg:string,edit='')=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+(edit?'&edit='+edit:'')+'&'+kind+'='+encodeURIComponent(msg));
+  const page=(kind:'ok'|'error',msg:string,edit='')=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+(edit?'&edit='+edit:'')+'&paso=tarjeta&'+kind+'='+encodeURIComponent(msg));
   let raw:unknown; try { raw=JSON.parse(value(f,'profile',40000)||'{}'); } catch { return page('error','No se pudo leer la tarjeta. Intenta otra vez.',id); }
   const data=cleanProfile(raw);
   // Los primeros enlaces también van en la tarjeta base, que es la que usa Apple Wallet.
@@ -127,7 +127,7 @@ export async function saveConnectPage(f:FormData) {
 export async function setAppointment(f:FormData) {
   guard();
   const s=await requireSession(ownerPage), c=db(), id=value(f,'id',36), status=value(f,'status',10), listing=value(f,'listing_id',120);
-  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&'+kind+'='+encodeURIComponent(msg)+'#citas');
+  const page=(kind:'ok'|'error',msg:string)=>redirect(ownerPage+'?listing='+encodeURIComponent(listing)+'&paso=booking&'+kind+'='+encodeURIComponent(msg));
   if(!c||!validCardId(id)) return page('error','No encontramos esa cita.');
   const r=await c.rpc('connect_set_appointment',{p_id:id,p_actor:s.user.id,p_status:status});
   if(r.error||r.data!==true) return page('error','No se pudo cambiar la cita.');

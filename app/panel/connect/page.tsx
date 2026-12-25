@@ -15,6 +15,7 @@ import CardEditor from '@/components/connect/CardEditor';
 import BookingFields from '@/components/connect/BookingFields';
 import { profileImage, readProfile } from '@/lib/connect-profile-server';
 import { emptyProfile } from '@/lib/connect-profile';
+import Steps from '@/components/connect/Steps';
 import CardShare from '@/components/connect/CardShare';
 import css from '@/components/connect/panel.module.css';
 import { googleWallet } from '@/lib/google-wallet';
@@ -46,12 +47,12 @@ function Spark({rows}:{rows:Stat[]}){
 }
 const steps:[string,string][]=[
  ['Escoge tu negocio','Arriba salen tus negocios. El que dice "Connect" ya tiene tarjetas; toca otro para cambiar.'],
- ['Crea la tarjeta','Toca "Nueva tarjeta" y pon tu nombre, puesto, teléfono, WhatsApp y email de trabajo.'],
+ ['Crea la tarjeta','En el paso "Tarjeta", toca "Nueva tarjeta" y pon tu nombre, puesto, teléfono, WhatsApp y email de trabajo.'],
  ['Ponle fotos y estilo','Sube la foto de portada y la de perfil, escoge el fondo y el brillo, y añade tus enlaces y videos.'],
  ['Botón de cita','En "Botón de cita" pones el texto en español e inglés y escoges calendario propio, Booking Pro o un enlace.'],
  ['Publícala y compártela','Toca "Publicar". Copia el enlace, compártelo por WhatsApp, imprime el código QR o grábalo en una tarjeta NFC.'],
  ['Guárdala en el Wallet','Desde este panel puedes añadir tu tarjeta a Apple Wallet en iPhone o a Google Wallet en Android. Quien escanea el QR puede guardar tu contacto, no añadir tu pase.'],
- ['Mira tus números','Aquí ves visitas, escaneos del QR, toques en guardar contacto, Wallet y toques de los últimos 30 días.'],
+ ['Mira tus números','En "Tus números" ves visitas, escaneos del QR, toques en guardar contacto, Wallet y toques de los últimos 30 días.'],
 ];
 
 export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;copy?:string;ok?:string;error?:string}>}){
@@ -95,40 +96,8 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
   <div className={css.wrap}>
   {owned.length>1&&<nav className={css.top} aria-label="Tus negocios"><h2>Negocio</h2>{owned.map(x=><Link key={x.id} className={css.chip} href={'/panel/connect?listing='+encodeURIComponent(x.id)} aria-current={x.id===list?.id?'page':undefined}>{x.name}{withConnect.has(x.id)&&<small>Connect</small>}</Link>)}</nav>}
   {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>{list?.name??'Tu negocio'} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu ficha sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
-   <>
-   <div className={css.actions}>
-    <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
-    {shown&&<Link className={css.action} href={route+'&qr='+encodeURIComponent(shown.id)+'#qr-presentacion'}><span>Mostrar QR<b>{shown.name}</b></span></Link>}
-    <a className={css.action} href="#numeros-connect"><span>Estadísticas<b>Últimos 30 días</b></span></a>
-    {shown&&<a className={css.action} href={makeShareLinks(shown.id,account.public_slug,shown.slug).profile} target="_blank" rel="noreferrer"><i aria-hidden="true">👁</i><span>Ver mi tarjeta<b>Como la ven tus clientes</b></span></a>}
-    <a className={css.action} href="#contactos-connect"><i aria-hidden="true">✉</i><span>Contactos<b>Mensajes recibidos</b></span></a>
-    <a className={css.action} href="#marca-connect"><i aria-hidden="true">◈</i><span>Marca<b>Logo, colores y fotos</b></span></a>
-    <Link className={css.action} href="/panel/agenda"><i aria-hidden="true">📅</i><span>Booking Pro<b>Citas y servicios</b></span></Link>
-    {appointments.length>0&&<a className={css.action} href="#citas"><i aria-hidden="true">🔔</i><span>Citas pedidas<b>{toConfirm} por confirmar</b></span></a>}
-    <a className={css.action} href="#boton-cita"><i aria-hidden="true">🗓</i><span>Botón de cita<b>{button?'Encendido':'Apagado'}</b></span></a>
-   </div>
-   <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
-    <div id="numeros-connect" className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
-    {!statRes?.error&&<div className={css.tiles}>
-     <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
-     <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
-     <div className={css.tile}><span>Toques en guardar contacto</span><strong>{all.contacts}</strong></div>
-     <div className={css.tile}><span>Clics en Wallet</span><strong>{all.wallet}</strong></div>
-     <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
-    </div>}
-    {statRes?.error?<p role="alert">No se pudieron cargar todas las estadísticas. Inténtalo de nuevo.</p>:<>
-    <Spark rows={stats}/>
-    <details className={css.guide}><summary>Ver actividad por acción</summary>
-      {([['qr','Código QR'],['nfc','NFC'],['chat','WhatsApp'],['mail','Email'],['phone','Llamadas'],['booking','Citas'],['share','Compartir'],['apple','Apple Wallet'],['google','Google Wallet']]).map(([id,label])=>{
-        const hits=stats.filter(s=>s.item===id).reduce((sum,s)=>sum+s.hits,0);
-        return <div key={id} style={{display:'grid',gridTemplateColumns:'minmax(90px,1fr) 1fr auto',alignItems:'center',gap:10,paddingBlock:5}}>
-          <span>{label}</span><meter aria-label={label} style={{width:'100%'}} min={0} max={Math.max(1,all.taps+all.scans+all.wallet)} value={hits}/><b>{hits}</b>
-        </div>
-      })}
-      <p>Estos números cuentan toques en los botones. La confirmación de una cita o el guardado de un contacto ocurre después.</p>
-    </details></>}
-   </section>
-   <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>
+   <Steps key={list.id} label="Pasos de tu tarjeta digital" steps={[
+    {key:'tarjeta',label:'Tarjeta',icon:'idcard',hint:live+' de '+account.max_active_cards+' activas',pager:!showEditor,content:<>
     {qrCard&&<section id="qr-presentacion" className={css.qrPresentation} aria-labelledby="qr-nombre">
     <div className={css.qrDisplay} style={{background:qrPalette.bg,color:qrPalette.fg}}>
      {qrCover&&<img className={css.qrCover} src={qrCover} alt="" />}
@@ -137,9 +106,20 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <img className={css.qrCode} src={'/connect/c/'+qrCard.id+'/qr?format=svg'} alt={'Código QR de '+qrCard.name} width={240} height={240}/>
     </div>
     <p className="sub">Esta vista usa tu marca y las fotos disponibles sin tapar el código QR. Apple Wallet y Google Wallet muestran los elementos que admite cada plataforma; si ya guardaste un pase, puede que tengas que añadirlo de nuevo.</p>
-    <Link href={route+'#marca-connect'}>Editar marca</Link>{' · '}<Link href={route}>Cerrar presentación</Link>
+    <Link href={route+'&paso=marca'}>Editar marca</Link>{' · '}<Link href={route}>Cerrar presentación</Link>
    </section>}
-   {cards.length===0?<div className={css.empty}><p>Todavía no tienes tarjetas. Crea la primera abajo.</p></div>:
+   {showEditor?<Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
+    {cards.length>0&&<p><Link href={route+'&paso=tarjeta'}>Volver a tus tarjetas</Link></p>}
+    {template&&<p>Copiamos el estilo y los enlaces de {template.name}. Revisa los enlaces y añade los datos de la nueva persona antes de publicar.</p>}
+    <CardEditor key={template?.id??edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
+     address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
+     fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
+     card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:template?null:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:template?null:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
+      profile:template&&profile?{...emptyProfile,background:profile.data.background,shape:profile.data.shape,shine:profile.data.shine,buttonColor:profile.data.buttonColor,links:profile.data.links}:profile?.data??emptyProfile,gallery:template?undefined:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
+    
+   </Sec>:
+   <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>
+   <Link className={css.action+' '+css.hot} href={route+'&new=1&paso=tarjeta'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
     <div className={css.cards}>{cards.map(card=>{
       const links=makeShareLinks(card.id,account.public_slug,card.slug), mine=totals(stats.filter(x=>x.card_id===card.id));
       const isLive=card.is_public&&list.status==='approved', role=[card.job_title,card.department].filter(Boolean).join(' · ');
@@ -153,53 +133,46 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
         {isLive&&<div className={css.qr}><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={104} height={104}/></div>}
         <div className={css.btns}>
          {isLive&&<a className={css.btn+' '+css.dark+' '+css.wide} href={links.profile} target="_blank" rel="noreferrer">Ver la tarjeta</a>}
-         <Link className={css.btn} href={route+'&edit='+encodeURIComponent(card.id)+'#crear'}>Editar</Link>
-        <Link className={css.btn} href={route+'&new=1&copy='+encodeURIComponent(card.id)+'#crear'}>Copiar diseño y enlaces</Link>
-         {isLive&&<><Link className={css.btn} href={route+'&qr='+encodeURIComponent(card.id)+'#qr-presentacion'}>Mostrar mi QR</Link><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
+         <Link className={css.btn} href={route+'&edit='+encodeURIComponent(card.id)+'&paso=tarjeta'}>Editar</Link>
+        <Link className={css.btn} href={route+'&new=1&copy='+encodeURIComponent(card.id)+'&paso=tarjeta'}>Copiar diseño y enlaces</Link>
+         {isLive&&<><Link className={css.btn} href={route+'&qr='+encodeURIComponent(card.id)+'&paso=tarjeta#qr-presentacion'}>Mostrar mi QR</Link><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
         </div>
        </div>
        {isLive&&!wallet&&!google&&<p>Wallet no está disponible ahora. Puedes mostrar el QR o compartir tu enlace.</p>}
         {isLive&&(wallet||google)&&<div className={css.wallets}><WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/></div>}
        <div className={css.foot}><form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className={css.btn+(card.is_public?'':' '+css.dark)} type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form></div>
       </article>;
-    })}</div>}
-   </Sec>
-   <details className={css.guide} open={cards.length===0}>
+    })}</div>
+   </Sec>}
+   <details className={css.guide}>
     <summary>Cómo funciona tu tarjeta digital <span>Ver los pasos</span></summary>
     <ol>{steps.map(([t,d])=><li key={t}><strong>{t}</strong>{d}</li>)}</ol>
    </details>
-   {apptRes?.error&&<p role="alert">No se pudieron consultar las citas. Vuelve a cargar el panel.</p>}
-   {appointments.length>0&&<Sec title="Citas pedidas"><div id="citas" className="form">{appointments.map(a=><article key={a.id} className="panel form">
-     <div><span className={css.badge}>{a.status==='confirmed'?'Confirmada':Date.parse(a.starts_at)<Date.now()?'Hora pasada':'Por confirmar'}</span> <strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
-     <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>
-     {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
-    </article>)}</div></Sec>}
-   <div>
-   <section id="contactos-connect" aria-label="Contactos recibidos" style={{scrollMarginTop:88}}>
+    </>},
+    {key:'contactos',label:'Contactos',icon:'users',hint:inbox?.data?.length?inbox.data.length+(inbox.data.length===1?' recibido':' recibidos'):'Mensajes recibidos',content:<>
  <Sec title="Contactos recibidos"><p>Hasta 50 contactos recientes de tus tarjetas.</p>
- {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<Inbox key={list.id} rows={inbox.data.map(le=>({...le,card:cards.find(card=>card.id===le.card_id)?.name||'Tarjeta'}))}/>:<p>No hay mensajes todavía. Activa el formulario desde Editar tarjeta.</p>}</Sec>
- </section>
-   <div id="marca-connect" style={{scrollMarginTop:88}}>
+ {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<Inbox key={list.id} rows={inbox.data.map(le=>({...le,card:cards.find(card=>card.id===le.card_id)?.name||'Tarjeta'}))}/>:<p>No hay mensajes todavía. {cards[0]?<Link href={route+'&edit='+encodeURIComponent(cards[0].id)+'&paso=tarjeta#editar-formulario'}>Activa el formulario en la tarjeta de {cards[0].name}</Link>:'Cuando crees tu tarjeta, activa ahí el formulario de contacto.'}</p>}</Sec>
+    </>},
+    {key:'marca',label:'Marca',icon:'sparkles',hint:'Logo, colores y fotos',content:<>
    <Sec title="Marca"><p>Personaliza tu tarjeta desde aquí. El logo y el color son del negocio; la foto de perfil y la portada se guardan para cada tarjeta.</p>
     {brand?.allowed&&<div><h3>Logo, color y estilo del negocio</h3><p className="sub">Estos cambios aplican a las tarjetas de este negocio.</p><CardBrandEditor key={list.id} action={saveConnectBrand} listingId={list.id} company={list.name}
      person={cards[0]?{name:cards[0].name,role:cards[0].job_title,phone:cards[0].work_phone,email:cards[0].work_email}:null}
      qr={shown?'/connect/c/'+shown.id+'/qr?format=svg':null} button={button?.href||button?.schedule?button.es:null}
      brand={{color:brand.color,logoBg:brand.logo_bg,mode:brand.strip_mode,logo:brandUrl(brand.logo_path),photo:brandUrl(brand.photo_path)}}/></div>}
     {!brand?.allowed&&<p className="sub">La edición del logo y color del negocio no está habilitada en esta cuenta. Puedes cambiar las fotos de cada tarjeta en su editor.</p>}
-    {!showEditor&&<div><h3>Foto de perfil y portada</h3><p className="sub">Escoge la tarjeta que quieres personalizar.</p><ul>{cards.map(c=><li key={c.id}><Link href={route+'&edit='+encodeURIComponent(c.id)+'#marca-fotos'}>Editar fotos de {c.name}</Link></li>)}</ul></div>}
+    {cards.length>0&&<div><h3>Foto de perfil y portada</h3><p className="sub">Escoge la tarjeta que quieres personalizar.</p><ul>{cards.map(c=><li key={c.id}><Link href={route+'&edit='+encodeURIComponent(c.id)+'&paso=tarjeta#marca-fotos'}>Editar fotos de {c.name}</Link></li>)}</ul></div>}
    </Sec>
-   {showEditor?<div id="crear"><Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
-    {template&&<p>Copiamos el estilo y los enlaces de {template.name}. Revisa los enlaces y añade los datos de la nueva persona antes de publicar.</p>}
-    <CardEditor key={template?.id??edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
-     address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
-     fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
-     card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:template?null:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:template?null:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
-      profile:template&&profile?{...emptyProfile,background:profile.data.background,shape:profile.data.shape,shine:profile.data.shine,buttonColor:profile.data.buttonColor,links:profile.data.links}:profile?.data??emptyProfile,gallery:template?undefined:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
-    {(edit||cards.length>0)&&<p><Link href={route}>Cerrar el editor</Link></p>}
-   </Sec></div>:null}
-   </div>
-   </div>
-   <div id="boton-cita">
+    </>},
+    {key:'booking',label:'Booking Pro',icon:'calendar',hint:toConfirm?toConfirm+' por confirmar':'Citas y servicios',alert:toConfirm>0,content:<>
+   <Sec title="Booking Pro"><p>Organiza tus servicios, horarios y equipo en tu agenda de Pichea.</p><Link className="cta" href="/panel/agenda">Abrir Booking Pro</Link></Sec>
+   {apptRes?.error&&<p role="alert">No se pudieron consultar las citas. Vuelve a cargar el panel.</p>}
+   {appointments.length>0&&<Sec title="Citas pedidas desde tu tarjeta"><div className="form">{appointments.map(a=><article key={a.id} className="panel form">
+     <div><span className={css.badge}>{a.status==='confirmed'?'Confirmada':Date.parse(a.starts_at)<Date.now()?'Hora pasada':'Por confirmar'}</span> <strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
+     <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>
+     {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
+    </article>)}</div></Sec>}
+    </>},
+    {key:'cita',label:'Botón de cita',icon:'hand',hint:button?'Encendido':'Apagado',content:<>
    <Sec title="Botón de cita">
     <form action={saveConnectBooking} className="form panel" key={'cita-'+list.id}>
      <input type="hidden" name="listing_id" value={list.id}/>
@@ -212,8 +185,31 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <button className="cta" type="submit">Guardar botón</button>
     </form>
    </Sec>
-   </div>
-   </>}
+    </>},
+    {key:'numeros',label:'Tus números',icon:'pulse',hint:'Últimos 30 días',content:<>
+   <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
+    <div className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
+    {!statRes?.error&&<div className={css.tiles}>
+     <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
+     <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
+     <div className={css.tile}><span>Toques en guardar contacto</span><strong>{all.contacts}</strong></div>
+     <div className={css.tile}><span>Clics en Wallet</span><strong>{all.wallet}</strong></div>
+     <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
+    </div>}
+    {statRes?.error?<p role="alert">No se pudieron cargar todas las estadísticas. Inténtalo de nuevo.</p>:<>
+    <Spark rows={stats}/>
+    <details className={css.guide+' '+css.onDark}><summary>Ver actividad por acción</summary>
+      {([['qr','Código QR'],['nfc','NFC'],['chat','WhatsApp'],['mail','Email'],['phone','Llamadas'],['booking','Citas'],['share','Compartir'],['apple','Apple Wallet'],['google','Google Wallet']]).map(([id,label])=>{
+        const hits=stats.filter(s=>s.item===id).reduce((sum,s)=>sum+s.hits,0);
+        return <div key={id} style={{display:'grid',gridTemplateColumns:'minmax(90px,1fr) 1fr auto',alignItems:'center',gap:10,paddingBlock:5}}>
+          <span>{label}</span><meter aria-label={label} style={{width:'100%'}} min={0} max={Math.max(1,all.taps+all.scans+all.wallet)} value={hits}/><b>{hits}</b>
+        </div>
+      })}
+      <p>Estos números cuentan toques en los botones. La confirmación de una cita o el guardado de un contacto ocurre después.</p>
+    </details></>}
+   </section>
+    </>},
+   ]}/>}
   </div>
  </PanelShell>;
 }

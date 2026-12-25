@@ -21,6 +21,6 @@ export async function bookSlot(a: Ask): Promise<{ ok: boolean; message: string; 
   if (data === 'limit') return say('Ya pediste varias citas hoy. Llama al negocio para otra.', 'You already requested several appointments today. Please call the business.');
   if (error || data !== 'ok') return say('No pudimos guardar tu cita. Intenta otra vez.', 'We could not save your appointment. Please try again.');
   const owner = await c.from('listings').select('owner_id').eq('id', card.listing_id).maybeSingle();
-  await notify(owner.data?.owner_id, 'Nueva cita: ' + name + ', ' + a.day.split('-').reverse().join('/') + ' a las ' + clock(a.min), '/panel/connect?listing=' + encodeURIComponent(card.listing_id) + '#citas').catch(() => {});
+  await notify(owner.data?.owner_id, 'Nueva cita: ' + name + ', ' + a.day.split('-').reverse().join('/') + ' a las ' + clock(a.min), '/panel/connect?listing=' + encodeURIComponent(card.listing_id) + '&paso=booking').catch(() => {});
   return { ok: true, message: '', again: false };
 }
