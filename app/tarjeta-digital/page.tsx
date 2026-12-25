@@ -56,6 +56,17 @@ export default async function TarjetaDigital() {
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
       <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.slug === individualConnectOffer.slug ? <>{usd.format(individualConnectOffer.monthlyCents / 100)}<span> al mes</span><br />{usd.format(individualConnectOffer.annualCents / 100)}<span> al año</span></> : p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p><a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Elegir '+p.label}</a></li>)}</ul></section>}
+    <section className={css.plans} id="resenas-google" aria-labelledby="resenas-google-title">
+      <h2 id="resenas-google-title">Paquete de reseñas de Google</h2>
+      <p>Pago único. Preparamos todo para que tus clientes puedan compartir su experiencia en Google.</p>
+      <ul><li>
+        <h3>Listo para tu mostrador y WhatsApp</h3>
+        <p>Incluye el enlace de reseñas de tu negocio, QR, arte digital listo para imprimir y un mensaje para compartir.</p>
+        <p>No incluye impresión, incentivos ni una cantidad garantizada de reseñas.</p>
+        <a className={css.choose} href={'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent('Hola, quiero solicitar el paquete de reseñas de Google para mi negocio.')}>Solicitar el paquete por WhatsApp</a>
+      </li></ul>
+    </section>
+
     <section className={css.join} id="inscribirme"><div className={css.inner}><div><h2>Haz tu tarjeta</h2><p>Escoge tu plan y solicita la activación. Te contactaremos para confirmar los detalles antes de cualquier cobro.</p><p><a href="/panel/connect">Ya tengo una tarjeta · Abrir Connect</a></p><p><a href={whatsapp}>O escríbenos por WhatsApp</a></p></div>
       <LeadForm whatsapp={whatsapp} plans={plans.map(p => ({ slug: p.slug, label: p.label + ' · ' + cards(p) }))} /></div></section>
     <section className={css.faq}><h2>Preguntas</h2>{faq(google).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
