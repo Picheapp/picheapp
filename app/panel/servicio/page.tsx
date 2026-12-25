@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Empty, Notice, Sec } from '@/components/Dash';
 import { db, money, requireSession } from '@/lib/auth';
 import { BOARD_COLUMNS, fsmStats, mapsLink, prDay, prTime, shiftDay, STATUS_INFO, weekDays, type JobStatus } from '@/lib/fsm';
-import { crewFor, crewName, ensureFsm, fieldListings, JOB_COLUMNS, type Job } from '@/lib/fsm-data';
+import { crewFor, crewName, ensureFsm, fieldListings, fsmAllowed, JOB_COLUMNS, type Job } from '@/lib/fsm-data';
 import { assignJob, createJob, jobFromBooking } from '@/app/actions/fsm';
 import PanelShell from '../PanelShell';
 import JobFields from './JobFields';
@@ -23,6 +23,7 @@ const ERRORS: Record<string, string> = {
   titulo: 'Escribe qué trabajo hay que hacer.',
   guardar: 'No se pudo guardar. Intenta otra vez.',
   db: 'Falta la conexión a la base de datos.',
+  plan: 'Servicio en campo es parte de los planes Pro y Premium.',
 };
 
 function JobCard({ job, crew }: { job: Job; crew: { email: string; label: string }[] }) {
@@ -50,13 +51,14 @@ export default async function FieldService({ searchParams }: { searchParams: Pro
   const view = VIEWS.some(([k]) => k === sp.vista) ? (sp.vista as string) : 'tablero';
   const today = prDay(new Date());
   const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.dia || '') ? (sp.dia as string) : today;
-  const err = listing ? await ensureFsm() : null;
+  const allowed = listing ? fsmAllowed(se, listing) : false;
+  const err = listing && allowed ? await ensureFsm() : null;
   const c = db();
 
   let jobs: Job[] = [];
   let crew: { email: string; label: string }[] = [];
   let requests: { id: string; date: string; note: string | null; user_email: string | null; status: string }[] = [];
-  if (listing && c && !err) {
+  if (listing && c && allowed && !err) {
     const [j, cr, b] = await Promise.all([
       c.from('service_jobs').select(JOB_COLUMNS).eq('listing_id', listing.id).order('created_at', { ascending: false }).limit(500),
       crewFor(listing),
@@ -106,9 +108,11 @@ export default async function FieldService({ searchParams }: { searchParams: Pro
                     </button>
                   </form>
                 )}
-                <a href="#nuevo" className={styles.newBtn}>
-                  + Nuevo trabajo
-                </a>
+                {allowed && (
+                  <a href="#nuevo" className={styles.newBtn}>
+                    + Nuevo trabajo
+                  </a>
+                )}
               </div>
             </div>
           </Sec>
@@ -118,7 +122,25 @@ export default async function FieldService({ searchParams }: { searchParams: Pro
           )}
           {err && <Notice kind="err">No se pudo preparar el servicio en campo: {err}</Notice>}
 
-          {!err && (
+          {!allowed && (
+            <Sec title="Servicio en campo es parte del plan Pro" last>
+              <div className={styles.card}>
+                <p style={{ margin: 0 }}>
+                  Con el plan Pro o Premium, {listing.name} maneja aquí sus trabajos, el calendario y el despacho de técnicos, la dirección con mapa, notas y fotos, cotizaciones y facturas.
+                </p>
+                <div className={styles.links}>
+                  <Link className={styles.newBtn} href="/panel?tab=plan">
+                    Ver planes
+                  </Link>
+                  <Link className="btn-s ghost" href="/panel/areas">
+                    Cambiar herramientas
+                  </Link>
+                </div>
+              </div>
+            </Sec>
+          )}
+
+          {allowed && !err && (
             <>
               <Sec>
                 <div className={styles.kpis}>

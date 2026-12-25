@@ -1,0 +1,9 @@
+.form { display:grid; gap:14px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; }
+.option { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:start; background:var(--card,#fff); border:1px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; }
+.option:has(input:checked) { border-color:#F52235; box-shadow:0 0 0 1px #F52235 inset; }
+.option input { width:20px; height:20px; margin-top:2px; accent-color:#F52235; }
+.option b { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:15px; }
+.option small { display:block; color:var(--muted); font-size:13px; line-height:1.35; margin-top:3px; }
+.pro { font-style:normal; font-size:11px; font-weight:800; background:#102D4B; color:#fff; border-radius:20px; padding:1px 8px; }
+.note { color:#8A5A00 !important; }

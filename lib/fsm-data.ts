@@ -2,9 +2,11 @@ import { cache } from 'react';
 import { db, type Session } from '@/lib/auth';
 import { manageableIds } from '@/lib/team';
 import { applyFsmSchema } from '@/lib/fsm-schema';
-import { isFieldService, panelSections, type JobStatus, type QuoteItem } from '@/lib/fsm';
+import { isFieldService, type JobStatus, type QuoteItem } from '@/lib/fsm';
+import { visibleAreaTabs } from '@/lib/business-areas';
+import { activePlan } from '@/lib/plans';
 
-export type FsmListing = { id: string; name: string; owner_id: string | null; category: string | null; type: string | null; town: string | null; phone: string | null };
+export type FsmListing = { id: string; name: string; owner_id: string | null; category: string | null; type: string | null; town: string | null; phone: string | null; plan?: string | null; plan_until?: string | null; bookable?: boolean | null; modules?: string[] | null };
 
 export type Job = {
   id: string;
@@ -47,16 +49,35 @@ export const managedListings = cache(async (se: Session): Promise<FsmListing[]> 
   if (!c) return [];
   const ids = await manageableIds(se);
   if (!ids.length) return [];
-  const { data } = await c.from('listings').select('id,name,owner_id,category,type,town,phone').in('id', ids).order('name');
-  return (data as FsmListing[]) || [];
+  // '*' para no fallar si la columna modules todavía no existe.
+  const { data } = await c.from('listings').select('*').in('id', ids).order('name');
+  return ((data as Record<string, unknown>[]) || []).map((r) => ({
+    id: String(r.id),
+    name: String(r.name || ''),
+    owner_id: (r.owner_id as string | null) ?? null,
+    category: (r.category as string | null) ?? null,
+    type: (r.type as string | null) ?? null,
+    town: (r.town as string | null) ?? null,
+    phone: (r.phone as string | null) ?? null,
+    plan: (r.plan as string | null) ?? null,
+    plan_until: (r.plan_until as string | null) ?? null,
+    bookable: (r.bookable as boolean | null) ?? null,
+    modules: Array.isArray(r.modules) ? (r.modules as string[]) : null,
+  }));
 });
 
-export const sectionsFor = cache(async (se: Session) => panelSections(await managedListings(se)));
+/** Qué secciones del panel se ven, según las herramientas escogidas (o la categoría si no escogió). */
+export const sectionsFor = cache(async (se: Session) => visibleAreaTabs(await managedListings(se)));
+
+/** Servicio en campo es de los planes Pro y Premium (el admin de Pichea siempre lo ve). */
+export function fsmAllowed(se: Session, l: { plan?: string | null; plan_until?: string | null }) {
+  return se.isAdmin || activePlan(l.plan, l.plan_until) !== 'free';
+}
 
 /** Negocios de servicio en campo. Si no tiene ninguno, devuelve todos para que pueda probarlo igual. */
 export async function fieldListings(se: Session): Promise<{ list: FsmListing[]; allField: boolean }> {
   const all = await managedListings(se);
-  const field = all.filter(isFieldService);
+  const field = all.filter((l) => (Array.isArray(l.modules) && l.modules.length ? l.modules.includes('servicio') : isFieldService(l)));
   return field.length ? { list: field, allField: true } : { list: all, allField: false };
 }
 
