@@ -43,7 +43,7 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
     <label>¿Cuántas tarjetas necesitas?<select name="plan" value={plan} onChange={e=>setPlan(e.target.value)}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
     <label>Código promocional (opcional)<input name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={40} autoCapitalize="characters" aria-describedby="promo-info" /></label>
     {validPromo(normalizePromo(coupon)) ? <div className={css.promo} id="promo-info">
-      <p><strong>¿Ya tienes cuenta en Pichea?</strong> Con el código {normalizePromo(coupon)} activas tu tarjeta al momento desde tu cuenta, sin esperar.</p>
+      <p><strong>¿Ya tienes cuenta en Pichea?</strong> Con el código {normalizePromo(coupon)} activas tu tarjeta digital gratis por 1 año, al momento, desde tu cuenta.</p>
       <a className={css.primary} href={'/panel/connect?cupon='+encodeURIComponent(normalizePromo(coupon))+'#codigo'}>Activar mi tarjeta con el código</a>
       <p className={css.small}>Si todavía no tienes cuenta, entra con Google, Apple o tu email y añade tu negocio. O llena este formulario y te ayudamos.</p>
     </div> : <p className={css.small} id="promo-info">Si tienes un código, escríbelo aquí. Un código de tarjeta gratis se activa al momento desde tu cuenta.</p>}

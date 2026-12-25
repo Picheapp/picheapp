@@ -39,7 +39,7 @@ export async function redeemConnectPromo(f: FormData) {
   const { data: admins } = await c.from('profiles').select('id').in('role', ['admin', 'sysadmin']);
   await Promise.allSettled(((admins ?? []) as { id: string }[]).map(a => notify(a.id, 'Tarjeta digital activada con el código ' + code + ': ' + (owned as { name: string }).name, adminPage + '?listing=' + encodeURIComponent(listing))));
   revalidatePath(ownerPage);
-  go(ownerPage, 'ok', '¡Listo! Tu tarjeta digital gratis está activa. Crea tu primera tarjeta abajo.', { listing, new: '1' });
+  go(ownerPage, 'ok', '¡Listo! Tu tarjeta digital está activa y gratis por 1 año. Crea tu primera tarjeta abajo.', { listing, new: '1' });
 }
 
 // Super admin: crear o cambiar un código (activo, tarjetas, vencimiento, usos).
@@ -47,13 +47,13 @@ export async function saveConnectPromo(f: FormData) {
   if (!connectEnabled()) notFound();
   const s = await requireSys(), c = db();
   const code = normalizePromo(value(f, 'code', 60)), label = value(f, 'label', 80), active = value(f, 'active', 3) === 'yes';
-  const cards = Number(value(f, 'max_active_cards', 5)), usesRaw = value(f, 'max_uses', 7), until = value(f, 'expires_on', 10);
+  const cards = Number(value(f, 'max_active_cards', 5)), days = Number(value(f, 'free_days', 5) || '365'), usesRaw = value(f, 'max_uses', 7), until = value(f, 'expires_on', 10);
   const maxUses = usesRaw ? Number(usesRaw) : null;
-  if (!c || !validPromo(code) || !Number.isInteger(cards) || cards < 1 || cards > 1000 || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)))
-    return go(adminPage, 'error', 'Revisa el código (3 a 32 letras o números), las tarjetas, los usos y la fecha.');
+  if (!c || !validPromo(code) || !Number.isInteger(cards) || cards < 1 || cards > 1000 || !Number.isInteger(days) || days < 1 || days > 3650 || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)))
+    return go(adminPage, 'error', 'Revisa el código (3 a 32 letras o números), las tarjetas, los días gratis, los usos y la fecha.');
   // La fecha es el último día válido, hasta las 11:59 PM de Puerto Rico.
   const expires = until ? new Date(Date.parse(until + 'T23:59:59-04:00')).toISOString() : null;
-  const { error } = await c.from('connect_promo_codes').upsert({ code, label, active, max_active_cards: cards, max_uses: maxUses, expires_at: expires }, { onConflict: 'code' });
+  const { error } = await c.from('connect_promo_codes').upsert({ code, label, active, max_active_cards: cards, free_days: days, max_uses: maxUses, expires_at: expires }, { onConflict: 'code' });
   if (error) return go(adminPage, 'error', missingSchema(error) ? 'Primero crea las tablas de códigos con el botón de abajo.' : 'No se guardó el código.');
   await audit(s.user.email, 'connect.promo.save', code + (active ? ' activo' : ' apagado'));
   revalidatePath(adminPage);
@@ -80,3 +80,4 @@ export async function activatePromoSchema() {
   revalidatePath(adminPage);
   go(adminPage, 'ok', 'Tablas de códigos listas. GRATIS2027 está activo.');
 }
+

@@ -35,7 +35,7 @@ export async function requestCard(_: LeadState, f: FormData): Promise<LeadState>
     const promo = await c.from('connect_promo_codes').select('code,active,expires_at').eq('code', coupon).maybeSingle();
     const p = promo.data as { active: boolean; expires_at: string | null } | null;
     if (p?.active && (!p.expires_at || Date.parse(p.expires_at) > Date.now()))
-      return { ok: true, message: 'Tu código ' + coupon + ' es válido. Entra a tu cuenta de Pichea y tu tarjeta digital se activa gratis al momento.', activate: '/panel/connect?cupon=' + encodeURIComponent(coupon) + '#codigo' };
+      return { ok: true, message: 'Tu código ' + coupon + ' es válido. Entra a tu cuenta de Pichea y tu tarjeta digital se activa al momento, gratis por 1 año.', activate: '/panel/connect?cupon=' + encodeURIComponent(coupon) + '#codigo' };
     return {ok:true,message:'Recibimos tu solicitud con el código '+coupon+'. Te contactaremos para confirmar si aplica.'};
   }
   return thanks;

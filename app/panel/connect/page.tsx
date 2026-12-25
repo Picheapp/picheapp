@@ -83,6 +83,8 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
   edit?readProfile(edit):template?readProfile(template):null,
   qrCard?readProfile(qrCard):null,
  ]):[null,null,null,null];
+ const freeRes=account?.enabled&&c?await c.from('connect_promo_redemptions').select('free_until').eq('listing_id',account.listing_id).is('ended_at',null).not('free_until','is',null).order('free_until',{ascending:false}).limit(1).maybeSingle():null;
+ const freeUntil=(freeRes?.data as {free_until:string}|null)?.free_until??null;
  const appointments=(apptRes?.data??[]) as Appointment[], stats=(statRes?.data??[]) as Stat[];
  const toConfirm=appointments.filter(a=>a.status!=='confirmed' && Date.parse(a.starts_at)>=Date.now()).length;
  const mark=brand?.allowed?brand:null, color=mark?.color??'#13264b';
@@ -103,10 +105,11 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <input type="hidden" name="listing_id" value={list.id}/>
     <label className="field">¿Tienes un código promocional?<input name="code" defaultValue={promo} placeholder="GRATIS2027" maxLength={40} autoCapitalize="characters" autoComplete="off" spellCheck={false} required/></label>
     <button type="submit" className="cta">Activar gratis</button>
-    <p className="sub">Se activa al momento para {list.name}. No te pedimos tarjeta de crédito.{list.status!=='approved'&&' Podrás crear tus tarjetas enseguida y publicarlas cuando aprobemos tu negocio.'}</p>
+    <p className="sub">Se activa al momento para {list.name}, gratis por el tiempo que da el código (GRATIS2027 da 1 año). No te pedimos tarjeta de crédito.{list.status!=='approved'&&' Podrás crear tus tarjetas enseguida y publicarlas cuando aprobemos tu negocio.'}</p>
    </form>}
    <Link className={account?'cta':css.btn} href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
    <>
+   {freeUntil&&<p className="sub">Tu tarjeta digital es gratis hasta el {new Date(freeUntil).toLocaleDateString('es-PR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Puerto_Rico'})}. Después puedes escoger un plan para seguir usándola.</p>}
    <div className={css.actions}>
     <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
     {shown&&<Link className={css.action} href={route+'&qr='+encodeURIComponent(shown.id)+'#qr-presentacion'}><span>Mostrar QR<b>{shown.name}</b></span></Link>}

@@ -38,11 +38,11 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  const {data,error}=catalog??{data:[],error:null};
  const directory=(members?.data??[]) as unknown as {listing_id:string;public_slug:string;max_active_cards:number;enabled:boolean;activated_owner_id:string;listings:{name:string;town:string;owner_id:string|null}|null}[];
  const [promoRes,redeemRes]=c?await Promise.all([
-   c.from('connect_promo_codes').select('code,label,max_active_cards,active,expires_at,max_uses,uses').order('created_at'),
-   c.from('connect_promo_redemptions').select('code,listing_id,created_at,listings(name)').order('created_at',{ascending:false}).limit(20),
+   c.from('connect_promo_codes').select('code,label,max_active_cards,active,expires_at,max_uses,uses,free_days').order('created_at'),
+   c.from('connect_promo_redemptions').select('code,listing_id,created_at,free_until,ended_at,listings(name)').order('created_at',{ascending:false}).limit(20),
  ]):[null,null];
- type Promo={code:string;label:string;max_active_cards:number;active:boolean;expires_at:string|null;max_uses:number|null;uses:number};
- const promos=(promoRes?.data??[]) as Promo[], redeemed=(redeemRes?.data??[]) as unknown as {code:string;listing_id:string;created_at:string;listings:{name:string}|null}[];
+ type Promo={code:string;label:string;max_active_cards:number;active:boolean;expires_at:string|null;max_uses:number|null;uses:number;free_days:number};
+ const promos=(promoRes?.data??[]) as Promo[], redeemed=(redeemRes?.data??[]) as unknown as {code:string;listing_id:string;created_at:string;free_until:string|null;ended_at:string|null;listings:{name:string}|null}[];
  const prDay=(iso:string)=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Puerto_Rico'});
  const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
  return <>
@@ -105,10 +105,10 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
    </article>)}
   </Sec></div>
   <div id="codigos"><Sec title="Códigos promocionales">
-   <p>Un código activo enciende Connect al momento cuando el dueño lo escribe en su panel o llega con el enlace. Apágalo y deja de activar tarjetas nuevas; las que ya se activaron siguen igual.</p>
+   <p>Un código activo enciende Connect al momento cuando el dueño lo escribe en su panel o llega con el enlace. Cada negocio lo usa una vez y recibe su tiempo gratis desde ese día. Al terminar, Connect se apaga para ese negocio y se le avisa que escoja un plan; si lo activas a mano después, se queda activo. Apagar el código no afecta a los que ya lo usaron.</p>
    {promoRes?.error ? <form action={activatePromoSchema} className="form panel"><p>Las tablas de códigos todavía no existen. Se crean solas con el primer uso en picheapp.com, o ahora con este botón (incluye GRATIS2027).</p><button type="submit" className="cta">Crear tablas de códigos</button></form> : <>
     {promos.map(p=><article key={p.code} className="panel form">
-     <div><strong>{p.code}</strong> · {p.active?'Activo':'Apagado'}<p className="sub">{[p.label,p.max_active_cards+(p.max_active_cards===1?' tarjeta':' tarjetas'),'Usado '+p.uses+(p.max_uses?' de '+p.max_uses:'')+' veces',p.expires_at?'Vence '+prDay(new Date(Date.parse(p.expires_at)-1000).toISOString()):'Sin vencimiento'].filter(Boolean).join(' · ')}</p></div>
+     <div><strong>{p.code}</strong> · {p.active?'Activo':'Apagado'}<p className="sub">{[p.label,p.max_active_cards+(p.max_active_cards===1?' tarjeta':' tarjetas'),(p.free_days===365?'1 año':p.free_days+' días')+' gratis desde que se usa','Usado '+p.uses+(p.max_uses?' de '+p.max_uses:'')+' veces',p.expires_at?'Se puede usar hasta '+prDay(new Date(Date.parse(p.expires_at)-1000).toISOString()):'Se puede usar cuando quieran'].filter(Boolean).join(' · ')}</p></div>
      <form action={setConnectPromoActive}><input type="hidden" name="code" value={p.code}/><input type="hidden" name="active" value={p.active?'no':'yes'}/><button type="submit" className="cta">{p.active?'Apagar código':'Encender código'}</button></form>
     </article>)}
     <form action={saveConnectPromo} className="form panel">
@@ -116,12 +116,13 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
      <label className="field">Código<input name="code" placeholder="GRATIS2027" maxLength={40} required autoCapitalize="characters"/></label>
      <label className="field">Nombre interno<input name="label" maxLength={80} placeholder="Tarjeta digital gratis 2027"/></label>
      <label className="field">Tarjetas activas que da<input name="max_active_cards" type="number" defaultValue={1} min={1} max={1000} required/></label>
+     <label className="field">Días gratis desde que lo usan<input name="free_days" type="number" defaultValue={365} min={1} max={3650} required/></label>
      <label className="field">Máximo de usos (vacío = sin límite)<input name="max_uses" type="number" min={1}/></label>
-     <label className="field">Último día válido (vacío = sin vencimiento)<input name="expires_on" type="date"/></label>
+     <label className="field">Último día para usarlo (vacío = cuando quieran)<input name="expires_on" type="date"/></label>
      <label className="field">Estado<select name="active" defaultValue="yes"><option value="yes">Activo</option><option value="no">Apagado</option></select></label>
      <button type="submit" className="cta">Guardar código</button>
     </form>
-    {redeemed.length>0&&<><p><strong>Últimos negocios activados con código</strong></p><ul>{redeemed.map(r=><li key={r.code+r.listing_id}><Link href={'/sistema/connect?listing='+encodeURIComponent(r.listing_id)+'#membresia-connect'}>{r.listings?.name??r.listing_id}</Link> · {r.code} · {prDay(r.created_at)}</li>)}</ul></>}
+    {redeemed.length>0&&<><p><strong>Últimos negocios activados con código</strong></p><ul>{redeemed.map(r=><li key={r.code+r.listing_id}><Link href={'/sistema/connect?listing='+encodeURIComponent(r.listing_id)+'#membresia-connect'}>{r.listings?.name??r.listing_id}</Link> · {r.code} · {prDay(r.created_at)} · {r.ended_at?'Año gratis terminado':r.free_until?'Gratis hasta '+prDay(r.free_until):''}</li>)}</ul></>}
    </>}
   </Sec></div>
   <div id="membresia-connect"><Sec title="Activación manual por negocio">

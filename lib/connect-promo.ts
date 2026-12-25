@@ -1,3 +1,5 @@
+import { db, notify } from '@/lib/auth';
+
 // Códigos promocionales de PICHEA Connect (por ejemplo GRATIS2027): activan la tarjeta digital
 // de un negocio sin cobro y sin activación manual. Todo pasa del lado del servidor.
 // Las tablas solo se crean (if not exists): no borran ni cambian datos que ya existen.
@@ -11,24 +13,31 @@ export const PROMO_SCHEMA = `
     expires_at timestamptz,
     max_uses integer check (max_uses is null or max_uses >= 1),
     uses integer not null default 0,
+    free_days integer not null default 365 check (free_days between 1 and 3650),
     created_at timestamptz not null default now()
   );
+  alter table public.connect_promo_codes add column if not exists free_days integer not null default 365 check (free_days between 1 and 3650);
   create table if not exists public.connect_promo_redemptions (
     id uuid primary key default gen_random_uuid(),
     code text not null references public.connect_promo_codes(code) on delete cascade,
     listing_id text not null references public.listings(id) on delete cascade,
     owner_id uuid not null,
+    free_until timestamptz,
+    ended_at timestamptz,
     created_at timestamptz not null default now(),
     unique (code, listing_id)
   );
+  alter table public.connect_promo_redemptions add column if not exists free_until timestamptz;
+  alter table public.connect_promo_redemptions add column if not exists ended_at timestamptz;
+  create index if not exists connect_promo_redemptions_due on public.connect_promo_redemptions (free_until) where ended_at is null;
   alter table public.connect_promo_codes enable row level security;
   alter table public.connect_promo_redemptions enable row level security;
   revoke all on public.connect_promo_codes, public.connect_promo_redemptions from public, anon, authenticated;
   grant select, insert, update, delete on public.connect_promo_codes, public.connect_promo_redemptions to service_role;
 
-  -- GRATIS2027: una tarjeta activa (el plan Individual), se puede usar hasta el 31 de diciembre de 2027 (hora de PR).
-  insert into public.connect_promo_codes (code, label, max_active_cards, expires_at)
-  values ('GRATIS2027', 'Tarjeta digital gratis 2027', 1, '2028-01-01 04:00:00+00')
+  -- GRATIS2027: una tarjeta activa (el plan Individual), gratis por 1 año desde que cada negocio lo usa. El código no vence.
+  insert into public.connect_promo_codes (code, label, max_active_cards, free_days)
+  values ('GRATIS2027', 'Tarjeta digital 1 año gratis', 1, 365)
   on conflict (code) do nothing;
 
   -- El dueño se verifica con la sesión del servidor y otra vez aquí, con el negocio bloqueado.
@@ -59,13 +68,35 @@ export const PROMO_SCHEMA = `
     end loop;
     insert into public.connect_accounts (listing_id, activated_owner_id, public_slug, max_active_cards, enabled)
     values (p_listing_id, owner, s, promo.max_active_cards, true);
-    insert into public.connect_promo_redemptions (code, listing_id, owner_id) values (p_code, p_listing_id, owner);
+    insert into public.connect_promo_redemptions (code, listing_id, owner_id, free_until)
+    values (p_code, p_listing_id, owner, now() + make_interval(days => promo.free_days));
     update public.connect_promo_codes set uses = uses + 1 where code = p_code;
     return 'ok';
   end;
   $fn$;
   revoke all on function public.connect_redeem_promo(text, text, uuid, text) from public, anon, authenticated;
   grant execute on function public.connect_redeem_promo(text, text, uuid, text) to service_role;
+
+  -- Cuando termina el tiempo gratis, Connect se apaga para ese negocio (una sola vez).
+  -- Si después el equipo lo vuelve a activar a mano, se queda activo.
+  create or replace function public.connect_end_free_promos()
+  returns table (listing_id text, owner_id uuid) language plpgsql set search_path = pg_catalog, public as $fn$
+  begin
+    return query
+    with due as (
+      update public.connect_promo_redemptions r set ended_at = now()
+      where r.ended_at is null and r.free_until is not null and r.free_until <= now()
+      returning r.listing_id, r.owner_id
+    ), off as (
+      update public.connect_accounts a set enabled = false
+      from due where a.listing_id = due.listing_id and a.activated_owner_id = due.owner_id
+      returning a.listing_id
+    )
+    select due.listing_id, due.owner_id from due;
+  end;
+  $fn$;
+  revoke all on function public.connect_end_free_promos() from public, anon, authenticated;
+  grant execute on function public.connect_end_free_promos() to service_role;
   notify pgrst, 'reload schema';
 `;
 
@@ -106,4 +137,18 @@ export async function applyPromoSchema(): Promise<string | null> {
 export function missingSchema(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
   return ['PGRST202', 'PGRST205', '42883', '42P01'].includes(String(error.code ?? '')) || /could not find|does not exist|schema cache/i.test(String(error.message ?? ''));
+}
+
+// Cron diario: apaga Connect a los negocios cuyo tiempo gratis terminó y les avisa.
+export async function endFreePromos(): Promise<number> {
+  const c = db();
+  if (!c) return 0;
+  const r = (await c.rpc('connect_end_free_promos')) as unknown as { data: { listing_id: string; owner_id: string }[] | null; error: { code?: string; message?: string } | null };
+  if (r.error || !r.data?.length) return 0;
+  const { data: admins } = await c.from('profiles').select('id').in('role', ['admin', 'sysadmin']);
+  await Promise.allSettled(r.data.flatMap(x => [
+    notify(x.owner_id, 'Terminó tu año gratis de la tarjeta digital. Escoge un plan para seguir usándola.', '/tarjeta-digital#planes'),
+    ...((admins ?? []) as { id: string }[]).map(a => notify(a.id, 'Terminó el año gratis de Connect de un negocio', '/sistema/connect?listing=' + encodeURIComponent(x.listing_id))),
+  ]));
+  return r.data.length;
 }
