@@ -1,3 +1,4 @@
+import { CardPromo } from '@/components/NextStep';
 import { publicUrl, siteSections } from '@/lib/public-sections';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -37,7 +38,7 @@ export default async function Negocios() {
         )}
       </section>
       <section className="section">
-        <div className="biz-perks">
+        <CardPromo /><div className="biz-perks">
           {PERKS.map(([i, t, d]) => (
             <div key={t}>
               <span>{i}</span>

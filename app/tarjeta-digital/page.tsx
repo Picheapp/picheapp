@@ -22,11 +22,11 @@ const rows = (google: boolean) => [
   { image: 'cita.webp', w: 720, h: 900, alt: 'Calendario de la tarjeta con los días y las horas disponibles', title: 'Escogen la fecha de su cita ahí mismo', text: 'Tú pones los días, el horario y cuánto dura. Tu cliente ve las horas libres, escoge una y te llega el aviso. El botón dice lo que tú quieras, en español y en inglés.' },
   { image: 'enlaces.webp', w: 720, h: 900, alt: 'Tarjeta digital con el menú, las órdenes, las redes y el botón de guardar contacto', title: 'Todos tus enlaces en uno', text: 'Menú, órdenes, redes, página y videos de YouTube que se ven dentro de la tarjeta. Los ordenas, destacas o apagas cuando quieras. Es el único enlace que necesitas en tu bio.' },
   { image: 'editor.webp', w: 720, h: 900, alt: 'Editor de Pichea con la foto de portada, la foto de perfil y los enlaces', title: 'La cambias desde tu teléfono', text: 'Portada, foto de perfil, colores, botones y fondo. Ves la tarjeta mientras la editas, y también cuántas personas la visitaron y qué tocaron.' },
-  { image: 'wallet.webp', w: 720, h: 900, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: google ? 'Guardada en el Wallet del teléfono' : 'Guardada en Apple Wallet', text: (google ? 'Tu cliente la guarda en Apple Wallet si tiene iPhone, o en la Billetera de Google si tiene Android, junto a sus tarjetas y boletos.' : 'En iPhone, tu cliente la guarda junto a sus tarjetas y boletos.') + ' Puedes poner tu cara, tu logo o los dos, y quitarlos cuando quieras.' },
+  { image: 'wallet.webp', w: 720, h: 900, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: google ? 'Guardada en el Wallet del teléfono' : 'Guardada en Apple Wallet', text: 'Desde Connect, guarda tu propio pase en ' + (google ? 'Apple Wallet o Google Wallet' : 'Apple Wallet') + ' y muestra el QR. Tus clientes abren la tarjeta en el navegador y guardan tus datos en sus contactos.' },
 ];
 const steps = [['Nos escribes', 'Llenas el formulario y te ayudamos a escoger el plan.'], ['La diseñas', 'Pones tus fotos, tu color, tus datos y tus enlaces.'], ['La compartes', 'Por enlace, por WhatsApp o con el código QR en tu local, tu guagua o tu uniforme.']];
 const faq = (google: boolean) => [
-  ['¿Funciona en Android?', google ? 'Sí. La tarjeta es un enlace que abre en cualquier teléfono, y en Android se guarda en la Billetera de Google.' : 'Sí. La tarjeta es un enlace que abre en cualquier teléfono. Apple Wallet es solo para iPhone.'],
+  ['¿Funciona en Android?', google ? 'Sí. La tarjeta es un enlace que abre en cualquier teléfono, y el dueño puede guardar su pase en Google Wallet desde Connect.' : 'Sí. La tarjeta es un enlace que abre en cualquier teléfono. Apple Wallet es solo para iPhone.'],
   ['¿Mi cliente tiene que bajar una app?', 'No. Escanea el código o abre el enlace, y ya.'],
   ['¿Y si cambio de número o de puesto?', 'Lo cambias en tu panel. El enlace y el código QR siguen siendo los mismos, así que lo que ya imprimiste sirve. ' + (google ? 'Quien la tenga en Apple Wallet o en la Billetera de Google debe añadirla otra vez para ver los datos nuevos ahí.' : 'Quien la tenga en Apple Wallet debe añadirla otra vez para ver los datos nuevos ahí.')],
   ['¿Cómo funcionan las citas?', 'Tu tarjeta trae su propio calendario: escoges tus días y tu horario, y tu cliente pide la hora. Tú la confirmas. Si ya usas otro sistema de citas, el botón puede abrir ese.'],
@@ -43,7 +43,7 @@ export default async function TarjetaDigital() {
     <section className={css.hero}><div className={css.inner}><Demo google={google}>
       <h1>Tu negocio completo en un solo enlace</h1>
       <p>Tarjeta digital con tus fotos, tu WhatsApp, tus citas y tus redes. La compartes con un código QR.</p>
-      <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a></div>
+      <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a>{plans.length>0 && <a className={css.ghost} href="#planes">Ver planes</a>}</div>
       {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes</p>}
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
@@ -53,8 +53,8 @@ export default async function TarjetaDigital() {
     <div className={css.rows}>{rows(google).map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
-      <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p></li>)}</ul></section>}
-    <section className={css.join} id="inscribirme"><div className={css.inner}><div><h2>Haz tu tarjeta</h2><p>Déjanos tus datos y te ayudamos a tenerla lista.</p><p><a href={whatsapp}>O escríbenos por WhatsApp</a></p></div>
+      <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p><a className={css.choose} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Elegir '+p.label}</a></li>)}</ul></section>}
+    <section className={css.join} id="inscribirme"><div className={css.inner}><div><h2>Haz tu tarjeta</h2><p>Escoge tu plan y solicita la activación. Te contactaremos para confirmar los detalles antes de cualquier cobro.</p><p><a href="/panel/connect">Ya tengo una tarjeta · Abrir Connect</a></p><p><a href={whatsapp}>O escríbenos por WhatsApp</a></p></div>
       <LeadForm whatsapp={whatsapp} plans={plans.map(p => ({ slug: p.slug, label: p.label + ' · ' + cards(p) }))} /></div></section>
     <section className={css.faq}><h2>Preguntas</h2>{faq(google).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
   </div>;

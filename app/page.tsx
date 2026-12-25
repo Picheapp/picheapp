@@ -1,3 +1,4 @@
+import { CardPromo } from '@/components/NextStep';
 import { T,Tx } from '@/components/I18n';
 import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
@@ -218,7 +219,7 @@ export default async function Home() {
       <HomeToday plans={plans} day={day} />
       <HomeNearbyOffers offers={homeOfferCards(deals.deals)} />
 
-      <PublicSectionLinks eventsEnabled={eventsEnabled} />
+      <PublicSectionLinks eventsEnabled={eventsEnabled} /><div className="section"><CardPromo /></div>
 
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel">

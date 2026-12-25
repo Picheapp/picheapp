@@ -56,3 +56,9 @@
  .steps ol{grid-template-columns:repeat(3,minmax(0,1fr))}
  .plans ul{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border:0;gap:0 24px}.plans li{grid-template-columns:minmax(0,1fr);border-top:2px solid #151a23;border-bottom:0}.plans .amount{text-align:left;font-size:28px}
 }
+
+.page [id]{scroll-margin-top:105px}
+.plans .choose{grid-column:1/-1;background:#181820;color:white;border-radius:14px;display:flex;justify-content:center;align-items:center;padding:10px 12px;min-height:46px;margin-top:10px;align-self:end;font-size:15px;font-weight:750;text-decoration:none;text-align:center}
+.plans .choose:hover,.plans .choose:focus-visible{background:#be1426}
+.plans .choose:focus-visible{outline:3px solid #6040ed;outline-offset:3px}
+@media(max-width:400px){.plans li{grid-template-columns:1fr}.plans .amount{text-align:left}}

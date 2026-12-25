@@ -5,9 +5,15 @@ import css from './tarjeta.module.css';
 
 export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; label: string }[]; whatsapp: string }) {
   const [state, action, pending] = useActionState(requestCard, null);
+  const [plan,setPlan]=useState('');
+  const [coupon,setCoupon]=useState('');
   const [source, setSource] = useState('');
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    const requested=p.get('plan');
+    if(requested && plans.some(x=>x.slug===requested)) setPlan(requested);
+    const code=p.get('cupon');
+    if(code && /^[a-z0-9_-]{3,32}$/i.test(code)) setCoupon(code.toUpperCase());
     setSource(['utm_source', 'utm_medium', 'utm_campaign'].map(k => p.get(k)).filter(Boolean).join(' / ').slice(0, 120));
   }, []);
   const v = state?.values ?? {};
@@ -17,11 +23,13 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
     <label>Tu negocio<input name="business" defaultValue={v.business} autoComplete="organization" maxLength={120} required /></label>
     <label>Teléfono o WhatsApp<input name="phone" defaultValue={v.phone} type="tel" autoComplete="tel" maxLength={40} placeholder="787-555-0102" required /></label>
     <label>Email (opcional)<input name="email" defaultValue={v.email} type="email" autoComplete="email" maxLength={254} /></label>
-    <label>¿Cuántas tarjetas necesitas?<select name="plan" key={v.plan} defaultValue={v.plan ?? ''}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
+    <label>¿Cuántas tarjetas necesitas?<select name="plan" value={plan} onChange={e=>setPlan(e.target.value)}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
+    <label>Código promocional (opcional)<input name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={32} autoCapitalize="characters" aria-describedby="promo-info" /></label>
+    <p className={css.small} id="promo-info">El equipo verificará tu código antes de activar el plan.</p>
     <div className={css.trap} aria-hidden="true"><label>Sitio web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <input type="hidden" name="source" value={source} />
     {state && <p role="alert" className={css.error}>{state.message}</p>}
-    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : 'Quiero mi tarjeta'}</button>
+    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : 'Solicitar activación'}</button>
     <p className={css.small}>Pichea usará estos datos para contactarte sobre tu tarjeta. No te cobramos nada al enviar. <a href="/privacidad">Privacidad</a></p>
   </form>;
 }

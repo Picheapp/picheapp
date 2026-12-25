@@ -53,7 +53,7 @@ const steps:[string,string][]=[
  ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
 ];
 
-export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;ok?:string;error?:string}>}){
+export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;copy?:string;ok?:string;error?:string}>}){
  if(!connectEnabled()) notFound();
  const sp=await searchParams,s=await requireSession('/panel/connect'),c=db();
  const listingRes=await c?.from('listings').select('id,name,status').eq('owner_id',s.user.id).order('name').limit(100);
@@ -69,12 +69,13 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
  const shown=cards.find(x=>x.is_public&&list?.status==='approved');
  const edit=sp.edit&&validCardId(sp.edit)?cards.find(x=>x.id===sp.edit):undefined;
+ const template=!edit&&sp.new==='1'&&sp.copy&&validCardId(sp.copy)?cards.find(x=>x.id===sp.copy):undefined;
  const qrCard=list?.status==='approved'&&sp.qr&&validCardId(sp.qr)?cards.find(x=>x.id===sp.qr&&x.is_public):undefined;
  const since=new Date(Date.now()-30*86_400_000).toISOString().slice(0,10);
  const [apptRes,statRes,profile,qrProfile]=account?.enabled&&c?await Promise.all([
   c.from('connect_appointments').select('id,name,phone,note,starts_at,status').eq('listing_id',account.listing_id).neq('status','cancelled').gte('starts_at',new Date(Date.now()-86_400_000).toISOString()).order('starts_at').limit(200),
   cards.length?c.from('connect_stats').select('card_id,day,item,hits').in('card_id',cards.map(x=>x.id)).gte('day',since).limit(5000):null,
-  edit?readProfile(edit):null,
+  edit?readProfile(edit):template?readProfile(template):null,
   qrCard?readProfile(qrCard):null,
  ]):[null,null,null,null];
  const appointments=(apptRes?.data??[]) as Appointment[], stats=(statRes?.data??[]) as Stat[];
@@ -85,14 +86,16 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  const wallet=walletSigning(), google=googleWallet(), all=totals(stats), live=cards.filter(x=>x.is_public).length;
  const showEditor=Boolean(edit)||sp.new==='1'||cards.length===0;
- return <PanelShell se={s} tab="connect" subtitle="Digital Business Cards · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
+ return <PanelShell se={s} tab="connect" subtitle="Pichea Connect · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
      ok={typeof sp.ok==='string'?sp.ok.slice(0,180):null} error={typeof sp.error==='string'?sp.error.slice(0,180):null}>
   <div className={css.wrap}>
   {owned.length>1&&<nav className={css.top} aria-label="Tus negocios"><h2>Negocio</h2>{owned.map(x=><Link key={x.id} className={css.chip} href={'/panel/connect?listing='+encodeURIComponent(x.id)} aria-current={x.id===list?.id?'page':undefined}>{x.name}{withConnect.has(x.id)&&<small>Connect</small>}</Link>)}</nav>}
-  {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>{list?.name??'Tu negocio'} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu listing sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/planes#connect">Ver planes de Connect</Link></Sec> :
+  {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>{list?.name??'Tu negocio'} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu ficha sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
    <>
    <div className={css.actions}>
     <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>
+    {shown&&<Link className={css.action} href={route+'&qr='+encodeURIComponent(shown.id)+'#qr-presentacion'}><span>Mostrar QR<b>{shown.name}</b></span></Link>}
+    <a className={css.action} href="#numeros-connect"><span>Estadísticas<b>Últimos 30 días</b></span></a>
     {shown&&<a className={css.action} href={makeShareLinks(shown.id,account.public_slug,shown.slug).profile} target="_blank" rel="noreferrer"><i aria-hidden="true">👁</i><span>Ver mi tarjeta<b>Como la ven tus clientes</b></span></a>}
     <a className={css.action} href="#contactos-connect"><i aria-hidden="true">✉</i><span>Contactos<b>Mensajes recibidos</b></span></a>
     <a className={css.action} href="#marca-connect"><i aria-hidden="true">◈</i><span>Marca<b>Logo, colores y fotos</b></span></a>
@@ -101,7 +104,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <a className={css.action} href="#boton-cita"><i aria-hidden="true">🗓</i><span>Botón de cita<b>{button?'Encendido':'Apagado'}</b></span></a>
    </div>
    <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
-    <div className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
+    <div id="numeros-connect" className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
     <div className={css.tiles}>
      <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
      <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
@@ -137,10 +140,12 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
         <div className={css.btns}>
          {isLive&&<a className={css.btn+' '+css.dark+' '+css.wide} href={links.profile} target="_blank" rel="noreferrer">Ver la tarjeta</a>}
          <Link className={css.btn} href={route+'&edit='+encodeURIComponent(card.id)+'#crear'}>Editar</Link>
+        <Link className={css.btn} href={route+'&new=1&copy='+encodeURIComponent(card.id)+'#crear'}>Copiar diseño y enlaces</Link>
          {isLive&&<><Link className={css.btn} href={route+'&qr='+encodeURIComponent(card.id)+'#qr-presentacion'}>Mostrar mi QR</Link><CardShare url={links.profile} nfc={links.nfc} name={card.name}/><a className={css.btn} href={'/connect/c/'+card.id+'/qr?format=png&download=1'}>Bajar QR</a></>}
         </div>
        </div>
-       {isLive&&(wallet||google)&&<div className={css.wallets}><WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/></div>}
+       {isLive&&!wallet&&!google&&<p>Wallet no está disponible ahora. Puedes mostrar el QR o compartir tu enlace.</p>}
+        {isLive&&(wallet||google)&&<div className={css.wallets}><WalletLink href={wallet?'/connect/c/'+card.id+'/digital-card.pkpass':null} google={google?'/connect/c/'+card.id+'/google-wallet':null}/></div>}
        <div className={css.foot}><form action={setConnectVisibility}><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="id" value={card.id}/><input type="hidden" name="visibility" value={card.is_public?'private':'public'}/><button className={css.btn+(card.is_public?'':' '+css.dark)} type="submit">{card.is_public?'Desactivar':'Publicar'}</button></form></div>
       </article>;
     })}</div>}
@@ -154,11 +159,12 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>
      {(a.status==='confirmed'?[['cancelled','Cancelar cita']]:[['confirmed','Confirmar'],['cancelled','Cancelar cita']]).map(([status,label])=><form key={status} action={setAppointment}><input type="hidden" name="id" value={a.id}/><input type="hidden" name="listing_id" value={list.id}/><input type="hidden" name="status" value={status}/><button className={status==='confirmed'?'cta':'cta ghost'} type="submit">{label}</button></form>)}
     </article>)}</div></Sec>}
-   <div id="crear">
+   <div>
    <section id="contactos-connect" aria-label="Contactos recibidos" style={{scrollMarginTop:88}}>
  <Sec title="Contactos recibidos"><p>Hasta 50 contactos recientes de tus tarjetas.</p>
  {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<ul>{inbox.data.map(le=><li key={le.id} style={{marginBlock:9}}><strong>{le.name}</strong> · {cards.find(card=>card.id===le.card_id)?.name}<br/>
  {[le.phone,le.email].filter(Boolean).join(' · ')} · {when.format(new Date(le.created_at))}
+ <div>{le.phone&&<a className={css.btn} href={'tel:'+le.phone.replace(/[^+0-9]/g,'')}>Llamar</a>} {le.email&&<a className={css.btn} href={'mailto:'+encodeURIComponent(le.email)}>Responder por email</a>}</div>
  {le.note&&<p>{le.note}</p>}</li>)}</ul>:<p>No hay mensajes todavía. Activa el formulario desde Editar tarjeta.</p>}</Sec>
  </section>
    <div id="marca-connect" style={{scrollMarginTop:88}}>
@@ -170,14 +176,15 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     {!brand?.allowed&&<p className="sub">La edición del logo y color del negocio no está habilitada en esta cuenta. Puedes cambiar las fotos de cada tarjeta en su editor.</p>}
     {!showEditor&&<div><h3>Foto de perfil y portada</h3><p className="sub">Escoge la tarjeta que quieres personalizar.</p><ul>{cards.map(c=><li key={c.id}><Link href={route+'&edit='+encodeURIComponent(c.id)+'#marca-fotos'}>Editar fotos de {c.name}</Link></li>)}</ul></div>}
    </Sec>
-   {showEditor?<Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
-    <CardEditor key={edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
+   {showEditor?<div id="crear"><Sec title={edit?'Editar tarjeta de '+edit.name:'Crear tarjeta nueva'}>
+    {template&&<p>Copiamos el estilo y los enlaces de {template.name}. Revisa los enlaces y añade los datos de la nueva persona antes de publicar.</p>}
+    <CardEditor key={template?.id??edit?.id??'nueva-'+list.id+'-'+cards.length} action={saveConnectPage} listingId={list.id} id={edit?.id??null} live={Boolean(edit?.is_public)} canPublish={list.status==='approved'}
      address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
      fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
-     card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
-      profile:profile?.data??emptyProfile,gallery:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
+     card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:template?null:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:template?null:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
+      profile:template&&profile?{...emptyProfile,background:profile.data.background,shape:profile.data.shape,shine:profile.data.shine,buttonColor:profile.data.buttonColor,links:profile.data.links}:profile?.data??emptyProfile,gallery:template?undefined:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
     {(edit||cards.length>0)&&<p><Link href={route}>Cerrar el editor</Link></p>}
-   </Sec>:null}
+   </Sec></div>:null}
    </div>
    </div>
    <div id="boton-cita">
