@@ -25,6 +25,7 @@ const rows = (google: boolean) => [
   { image: 'editor.webp', w: 720, h: 900, alt: 'Editor de Pichea con la foto de portada, la foto de perfil y los enlaces', title: 'La cambias desde tu teléfono', text: 'Portada, foto de perfil, colores, botones y fondo. Ves la tarjeta mientras la editas, y también cuántas personas la visitaron y qué tocaron.' },
   { image: 'wallet.webp', w: 720, h: 900, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: google ? 'Guardada en el Wallet del teléfono' : 'Guardada en Apple Wallet', text: 'Desde Connect, guarda tu propio pase en ' + (google ? 'Apple Wallet o Google Wallet' : 'Apple Wallet') + ' y muestra el QR. Tus clientes abren la tarjeta en el navegador y guardan tus datos en sus contactos.' },
 ];
+const team = [['Ana Pérez', 'Dueña'], ['Carla Soto', 'Socia'], ['Luis Rivera', 'Gerente'], ['Ivelisse Cruz', 'Oficina'], ['Marcos Díaz', 'Ventas'], ['José Vega', 'Técnico']];
 const steps = [['Nos escribes', 'Llenas el formulario y te ayudamos a escoger el plan.'], ['La diseñas', 'Pones tus fotos, tu color, tus datos y tus enlaces.'], ['La compartes', 'Por enlace, por WhatsApp o con el código QR en tu local, tu guagua o tu uniforme.']];
 const faq = (google: boolean) => [
   ['¿Funciona en Android?', google ? 'Sí. La tarjeta es un enlace que abre en cualquier teléfono, y el dueño puede guardar su pase en Google Wallet desde Connect.' : 'Sí. La tarjeta es un enlace que abre en cualquier teléfono. Apple Wallet es solo para iPhone.'],
@@ -49,9 +50,19 @@ export default async function TarjetaDigital() {
       {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes{individualIsEntry && <> o {usd.format(individualConnectOffer.annualCents / 100)} al año</>}</p>}
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
-      <div><h2>Mírala funcionando</h2><p>En 37 segundos: cómo la abre tu cliente, cómo pide una cita y cómo la cambias tú.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
+      <div><h2>Mírala funcionando</h2><p>En menos de un minuto: cómo la abre tu cliente, cómo pide una cita y cómo la cambias tú.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
       <video controls playsInline preload="none" poster={img('video.jpg')} width={1080} height={1920}><source src={img('demo.mp4')} type="video/mp4" /><track kind="captions" srcLang="es" label="Español" src={img('demo.vtt')} /></video>
     </div></section>
+    <section className={css.who} id="para-quien"><h2>Una para ti, o para toda tu gente</h2>
+      <div className={css.pair}>
+        <article className={css.solo}><h3>Personal</h3><p>Para el que trabaja por su cuenta o quiere su propia tarjeta: barberos, abogados, artistas, vendedores y contratistas.</p>
+          <ul><li>Tu nombre, tu foto y tus colores</li><li>Tus citas, tus redes y tus enlaces</li><li>Tu propio código QR</li></ul>
+          <a className={css.primary} href={'?plan=' + individualConnectOffer.slug + '#inscribirme'}>Quiero una para mí</a></article>
+        <article className={css.staff}><h3>Corporativa</h3><p>Para negocios locales, oficinas y compañías: dueños, socios, gerentes, empleados y toda la plantilla.</p>
+          <ol aria-label="Ejemplo de un equipo">{team.map(([name, role]) => <li key={name}><i aria-hidden="true">{name.split(' ').map(w => w[0]).join('')}</i><span><b>{name}</b>{role}</span></li>)}</ol>
+          <ul><li>Cada persona con su tarjeta y su código QR</li><li>El mismo logo y color para todos</li><li>Las manejas todas desde un solo panel</li></ul>
+          <a className={css.primary} href={plans.length ? '#planes' : '#inscribirme'}>{plans.length ? 'Ver planes para equipos' : 'Quiero tarjetas para mi equipo'}</a></article>
+      </div></section>
     <div className={css.rows}>{rows(google).map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
