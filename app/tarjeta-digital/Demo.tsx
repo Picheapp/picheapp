@@ -14,19 +14,20 @@ export const sample: CardData = {
   booking: { es: 'Agendar cita', en: 'Book now', href: null, schedule: { days: [1, 2, 3, 4, 5, 6], start_min: 540, end_min: 1020, slot_min: 60 } },
   profile: { ...emptyProfile, bio: 'Café de Puerto Rico, tostado aquí. Catas privadas y desayunos para grupos.', links: links.map(([id, label, href, featured]) => ({ id, label, href, featured, on: true })) },
 };
-export default function Demo({ children, google = false }: { children: React.ReactNode; google?: boolean }) {
+export default function Demo({ children, google = false }: { children?: React.ReactNode; google?: boolean }) {
   const [name, setName] = useState(''), [color, setColor] = useState(sample.color), [background, setBack] = useState<ProfileData['background']>('light');
   const [example,choose]=useState(0);
   const [role,first,second]=presets[example];
   const mine = name.trim(), card = useMemo<CardData>(() => ({ ...sample, color, google: google ? '#' : null, company: mine || (example?'Tu negocio':sample.company), role:example?role:sample.role, cover:example?null:sample.cover,
     profile: { ...sample.profile, background,bio:example?'':sample.profile.bio,links:sample.profile.links.map((l,i)=>i<2?{...l,label:i===0?first:second}:l) } }), [mine, color, background, google,example,role,first,second]);
   return <>
-    <div className={css.copy}>{children}
+    {children}
+    <details className={css.demoCustomize}><summary>Personaliza el ejemplo</summary>
       <div className={css.try}><label>Ejemplo por profesión<select value={example} onChange={e=>{const n=Number(e.target.value);choose(n);setColor(presets[n][3]);}}>{presets.map(([label],i)=><option key={label} value={i}>{label}</option>)}</select></label><label>Pruébala con tu negocio<input value={name} onChange={e => setName(e.target.value)} maxLength={40} placeholder="Nombre de tu negocio" /></label>
         <div className={css.swatches} role="group" aria-label="Color">{colors.map(([c, label]) => <button key={c} type="button" style={{ background: c }} aria-label={label} aria-pressed={color === c} onClick={() => setColor(c)} />)}</div>
         <div className={css.backs} role="group" aria-label="Fondo">{backs.map(([v, label]) => <button key={v} type="button" aria-pressed={background === v} onClick={() => setBack(v)}>{label}</button>)}</div></div>
-    </div>
+    </details>
     <div className={css.stage}><div className={css.phone}><div className={css.screen} tabIndex={0} role="region" aria-label="Demo de la tarjeta"><CardView card={card} demo /></div></div>
-      <p className={css.small}>Ejemplo interactivo. Prueba el botón de cita sin enviar datos. Los pases de Wallet se añaden desde Connect.</p></div>
+      <p className={css.small}>Café La Ceiba es un ejemplo. Las acciones de prueba no solicitan citas reales.</p></div>
   </>;
 }
