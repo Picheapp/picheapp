@@ -6,6 +6,8 @@ import { audit, db, notify, requireSession, requireSys } from '@/lib/auth';
 import { connectEnabled, value } from '@/lib/connect-server';
 import { applyPromoSchema, missingSchema, normalizePromo, promoMessages, slugFor, validPromo, type PromoResult } from '@/lib/connect-promo';
 
+import { WHATSAPP_OFFER } from '@/lib/connect-promo-code';
+
 const ownerPage = '/panel/connect', adminPage = '/sistema/connect';
 const go = (path: string, key: 'ok' | 'error', msg: string, extra: Record<string, string> = {}) =>
   redirect(path + '?' + new URLSearchParams({ ...extra, [key]: msg }).toString() + (key === 'error' && path === ownerPage ? '#codigo' : ''));
@@ -19,6 +21,7 @@ export async function redeemConnectPromo(f: FormData) {
   const s = await requireSession(ownerPage + (code ? '?cupon=' + encodeURIComponent(code) : '') + '#codigo');
   const keep = { ...(listing ? { listing } : {}), ...(code ? { cupon: code } : {}) };
   if (!validPromo(code)) return go(ownerPage, 'error', 'Escribe tu código. Ejemplo: GRATIS2027.', keep);
+  if (code === WHATSAPP_OFFER) redirect('/tarjeta-digital?cupon=' + WHATSAPP_OFFER + '#inscribirme');
   const c = db();
   if (!c || !listing) return go(ownerPage, 'error', promoMessages.error, keep);
   const { data: owned } = await c.from('listings').select('id,name').eq('id', listing).eq('owner_id', s.user.id).maybeSingle();
@@ -48,6 +51,7 @@ export async function saveConnectPromo(f: FormData) {
   const s = await requireSys(), c = db();
   const code = normalizePromo(value(f, 'code', 60)), label = value(f, 'label', 80), active = value(f, 'active', 3) === 'yes';
   const cards = Number(value(f, 'max_active_cards', 5)), days = Number(value(f, 'free_days', 5) || '365'), usesRaw = value(f, 'max_uses', 7), until = value(f, 'expires_on', 10);
+  if (code === WHATSAPP_OFFER) return go(adminPage, 'error', 'Aprueba GRATIS2027 desde Activación manual por negocio.');
   const maxUses = usesRaw ? Number(usesRaw) : null;
   if (!c || !validPromo(code) || !Number.isInteger(cards) || cards < 1 || cards > 1000 || !Number.isInteger(days) || days < 1 || days > 3650 || (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)))
     return go(adminPage, 'error', 'Revisa el código (3 a 32 letras o números), las tarjetas, los días gratis, los usos y la fecha.');
@@ -63,6 +67,7 @@ export async function saveConnectPromo(f: FormData) {
 export async function setConnectPromoActive(f: FormData) {
   if (!connectEnabled()) notFound();
   const s = await requireSys(), c = db(), code = normalizePromo(value(f, 'code', 60)), active = value(f, 'active', 3) === 'yes';
+  if (code === WHATSAPP_OFFER) return go(adminPage, 'error', 'GRATIS2027 requiere aprobación por negocio.');
   if (!c || !validPromo(code)) return go(adminPage, 'error', 'Código no válido.');
   const { error } = await c.from('connect_promo_codes').update({ active }).eq('code', code);
   if (error) return go(adminPage, 'error', 'No se cambió el código.');
@@ -78,6 +83,6 @@ export async function activatePromoSchema() {
   if (err) return go(adminPage, 'error', err.slice(0, 160));
   await audit(s.user.email, 'connect.promo.schema');
   revalidatePath(adminPage);
-  go(adminPage, 'ok', 'Tablas de códigos listas. GRATIS2027 está activo.');
+  go(adminPage, 'ok', 'Tablas de códigos listas. GRATIS2027 requiere aprobación por negocio.');
 }
 

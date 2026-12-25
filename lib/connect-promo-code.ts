@@ -4,6 +4,8 @@
 export function normalizePromo(raw: string | null | undefined): string {
   return String(raw ?? '').normalize('NFKC').toUpperCase().replace(/[\s_-]+/g, '').slice(0, 40);
 }
+export const WHATSAPP_OFFER = 'GRATIS2027';
+
 export const validPromo = (code: string) => /^[A-Z0-9]{3,32}$/.test(code);
 
 /** Enlace del negocio en Connect, a partir del nombre (igual que en /sistema/connect). */

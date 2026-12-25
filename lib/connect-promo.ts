@@ -35,9 +35,9 @@ export const PROMO_SCHEMA = `
   revoke all on public.connect_promo_codes, public.connect_promo_redemptions from public, anon, authenticated;
   grant select, insert, update, delete on public.connect_promo_codes, public.connect_promo_redemptions to service_role;
 
-  -- GRATIS2027: una tarjeta activa (el plan Individual), gratis por 1 año desde que cada negocio lo usa. El código no vence.
-  insert into public.connect_promo_codes (code, label, max_active_cards, free_days)
-  values ('GRATIS2027', 'Tarjeta digital 1 año gratis', 1, 365)
+  -- GRATIS2027: el registro se usa para aprobaciones del grupo, no para canje automático.
+  insert into public.connect_promo_codes (code, label, max_active_cards, free_days, active)
+  values ('GRATIS2027', 'Tarjeta digital 1 año gratis', 1, 365, false)
   on conflict (code) do nothing;
 
   -- El dueño se verifica con la sesión del servidor y otra vez aquí, con el negocio bloqueado.

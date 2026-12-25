@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { audit, db, notify, requireSys } from '@/lib/auth';
 import { formatPhone } from '@/lib/connect-card';
 import { safeEmail, validCardId, validSlug, value } from '@/lib/connect-server';
-import { normalizePromo } from '@/lib/connect-promo-code';
+import { normalizePromo, WHATSAPP_OFFER } from '@/lib/connect-promo-code';
 
 export type LeadState = { ok: boolean; message: string; values?: Record<string, string>; activate?: string } | null;
 
@@ -30,6 +30,9 @@ export async function requestCard(_: LeadState, f: FormData): Promise<LeadState>
   if (error) return fail(retry);
   const { data } = await c.from('profiles').select('id').in('role', ['admin', 'sysadmin']);
   await Promise.allSettled(((data ?? []) as { id: string }[]).map(a => notify(a.id, 'Nueva solicitud de tarjeta digital: ' + business, '/sistema/connect')));
+  if (coupon === WHATSAPP_OFFER) {
+    return { ok:true, message:'Recibimos tu solicitud con GRATIS2027. Te contactaremos por WhatsApp para confirmar que aplica. No se activó un plan ni se hizo ningún cobro.' };
+  }
   if (coupon) {
     // Un código que activa la tarjeta solo (como GRATIS2027) se usa desde la cuenta del dueño, al momento.
     const promo = await c.from('connect_promo_codes').select('code,active,expires_at').eq('code', coupon).maybeSingle();

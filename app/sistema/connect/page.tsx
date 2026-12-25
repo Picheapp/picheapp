@@ -2,7 +2,9 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import ConnectLookup from '@/components/connect/ConnectLookup';
 import { db, requireSys } from '@/lib/auth';
+import { WHATSAPP_OFFER } from '@/lib/connect-promo-code';
 import { connectEnabled } from '@/lib/connect-server';
+import { approveGratisGroup } from '@/app/actions/connect-gratis-group';
 import { setLeadHandled } from '@/app/actions/connect-leads';
 import { DashHero, Kpis, Notice, Sec } from '@/components/Dash';
 import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
@@ -105,9 +107,9 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
    </article>)}
   </Sec></div>
   <div id="codigos"><Sec title="Códigos promocionales">
-   <p>Un código activo enciende Connect al momento cuando el dueño lo escribe en su panel o llega con el enlace. Cada negocio lo usa una vez y recibe su tiempo gratis desde ese día. Al terminar, Connect se apaga para ese negocio y se le avisa que escoja un plan; si lo activas a mano después, se queda activo. Apagar el código no afecta a los que ya lo usaron.</p>
+   <p>Los códigos de esta sección son de canje automático. GRATIS2027 se aprueba por negocio; usa la sección de activación manual. Cada negocio lo usa una vez y recibe su tiempo gratis desde ese día. Al terminar, Connect se apaga para ese negocio y se le avisa que escoja un plan; si lo activas a mano después, se queda activo. Apagar el código no afecta a los que ya lo usaron.</p>
    {promoRes?.error ? <form action={activatePromoSchema} className="form panel"><p>Las tablas de códigos todavía no existen. Se crean solas con el primer uso en picheapp.com, o ahora con este botón (incluye GRATIS2027).</p><button type="submit" className="cta">Crear tablas de códigos</button></form> : <>
-    {promos.map(p=><article key={p.code} className="panel form">
+    {promos.filter(p=>p.code!==WHATSAPP_OFFER).map(p=><article key={p.code} className="panel form">
      <div><strong>{p.code}</strong> · {p.active?'Activo':'Apagado'}<p className="sub">{[p.label,p.max_active_cards+(p.max_active_cards===1?' tarjeta':' tarjetas'),(p.free_days===365?'1 año':p.free_days+' días')+' gratis desde que se usa','Usado '+p.uses+(p.max_uses?' de '+p.max_uses:'')+' veces',p.expires_at?'Se puede usar hasta '+prDay(new Date(Date.parse(p.expires_at)-1000).toISOString()):'Se puede usar cuando quieran'].filter(Boolean).join(' · ')}</p></div>
      <form action={setConnectPromoActive}><input type="hidden" name="code" value={p.code}/><input type="hidden" name="active" value={p.active?'no':'yes'}/><button type="submit" className="cta">{p.active?'Apagar código':'Encender código'}</button></form>
     </article>)}
@@ -138,6 +140,14 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     {selectedAccount?.error&&<p role="alert">No se pudo leer el acceso existente. No hagas cambios hasta volver a cargarlo.</p>}
     {!selectedListing.data.owner_id&&<p role="alert">El negocio necesita un dueño asignado antes de activar Connect.</p>}
     <p className="sub">El acceso manual no crea pagos ni cambia el plan del listing.</p>
+   </form>}
+   {selectedListing?.data?.owner_id&&!selectedAccount?.data&&!selectedAccount?.error&&<form action={approveGratisGroup} className="form panel">
+    <h3>GRATIS2027 · Negocios del grupo</h3>
+    <p>Otorga 365 días, dos tarjetas y un usuario adicional. No cambia planes existentes ni crea cobros.</p>
+    <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
+    <label className="field">Enlace del negocio<input name="slug" defaultValue={suggestedSlug==='c'?'':suggestedSlug} pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={60} required/></label>
+    <label><input type="checkbox" name="group_verified" value="yes" required/> Confirmé que el negocio pertenece al grupo de WhatsApp.</label>
+    <button type="submit" className="cta">Aprobar y activar GRATIS2027</button>
    </form>}
   </Sec>
   </div>
