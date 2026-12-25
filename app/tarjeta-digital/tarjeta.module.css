@@ -15,8 +15,8 @@
 .screen{height:min(740px,82vh);overflow-y:auto;overscroll-behavior:auto;border-radius:43px;background:#fff;scrollbar-width:none}.screen::-webkit-scrollbar{display:none}
 .screen:focus-visible{outline:3px solid #fff;outline-offset:3px}.screen article{border-radius:0;box-shadow:none;min-height:100%}
 .try{margin-top:34px;padding-top:22px;border-top:2px solid #001a29;display:grid;gap:14px;max-width:440px}
-.try label{display:grid;gap:7px;font-weight:700;font-size:17px}.try input{width:100%;min-height:54px;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-weight:500;font-size:17px;background:#fff;color:#151a23}
-.try input:focus-visible{outline:3px solid #001a29;outline-offset:2px}
+.try label{display:grid;gap:7px;font-weight:700;font-size:17px}.try input,.try select{width:100%;min-height:54px;border:0;border-radius:14px;padding:12px 16px;font:inherit;font-weight:500;font-size:17px;background:#fff;color:#151a23}
+.try input:focus-visible,.try select:focus-visible{outline:3px solid #001a29;outline-offset:2px}
 .swatches,.backs{display:flex;flex-wrap:wrap;gap:10px}.swatches button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;cursor:pointer;padding:0}.swatches button[aria-pressed=true]{outline:3px solid #001a29;outline-offset:2px}
 .backs button{min-height:44px;padding:8px 18px;border-radius:99px;border:2px solid #001a29;background:none;color:#001a29;font:inherit;font-weight:700;cursor:pointer}.backs button[aria-pressed=true]{background:#001a29;color:#fff}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}

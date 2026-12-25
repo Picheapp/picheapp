@@ -5,6 +5,7 @@ import { PHOTO_MAX, palette } from '@/lib/connect-brand';
 import { cleanLink, formatPhone } from '@/lib/connect-card';
 import { GALLERY_SLOTS, MAX_LINKS, network, youtubeId, type ProfileData, type ProfileLink } from '@/lib/connect-profile';
 import { shrink } from '@/lib/shrink-image';
+import { presets } from '@/lib/card-presets';
 import CardView, { type CardData } from './CardView';
 import css from './editor.module.css';
 
@@ -36,6 +37,18 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
   const put = (v: Partial<ProfileData>) => { setDirty(true); setP(o => ({ ...o, ...v })); };
   const link = (at: number, v: Partial<ProfileLink>) => put({ links: p.links.map((l, i) => i === at ? { ...l, ...v } : l) });
   const move = (at: number, by: number) => { const links = [...p.links]; [links[at], links[at + by]] = [links[at + by], links[at]]; put({ links }); };
+  const applyPreset=(index:number)=>{
+    if(!presets[index] || p.links.length>MAX_LINKS-2)return;
+    const [,first,second,buttonColor]=presets[index];
+    const links=[...p.links];
+    for(const label of [first,second]){
+      if(links.some(x=>x.label===label))continue;
+      let id='';
+      do id='n'+next.current++;while(links.some(x=>x.id===id));
+      links.push({id,label,href:'',on:true,featured:false});
+    }
+    put({links,buttonColor:p.buttonColor||buttonColor});
+  };
   const add = () => { let nid = ''; do nid = 'n' + next.current++; while (p.links.some(l => l.id === nid)); put({ links: [...p.links, { id: nid, label: '', href: '', featured: false, on: true }] }); };
   async function choose(k: 'avatar' | 'cover', input: HTMLInputElement) {
     const file = input.files?.[0];
@@ -115,7 +128,13 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
         </div>)}
         {note && <p role="alert" className={css.bad}>{note}</p>}
       </section>
-      <section id="editar-enlaces" tabIndex={-1} data-tone="teal" aria-labelledby="editar-enlaces-titulo"><h3 id="editar-enlaces-titulo">Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen juntas al final y los videos de YouTube se ven dentro de la tarjeta.</p>
+      <section id="editar-enlaces" tabIndex={-1} data-tone="teal" aria-labelledby="editar-enlaces-titulo"><h3 id="editar-enlaces-titulo">Enlaces</h3><p className={css.hint}>Pega el enlace de tu menú, tu página, tus redes o un video. Las redes salen junto a los botones de contacto y los videos de YouTube se ven dentro de la tarjeta.</p>
+        {p.links.length<=MAX_LINKS-2&&<label className={css.field}>Añadir enlaces por profesión
+          <select value="" onChange={e=>{if(e.target.value)applyPreset(Number(e.target.value))}}>
+            <option value="">Elegir plantilla</option>{presets.map(([label],i)=><option key={label} value={i}>{label}</option>)}
+          </select>
+          <span className={css.hint}>Se añaden dos títulos y un color si aún no elegiste uno. Completa las direcciones o elimina los enlaces que no necesites.</span>
+        </label>}
         <ol className={css.links}>{p.links.map((l, i) => { const what = kind(fullLink(l.href)), bad = badLinks.includes(l); return <li key={l.id} data-off={!l.on || undefined}>
           <div className={css.two}><label className={css.field}>Texto<input value={l.label} maxLength={60} placeholder="Ver menú" onChange={e => link(i, { label: e.target.value })} /></label>
             <label className={css.field}>Enlace<input value={l.href} maxLength={1024} inputMode="url" autoCapitalize="none" placeholder="minegocio.com/menu" aria-invalid={bad} onChange={e => { const href = e.target.value, w = kind(fullLink(href)); link(i, { href, ...(!l.label && w ? { label: w } : {}) }); }} /></label></div>

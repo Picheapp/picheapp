@@ -671,15 +671,15 @@ export default async function BusinessPage({
               <Icon name="chat" size={22} />
             </button>
           </form>
-        ) : whatsapp ? (
+        ) : whatsapp && acceptsBookings ? (
           <a className="sq" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp">
             <WhatsAppMark size={22} />
           </a>
         ) : null}
-        {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
+        {phone && (acceptsBookings || whatsapp) && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
         {acceptsBookings || whatsapp || phone || l.owner_id ? (
           <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={pro ? proHref : acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
-            {pro ? 'Solicitar servicio' : acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+            {pro ? 'Ver horarios y reservar' : acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
           </a>
         ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
       </div>}

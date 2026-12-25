@@ -1,3 +1,4 @@
+import Inbox from '@/components/connect/Inbox';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { db, requireSession } from '@/lib/auth';
@@ -50,7 +51,7 @@ const steps:[string,string][]=[
  ['Botón de cita','En "Botón de cita" pones el texto en español e inglés y escoges calendario propio, Booking Pro o un enlace.'],
  ['Publícala y compártela','Toca "Publicar". Copia el enlace, compártelo por WhatsApp, imprime el código QR o grábalo en una tarjeta NFC.'],
  ['Guárdala en el Wallet','Desde este panel puedes añadir tu tarjeta a Apple Wallet en iPhone o a Google Wallet en Android. Quien escanea el QR puede guardar tu contacto, no añadir tu pase.'],
- ['Mira tus números','Aquí ves visitas, escaneos del QR, contactos guardados, Wallet y toques de los últimos 30 días.'],
+ ['Mira tus números','Aquí ves visitas, escaneos del QR, toques en guardar contacto, Wallet y toques de los últimos 30 días.'],
 ];
 
 export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;copy?:string;ok?:string;error?:string}>}){
@@ -71,7 +72,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const edit=sp.edit&&validCardId(sp.edit)?cards.find(x=>x.id===sp.edit):undefined;
  const template=!edit&&sp.new==='1'&&sp.copy&&validCardId(sp.copy)?cards.find(x=>x.id===sp.copy):undefined;
  const qrCard=list?.status==='approved'&&sp.qr&&validCardId(sp.qr)?cards.find(x=>x.id===sp.qr&&x.is_public):undefined;
- const since=new Date(Date.now()-30*86_400_000).toISOString().slice(0,10);
+ const since=new Date(Date.now()-29*86_400_000).toISOString().slice(0,10);
  const [apptRes,statRes,profile,qrProfile]=account?.enabled&&c?await Promise.all([
   c.from('connect_appointments').select('id,name,phone,note,starts_at,status').eq('listing_id',account.listing_id).neq('status','cancelled').gte('starts_at',new Date(Date.now()-86_400_000).toISOString()).order('starts_at').limit(200),
   cards.length?c.from('connect_stats').select('card_id,day,item,hits').in('card_id',cards.map(x=>x.id)).gte('day',since).limit(5000):null,
@@ -106,14 +107,24 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
    </div>
    <section className={css.stats} aria-label="Estadísticas de tus tarjetas">
     <div id="numeros-connect" className={css.statsHead}><h2>Tus números</h2><p>Últimos 30 días, todas las tarjetas de {list.name}</p></div>
-    <div className={css.tiles}>
+    {!statRes?.error&&<div className={css.tiles}>
      <div className={css.tile}><span>Visitas</span><strong>{all.views}</strong></div>
      <div className={css.tile}><span>Escaneos QR y NFC</span><strong>{all.scans}</strong></div>
-     <div className={css.tile}><span>Contactos guardados</span><strong>{all.contacts}</strong></div>
+     <div className={css.tile}><span>Toques en guardar contacto</span><strong>{all.contacts}</strong></div>
      <div className={css.tile}><span>Clics en Wallet</span><strong>{all.wallet}</strong></div>
      <div className={css.tile}><span>Toques en botones</span><strong>{all.taps}</strong></div>
-    </div>
+    </div>}
+    {statRes?.error?<p role="alert">No se pudieron cargar todas las estadísticas. Inténtalo de nuevo.</p>:<>
     <Spark rows={stats}/>
+    <details className={css.guide}><summary>Ver actividad por acción</summary>
+      {([['qr','Código QR'],['nfc','NFC'],['chat','WhatsApp'],['mail','Email'],['phone','Llamadas'],['booking','Citas'],['share','Compartir'],['apple','Apple Wallet'],['google','Google Wallet']]).map(([id,label])=>{
+        const hits=stats.filter(s=>s.item===id).reduce((sum,s)=>sum+s.hits,0);
+        return <div key={id} style={{display:'grid',gridTemplateColumns:'minmax(90px,1fr) 1fr auto',alignItems:'center',gap:10,paddingBlock:5}}>
+          <span>{label}</span><meter aria-label={label} style={{width:'100%'}} min={0} max={Math.max(1,all.taps+all.scans+all.wallet)} value={hits}/><b>{hits}</b>
+        </div>
+      })}
+      <p>Estos números cuentan toques en los botones. La confirmación de una cita o el guardado de un contacto ocurre después.</p>
+    </details></>}
    </section>
    <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>
     {qrCard&&<section id="qr-presentacion" className={css.qrPresentation} aria-labelledby="qr-nombre">
@@ -135,7 +146,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
         <div className={css.face}>{card.photo_url?<img src={card.photo_url} alt=""/>:<span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
         <div><h3>{card.name}</h3>{role&&<p>{role}</p>}<span className={css.badge+' '+(isLive?css.live:card.is_public?css.warn:'')}>{isLive?'Publicada':card.is_public?'Oculta: el negocio espera aprobación':'Borrador'}</span></div>
        </div>
-       <div className={css.mini}><div><strong>{mine.views}</strong><span>Visitas</span></div><div><strong>{mine.scans}</strong><span>Escaneos</span></div><div><strong>{mine.contacts}</strong><span>Contactos</span></div><div><strong>{mine.wallet}</strong><span>Wallet</span></div></div>
+       <div className={css.mini}><div><strong>{mine.views}</strong><span>Visitas</span></div><div><strong>{mine.scans}</strong><span>Escaneos</span></div><div><strong>{mine.contacts}</strong><span>Toques en guardar</span></div><div><strong>{mine.wallet}</strong><span>Wallet</span></div></div>
        <div className={css.body}>
         {isLive&&<div className={css.qr}><img src={'/connect/c/'+card.id+'/qr?format=svg'} alt={'Código QR de la tarjeta de '+card.name} width={104} height={104}/></div>}
         <div className={css.btns}>
@@ -163,10 +174,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
    <div>
    <section id="contactos-connect" aria-label="Contactos recibidos" style={{scrollMarginTop:88}}>
  <Sec title="Contactos recibidos"><p>Hasta 50 contactos recientes de tus tarjetas.</p>
- {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<ul>{inbox.data.map(le=><li key={le.id} style={{marginBlock:9}}><strong>{le.name}</strong> · {cards.find(card=>card.id===le.card_id)?.name}<br/>
- {[le.phone,le.email].filter(Boolean).join(' · ')} · {when.format(new Date(le.created_at))}
- <div>{le.phone&&<a className={css.btn} href={'tel:'+le.phone.replace(/[^+0-9]/g,'')}>Llamar</a>} {le.email&&<a className={css.btn} href={'mailto:'+encodeURIComponent(le.email)}>Responder por email</a>}</div>
- {le.note&&<p>{le.note}</p>}</li>)}</ul>:<p>No hay mensajes todavía. Activa el formulario desde Editar tarjeta.</p>}</Sec>
+ {inbox?.error?<p role="status">El buzón todavía no está disponible.</p>:inbox?.data?.length?<Inbox key={list.id} rows={inbox.data.map(le=>({...le,card:cards.find(card=>card.id===le.card_id)?.name||'Tarjeta'}))}/>:<p>No hay mensajes todavía. Activa el formulario desde Editar tarjeta.</p>}</Sec>
  </section>
    <div id="marca-connect" style={{scrollMarginTop:88}}>
    <Sec title="Marca"><p>Personaliza tu tarjeta desde aquí. El logo y el color son del negocio; la foto de perfil y la portada se guardan para cada tarjeta.</p>

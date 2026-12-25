@@ -33,6 +33,8 @@ export default function DeskFooter() {
           <b>Negocios</b>
           <Link href="/publicar">Publica tu negocio</Link>
           <Link href="/planes">Planes</Link>
+          <Link href="/tarjeta-digital">Digital Card</Link>
+          <Link href="/panel/connect">Pichea Connect</Link>
           <Link href="/negocios">Entrar como negocio</Link>
           <Link href="/panel">Mi panel</Link>
           <Link href="/creditos">Créditos de fotos</Link>

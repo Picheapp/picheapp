@@ -58,6 +58,9 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
+    {card.booking && <div className={css.primary}>{(card.booking.schedule
+        ? <button type="button" className={css.main} style={main} onClick={() => { track('booking'); setOpen(true); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></button>
+        : card.booking.href && <a className={css.main} style={main} href={card.booking.href} onClick={e => { stop(e); track('booking'); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></a>)}</div>}
     {card.contact && <div className={css.primary}><a className={css.main} style={main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a></div>}
     <nav className={css.quick} aria-label={locale === 'en' ? 'Contact' : 'Contacto'}>
       {card.phone && quick('phone', 'tel:' + card.phone, 'Llamar', 'Call')}
@@ -73,9 +76,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       })}
     </nav>
     <div className={css.stack}>
-      {card.booking && (card.booking.schedule
-        ? <button type="button" className={css.main} style={main} onClick={() => { track('booking'); setOpen(true); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></button>
-        : card.booking.href && <a className={css.main} style={main} href={card.booking.href} onClick={e => { stop(e); track('booking'); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></a>)}
+      
       {links.map(l => { const video = youtubeId(l.href);
         return video ? <div key={l.id} className={css.video}>{play === l.id ? <iframe src={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1'} title={l.label} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
           : <button type="button" onClick={() => { track(l.id); setPlay(l.id); }} style={{ backgroundImage: `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)` }}><span>▶</span><b>{l.label}</b></button>}</div>

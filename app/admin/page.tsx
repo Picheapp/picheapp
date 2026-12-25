@@ -44,6 +44,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     tab === 'resumen' ? readOverviewMetrics(c) : null,
   ]);
 
+  const quality=async(field:'photo_url'|'phone'|'claimed')=>{
+    const {count,error}=await c.from('listings').select('id',{count:'exact',head:true}).eq('status','approved')
+      .or(field==='claimed'?'claimed.is.null,claimed.eq.false':field+'.is.null,'+field+'.eq.""');
+    return error?'—':count??'—';
+  };
+  const [noPhoto,noPhone,unclaimed]=tab==='resumen'?await Promise.all([quality('photo_url'),quality('phone'),quality('claimed')]):[];
   const queueComplete = [pendL, pendClaims, pendCls, pendEv, reported, openReports].every(value => value !== null);
   const reviewQueue = adminReviewQueue({
     listings: pendL ?? 0, claims: pendClaims ?? 0, classifieds: pendCls ?? 0,
@@ -87,7 +93,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       />
 
       {tab === 'resumen' && <NextStep title="Calidad del directorio" hint="Revisa fichas publicadas y corrige datos incompletos antes de destacarlas." actions={[
-          ['Sin portada','/admin?tab=negocios&status=noPhoto'],['Sin teléfono','/admin?tab=negocios&status=noPhone'],['Sin reclamar','/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
+          ['Sin portada · '+noPhoto,'/admin?tab=negocios&status=noPhoto'],['Sin teléfono · '+noPhone,'/admin?tab=negocios&status=noPhone'],['Sin reclamar · '+unclaimed,'/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
           ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED==='1' ? [['Solicitudes de tarjetas','/sistema/connect#solicitudes'] as [string,string]]:[])
         ]}/>}
       {tab === 'resumen' && <AdminOverview metrics={metrics} entries={reviewQueue} queueComplete={queueComplete} />}

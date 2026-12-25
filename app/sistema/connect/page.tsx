@@ -91,12 +91,12 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
    {!leads&&<p>No se pudieron cargar las solicitudes.</p>}
    {leads?.length===0&&<p>Todavía no hay solicitudes de la página /tarjeta-digital.</p>}
    {((leads??[]) as {id:string;name:string;business:string;phone:string;email:string|null;plan:string|null;source:string|null;handled:boolean;created_at:string}[]).map(x=><article key={x.id} className="panel form">
-    <div><strong>{x.business}</strong><p className="sub">{[x.name,x.email,x.plan&&'Plan '+x.plan,x.source&&'Vino de '+x.source,new Date(x.created_at).toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico'})].filter(Boolean).join(' · ')}</p></div>
+    <div><strong>{x.business}</strong><p className="sub">{[x.name,x.email,x.plan&&'Plan '+x.plan,x.source&&'Origen · '+x.source,new Date(x.created_at).toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico'})].filter(Boolean).join(' · ')}</p></div>
     <a href={'https://wa.me/'+x.phone.slice(1)}>WhatsApp {x.phone}</a>
     <form action={setLeadHandled}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="handled" value={x.handled?'no':'yes'}/><button className="cta" type="submit">{x.handled?'Marcar por atender':'Marcar atendida'}</button></form>
    </article>)}
   </Sec></div>
-  <div id="membresia-connect"><Sec title="Activación manual por listing">
+  <div id="membresia-connect"><Sec title="Activación manual por negocio">
    {!selectedListing?.data ? <p>Escoge el negocio en el buscador de arriba para cargar su acceso.</p> :
    <form key={selected} action={configureConnectPilot} className="form panel">
     <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
