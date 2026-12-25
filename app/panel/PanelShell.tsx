@@ -18,9 +18,9 @@ export default async function PanelShell({
 }: {
   se: Session;
   tab: string;
-  subtitle: string;
-  ok?: string | null;
-  error?: string | null;
+  subtitle: ReactNode;
+  ok?: ReactNode;
+  error?: ReactNode;
   empty?: boolean;
   children: ReactNode;
 }) {

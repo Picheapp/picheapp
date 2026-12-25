@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import CatIcon from '@/components/CatIcon';
 import { Sec } from '@/components/Dash';
+import { T } from '@/components/I18n';
 import { requireSession } from '@/lib/auth';
 import { AREAS, cleanAreas, suggestAreas } from '@/lib/business-areas';
 import { managedListings } from '@/lib/fsm-data';
@@ -24,19 +26,25 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
     <PanelShell
       se={se}
       tab="areas"
-      subtitle="Escoge lo que quieres hacer en Pichea"
-      ok={sp.ok ? 'Listo. Tu menú ya muestra solo lo que escogiste.' : null}
-      error={sp.error ? (sp.error === 'permiso' ? 'No tienes acceso a ese negocio.' : 'No se pudo guardar. Intenta otra vez.') : null}
+      subtitle={<T es="Escoge lo que quieres hacer en Pichea" en="Choose what you want to do on Pichea" />}
+      ok={sp.ok ? <T es="Listo. Tu menú ya muestra solo lo que escogiste." en="Done. Your menu now shows only what you chose." /> : null}
+      error={
+        sp.error === 'permiso' ? (
+          <T es="No tienes acceso a ese negocio." en="You don’t have access to that business." />
+        ) : sp.error ? (
+          <T es="No se pudo guardar. Intenta otra vez." en="We couldn’t save. Try again." />
+        ) : null
+      }
       empty={!l}
     >
       {l && (
         <Sec title="¿Qué quieres hacer en Pichea?" last>
           {listings.length > 1 && (
-            <form action="/panel/areas" method="get" className="row gap-8" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-              <label htmlFor="areas-negocio" className="sub">
-                Negocio
+            <form action="/panel/areas" method="get" className={styles.picker}>
+              <label htmlFor="areas-negocio">
+                <T es="Negocio" en="Business" />
               </label>
-              <select id="areas-negocio" name="negocio" defaultValue={l.id} style={{ minHeight: 38, borderRadius: 8 }}>
+              <select id="areas-negocio" name="negocio" defaultValue={l.id}>
                 {listings.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}
@@ -44,12 +52,23 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
                 ))}
               </select>
               <button className="btn-s ghost" type="submit">
-                Cambiar
+                <T es="Cambiar" en="Switch" />
               </button>
             </form>
           )}
-          <p className="sub" style={{ marginTop: 0 }}>
-            {saved ? `Esto es lo que ${l.name} usa ahora.` : `Marcamos lo que suele usar un negocio como ${l.name}. Cámbialo como quieras.`} El menú de tu panel muestra solo estas herramientas, más lo básico (perfil, estadísticas, facturas, equipo y mensajes).
+          <p className={styles.intro}>
+            {saved ? (
+              <T es={`Esto es lo que ${l.name} usa ahora.`} en={`This is what ${l.name} uses now.`} />
+            ) : (
+              <T
+                es={`Marcamos lo que suele usar un negocio como ${l.name}. Cámbialo como quieras.`}
+                en={`We checked what a business like ${l.name} usually uses. Change it however you like.`}
+              />
+            )}{' '}
+            <T
+              es="El menú de tu panel muestra solo estas herramientas, más lo básico (perfil, estadísticas, facturas, equipo y mensajes)."
+              en="Your dashboard menu shows only these tools, plus the basics (profile, analytics, invoices, team and messages)."
+            />
           </p>
           <form action={saveAreas} className={styles.form}>
             <input type="hidden" name="listing_id" value={l.id} />
@@ -57,16 +76,29 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
               {AREAS.map((a) => (
                 <label key={a.key} className={styles.option}>
                   <input type="checkbox" name="modulos" value={a.key} defaultChecked={current.includes(a.key)} />
-                  <span>
+                  <span className={styles.icon} aria-hidden="true">
+                    <CatIcon name={a.icon} size={22} />
+                  </span>
+                  <span className={styles.text}>
                     <b>
-                      {a.label}
+                      <T es={a.label} en={a.en.label} />
                       {'pro' in a && a.pro && <em className={styles.pro}>Pro</em>}
                     </b>
-                    <small>{a.desc}</small>
-                    {'pro' in a && a.pro && !paid && <small className={styles.note}>Se activa con el plan Pro o Premium.</small>}
+                    <small>
+                      <T es={a.desc} en={a.en.desc} />
+                    </small>
+                    {'pro' in a && a.pro && !paid && (
+                      <small className={styles.note}>
+                        <T es="Se activa con el plan Pro o Premium." en="Unlocks with the Pro or Premium plan." />
+                      </small>
+                    )}
                     {a.key === 'market' && (
                       <small>
-                        Se maneja en <Link href="/vender">Vendedor</Link>.
+                        <T es="Se maneja en" en="Managed in" />{' '}
+                        <Link href="/vender">
+                          <T es="Vendedor" en="Seller" />
+                        </Link>
+                        .
                       </small>
                     )}
                   </span>
@@ -74,7 +106,7 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
               ))}
             </div>
             <button className="cta" type="submit">
-              Guardar herramientas
+              <T es="Guardar herramientas" en="Save tools" />
             </button>
           </form>
         </Sec>
