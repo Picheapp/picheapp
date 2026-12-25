@@ -73,3 +73,9 @@
 @media(min-width:550px){.featureGrid,.plans ul{grid-template-columns:repeat(2,minmax(0,1fr))}.strip ul,.steps ol{grid-template-columns:repeat(3,minmax(0,1fr))}.featureCard>div{padding:22px 22px 0}}
 @media(min-width:850px){.navLinks{display:flex}.mobileBar{display:none}.hero{padding:68px 0 55px}.hero .inner{grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);gap:45px}.video .inner,.join .inner{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}.inbox{grid-template-columns:minmax(0,1fr) auto;padding:28px}.plans ul{grid-template-columns:repeat(5,minmax(0,1fr))}.plans li{padding:15px}.form{padding:25px}}
 @media(prefers-reduced-motion:reduce){.page *{scroll-behavior:auto!important}}
+
+.realCapture{margin:14px 15px 15px;padding:10px;border-radius:18px;background:#edf1ff;text-align:center;min-width:0}
+.realCapture a{display:block;border-radius:12px}
+.featureCard .realCapture img{width:auto;max-width:100%;height:auto;max-height:340px;object-fit:contain;margin:0 auto;border-radius:10px}
+.realCapture figcaption{color:#455574;font-size:12px;margin-top:7px}
+@media(min-width:940px){.featureGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.featureCard{grid-template-rows:1fr auto}}

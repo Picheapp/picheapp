@@ -20,10 +20,9 @@ const usd = new Intl.NumberFormat('es-PR', { style: 'currency', currency: 'USD' 
 const img = (n: string) => '/tarjeta-digital/' + n;
 // Google Wallet solo se menciona cuando está prendido en Vercel.
 const rows = (google: boolean) => [
-  { image: 'cita.webp', w: 720, h: 900, alt: 'Calendario de la tarjeta con los días y las horas disponibles', title: 'Escogen la fecha de su cita ahí mismo', text: 'Tú pones los días, el horario y cuánto dura. Tu cliente ve las horas libres, escoge una y te llega el aviso. El botón dice lo que tú quieras, en español y en inglés.' },
-  { image: 'enlaces.webp', w: 720, h: 900, alt: 'Tarjeta digital con el menú, las órdenes, las redes y el botón de guardar contacto', title: 'Todos tus enlaces en uno', text: 'Menú, órdenes, redes, página y videos de YouTube que se ven dentro de la tarjeta. Los ordenas, destacas o apagas cuando quieras. Es el único enlace que necesitas en tu bio.' },
-  { image: 'editor.webp', w: 720, h: 900, alt: 'Editor de Pichea con la foto de portada, la foto de perfil y los enlaces', title: 'La cambias desde tu teléfono', text: 'Portada, foto de perfil, colores, botones y fondo. Ves la tarjeta mientras la editas, y también cuántas personas la visitaron y qué tocaron.' },
-  { image: 'wallet.webp', w: 720, h: 900, alt: 'Pase de Apple Wallet con el nombre, el logo y el código QR', title: google ? 'Guardada en el Wallet del teléfono' : 'Guardada en Apple Wallet', text: 'Desde Connect, guarda tu propio pase en ' + (google ? 'Apple Wallet o Google Wallet' : 'Apple Wallet') + ' y muestra el QR. Tus clientes abren la tarjeta en el navegador y guardan tus datos en sus contactos.' },
+  { image: 'demo-perfil.webp', w: 425, h: 895, alt: 'Captura de la tarjeta de ejemplo de Café La Ceiba con foto, datos y botón Agendar cita', title: 'Te encuentran y te contactan rápido', text: 'Reúne tu WhatsApp, menú, redes y enlaces en una sola página. Si ofreces citas, activa el botón en tu tarjeta.' },
+  { image: 'demo-personaliza.webp', w: 425, h: 696, alt: 'Captura del demo interactivo con selector de profesión, nombre del negocio, colores y fondo', title: 'Tu marca, sin mandar a imprimir otra vez', text: 'Personaliza foto, portada, colores y botones desde Connect. Prueba los controles en el demo antes de solicitar tu tarjeta.' },
+  { image: 'demo-qr.webp', w: 425, h: 594, alt: 'Captura del código QR dentro de la tarjeta de ejemplo', title: 'Comparte por enlace o por QR', text: 'Tu cliente abre el perfil en el navegador. Desde Connect, puedes guardar tu pase en ' + (google ? 'Apple Wallet o Google Wallet' : 'Apple Wallet') + ' y mostrarlo desde tu celular.' },
 ];
 const steps = [['Nos escribes', 'Llenas el formulario y te ayudamos a escoger el plan.'], ['La diseñas', 'Pones tus fotos, tu color, tus datos y tus enlaces.'], ['La compartes', 'Por enlace, por WhatsApp o con el código QR en tu local, tu guagua o tu uniforme.']];
 const faq = (google: boolean) => [
@@ -72,8 +71,8 @@ export default async function TarjetaDigital() {
 
     <section id="funciones" className={css.features} aria-labelledby="functions-title">
       <div className={css.wrap}>
-        <p className={css.eyebrow}>UNA TARJETA QUE PUEDES ACTUALIZAR</p><h2 id="functions-title">De compartir tu contacto a recibir una cita.</h2>
-        <div className={css.featureGrid}>{rows(google).map((r,i) => <article key={r.image} className={css.featureCard}><div><span className={css.featureIndex}>0{i+1}</span><h3>{r.title}</h3><p>{r.text}</p></div><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /></article>)}</div>
+        <p className={css.eyebrow}>UNA TARJETA QUE PUEDES ACTUALIZAR</p><h2 id="functions-title">Ve cómo funciona antes de solicitarla.</h2>
+        <div className={css.featureGrid}>{rows(google).map((r,i) => <article key={r.image} className={css.featureCard}><div><span className={css.featureIndex}>0{i+1}</span><h3>{r.title}</h3><p>{r.text}</p></div><figure className={css.realCapture}><a href={img(r.image)} aria-label={'Ampliar captura: '+r.title}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /></a><figcaption>Captura del demo · Toca para ampliar</figcaption></figure></article>)}</div>
         <div className={css.inbox}><div><p className={css.eyebrow}>TU PANEL CONNECT</p><h3>Edita tu tarjeta y revisa tus contactos.</h3><p>Si activas el formulario, los mensajes que te dejen llegan a tu buzón privado. Compartir la tarjeta no obliga a nadie a llenar el formulario.</p></div><a className={css.ghost} href="/panel/connect">Abrir mi panel</a></div>
       </div>
     </section>
