@@ -5,6 +5,8 @@ import { db, requireSession } from '@/lib/auth';
 import { connectEnabled, validCardId, type CardDraft } from '@/lib/connect-server';
 import { makeShareLinks } from '@/lib/connect-card';
 import { saveConnectBooking, saveConnectBrand, saveConnectPage, setAppointment, setConnectVisibility } from '@/app/actions/connect';
+import { redeemConnectPromo } from '@/app/actions/connect-promo';
+import { normalizePromo, validPromo } from '@/lib/connect-promo-code';
 import { Sec } from '@/components/Dash';
 import PanelShell from '../PanelShell';
 import CardBrandEditor from '@/components/CardBrandEditor';
@@ -54,7 +56,7 @@ const steps:[string,string][]=[
  ['Mira tus números','Aquí ves visitas, escaneos del QR, toques en guardar contacto, Wallet y toques de los últimos 30 días.'],
 ];
 
-export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;copy?:string;ok?:string;error?:string}>}){
+export default async function ConnectPanel({searchParams}:{searchParams:Promise<{listing?:string;edit?:string;qr?:string;new?:string;copy?:string;ok?:string;error?:string;cupon?:string}>}){
  if(!connectEnabled()) notFound();
  const sp=await searchParams,s=await requireSession('/panel/connect'),c=db();
  const listingRes=await c?.from('listings').select('id,name,status').eq('owner_id',s.user.id).order('name').limit(100);
@@ -90,11 +92,20 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  const wallet=walletSigning(), google=googleWallet(), all=totals(stats), live=cards.filter(x=>x.is_public).length;
  const showEditor=Boolean(edit)||sp.new==='1'||cards.length===0;
- return <PanelShell se={s} tab="connect" subtitle="Pichea Connect · Edita y comparte las tarjetas de tu negocio" empty={!owned.length}
+ const promo=typeof sp.cupon==='string'&&validPromo(normalizePromo(sp.cupon))?normalizePromo(sp.cupon):'';
+ return <PanelShell se={s} tab="connect" subtitle="Pichea Connect · Edita y comparte las tarjetas de tu negocio" empty={!owned.length&&!promo}
      ok={typeof sp.ok==='string'?sp.ok.slice(0,180):null} error={typeof sp.error==='string'?sp.error.slice(0,180):null}>
   <div className={css.wrap}>
   {owned.length>1&&<nav className={css.top} aria-label="Tus negocios"><h2>Negocio</h2>{owned.map(x=><Link key={x.id} className={css.chip} href={'/panel/connect?listing='+encodeURIComponent(x.id)} aria-current={x.id===list?.id?'page':undefined}>{x.name}{withConnect.has(x.id)&&<small>Connect</small>}</Link>)}</nav>}
-  {!account?.enabled || !list ? <Sec title="Activa PICHEA Connect" last><p>{list?.name??'Tu negocio'} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu ficha sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p><Link className="cta" href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
+  {!list ? <Sec title={'Usa tu código '+promo} last><div id="codigo"><p>Para activar tu tarjeta digital gratis, primero añade tu negocio en Pichea. Cuando lo publiques, vuelve a este enlace y toca "Activar gratis".</p><Link className="cta" href="/publicar">Añadir mi negocio</Link><p className="sub">Tu enlace: picheapp.com/panel/connect?cupon={promo}</p></div></Sec> :
+  !account?.enabled ? <Sec title="Activa PICHEA Connect" last><p>{list.name} todavía no tiene tarjetas digitales.{withConnect.size>0&&' Tus tarjetas están en el negocio que dice "Connect" arriba.'} Tu ficha sigue gratis: Connect es una suscripción aparte y no requiere una membresía Pro o Premium.</p>
+   {!account&&<form id="codigo" action={redeemConnectPromo} className="form panel">
+    <input type="hidden" name="listing_id" value={list.id}/>
+    <label className="field">¿Tienes un código promocional?<input name="code" defaultValue={promo} placeholder="GRATIS2027" maxLength={40} autoCapitalize="characters" autoComplete="off" spellCheck={false} required/></label>
+    <button type="submit" className="cta">Activar gratis</button>
+    <p className="sub">Se activa al momento para {list.name}. No te pedimos tarjeta de crédito.{list.status!=='approved'&&' Podrás crear tus tarjetas enseguida y publicarlas cuando aprobemos tu negocio.'}</p>
+   </form>}
+   <Link className={account?'cta':css.btn} href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
    <>
    <div className={css.actions}>
     <Link className={css.action+' '+css.hot} href={route+'&new=1#crear'}><i aria-hidden="true">＋</i><span>Nueva tarjeta<b>{live} de {account.max_active_cards} activas</b></span></Link>

@@ -62,3 +62,4 @@
 .plans .choose:hover,.plans .choose:focus-visible{background:#be1426}
 .plans .choose:focus-visible{outline:3px solid #6040ed;outline-offset:3px}
 @media(max-width:400px){.plans li{grid-template-columns:1fr}.plans .amount{text-align:left}}
+.promo{display:grid;gap:10px;padding:14px;border-radius:12px;background:#fff4f5;border:1px solid #f7c4ca;color:#1a1a1a}.promo p{margin:0}

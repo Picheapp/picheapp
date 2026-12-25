@@ -6,6 +6,7 @@ import { connectEnabled } from '@/lib/connect-server';
 import { setLeadHandled } from '@/app/actions/connect-leads';
 import { DashHero, Kpis, Notice, Sec } from '@/components/Dash';
 import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
+import { activatePromoSchema, saveConnectPromo, setConnectPromoActive } from '@/app/actions/connect-promo';
 export const dynamic='force-dynamic';
 export const metadata={title:'Super Admin · PICHEA Connect'};
 type Plan={slug:string;label:string;max_active_cards:number|null;monthly_cents:number|null;visible:boolean};
@@ -36,6 +37,13 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  ]);
  const {data,error}=catalog??{data:[],error:null};
  const directory=(members?.data??[]) as unknown as {listing_id:string;public_slug:string;max_active_cards:number;enabled:boolean;activated_owner_id:string;listings:{name:string;town:string;owner_id:string|null}|null}[];
+ const [promoRes,redeemRes]=c?await Promise.all([
+   c.from('connect_promo_codes').select('code,label,max_active_cards,active,expires_at,max_uses,uses').order('created_at'),
+   c.from('connect_promo_redemptions').select('code,listing_id,created_at,listings(name)').order('created_at',{ascending:false}).limit(20),
+ ]):[null,null];
+ type Promo={code:string;label:string;max_active_cards:number;active:boolean;expires_at:string|null;max_uses:number|null;uses:number};
+ const promos=(promoRes?.data??[]) as Promo[], redeemed=(redeemRes?.data??[]) as unknown as {code:string;listing_id:string;created_at:string;listings:{name:string}|null}[];
+ const prDay=(iso:string)=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Puerto_Rico'});
  const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
  return <>
   <DashHero title="PICHEA Connect" subtitle="Super Admin · Acceso y planes" s={s} active="/sistema" back="/sistema"/>
@@ -95,6 +103,26 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     <a href={'https://wa.me/'+x.phone.slice(1)}>WhatsApp {x.phone}</a>
     <form action={setLeadHandled}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="handled" value={x.handled?'no':'yes'}/><button className="cta" type="submit">{x.handled?'Marcar por atender':'Marcar atendida'}</button></form>
    </article>)}
+  </Sec></div>
+  <div id="codigos"><Sec title="Códigos promocionales">
+   <p>Un código activo enciende Connect al momento cuando el dueño lo escribe en su panel o llega con el enlace. Apágalo y deja de activar tarjetas nuevas; las que ya se activaron siguen igual.</p>
+   {promoRes?.error ? <form action={activatePromoSchema} className="form panel"><p>Las tablas de códigos todavía no existen. Se crean solas con el primer uso en picheapp.com, o ahora con este botón (incluye GRATIS2027).</p><button type="submit" className="cta">Crear tablas de códigos</button></form> : <>
+    {promos.map(p=><article key={p.code} className="panel form">
+     <div><strong>{p.code}</strong> · {p.active?'Activo':'Apagado'}<p className="sub">{[p.label,p.max_active_cards+(p.max_active_cards===1?' tarjeta':' tarjetas'),'Usado '+p.uses+(p.max_uses?' de '+p.max_uses:'')+' veces',p.expires_at?'Vence '+prDay(new Date(Date.parse(p.expires_at)-1000).toISOString()):'Sin vencimiento'].filter(Boolean).join(' · ')}</p></div>
+     <form action={setConnectPromoActive}><input type="hidden" name="code" value={p.code}/><input type="hidden" name="active" value={p.active?'no':'yes'}/><button type="submit" className="cta">{p.active?'Apagar código':'Encender código'}</button></form>
+    </article>)}
+    <form action={saveConnectPromo} className="form panel">
+     <p><strong>Crear o cambiar un código</strong></p>
+     <label className="field">Código<input name="code" placeholder="GRATIS2027" maxLength={40} required autoCapitalize="characters"/></label>
+     <label className="field">Nombre interno<input name="label" maxLength={80} placeholder="Tarjeta digital gratis 2027"/></label>
+     <label className="field">Tarjetas activas que da<input name="max_active_cards" type="number" defaultValue={1} min={1} max={1000} required/></label>
+     <label className="field">Máximo de usos (vacío = sin límite)<input name="max_uses" type="number" min={1}/></label>
+     <label className="field">Último día válido (vacío = sin vencimiento)<input name="expires_on" type="date"/></label>
+     <label className="field">Estado<select name="active" defaultValue="yes"><option value="yes">Activo</option><option value="no">Apagado</option></select></label>
+     <button type="submit" className="cta">Guardar código</button>
+    </form>
+    {redeemed.length>0&&<><p><strong>Últimos negocios activados con código</strong></p><ul>{redeemed.map(r=><li key={r.code+r.listing_id}><Link href={'/sistema/connect?listing='+encodeURIComponent(r.listing_id)+'#membresia-connect'}>{r.listings?.name??r.listing_id}</Link> · {r.code} · {prDay(r.created_at)}</li>)}</ul></>}
+   </>}
   </Sec></div>
   <div id="membresia-connect"><Sec title="Activación manual por negocio">
    {!selectedListing?.data ? <p>Escoge el negocio en el buscador de arriba para cargar su acceso.</p> :
