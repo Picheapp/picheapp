@@ -15,7 +15,7 @@ test('the signed-in profile greets the user before navigation and keeps a deskto
 test('the saved account name comes before the pass, and compact navigation follows the pass', () => {
   assert.match(page, /<DashHero\s+title=\{<>\{se\.name\}<\/>\}/);
   assert.match(page, /PICHEA PASS[\s\S]*?<ProfileShortcuts\b/);
-  assert.match(page, /<DTabs base="\/perfil" tab=\{tab\} tabs=\{profileTabs\} desktopOnly\s*\/>/);
+  assert.match(page, /<DTabs base="\/perfil" tab=\{tab\} tabs=\{profileTabs\} desktopOnly(\s+preview=\{\{ key: 'resumen', content: activityPreview \}\})?\s*\/>/);
   assert.match(dash, /groups && !desktopOnly &&/);
 });
 test('profile shortcuts keep four direct actions and the whole directory closed by default', () => {

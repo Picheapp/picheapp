@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { T,Tx,LanguageToggle } from './I18n';
 import Icon, { type IconName } from './Icon';
 import CatIcon from './CatIcon';
@@ -125,7 +125,8 @@ export function TabIcon({ k }: { k: string }) {
   return <span className="dt-ic">{kind === 'c' ? <CatIcon name={name} size={17} /> : <Icon name={name as never} size={17} stroke={2} />}</span>;
 }
 
-export function DTabs({ base, tabs, tab, sub, desktopOnly }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; desktopOnly?: boolean }) {
+/** preview: a card that stands in for one tab in the desktop sidebar (e.g. a My Activity summary); the plain link stays for small screens. */
+export function DTabs({ base, tabs, tab, sub, desktopOnly, preview }: { base: string; tabs: DashboardTab[]; tab: string; sub?: boolean; desktopOnly?: boolean; preview?: { key: string; content: ReactNode } }) {
   const groups = sub ? null : dashboardTabGroups(base, tabs);
   const links = (entries: DashboardTab[], mobile = false) => entries.map((t) => {
     const current = tab === t.key ? 'page' as const : undefined;
@@ -138,6 +139,15 @@ export function DTabs({ base, tabs, tab, sub, desktopOnly }: { base: string; tab
     // Open these protected, dynamic reports as a fresh document even if the current dashboard router is stale.
     if (base === '/admin' && t.key === 'estadisticas') {
       return <a key={t.key} href="/admin/estadisticas" className={className} aria-current={current}>{content}</a>;
+    }
+    if (preview && !mobile && t.key === preview.key) {
+      const href = t.href || `${base}?tab=${t.key}`;
+      return (
+        <Fragment key={t.key}>
+          <Link href={href} className={current ? 'dt-preview on' : 'dt-preview'} aria-current={current}>{preview.content}</Link>
+          <Link href={href} className={current ? 'dt-preview-fallback on' : 'dt-preview-fallback'} aria-current={current}>{content}</Link>
+        </Fragment>
+      );
     }
     return <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} className={className} scroll={mobile} prefetch={mobile ? false : undefined} aria-current={current}>{content}</Link>;
   });
