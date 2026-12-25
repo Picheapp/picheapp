@@ -1,15 +1,15 @@
 /* Scope all Pichea-shell changes to this product route. Keep system notices visible. */
-:global(body:has([data-digital-card-product])) :global(.dhead),
-:global(body:has([data-digital-card-product])) :global(.mobile-head),
-:global(body:has([data-digital-card-product])) :global(.bnav),
-:global(body:has([data-digital-card-product])) :global(.desk-side),
-:global(body:has([data-digital-card-product])) :global(.dfoot){display:none!important}
-:global(body:has([data-digital-card-product])) :global(.desk-bg),
-:global(body:has([data-digital-card-product])) :global(.app),
-:global(body:has([data-digital-card-product])) :global(.app-content){display:block;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:#f7f8fc;min-height:0}
+:global(body):has(.page) :global(.dhead),
+:global(body):has(.page) :global(.mobile-head),
+:global(body):has(.page) :global(.bnav),
+:global(body):has(.page) :global(.desk-side),
+:global(body):has(.page) :global(.dfoot){display:none!important}
+:global(body):has(.page) :global(.desk-bg),
+:global(body):has(.page) :global(.app),
+:global(body):has(.page) :global(.app-content){display:block;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:#f7f8fc;min-height:0;overflow:visible;transform:none}
 .page{--ink:#121c34;--muted:#455574;--blue:#253fd4;--purple:#5c37df;--edge:#dce3f1;--wash:#eef2ff;background:#f8faff;color:var(--ink);line-height:1.55;font-size:16px;min-width:0}
 .page *{box-sizing:border-box}
-.page a{color:var(--blue)}
+:where(.page) a{color:var(--blue)}
 .page h1,.page h2,.page h3{color:var(--ink);text-wrap:balance;letter-spacing:-.035em;line-height:1.08;margin:0;font-weight:800}
 .page h1{font-size:clamp(50px,8vw,92px)}
 .page h2{font-size:clamp(31px,5vw,51px)}
