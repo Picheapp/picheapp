@@ -31,10 +31,10 @@
 .card[data-shine]{--x:30%}
 .card[data-shine] .cover{position:relative}
 .card[data-shine] .cover::before,.card[data-shine] .cover::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1}
-.card[data-shine] .cover::before{background:linear-gradient(115deg,#ff5fa200 18%,#ffd36b99 32%,#7dffc899 44%,#5cc8ff99 56%,#b48bff99 68%,#ff5fa200 82%);background-size:260% 100%;background-position:var(--x) 0;mix-blend-mode:color-dodge;opacity:.34;transition:background-position .35s ease-out}
+.card[data-shine] .cover::before{background:linear-gradient(115deg,#ff5fa200 18%,#ff9fd099 32%,#a9b8ff99 44%,#5cc8ff99 56%,#b48bff99 68%,#ff5fa200 82%);background-size:260% 100%;background-position:var(--x) 0;mix-blend-mode:color-dodge;opacity:.34;transition:background-position .35s ease-out}
 .card[data-shine] .cover::after{background:linear-gradient(105deg,#fff0 38%,#ffffffd9 50%,#fff0 62%);transform:translateX(-110%);animation:sweep 5.5s ease-in-out 1s infinite}
 .card[data-shine] .avatar{overflow:visible}.card[data-shine] .avatar>*{border-radius:50%}
-.card[data-shine] .avatar::before{content:'';position:absolute;inset:-9px;z-index:-1;border-radius:50%;background:conic-gradient(#ffd36b,#ff7eb6,#b48bff,#5cc8ff,#7dffc8,#ffd36b);animation:turn 9s linear infinite}
+.card[data-shine] .avatar::before{content:'';position:absolute;inset:-9px;z-index:-1;border-radius:50%;background:conic-gradient(#ffb36b,#ff7eb6,#b48bff,#5cc8ff,#4f7dff,#ffb36b);animation:turn 9s linear infinite}
 .card[data-shine] .who{position:relative;z-index:2;isolation:isolate}
 .card[data-shine] .main{position:relative;overflow:hidden}
 .card[data-shine] .main::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,#fff0 40%,#ffffff38 50%,#fff0 60%);transform:translateX(-110%);animation:sweep 5.5s ease-in-out 1.35s infinite;pointer-events:none}
