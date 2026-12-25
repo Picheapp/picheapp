@@ -58,6 +58,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  if(!connectEnabled()) notFound();
  const sp=await searchParams,s=await requireSession('/panel/connect'),c=db();
  const listingRes=await c?.from('listings').select('id,name,status').eq('owner_id',s.user.id).order('name').limit(100);
+ if(!c||listingRes?.error) return <PanelShell se={s} tab="connect" subtitle="Pichea Connect"><p role="alert">No pudimos cargar tus negocios. <Link href="/panel/connect">Volver a intentar</Link></p></PanelShell>;
  const owned=(listingRes?.data??[]) as Listing[];
  // Sin escoger, abre el primer negocio que ya tiene Connect, no el primero en orden alfabético.
  const accRes=owned.length&&c?await c.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled').in('listing_id',owned.map(x=>x.id)).eq('activated_owner_id',s.user.id).limit(100):null;
@@ -65,6 +66,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const list=owned.find(x=>x.id===sp.listing)??owned.find(x=>withConnect.has(x.id))??owned[0];
  const account=(list&&accounts.find(a=>a.listing_id===list.id))??null;
  const cardsRes=account&&c?await c.from('connect_cards').select('id,listing_id,slug,name,job_title,department,work_email,work_phone,work_whatsapp,photo_url,quick_links,is_public').eq('listing_id',account.listing_id).order('created_at',{ascending:true}).limit(1000):null;
+ if(accRes?.error||cardsRes?.error) return <PanelShell se={s} tab="connect" subtitle="Pichea Connect"><p role="alert">No pudimos consultar tus tarjetas. <Link href="/panel/connect">Volver a intentar</Link></p></PanelShell>;
  const cards=(cardsRes?.data??[]) as Card[];
  const inbox=account?.enabled&&c&&cards.length?await c.from('connect_card_contacts').select('id,card_id,name,email,phone,note,created_at').eq('recipient_id',s.user.id).in('card_id',cards.map(card=>card.id)).order('created_at',{ascending:false}).limit(50):null;
  const [brand,booking,pichea]=account?.enabled?await Promise.all([readBrand(account.listing_id),readBooking(account.listing_id),picheaBooking(account.listing_id).catch(()=>null)]):[null,null,null];
@@ -166,6 +168,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
     <summary>Cómo funciona tu tarjeta digital <span>Ver los pasos</span></summary>
     <ol>{steps.map(([t,d])=><li key={t}><strong>{t}</strong>{d}</li>)}</ol>
    </details>
+   {apptRes?.error&&<p role="alert">No se pudieron consultar las citas. Vuelve a cargar el panel.</p>}
    {appointments.length>0&&<Sec title="Citas pedidas"><div id="citas" className="form">{appointments.map(a=><article key={a.id} className="panel form">
      <div><span className={css.badge}>{a.status==='confirmed'?'Confirmada':Date.parse(a.starts_at)<Date.now()?'Hora pasada':'Por confirmar'}</span> <strong>{when.format(new Date(a.starts_at))}</strong><p>{a.name}, <a href={'tel:'+a.phone}>{a.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/,'$1-$2-$3')}</a></p>{a.note&&<p className="sub">{a.note}</p>}<p className="sub">{a.status==='confirmed'?'Confirmada':'Por confirmar'}</p></div>
      <a href={'https://wa.me/'+a.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hola, '+a.name+'. Te escribo de '+list.name+' sobre tu cita: '+when.format(new Date(a.starts_at))+'.')}>Escribir por WhatsApp</a>

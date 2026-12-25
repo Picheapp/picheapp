@@ -21,7 +21,7 @@ export const metadata = { title: 'Administración — Pichea' };
 export const dynamic = 'force-dynamic';
 
 
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string; visibilidad?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; pagina?: string; ok?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireAdmin();
@@ -93,14 +93,14 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       />
 
       {tab === 'resumen' && <NextStep title="Calidad del directorio" hint="Revisa fichas publicadas y corrige datos incompletos antes de destacarlas." actions={[
-          ['Sin portada · '+noPhoto,'/admin?tab=negocios&status=noPhoto'],['Sin teléfono · '+noPhone,'/admin?tab=negocios&status=noPhone'],['Sin reclamar · '+unclaimed,'/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
+          ['Prioridad · Sin portada ni teléfono','/admin?tab=negocios&status=both'],['Sin portada · '+noPhoto,'/admin?tab=negocios&status=noPhoto'],['Sin teléfono · '+noPhone,'/admin?tab=negocios&status=noPhone'],['Sin reclamar · '+unclaimed,'/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
           ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED==='1' ? [['Solicitudes de tarjetas','/sistema/connect#solicitudes'] as [string,string]]:[])
         ]}/>}
       {tab === 'resumen' && <AdminOverview metrics={metrics} entries={reviewQueue} queueComplete={queueComplete} />}
       {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
       {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Puedes volver a publicarla desde Por aprobar.</Notice>}
       {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar esa ficha. Confirma que todavía esté publicada.</Notice>}
-      {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
+      {tab === 'negocios' && <Negocios c={c} q={typeof sp.q==="string"?sp.q:undefined} status={sp.status} page={Number(sp.pagina)} />}
       {tab === 'reclamos' && <Reclamos c={c} />}
       {tab === 'clasificados' && <Clasificados c={c} />}
       {tab === 'eventos' && <Eventos c={c} />}
@@ -119,18 +119,28 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
 type C = NonNullable<ReturnType<typeof db>>;
 
-async function Negocios({ c, q, status }: { c: C; q?: string; status?: string }) {
+async function Negocios({ c, q, status,page }: { c: C; q?: string; status?: string;page:number }) {
+  const current=Number.isSafeInteger(page)&&page>0&&page<100000?page:1;
+  const size=40,offset=(current-1)*size;
+  const href=(index:number)=>'/admin?'+new URLSearchParams({tab:'negocios',pagina:String(index),...(q?{q}:{}),...(status?{status}:{})}).toString();
   let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,gallery,plan,plan_until,views');
   if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
   if (['pending', 'approved', 'rejected'].includes(status || '')) query = query.eq('status', status as string);
+  if(status==='both') query=query.eq('status','approved').or('photo_url.is.null,photo_url.eq.""').or('phone.is.null,phone.eq.""');
   if(status==='noPhoto') query=query.eq('status','approved').or('photo_url.is.null,photo_url.eq.""');
   if(status==='noPhone') query=query.eq('status','approved').or('phone.is.null,phone.eq.""');
   if(status==='unclaimed') query=query.eq('status','approved').or('claimed.is.null,claimed.eq.false');
   if (status === 'featured') query = query.eq('featured', true);
   if (status === 'unverified') query = query.eq('verified', false);
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(offset,offset+size);
   const showTaxTrial = isPreviewOrDevelopment() || await businessTrialEnabled();
-  const all = (data as AdminBusinessListing[]) || [];
+  const more=(data?.length??0)>size;
+  const all = ((data as AdminBusinessListing[]) || []).slice(0,size);
+  const pagination=<nav aria-label="Páginas de negocios" className="row gap-8">
+    {current>1&&<Link href={href(current-1)} className="btn-s ghost">Anterior</Link>}
+    <span>Página {current}</span>
+    {more&&<Link href={href(current+1)} className="btn-s">Siguiente</Link>}
+  </nav>;
   return (
     <>
       <Sec>
@@ -147,7 +157,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         <nav className="admin-business-filters" aria-label="Filtrar negocios">
           {[
             { key: 'all', label: 'Todos' },
-            { key:'noPhoto',label:'Sin portada' },{ key:'noPhone',label:'Sin teléfono' },{ key:'unclaimed',label:'Sin reclamar' },
+            { key:'both',label:'Sin portada ni teléfono' },{ key:'noPhoto',label:'Sin portada' },{ key:'noPhone',label:'Sin teléfono' },{ key:'unclaimed',label:'Sin reclamar' },
             { key: 'pending', label: 'Por aprobar' },
             { key: 'approved', label: 'Publicados' },
             { key: 'unverified', label: 'Sin verificar' },
@@ -159,10 +169,12 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
           <Link className="btn-s ghost" href="/admin/revisar-fichas">Revisar fichas y fotos</Link>
           {showTaxTrial && <Link className="btn-s ghost" style={{ marginInlineStart: 8 }} href="/admin/impuestos">Impuestos (prueba)</Link>}
         </div>
-        <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
+        <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length} negocio(s) en esta página`}</p>
       </Sec>
-      <Sec title={status==='noPhoto'?'Publicados sin portada':status==='noPhone'?'Publicados sin teléfono':status==='unclaimed'?'Publicados sin reclamar':status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
+      {!error&&(more||current>1)&&pagination}
+      <Sec title={status==='both'?'Sin portada ni teléfono':status==='noPhoto'?'Publicados sin portada':status==='noPhone'?'Publicados sin teléfono':status==='unclaimed'?'Publicados sin reclamar':status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{more ? '+' : ''}</span>} last>
         {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <DashboardBusinessGrid>{all.map((l) => <AdminBusinessCard key={l.id} l={l} />)}</DashboardBusinessGrid>}
+        {!error&&all.length>0&&(more||current>1)&&pagination}
       </Sec>
     </>
   );

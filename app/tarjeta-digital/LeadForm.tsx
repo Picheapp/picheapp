@@ -15,7 +15,23 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
     const code=p.get('cupon');
     if(code && /^[a-z0-9_-]{3,32}$/i.test(code)) setCoupon(code.toUpperCase());
     setSource(['utm_source', 'utm_medium', 'utm_campaign'].map(k => p.get(k)).filter(Boolean).join(' / ').slice(0, 120));
-  }, []);
+    function selectPlan(event:MouseEvent){
+      if(event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+      const element=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[data-connect-plan]'):null;
+      const slug=element?.dataset.connectPlan;
+      if(!slug || !plans.some(x=>x.slug===slug))return;
+      event.preventDefault();
+      setPlan(slug);
+      const url=new URL(window.location.href);
+      url.searchParams.set('plan',slug);
+      url.hash='inscribirme';
+      window.history.replaceState(window.history.state,'',url);
+      document.getElementById('inscribirme')?.scrollIntoView();
+      document.querySelector<HTMLInputElement>('#inscribirme input[name="name"]')?.focus({preventScroll:true});
+    }
+    document.addEventListener('click',selectPlan);
+    return ()=>document.removeEventListener('click',selectPlan);
+  }, [plans]);
   const v = state?.values ?? {};
   if (state?.ok) return <div className={css.form} role="status"><h3>¡Listo!</h3><p>{state.message}</p><a className={css.secondary} href={whatsapp}>Escribir ahora por WhatsApp</a></div>;
   return <form action={action} className={css.form}>
