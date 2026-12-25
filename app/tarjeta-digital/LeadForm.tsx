@@ -38,14 +38,19 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
     <label>Tu nombre<input name="name" defaultValue={v.name} autoComplete="name" maxLength={100} required /></label>
     <label>Tu negocio<input name="business" defaultValue={v.business} autoComplete="organization" maxLength={120} required /></label>
     <label>Teléfono o WhatsApp<input name="phone" defaultValue={v.phone} type="tel" autoComplete="tel" maxLength={40} placeholder="787-555-0102" required /></label>
+    <details className={css.leadDetails} open={plan || coupon ? true : undefined}>
+      <summary>Plan, correo o código promocional</summary>
+      <div className={css.leadOptional}>
     <label>Email (opcional)<input name="email" defaultValue={v.email} type="email" autoComplete="email" maxLength={254} /></label>
     <label>¿Cuántas tarjetas necesitas?<select name="plan" value={plan} onChange={e=>setPlan(e.target.value)}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
     <label>Código promocional (opcional)<input name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={32} autoCapitalize="characters" aria-describedby="promo-info" /></label>
     <p className={css.small} id="promo-info">El equipo verificará tu código antes de activar el plan.</p>
+      </div>
+    </details>
     <div className={css.trap} aria-hidden="true"><label>Sitio web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <input type="hidden" name="source" value={source} />
     {state && <p role="alert" className={css.error}>{state.message}</p>}
-    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : 'Solicitar activación'}</button>
+    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : 'Solicitar mi tarjeta'}</button>
     <p className={css.small}>Pichea usará estos datos para contactarte sobre tu tarjeta. No te cobramos nada al enviar. <a href="/privacidad">Privacidad</a></p>
   </form>;
 }
