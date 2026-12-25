@@ -39,6 +39,8 @@ export default async function TarjetaDigital() {
   const plans = (data ?? []) as Plan[], priced = plans.map(publicConnectMonthlyCents).filter((c): c is number => c !== null), from = priced.length ? Math.min(...priced) : null;
   const individualIsEntry = plans.some(p => p.slug === individualConnectOffer.slug) && from === individualConnectOffer.monthlyCents;
   const cards = (p: Plan) => p.max_active_cards === null ? 'Equipos grandes' : p.max_active_cards === 1 ? '1 tarjeta' : 'Hasta ' + p.max_active_cards + ' tarjetas';
+  const phoneHref = 'tel:+' + WHATSAPP_NUMBER;
+  const leadPlans = plans.map(p=>({slug:p.slug,label:p.label+' · '+cards(p)}));
   const whatsapp = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent('Hola, quiero una tarjeta digital para mi negocio.');
   return <div className={css.page} data-digital-card-product>
     <div className={css.productNav}>
@@ -55,10 +57,15 @@ export default async function TarjetaDigital() {
           <p className={css.eyebrow}>PICHEA DIGITAL CARD · HECHO EN PUERTO RICO</p>
           <h1 id="digital-title">Tu negocio, <span>a un toque.</span></h1>
           <p className={css.intro}>Pon tu contacto, WhatsApp, menú y reservas en una tarjeta digital. Compártela por enlace o QR. Quien la recibe no tiene que descargar una app.</p>
-          <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta <span aria-hidden="true">↗</span></a><a className={css.ghost} href="#demo">Ver demo</a></div>
+          <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta <span aria-hidden="true">↗</span></a><a className={css.ghost} href={phoneHref}>Llamar</a><a className={css.demoLink} href="#demo">Ver demo</a></div>
           {from !== null && <p className={css.heroPrice}>{individualIsEntry ? <><strong>{usd.format(individualConnectOffer.annualCents / 100)}</strong> al año <span>o {usd.format(from / 100)} al mes</span></> : <>Desde <strong>{usd.format(from / 100)}</strong> al mes</>}</p>}
           <p className={css.small}>Solicita sin pagar. Te contactamos para activar tu tarjeta.</p>
           <ul className={css.badges} aria-label="Formas de compartir"><li>QR y enlace</li><li>Apple Wallet</li>{google&&<li>Google Wallet</li>}</ul>
+          <section className={css.quickLead} id="inscribirme" aria-labelledby="lead-title">
+            <h2 id="lead-title">Solicita tu tarjeta</h2>
+            <p>Déjanos tus datos y te llamamos. No tienes que pagar ahora.</p>
+            <LeadForm whatsapp={whatsapp} plans={leadPlans}/>
+          </section>
         </div>
         <div className={css.demoArea} id="demo" aria-label="Demo interactivo de Digital Card">
           <div className={css.demoTitle}><span>DEMO INTERACTIVO</span><a href="#video">Ver video</a></div>
@@ -97,11 +104,12 @@ export default async function TarjetaDigital() {
       <a className={css.ghost} href={'https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent('Hola, quiero solicitar el paquete de reseñas de Google para mi negocio.')}>Consultar por WhatsApp</a>
     </div></div></section>
 
-    <section className={css.join} id="inscribirme"><div className={css.inner}><div><p className={css.eyebrow}>SOLICITA SIN PAGAR</p><h2>Haz tu tarjeta.</h2><p>Déjanos los datos de tu negocio. Confirmamos tu plan y te ayudamos a activarlo.</p><div className={css.actions}><a className={css.ghost} href={whatsapp}>Escríbenos por WhatsApp</a><a href="/panel/connect">Ya tengo una tarjeta</a></div></div>
-      <LeadForm whatsapp={whatsapp} plans={plans.map(p=>({slug:p.slug,label:p.label+' · '+cards(p)}))}/></div></section>
-
+    <section className={css.join} id="contacto"><div className={css.wrap}><div className={css.inbox}>
+      <div><p className={css.eyebrow}>HABLEMOS</p><h2>¿Tienes preguntas antes de solicitar?</h2><p>Te orientamos sobre tu tarjeta, las opciones para equipos y cómo activarla.</p></div>
+      <div className={css.actions}><a className={css.ghost} href={phoneHref}>Llamar</a><a className={css.ghost} href={whatsapp}>WhatsApp</a><a href="/panel/connect">Mi panel</a></div>
+    </div></div></section>
     <section className={css.faq}><p className={css.eyebrow}>PREGUNTAS FRECUENTES</p><h2>Antes de pedir la tuya.</h2>{faq(google).map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
     <footer className={css.footer}><div className={css.wrap}><span>Digital Card · Un producto de Pichea</span><a href="/">Ir a Pichea</a><a href="/privacidad">Privacidad</a></div></footer>
-    <div className={css.mobileBar}><a href="#demo">Ver demo</a><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a></div>
+    <div className={css.mobileBar}><a href={phoneHref}>Llamar</a><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a></div>
   </div>;
 }
