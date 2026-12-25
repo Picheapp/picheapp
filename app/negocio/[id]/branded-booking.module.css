@@ -1,0 +1,17 @@
+.brand { width:min(calc(100% - 28px),680px); min-width:0; margin:18px auto 34px; display:grid; gap:14px; }
+.hero { display:flex; align-items:center; gap:13px; padding:clamp(15px,4vw,26px); border-radius:16px; background:linear-gradient(120deg,#18294b,#353866); color:#fff; }
+.hero h1 { margin:5px 0 0; line-height:1.07; font-size:clamp(24px,5vw,38px); overflow-wrap:anywhere; color:#fff; }
+.hero p { margin:0; font-size:12px; font-weight:800; letter-spacing:.08em; color:#e0d7ff; }
+.logo { width:52px; height:52px; display:grid; place-items:center; background:#e6deff; color:#202b4d; font-weight:850; border-radius:12px; overflow:hidden; flex:none; }
+.logo img { width:100%; height:100%; object-fit:cover; }
+.info { border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--card,#fff); color:var(--text); }
+.info h2,.info p { margin:0; }.info p { margin-top:7px; font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+.error { background:#fce8ea; border-radius:9px; padding:9px; color:#771b2a; }
+.footer { border-top:1px solid var(--line); padding:12px 2px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; color:var(--muted); font-size:13px; }
+:global(body):has(.brand) :global(.dhead),
+:global(body):has(.brand) :global(.dfoot),
+:global(body):has(.brand) :global(.bnav),
+:global(body):has(.brand) :global(.mobile-head),
+:global(body):has(.brand) :global(.desk-side),
+:global(body):has(.brand) :global([data-pichea-download-ribbon]),
+:global(body):has(.brand) :global(.app-content) > :not(.brand) { display:none !important; }

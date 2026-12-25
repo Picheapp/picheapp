@@ -20,6 +20,7 @@ export default function DeskFooter() {
           <Link href="/eventos">Eventos</Link>
           <Link href="/mapa">Mapa</Link>
           <Link href="/tv">Pichea TV</Link>
+          <Link href="/prensa">Prensa</Link>
         </div>
         <div className="dfoot-col">
           <b>Compra y vende</b>
@@ -32,6 +33,8 @@ export default function DeskFooter() {
           <b>Negocios</b>
           <Link href="/publicar">Publica tu negocio</Link>
           <Link href="/planes">Planes</Link>
+          <Link href="/tarjeta-digital">Digital Card</Link>
+          <Link href="/panel/connect">Pichea Connect</Link>
           <Link href="/negocios">Entrar como negocio</Link>
           <Link href="/panel">Mi panel</Link>
           <Link href="/creditos">Créditos de fotos</Link>

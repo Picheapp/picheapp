@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import { db, featureOn } from '@/lib/auth';
 import { events as editorialEvents } from '@/app/cartelera/events';
 import { agendaCategory, eventPins } from './event-pins';
@@ -5,13 +6,15 @@ import TopBar from '@/components/TopBar';
 import { getListings } from '@/lib/db';
 import { categories } from '@/lib/data';
 import { townCoords, validPoint } from '@/lib/towns';
+import { mapListingPhoto } from './map-catalog';
 import { weekOf } from '@/lib/hours';
 import MapView, { type Pin } from './MapView';
 
 export const revalidate = 300;
 export const metadata = { title: 'Mapa — Pichea', description: 'Negocios y próximos eventos de Puerto Rico en el mapa.' };
 
-export default async function Mapa() {
+export default async function Mapa({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
+  const params = await searchParams;
   const [listings, showEvents] = await Promise.all([getListings(), featureOn('feature_events')]);
   const now = Date.now();
   const pins: Pin[] = [];
@@ -22,7 +25,7 @@ export default async function Mapa() {
     if (!point) continue;
     const [lat, lng] = point;
     const cat = categories.find((c) => c.slug === l.category);
-    pins.push({ id: `business:${l.id}`, href: `/negocio/${encodeURIComponent(l.id)}`, kind: 'business', name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#2b2b2b', approximate: !exact, week: weekOf(l) });
+    pins.push({ id: `business:${l.id}`, href: `/negocio/${encodeURIComponent(l.id)}`, kind: 'business', name: l.name, type: l.type, town: l.town, lat, lng, cat: l.category, color: cat?.fg || '#2b2b2b', approximate: !exact, week: weekOf(l), photo: mapListingPhoto(l.photo_url, l.gallery), icon: cat?.icon });
   }
   const businessCount = pins.length;
   if (showEvents) {
@@ -31,7 +34,7 @@ export default async function Mapa() {
       const c = db();
       if (c) {
         const { data, error } = await c.from('events')
-          .select('id,title,venue,town,starts_at,status')
+          .select('id,title,venue,town,starts_at,status,photo_url')
           .eq('status', 'approved').gte('starts_at', new Date(now).toISOString())
           .order('starts_at', { ascending: true }).limit(100);
         if (!error && data) native = data;
@@ -49,7 +52,9 @@ export default async function Mapa() {
     <>
       <TopBar title="Mapa" back="/" />
       <section className="section" style={{ paddingBottom: 28 }}>
-        <MapView pins={pins} cats={cats} />
+        <details style={{marginBottom:10}}><summary style={{padding:'12px 0',cursor:'pointer'}}>Cómo buscar en el mapa</summary>
+        <NextStep title="Explora una zona" hint="Elige una categoría, mueve el mapa y toca «Buscar en esta zona». Para ver lugares cercanos, toca «Cerca de mí» y permite el acceso a tu ubicación." actions={[["Ver directorio","/explorar"]]} /></details>
+        <MapView pins={pins} cats={cats} initialCategory={params.categoria === 'alquileres' && cats.some(c => c.slug === 'alquileres') ? 'alquileres' : ''} />
         <p className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''} en el mapa. Los eventos se ubican por pueblo; consulta el recinto en la ficha.</p>
       </section>
     </>

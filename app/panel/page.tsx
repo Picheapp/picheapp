@@ -1,30 +1,43 @@
+import { NextStep } from '@/components/NextStep';
+import { businessTrialAccess } from '@/lib/business-trial';
+import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { filterPanelTabs } from '@/lib/fsm';
+import { sectionsFor } from '@/lib/fsm-data';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
-import { deleteMyListing, setBookingStatus } from '@/app/actions';
+import { setBookingStatus } from '@/app/actions';
 import { couponAction, createCoupon, replyReview, reportReview } from '@/app/actions/more';
 import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
 import { manageableIds } from '@/lib/team';
-import { BigStats } from '@/components/Charts';
+import { BusinessHint, BusinessMetrics, RegionLinks } from './BusinessOverview';
+import mobileLight from './business-overview.module.css';
 import { completeness, type CompletableListing } from '@/lib/completeness';
 import { listingStats, pctChange } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
 import PushToggle from '@/components/PushToggle';
+import { planRenewal, requestPlanPerk } from '@/app/actions/more';
+import { activePlan, PLAN_PERKS } from '@/lib/plans';
+import { findListingSubscription, hasStripe } from '@/lib/stripe';
+import { WHATSAPP_NUMBER } from '@/lib/config';
 
 export const metadata = { title: 'Panel de negocio — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = CompletableListing & { id: string; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
-type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean };
+type L = CompletableListing & { town?: string | null; address?: string | null; id: string; owner_id: string | null; name: string; type: string; status: string; verified: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; clicks: number; bookable: boolean };
+type B = { id: string; date: string; guests: number; note: string | null; status: string; user_email: string | null; listing_id: string; created_at: string; time: string | null; nights: number | null; end_date: string | null; amount: number | null; code: string | null; coupon: string | null; checked_in: boolean; paid: boolean };
 type Cp = { id: string; listing_id: string; code: string; percent: number; uses: number; max_uses: number | null; expires: string | null; active: boolean; public?: boolean; title?: string | null };
 type R = { id: string; listing_id: string; user_name: string | null; rating: number; body: string; reply: string | null; status: string; created_at: string };
-type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null };
+type E = { id: string; title: string; starts_at: string; status: string; price: number; capacity: number | null; series_id?: string | null };
 type Conv = { id: string; subject: string; last_at: string };
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string }> }) {
+import { commentSpamMessage } from '@/lib/public-comment-spam';
+
+export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSession('/panel');
@@ -40,15 +53,16 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   if (c) {
     const { data } = await c
       .from('listings')
-      .select('id,name,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
+      .select('id,owner_id,name,town,address,type,status,verified,photo_url,bg,plan,plan_until,views,clicks,bookable,gallery,about,hours,week_hours,phone,whatsapp,website,instagram,facebook,tiktok,video_url,videos,services,lat,lng,google_url')
       .in('id', (await manageableIds(se)).concat('__none__'))
       .order('created_at', { ascending: false });
-    listings = (data as L[]) || [];
+    // Un plan vencido cuenta como Gratis en todo el panel.
+    listings = ((data as L[]) || []).map((l) => ({ ...l, plan: activePlan(l.plan, l.plan_until) }));
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
-      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
+      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in,paid').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
-      c.from('events').select('id,title,starts_at,status,price,capacity').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
+      c.from('events').select('id,title,starts_at,status,price,capacity,series_id').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
       c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active,public,title').eq('owner_id', se.user.id).order('created_at', { ascending: false }).then(async (r) => (r.error ? await c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active').eq('owner_id', se.user.id).order('created_at', { ascending: false }) : r)),
     ]);
@@ -82,7 +96,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         c.from('orders').select('total').in('listing_id', ids7).eq('paid', true).gte('created_at', since30),
         c.from('invoices').select('total').in('listing_id', ids7).eq('status', 'paid').gte('created_at', since30),
       ]);
-      const b = bookings.filter((x) => x.status === 'confirmed' && x.created_at >= since30).reduce((n, x) => n + Number(x.amount || 0), 0);
+      const b = bookings.filter((x) => x.paid && x.status !== 'cancelled' && x.created_at >= since30).reduce((n, x) => n + Number(x.amount || 0), 0);
       return b + ((o.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0) + ((inv.data as { total: number }[]) || []).reduce((n, x) => n + Number(x.total || 0), 0);
     })(),
   ]);
@@ -95,7 +109,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const noReply = reviews.filter((r) => !r.reply).length;
 
 
-  return (
+  const planRows = tab === 'plan'
+    ? await Promise.all(listings.map(async (l) => ({ l, sub: l.plan !== 'free' && hasStripe() ? await findListingSubscription(l.id) : null })))
+    : [];
+
+  const showBusinessTrial = tab === 'resumen' && listings.length > 0 && await businessTrialAccess(se);
+  const dashboardTabs = filterPanelTabs(PANEL_TABS, await sectionsFor(se)).map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
+
+  const vista = (
     <>
       <DashHero
         title="Mi negocio"
@@ -111,37 +132,62 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       <DTabs
         base="/panel"
         tab={tab}
-        tabs={PANEL_TABS.map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }))}
+        tabs={dashboardTabs}
+        desktopOnly
       />
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Para publicarla de nuevo necesita aprobación de Administración.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar la ficha. Confirma que esté publicada y que tengas permiso para retirarla.</Notice>}
+      {tab === 'resenas' && (commentSpamMessage(sp.error) || sp.error === 'resena') &&
+        <Notice kind="err">{commentSpamMessage(sp.error) || 'No pudimos guardar tu respuesta. Intenta de nuevo.'}</Notice>}
 
       {tab === 'resumen' && (
         <>
+          {showBusinessTrial && <Sec>
+            <BusinessHint kind="store" title="Prueba gratis las herramientas nuevas" href="/panel/prueba-negocios">Plano de mesas, marca blanca, anuncios e impuestos sin tarjeta ni renovación automática.</BusinessHint>
+          </Sec>}
           <PushToggle />
           <Sec>
-            <BigStats
+            <BusinessHint kind="store" title="Booking Pro" href="/panel/agenda">Gestiona citas, personal, servicios, membresías y cobros por negocio.</BusinessHint>
+          </Sec>
+          <Sec>
+            <BusinessMetrics
               items={[
                 {
-                  label: 'Visitas (7 días)',
+                  label: s7?.ready ? 'Visitas (7 días)' : 'Visitas acumuladas', icon: 'search', tone: 'blue',
                   value: (s7?.ready ? s7.totalViews : views).toLocaleString('es-PR'),
                   hint: s7?.ready ? pctChange(s7.totalViews, s7.prevViews) : 'Total de siempre',
                   good: s7 ? s7.totalViews >= s7.prevViews : undefined,
                 },
                 {
-                  label: 'Contactos (7 días)',
+                  label: s7?.ready ? 'Contactos (7 días)' : 'Clics acumulados', icon: 'chat', tone: 'violet',
                   value: (s7?.ready ? s7.totalContacts : clicks).toLocaleString('es-PR'),
                   hint: s7?.ready ? pctChange(s7.totalContacts, s7.prevContacts) : 'Llamadas, WhatsApp y más',
                   good: s7 ? s7.totalContacts >= s7.prevContacts : undefined,
                 },
-                { label: 'Ventas (30 días)', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
-                { label: 'Reseñas', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
+                { label: 'Ventas cobradas (30 días)', icon: 'bag', tone: 'teal', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
+                { label: 'Reseñas', icon: 'star', tone: 'orange', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
               ]}
             />
             <Link href="/panel/estadisticas" className="btn-s ghost" style={{ alignSelf: 'flex-start' }}>
               Ver todas las estadísticas
             </Link>
           </Sec>
+          {listings.length>0 && <NextStep title={pending.length?'Reservas por confirmar · '+pending.length:noReply?'Reseñas por responder · '+noReply:'Gestiona tu negocio'}
+ hint={pending.length?'Revisa la fecha y la disponibilidad antes de confirmar.':noReply?'Contesta las reseñas pendientes desde tu panel.':'Abre tus herramientas diarias o revisa qué falta en cada perfil.'}
+ actions={[
+   ...(pending.length ? [['Confirmar reservas','/panel?tab=reservas'] as [string,string]]:[]),
+   ...(noReply ? [['Responder reseñas','/panel?tab=resenas'] as [string,string]]:[]),
+   ['Agenda','/panel/agenda'],
+   ...dashboardTabs.filter(x=>['facturas','connect'].includes(x.key)&&x.href).map(x=>[x.key==='connect'?'Digital Card':x.label,x.href!] as [string,string]),
+   ['Completar perfiles','#completar-perfiles']
+ ]}/>}
+          <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
+          {listings.length > 0 && <>
+            <BusinessHint kind="map" title="Mira cómo van tus fichas por zona" href="/panel/estadisticas">Toca una región para ver sus visitas y contactos.</BusinessHint>
+            <Sec><RegionLinks listings={listings} /></Sec>
+          </>}
           {listings.length === 0 ? (
             <Sec last>
               <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
@@ -177,7 +223,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   )}
                 </div>
               </Sec>
-              <Sec title="Tu perfil" last>
+              <BusinessHint kind="store" title="Pon tu ficha al día" href="/panel/pagina">Empieza por los horarios, el contacto y una foto clara.</BusinessHint>
+              <div id="completar-perfiles" style={{scrollMarginTop:100}}/><Sec title="Tu perfil" last>
                 <div className="list">
                   {listings.map((l) => {
                     const cp = completeness(l, { products: prodCounts[l.id] || 0 });
@@ -197,7 +244,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                           <>
                             <span className="m">Te falta:</span>
                             <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
-                              {missing.slice(0, 5).map((x) => (
+                              {missing.map((x) => (
                                 <Link key={x.key} href={x.href} className="btn-s ghost">
                                   + {x.label}
                                 </Link>
@@ -284,38 +331,19 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           {listings.length === 0 ? (
             <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Todavía no has publicado un negocio.</Empty>
           ) : (
-            <div className="list">
+            <DashboardBusinessGrid>
               {listings.map((l) => (
-                <div key={l.id} className="drow">
-                  <div className="top">
-                    <div className="row gap-12" style={{ minWidth: 0 }}>
-                      <div className="thumb" style={{ width: 56, height: 56, borderRadius: 12, flexShrink: 0, background: l.photo_url ? `center/cover url(${l.photo_url})` : l.bg }} />
-                      <div style={{ minWidth: 0 }}>
-                        <div className="t">{l.name}</div>
-                        <div className="m">
-                          {l.type} · {l.views} visitas · {l.clicks} clics
-                        </div>
-                      </div>
-                    </div>
-                    <Chip status={l.status} label={l.status === 'approved' ? (l.plan !== 'free' ? `⭐ ${l.plan}` : 'Publicado') : undefined} />
-                  </div>
-                  <div className="acts">
-                    <Link href={`/panel/editar/${l.id}`} className="btn-s">
-                      Editar
-                    </Link>
-                    {l.status === 'approved' && (
-                      <Link href={`/negocio/${l.id}`} className="btn-s ghost">
-                        Ver
-                      </Link>
-                    )}
-                    <Link href={`/planes?negocio=${l.id}`} className="btn-s red">
-                      Destacar
-                    </Link>
-                    <ActBtn action={deleteMyListing} fields={{ id: l.id }} label="Borrar" kind="ghost" />
-                  </div>
-                </div>
+                <DashboardBusinessCard key={l.id} business={l}
+                  statusLabel={l.status === 'approved' ? 'Publicado' : undefined}
+                  badges={l.plan !== 'free' ? <span className="admin-tag featured">{l.plan === 'premium' ? 'Premium' : 'Pro'}</span> : undefined}
+                  actions={<>
+                    <Link href={`/planes?negocio=${encodeURIComponent(l.id)}`} className="btn-s red">Destacar</Link>
+                    {l.status === 'approved' && (se.isAdmin || l.owner_id === se.user.id) &&
+                      <Link href={`/panel/retirar/${encodeURIComponent(l.id)}`} prefetch={false} className="btn-s ghost">Retirar ficha</Link>}
+                  </>}
+                />
               ))}
-            </div>
+            </DashboardBusinessGrid>
           )}
         </Sec>
       )}
@@ -408,6 +436,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                     {ftime(e.starts_at)} · {Number(e.price) > 0 ? money(e.price) : 'Gratis'} · {sold[e.id] || 0}
                     {e.capacity ? `/${e.capacity}` : ''} boletos
                   </span>
+                  {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
+                    <div className="acts"><Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link></div>
+                  )}
                 </div>
               ))}
             </div>
@@ -492,7 +523,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         const pct = Number(st.commission_pct) || 0;
         const bookingGross = confirmed.reduce((n, b) => n + Number(b.amount || 0), 0);
         const gross = bookingGross + ticketRevenue;
-        const fee = Math.round(gross * pct) / 100;
+        // Premium: sin comisión de Pichea en las ventas de ese negocio (y en boletos si el dueño tiene Premium).
+        const premiumIds = new Set(listings.filter((l) => l.plan === 'premium').map((l) => l.id));
+        const feeBase = confirmed.filter((b) => !premiumIds.has(b.listing_id)).reduce((n, b) => n + Number(b.amount || 0), 0) + (premiumIds.size ? 0 : ticketRevenue);
+        const fee = Math.round(feeBase * pct) / 100;
         const months = Array.from({ length: 6 }, (_, i) => {
           const d = new Date();
           d.setMonth(d.getMonth() - (5 - i));
@@ -505,7 +539,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               <Kpis
                 items={[
                   { label: 'Ventas brutas', value: money(gross) },
-                  { label: `Comisión Pichea (${pct}%)`, value: money(fee) },
+                  { label: premiumIds.size ? `Comisión Pichea (${pct}%, Premium sin comisión)` : `Comisión Pichea (${pct}%)`, value: money(fee) },
                   { label: 'Tu ganancia neta', value: money(gross - fee), color: '#1E6B3E' },
                   { label: 'Reservas confirmadas', value: confirmed.length },
                   { label: 'Ventas de reservas', value: money(bookingGross) },
@@ -527,23 +561,52 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
       {tab === 'plan' && (
         <Sec title="Tu plan" last>
+          {sp.ya && <Notice>Ese negocio ya tiene un plan con cobro mensual. Lo manejas aquí.</Notice>}
+          {sp.cancelado && <Notice>Listo. No se cobra el próximo mes y el plan sigue hasta la fecha que ves abajo.</Notice>}
+          {sp.renueva && <Notice>Listo. El plan se renueva solo cada mes.</Notice>}
+          {sp.pedido && <Notice>{sp.pedido === 'tv' ? 'Recibimos tu pedido de entrevista en Pichea TV. Te contactamos para coordinar.' : 'Recibimos tu pedido de contenido de Pichea Agency. Te contactamos para coordinar.'}</Notice>}
+          {sp.error === 'plan' && <Notice kind="err">No pudimos cambiar el cobro mensual. Escríbenos por WhatsApp y lo arreglamos.</Notice>}
           {listings.length === 0 && <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica tu negocio para escoger un plan.</Empty>}
-          {listings.map((l) => (
-            <div key={l.id} className="drow">
-              <div className="top">
-                <span className="t">{l.name}</span>
-                <Chip status={l.plan === 'free' ? 'pending' : 'approved'} label={l.plan === 'free' ? 'Gratis' : l.plan.toUpperCase()} />
+          {planRows.map(({ l, sub }) => {
+            const paid = l.plan !== 'free';
+            const name = l.plan === 'premium' ? 'Premium' : l.plan === 'pro' ? 'Pro' : 'Gratis';
+            return (
+              <div key={l.id} className="drow">
+                <div className="top">
+                  <span className="t">{l.name}</span>
+                  <Chip status={paid ? 'approved' : 'pending'} label={name} />
+                </div>
+                <span className="m">
+                  {!paid
+                    ? 'Sube a Pro para salir destacado y primero en búsquedas.'
+                    : sub && !sub.cancel_at_period_end
+                      ? `Se renueva solo cada mes. Próximo cobro cerca del ${fdate(l.plan_until as string, { day: 'numeric', month: 'long' })}.`
+                      : `Activo hasta el ${fdate(l.plan_until as string, { day: 'numeric', month: 'long' })}. No se renueva solo.`}
+                </span>
+                {paid && (
+                  <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13, lineHeight: 1.6 }}>
+                    {PLAN_PERKS[l.plan === 'premium' ? 'premium' : 'pro'].slice(1).map((x) => <li key={x}>{x}</li>)}
+                  </ul>
+                )}
+                <div className="acts">
+                  {!paid && <Link href={`/planes?negocio=${l.id}`} className="btn-s red">Ver planes</Link>}
+                  {paid && !sub && <Link href={`/planes?negocio=${l.id}`} className="btn-s red">Renovar</Link>}
+                  {paid && sub && (
+                    <ActBtn action={planRenewal} fields={{ listing_id: l.id, renew: String(sub.cancel_at_period_end) }} label={sub.cancel_at_period_end ? 'Volver a renovar cada mes' : 'Cancelar renovación'} kind={sub.cancel_at_period_end ? '' : 'ghost'} />
+                  )}
+                  {paid && <ActBtn action={requestPlanPerk} fields={{ listing_id: l.id, perk: 'tv' }} label="Pedir entrevista en Pichea TV" kind="ghost" />}
+                  {l.plan === 'premium' && <ActBtn action={requestPlanPerk} fields={{ listing_id: l.id, perk: 'agency' }} label="Pedir contenido a Pichea Agency" kind="ghost" />}
+                  {l.plan === 'premium' && (
+                    <a className="btn-s" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola Pichea, soy de ${l.name} (Premium) y necesito ayuda.`)}`} target="_blank" rel="noreferrer">Soporte prioritario</a>
+                  )}
+                </div>
               </div>
-              <span className="m">{l.plan !== 'free' && l.plan_until ? `Activo hasta ${fdate(l.plan_until, { day: 'numeric', month: 'long' })}` : 'Sube a Pro para salir destacado y primero en búsquedas.'}</span>
-              <div className="acts">
-                <Link href={`/planes?negocio=${l.id}`} className="btn-s red">
-                  {l.plan === 'free' ? 'Ver planes' : 'Renovar'}
-                </Link>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </Sec>
       )}
+      {tab !== 'resumen' && <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />}
     </>
   );
+  return tab === 'resumen' ? <div className={mobileLight.lightPanel} data-pichea-light-mobile>{vista}</div> : vista;
 }

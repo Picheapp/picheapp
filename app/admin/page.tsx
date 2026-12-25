@@ -1,99 +1,106 @@
+import { NextStep } from '@/components/NextStep';
+import PanelShortcuts from '@/components/PanelShortcuts';
+import { ADMIN_CSV_LINK, ADMIN_TOOL_LINKS } from './admin-tool-links';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { adminReviewQueue } from './review-queue';
+import AdminOverview, { readOverviewMetrics } from './AdminOverview';
+import { businessTrialEnabled, isPreviewOrDevelopment } from '@/lib/business-trial';
+import { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
+import AdminBusinessCard, { type AdminBusinessListing } from './AdminBusinessCard';
 import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
-import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
-import { adminClaim, adminClassified, adminEvent, adminListing, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
+import { adminClaim, adminClassified, adminEvent, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
 
 export const metadata = { title: 'Administración — Pichea' };
 export const dynamic = 'force-dynamic';
 
-type L = { id: string; name: string; type: string; town: string; address: string; phone: string | null; whatsapp: string | null; website: string | null; about: string; status: string; featured: boolean; verified: boolean; claimed: boolean; photo_url: string | null; bg: string; plan: string; plan_until: string | null; views: number; created_at: string };
 
-const since = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
-
-export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; ok?: string; error?: string }> }) {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; status?: string; pagina?: string; ok?: string; error?: string; visibilidad?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireAdmin();
+  if (tab === 'estadisticas') redirect('/admin/estadisticas');
   const c = db();
   if (!c) return <Empty>Base de datos no conectada.</Empty>;
 
-  const count = async (t: string, col?: string, val?: string, gte?: boolean) => {
-    let q = c.from(t).select('*', { count: 'exact', head: true });
-    if (col && val !== undefined) q = gte ? q.gte(col, val) : q.eq(col, val);
-    const { count: n } = await q;
-    return n || 0;
+  const count = async (table: string, status: string) => {
+    const result = await c.from(table).select('id', { count: 'exact', head: true }).eq('status', status);
+    return result.error ? null : result.count;
   };
 
-  const openReports = await count('reports', 'status', 'open');
-  const [pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, pays] = await Promise.all([
-    count('listings', 'status', 'pending'),
-    count('claims', 'status', 'pending'),
-    count('classifieds', 'status', 'pending'),
-    count('events', 'status', 'pending'),
-    count('reviews', 'status', 'reported'),
-    count('profiles'),
-    count('bookings', 'created_at', since(7), true),
-    c.from('payments').select('amount,status,created_at').eq('status', 'paid').gte('created_at', since(30)),
+  const [pendL, pendClaims, pendCls, pendEv, reported, openReports, metrics] = await Promise.all([
+    count('listings', 'pending'),
+    count('claims', 'pending'),
+    count('classifieds', 'pending'),
+    count('events', 'pending'),
+    count('reviews', 'reported'),
+    count('reports', 'open'),
+    tab === 'resumen' ? readOverviewMetrics(c) : null,
   ]);
-  const revenue30 = ((pays.data as { amount: number }[]) || []).reduce((n, p) => n + Number(p.amount), 0);
 
-  const queue = pendL + pendClaims + pendCls + pendEv + reported + openReports;
+  const quality=async(field:'photo_url'|'phone'|'claimed')=>{
+    const {count,error}=await c.from('listings').select('id',{count:'exact',head:true}).eq('status','approved')
+      .or(field==='claimed'?'claimed.is.null,claimed.eq.false':field+'.is.null,'+field+'.eq.""');
+    return error?'—':count??'—';
+  };
+  const [noPhoto,noPhone,unclaimed]=tab==='resumen'?await Promise.all([quality('photo_url'),quality('phone'),quality('claimed')]):[];
+  const queueComplete = [pendL, pendClaims, pendCls, pendEv, reported, openReports].every(value => value !== null);
+  const reviewQueue = adminReviewQueue({
+    listings: pendL ?? 0, claims: pendClaims ?? 0, classifieds: pendCls ?? 0,
+    events: pendEv ?? 0, reviews: reported ?? 0, reports: openReports ?? 0,
+  });
+  const queue = reviewQueue.reduce((total, entry) => total + entry.count, 0);
+
+  const dashboardTabs = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
+    { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
+    ...ADMIN_TOOL_LINKS,
+    ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED === '1'
+      ? [{ key:'connect', label:'Connect · Tarjetas digitales', href:'/sistema/connect' }] : []),
+    { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
+    { key: 'negocios', label: 'Negocios', badge: pendL ?? undefined },
+    { key: 'reclamos', label: 'Reclamos', badge: pendClaims ?? undefined },
+    { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
+    { key: 'clasificados', label: 'Clasificados', badge: pendCls ?? undefined },
+    { key: 'eventos', label: 'Eventos', badge: pendEv ?? undefined },
+    { key: 'resenas', label: 'Reseñas', badge: reported ?? undefined },
+    { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
+    { key: 'reportes', label: 'Reportes', badge: openReports ?? undefined },
+    { key: 'usuarios', label: 'Usuarios' },
+    { key: 'reservas', label: 'Reservas' },
+    { key: 'pagos', label: 'Pagos' },
+    { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
+    { key: 'pedidos', label: 'Pedidos' },
+    ADMIN_CSV_LINK,
+    { key: 'push', label: 'Push', href: '/admin/push' },
+  ];
 
   return (
     <>
-      <DashHero title="Administración" subtitle={`${queue} pendiente(s) por revisar`} s={se} active="/admin" />
+      <DashHero title="Administración" subtitle={queueComplete ? queue === 1 ? "1 pendiente por revisar" : `${queue} pendientes por revisar` : "Pendientes: consulta parcial"} s={se} active="/admin" compactMobile />
       <DTabs
         base="/admin"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'estadisticas', label: 'Estadísticas', href: '/admin/estadisticas' },
-          { key: 'tv', label: 'Pichea TV', href: '/admin/tv' },
-          { key: 'noticias', label: 'Noticias', href: '/admin/noticias' },
-          { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
-          { key: 'negocios', label: 'Negocios', badge: pendL },
-          { key: 'reclamos', label: 'Reclamos', badge: pendClaims },
-          { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
-          { key: 'clasificados', label: 'Clasificados', badge: pendCls },
-          { key: 'eventos', label: 'Eventos', badge: pendEv },
-          { key: 'resenas', label: 'Reseñas', badge: reported },
-          { key: 'comunidad', label: 'Moderación y Elite', href: '/admin/comunidad' },
-          { key: 'reportes', label: 'Reportes', badge: openReports },
-          { key: 'usuarios', label: 'Usuarios' },
-          { key: 'reservas', label: 'Reservas' },
-          { key: 'pagos', label: 'Pagos' },
-          { key: 'anuncios', label: 'Anuncios', href: '/admin/anuncios' },
-          { key: 'pedidos', label: 'Pedidos' },
-          { key: 'importar', label: 'Importar' },
-          { key: 'push', label: 'Push', href: '/admin/push' },
-        ]}
+        tabs={dashboardTabs}
+        desktopOnly
       />
 
-      {tab === 'resumen' && (
-        <section className="section">
-          <Link href="/admin/buscador" className="addbar">
-            <span>
-              <b>Buscador de negocios</b>
-              <small>Busca negocios por pueblo y categoría y guárdalos como pendientes</small>
-            </span>
-            <span className="addbtn">Abrir</span>
-          </Link>
-          <Link href="/admin/importer" className="addbar">
-            <span>
-              <b>Importer de negocios</b>
-              <small>Directorios, webs, Google Places y Claude IA: revisa pendientes y apruébalos</small>
-            </span>
-            <span className="addbtn">Abrir</span>
-          </Link>
-        </section>
-      )}
-      {tab === 'resumen' && <Resumen c={c} k={{ pendL, pendClaims, pendCls, pendEv, reported, users, bookings7, revenue30 }} />}
-      {tab === 'negocios' && <Negocios c={c} q={sp.q} status={sp.status} />}
+      {tab === 'resumen' && <NextStep title="Calidad del directorio" hint="Revisa fichas publicadas y corrige datos incompletos antes de destacarlas." actions={[
+          ['Prioridad · Sin portada ni teléfono','/admin?tab=negocios&status=both'],['Sin portada · '+noPhoto,'/admin?tab=negocios&status=noPhoto'],['Sin teléfono · '+noPhone,'/admin?tab=negocios&status=noPhone'],['Sin reclamar · '+unclaimed,'/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
+          ...(se.isSys && process.env.PICHEA_CONNECT_ENABLED==='1' ? [['Solicitudes de tarjetas','/sistema/connect#solicitudes'] as [string,string]]:[])
+        ]}/>}
+      {tab === 'resumen' && <AdminOverview metrics={metrics} entries={reviewQueue} queueComplete={queueComplete} />}
+      {tab === 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
+      {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Puedes volver a publicarla desde Por aprobar.</Notice>}
+      {tab === 'negocios' && sp.visibilidad === 'error' && <Notice kind="err">No pudimos retirar esa ficha. Confirma que todavía esté publicada.</Notice>}
+      {tab === 'negocios' && <Negocios c={c} q={typeof sp.q==="string"?sp.q:undefined} status={sp.status} page={Number(sp.pagina)} />}
       {tab === 'reclamos' && <Reclamos c={c} />}
       {tab === 'clasificados' && <Clasificados c={c} />}
       {tab === 'eventos' && <Eventos c={c} />}
@@ -105,129 +112,35 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'anuncios' && <Anuncios c={c} />}
       {tab === 'pedidos' && <Pedidos c={c} />}
       {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
+      {tab !== 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }
 
 type C = NonNullable<ReturnType<typeof db>>;
 
-async function Resumen({ c, k }: { c: C; k: Record<string, number> }) {
-  const { data } = await c.from('profiles').select('created_at').gte('created_at', since(7));
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * 864e5);
-    const iso = d.toISOString().slice(0, 10);
-    return { label: d.toLocaleDateString('es-PR', { weekday: 'narrow' }), value: ((data as { created_at: string }[]) || []).filter((r) => r.created_at.slice(0, 10) === iso).length };
-  });
-  return (
-    <>
-      <Sec>
-        <Kpis
-          items={[
-            { label: 'Negocios por aprobar', value: k.pendL, color: k.pendL ? '#F52235' : undefined },
-            { label: 'Reclamos', value: k.pendClaims, color: k.pendClaims ? '#F52235' : undefined },
-            { label: 'Anuncios por aprobar', value: k.pendCls },
-            { label: 'Eventos por aprobar', value: k.pendEv },
-            { label: 'Reseñas reportadas', value: k.reported },
-            { label: 'Usuarios', value: k.users },
-            { label: 'Reservas (7 días)', value: k.bookings7 },
-            { label: 'Ingresos (30 días)', value: money(k.revenue30), color: '#1E6B3E' },
-          ]}
-        />
-      </Sec>
-      <Sec title="Usuarios nuevos (7 días)" last>
-        <Bars data={days} />
-      </Sec>
-    </>
-  );
-}
-
-async function Negocios({ c, q, status }: { c: C; q?: string; status?: string }) {
-  let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,bg,plan,plan_until,views,created_at');
+async function Negocios({ c, q, status,page }: { c: C; q?: string; status?: string;page:number }) {
+  const current=Number.isSafeInteger(page)&&page>0&&page<100000?page:1;
+  const size=40,offset=(current-1)*size;
+  const href=(index:number)=>'/admin?'+new URLSearchParams({tab:'negocios',pagina:String(index),...(q?{q}:{}),...(status?{status}:{})}).toString();
+  let query = c.from('listings').select('id,name,type,town,address,phone,whatsapp,website,about,status,featured,verified,claimed,photo_url,gallery,plan,plan_until,views');
   if (q) query = query.ilike('name', `%${q.replace(/[%,()]/g, ' ')}%`);
   if (['pending', 'approved', 'rejected'].includes(status || '')) query = query.eq('status', status as string);
+  if(status==='both') query=query.eq('status','approved').or('photo_url.is.null,photo_url.eq.""').or('phone.is.null,phone.eq.""');
+  if(status==='noPhoto') query=query.eq('status','approved').or('photo_url.is.null,photo_url.eq.""');
+  if(status==='noPhone') query=query.eq('status','approved').or('phone.is.null,phone.eq.""');
+  if(status==='unclaimed') query=query.eq('status','approved').or('claimed.is.null,claimed.eq.false');
   if (status === 'featured') query = query.eq('featured', true);
   if (status === 'unverified') query = query.eq('verified', false);
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(q ? 100 : 120);
-  const all = (data as L[]) || [];
-  const Card = ({ l }: { l: L }) => {
-    const cleanPhone = (value: string) => value.split('').filter((char) => char >= '0' && char <= '9').join('');
-    const whatsappDigits = cleanPhone(l.whatsapp || l.phone || '');
-    const whatsapp = whatsappDigits.length === 10 ? `1${whatsappDigits}` : whatsappDigits;
-    const website = l.website ? (l.website.startsWith('http://') || l.website.startsWith('https://') ? l.website : `https://${l.website}`) : null;
-    const isPublic = l.status === 'approved';
-    return (
-      <article className="drow admin-business-card">
-        <div className="admin-business-preview">
-          {isPublic ? (
-            <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="admin-business-photo" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }} aria-label={`Abrir ficha pública de ${l.name}`}>
-              {!l.photo_url && <span className="admin-business-initials">{l.name.slice(0, 1).toUpperCase()}</span>}
-              <span className="admin-photo-hint">Abrir ficha ↗</span>
-            </Link>
-          ) : (
-            <div className="admin-business-photo" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }} aria-label={`Vista previa de ${l.name}`}>
-              {!l.photo_url && <span className="admin-business-initials">{l.name.slice(0, 1).toUpperCase()}</span>}
-              <span className="admin-photo-hint">Aún no publicado</span>
-            </div>
-          )}
-          <div className="admin-business-main">
-            <div className="admin-business-heading">
-              <div className="admin-business-title">
-                {isPublic ? <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="t">{l.name}</Link> : <span className="t">{l.name}</span>}
-                <div className="admin-business-badges">
-                  <Chip status={l.status} />
-                  {l.verified && <span className="admin-tag verified">Verificado</span>}
-                  {l.featured && <span className="admin-tag featured">Destacado</span>}
-                  {!l.claimed && <span className="admin-tag">Sin reclamar</span>}
-                </div>
-              </div>
-              <span className="admin-business-views"><b>{Number(l.views || 0).toLocaleString('es-PR')}</b><small>vistas</small></span>
-            </div>
-            <p className="admin-business-meta"><b>{l.type || 'Negocio'}</b>{l.town ? ` · ${l.town}` : ''}{l.address ? ` · ${l.address}` : ''}</p>
-            {l.about && <p className="admin-business-about">{l.about}</p>}
-            <div className="admin-business-contact">
-              {l.phone && <a className="admin-contact-pill" href={`tel:${cleanPhone(l.phone)}`}>Llamar <span>{l.phone}</span></a>}
-              {whatsapp && <a className="admin-contact-pill" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>}
-              {website && <a className="admin-contact-pill" href={website} target="_blank" rel="noreferrer">Web ↗</a>}
-              <span className="admin-business-date">Añadido {fdate(l.created_at)}</span>
-            </div>
-          </div>
-        </div>
-        <div className="acts admin-quick-actions" aria-label={`Acciones para ${l.name}`}>
-          {isPublic && <Link href={`/negocio/${l.id}`} target="_blank" rel="noreferrer" className="btn-s ghost">Ficha pública ↗</Link>}
-          <Link href={`/panel/editar/${l.id}`} className="btn-s ghost">Editar ficha</Link>
-          {l.status === 'pending' ? <>
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'approve' }} label="Aprobar" kind="green" />
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'reject' }} label="Rechazar" kind="ghost" />
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificación' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
-          </> : <>
-            {(l.featured || (['pro', 'premium'].includes(l.plan) && !!l.plan_until && new Date(l.plan_until).getTime() > Date.now())) && <ActBtn action={adminListing} fields={{ id: l.id, action: 'feature', value: String(!l.featured) }} label={l.featured ? 'Quitar destacado' : 'Destacar'} kind={l.featured ? 'ghost' : ''} />}
-            <ActBtn action={adminListing} fields={{ id: l.id, action: 'verify', value: String(!l.verified) }} label={l.verified ? 'Quitar verificación' : 'Verificar'} kind={l.verified ? 'ghost' : 'green'} />
-          </>}
-        </div>
-        <details className="admin-business-expand">
-          <summary>Vista previa de la ficha</summary>
-          <div className="admin-expanded-preview">
-            <div className="admin-expanded-cover" style={{ backgroundImage: l.photo_url ? `url("${l.photo_url}")` : undefined, backgroundColor: l.bg }}>
-              {!l.photo_url && <span>{l.name.slice(0, 1).toUpperCase()}</span>}
-              <span className="admin-expanded-status"><Chip status={l.status} /></span>
-            </div>
-            <div className="admin-expanded-body">
-              <p className="admin-expanded-kicker">{l.type || 'Negocio'}{l.town ? ` · ${l.town}` : ''}</p>
-              <h3>{l.name}</h3>
-              {l.address && <p className="admin-expanded-address">{l.address}</p>}
-              <p className="admin-expanded-description">{l.about || 'Este negocio todavía no tiene una descripción.'}</p>
-              <div className="admin-expanded-links">
-                {l.phone && <a href={`tel:${cleanPhone(l.phone)}`}>Llamar</a>}
-                {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp ↗</a>}
-                {website && <a href={website} target="_blank" rel="noreferrer">Sitio web ↗</a>}
-                {!l.phone && !whatsapp && !website && <span>Sin datos de contacto</span>}
-              </div>
-            </div>
-          </div>
-        </details>
-      </article>
-    );
-  };
+  const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(offset,offset+size);
+  const showTaxTrial = isPreviewOrDevelopment() || await businessTrialEnabled();
+  const more=(data?.length??0)>size;
+  const all = ((data as AdminBusinessListing[]) || []).slice(0,size);
+  const pagination=<nav aria-label="Páginas de negocios" className="row gap-8">
+    {current>1&&<Link href={href(current-1)} className="btn-s ghost">Anterior</Link>}
+    <span>Página {current}</span>
+    {more&&<Link href={href(current+1)} className="btn-s">Siguiente</Link>}
+  </nav>;
   return (
     <>
       <Sec>
@@ -244,6 +157,7 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
         <nav className="admin-business-filters" aria-label="Filtrar negocios">
           {[
             { key: 'all', label: 'Todos' },
+            { key:'both',label:'Sin portada ni teléfono' },{ key:'noPhoto',label:'Sin portada' },{ key:'noPhone',label:'Sin teléfono' },{ key:'unclaimed',label:'Sin reclamar' },
             { key: 'pending', label: 'Por aprobar' },
             { key: 'approved', label: 'Publicados' },
             { key: 'unverified', label: 'Sin verificar' },
@@ -251,10 +165,16 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
             { key: 'rejected', label: 'Rechazados' },
           ].map((filter) => <Link key={filter.key} href={`/admin?tab=negocios${filter.key === 'all' ? '' : `&status=${filter.key}`}${q ? `&q=${encodeURIComponent(q)}` : ''}`} className={(status || 'all') === filter.key ? 'on' : ''}>{filter.label}</Link>)}
         </nav>
-        <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
+        <div style={{ marginTop: 10 }}>
+          <Link className="btn-s ghost" href="/admin/revisar-fichas">Revisar fichas y fotos</Link>
+          {showTaxTrial && <Link className="btn-s ghost" style={{ marginInlineStart: 8 }} href="/admin/impuestos">Impuestos (prueba)</Link>}
+        </div>
+        <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length} negocio(s) en esta página`}</p>
       </Sec>
-      <Sec title={status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>
-        {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <div className="list admin-business-list">{all.map((l) => <Card key={l.id} l={l} />)}</div>}
+      {!error&&(more||current>1)&&pagination}
+      <Sec title={status==='both'?'Sin portada ni teléfono':status==='noPhoto'?'Publicados sin portada':status==='noPhone'?'Publicados sin teléfono':status==='unclaimed'?'Publicados sin reclamar':status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{more ? '+' : ''}</span>} last>
+        {error ? <Empty>No se pudieron cargar los negocios. Revisa la conexión de datos.</Empty> : all.length === 0 ? <Empty>{q ? 'No encontramos negocios con esa búsqueda.' : 'No hay negocios en este filtro.'}</Empty> : <DashboardBusinessGrid>{all.map((l) => <AdminBusinessCard key={l.id} l={l} />)}</DashboardBusinessGrid>}
+        {!error&&all.length>0&&(more||current>1)&&pagination}
       </Sec>
     </>
   );
@@ -390,8 +310,8 @@ async function Pedidos({ c }: { c: C }) {
 }
 
 async function Eventos({ c }: { c: C }) {
-  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
-  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string }[]) || [];
+  const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description,series_id').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
+  const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string; series_id?: string | null }[]) || [];
   return (
     <Sec title="Eventos" last>
       {rows.length === 0 ? (
@@ -411,7 +331,10 @@ async function Eventos({ c }: { c: C }) {
               <div className="acts">
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'approve' }} label="Aprobar" kind="green" />}
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
-                {e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {!e.series_id && e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
+                  <Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link>
+                )}
               </div>
             </div>
           ))}
@@ -570,7 +493,7 @@ async function Pagos({ c }: { c: C }) {
   );
 }
 
-function Importar({ ok, error }: { ok?: string; error?: string }) {
+function Importar({ ok, error }: { ok?: string; error?: string; visibilidad?: string }) {
   return (
     <Sec title="Importar negocios (CSV)" last>
       {ok && <div className="info" style={{ background: '#EAF6EF', color: '#1E6B3E', fontWeight: 700 }}>Listo: {ok} negocios importados.</div>}

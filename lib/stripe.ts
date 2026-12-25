@@ -13,6 +13,7 @@ export type StripeCheckoutSession = {
   amount_total: number | null;
   currency: string | null;
   metadata?: Record<string, string> | null;
+  subscription?: string | null;
 };
 
 export type StripeWebhookEvent = {
@@ -38,10 +39,12 @@ export async function createCheckout(opts: {
   paymentId: string;
   email?: string | null;
   cancelPath: string;
+  /** Cobro mensual automático (membresías). Los metadatos van también en la suscripción. */
+  monthly?: { metadata: Record<string, string> };
 }): Promise<string | null> {
   if (!hasStripe() || !Number.isFinite(opts.amount) || opts.amount <= 0 || !opts.paymentId) return null;
   const p = new URLSearchParams();
-  p.set('mode', 'payment');
+  p.set('mode', opts.monthly ? 'subscription' : 'payment');
   p.set('success_url', `${siteUrl()}/pago/exito?session_id={CHECKOUT_SESSION_ID}`);
   p.set('cancel_url', `${siteUrl()}${opts.cancelPath}`);
   p.set('client_reference_id', opts.paymentId);
@@ -51,6 +54,14 @@ export async function createCheckout(opts: {
   p.set('line_items[0][price_data][currency]', 'usd');
   p.set('line_items[0][price_data][unit_amount]', String(Math.round(opts.amount * 100)));
   p.set('line_items[0][price_data][product_data][name]', opts.name.slice(0, 120));
+  if (opts.monthly) {
+    p.set('line_items[0][price_data][recurring][interval]', 'month');
+    p.set('subscription_data[metadata][payment_id]', opts.paymentId);
+    for (const [k, v] of Object.entries(opts.monthly.metadata)) {
+      p.set(`metadata[${k}]`, v);
+      p.set(`subscription_data[metadata][${k}]`, v);
+    }
+  }
 
   try {
     const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
@@ -111,3 +122,59 @@ export function verifyStripeSignature(payload: string, signature: string | null,
     });
 }
 
+
+/* ---------------- Suscripciones de membresía ---------------- */
+
+export type StripeSubscription = {
+  id: string;
+  status: string;
+  cancel_at_period_end: boolean;
+  current_period_end?: number | null;
+  items?: { data?: { current_period_end?: number | null }[] };
+  metadata?: Record<string, string> | null;
+};
+
+async function stripeCall<T>(path: string, init?: { method?: 'GET' | 'POST'; body?: URLSearchParams }): Promise<T | null> {
+  if (!hasStripe()) return null;
+  try {
+    const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+      method: init?.method || 'GET',
+      headers: { Authorization: `Bearer ${KEY()}`, ...(init?.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+      body: init?.body?.toString(),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      console.error('[stripe]', path.split('?')[0], res.status, (await res.text()).slice(0, 300));
+      return null;
+    }
+    return (await res.json()) as T;
+  } catch (error) {
+    console.error('[stripe] request failed:', error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+/** Fin del periodo pagado (sirve con versiones de API viejas y nuevas). */
+export function subscriptionPeriodEnd(sub: StripeSubscription): number | null {
+  return sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? null;
+}
+
+export function getSubscription(id: string) {
+  if (!/^sub_[A-Za-z0-9]+$/.test(id)) return Promise.resolve(null);
+  return stripeCall<StripeSubscription>(`subscriptions/${id}`);
+}
+
+/** Suscripción vigente de un negocio, buscada por sus metadatos. */
+export async function findListingSubscription(listingId: string): Promise<StripeSubscription | null> {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(listingId)) return null;
+  const q = encodeURIComponent(`metadata['listing_id']:'${listingId}' AND status:'active'`);
+  const r = await stripeCall<{ data: StripeSubscription[] }>(`subscriptions/search?query=${q}&limit=5`);
+  return r?.data?.[0] ?? null;
+}
+
+/** Para (o reanuda) la renovación al final del mes ya pagado. */
+export async function setSubscriptionRenewal(id: string, renew: boolean): Promise<boolean> {
+  if (!/^sub_[A-Za-z0-9]+$/.test(id)) return false;
+  const body = new URLSearchParams({ cancel_at_period_end: renew ? 'false' : 'true' });
+  return Boolean(await stripeCall<StripeSubscription>(`subscriptions/${id}`, { method: 'POST', body }));
+}

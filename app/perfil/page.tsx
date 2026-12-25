@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { T,Tx,LanguageToggle } from '@/components/I18n';
@@ -12,6 +13,7 @@ import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/mo
 import { levelOf } from '@/lib/offers';
 import styles from './profile-layout.module.css';
 import PushToggle from '@/components/PushToggle';
+import ProfileShortcuts from './ProfileShortcuts';
 
 export const metadata = { title: 'Mi cuenta — Pichea' };
 export const dynamic = 'force-dynamic';
@@ -22,6 +24,14 @@ type Task = { id: string; title: string; category: string; status: string; creat
 type Review = { id: string; rating: number; body: string; reply: string | null; listing_id: string; listings: { name: string } | null };
 type Pay = { id: string; kind: string; amount: number; status: string; provider: string; created_at: string };
 type Notif = { id: string; text: string; href: string | null; read: boolean; created_at: string };
+
+const ROLE_EN: Record<keyof typeof ROLE_LABEL, string> = {
+  user: 'User',
+  business: 'Business owner',
+  seller: 'Seller',
+  admin: 'Administrator',
+  sysadmin: 'System administrator',
+};
 
 export default async function Perfil({ searchParams }: { searchParams: Promise<{ tab?: string; reserva?: string; ok?: string; bloqueado?: string }> }) {
   const sp = await searchParams;
@@ -104,81 +114,90 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       unreadMsgs = count || 0;
     }
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'}).format(new Date());
   const upcoming = bookings.filter((b) => b.date >= today && b.status !== 'cancelled');
+  const nowPR = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'America/Puerto_Rico'}).format(new Date());
+  const nextVisit = upcoming.filter(b=>b.date>today||!b.time||b.time.slice(0,5)>=nowPR)
+    .sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
   const unread = notifs.filter((n) => !n.read).length;
+  const profileTabs = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
+    { key: 'trip', label: 'Pichea Trip', href: '/trip' },
+    { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
+    { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
+    { key: 'notificaciones', label: 'Avisos', badge: unread },
+    { key: 'reservas', label: 'Reservas', badge: upcoming.length },
+    { key: 'favoritos', label: 'Favoritos' },
+    { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
+    { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
+    { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
+    { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
+    { key: 'boletos', label: 'Boletos' },
+    { key: 'tareas', label: 'Servicios' },
+    { key: 'resenas', label: 'Reseñas' },
+    { key: 'busquedas', label: 'Búsquedas' },
+    { key: 'pagos', label: 'Pagos' },
+    { key: 'ajustes', label: 'Ajustes' },
+  ];
 
   return (
     <div className={styles.layout}>
-      <DTabs
-        base="/perfil"
-        tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
-          { key: 'trip', label: 'Pichea Trip', href: '/trip' },
-          { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
-          { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
-          { key: 'notificaciones', label: 'Avisos', badge: unread },
-          { key: 'reservas', label: 'Reservas', badge: upcoming.length },
-          { key: 'favoritos', label: 'Favoritos' },
-          { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
-          { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
-          { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
-          { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
-          { key: 'boletos', label: 'Boletos' },
-          { key: 'tareas', label: 'Servicios' },
-          { key: 'resenas', label: 'Reseñas' },
-          { key: 'busquedas', label: 'Búsquedas' },
-          { key: 'pagos', label: 'Pagos' },
-          { key: 'ajustes', label: 'Ajustes' },
-        ]}
+      <DashHero
+        title={<>{se.name}</>}
+        subtitle={<><T es={ROLE_LABEL[se.profile.role]} en={ROLE_EN[se.profile.role]}/> · {se.user.email}</>}
+        s={se}
+        active="/perfil"
+        action={
+          <Link href="/mensajes" className="icon-btn" aria-labelledby="profile-messages-label" style={{ position: 'relative' }}>
+            <span className={styles.srOnly} id="profile-messages-label"><T es="Mensajes" en="Messages"/></span>
+            <Icon name="chat" size={20} />
+            {unreadMsgs > 0 && (
+              <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
+            )}
+          </Link>
+        }
       />
+      <DTabs base="/perfil" tab={tab} tabs={profileTabs} desktopOnly />
       <div className={styles.content}>
-        <DashHero
-          title={`Hola, ${se.name}`}
-          subtitle={`${ROLE_LABEL[se.profile.role]} · ${se.user.email}`}
-          s={se}
-          active="/perfil"
-          action={
-            <Link href="/mensajes" className="icon-btn" aria-label="Mensajes" style={{ position: 'relative' }}>
-              <Icon name="chat" size={20} />
-              {unreadMsgs > 0 && (
-                <span style={{ position: 'absolute', top: -4, right: -4, background: '#F52235', borderRadius: 9, fontSize: 11, fontWeight: 800, padding: '1px 6px' }}>{unreadMsgs}</span>
-              )}
-            </Link>
-          }
-        />
         {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
         {sp.ok && <Notice>Cambios guardados.</Notice>}
         {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
 
         {tab === 'resumen' && (
+          <Sec>
+            <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
+              <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
+              {(() => {
+                const lv = levelOf(se.profile.points);
+                return (
+                  <>
+                    <span style={{ fontSize: 14, fontWeight: 800 }}>
+                      <T
+                        es={`Nivel ${lv.name}${lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}`}
+                        en={`Level ${lv.nameEn}${lv.next ? ` · ${lv.next.min - se.profile.points} pts to ${lv.next.nameEn}` : ''}`}
+                      />
+                    </span>
+                    {lv.next && (
+                      <div className="st-progress" style={{ background: '#333' }}>
+                        <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
+                      </div>
+                    )}
+                    <span style={{ fontSize: 12, color: '#c9d4e3' }}><T es={lv.perk} en={lv.perkEn}/></span>
+                  </>
+                );
+              })()}
+              <span style={{ fontSize: 13, color: '#c9d4e3' }}><T es="Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt)." en="Earn points with confirmed bookings (+20), reviews (+10), coupons redeemed at businesses (+10), tickets (+5) and purchases ($1 = 1 pt)."/></span>
+            </div>
+          </Sec>
+        )}
+        {tab==='resumen' && <NextStep title="Mi día" hint={nextVisit ? (nextVisit.listings?.name||'Reserva')+' · '+fdate(nextVisit.date,{weekday:'long',day:'numeric',month:'long'})+(nextVisit.time?' · '+fmtSlot(nextVisit.time):'')+' · Revisa el estado en Reservas.' : 'Aquí encontrarás tus reservas, boletos y cupones para tu próxima salida.'}
+          actions={[[nextVisit?'Mis reservas':'Explorar',nextVisit?'/perfil?tab=reservas':'/explorar'],['Boletos','/perfil?tab=boletos'],['Mis pases','/ofertas#mis-pases'],['Puntos','/recompensas'],['Calendario','/perfil/calendario']]} />}
+        <ProfileShortcuts tabs={profileTabs} tab={tab} />
+
+        {tab === 'resumen' && (
           <>
-            <Sec>
-              <div className="panel" style={{ background: 'linear-gradient(135deg,#000000,#2b2b2b)', color: '#fff', border: 0 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#c9d4e3' }}>PICHEA PASS</span>
-                <b style={{ fontSize: 32, fontWeight: 900 }}>{se.profile.points} pts</b>
-                {(() => {
-                  const lv = levelOf(se.profile.points);
-                  return (
-                    <>
-                      <span style={{ fontSize: 14, fontWeight: 800 }}>
-                        Nivel {lv.name}
-                        {lv.next ? ` · te faltan ${lv.next.min - se.profile.points} pts para ${lv.next.name}` : ''}
-                      </span>
-                      {lv.next && (
-                        <div className="st-progress" style={{ background: '#333' }}>
-                          <i style={{ width: `${Math.min(100, Math.round(((se.profile.points - lv.min) / (lv.next.min - lv.min)) * 100))}%` }} />
-                        </div>
-                      )}
-                      <span style={{ fontSize: 12, color: '#c9d4e3' }}>{lv.perk}</span>
-                    </>
-                  );
-                })()}
-                <span style={{ fontSize: 13, color: '#c9d4e3' }}>Gana puntos con reservas confirmadas (+20), reseñas (+10), cupones usados en los negocios (+10), boletos (+5) y compras ($1 = 1 pt).</span>
-              </div>
-            </Sec>
             <Sec>
               <Kpis
                 items={[

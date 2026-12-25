@@ -1,0 +1,4 @@
+.page{min-height:80vh;padding:20px 14px 110px;background:#e9edf3}
+
+.facts,.home{box-sizing:border-box;max-width:480px;margin:14px auto 0;border:1px solid #d5d9e0;background:#fff;color:#151a23;border-radius:18px;padding:16px 20px}
+.facts h2{font-size:19px;margin:0}.facts h3{font-size:15px;margin:0 0 6px}.facts>div{padding:12px 0 0}.facts dl{margin:0}.facts dl div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #eef0f2}.facts p,.facts dd{margin:0;overflow-wrap:anywhere}.facts dd{text-align:right}.facts .raw{white-space:pre-line}.facts a,.home a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:700;color:#15408a}.home{text-align:center;padding:0 16px}

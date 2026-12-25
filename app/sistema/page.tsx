@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
 import { db, ftime, getSettings, requireSys, ROLE_LABEL, type Role } from '@/lib/auth';
 import { hasStripe, hasStripeWebhook } from '@/lib/stripe';
@@ -15,6 +16,7 @@ const FEATURES: [string, string][] = [
   ['feature_events', 'Eventos y boletos'],
   ['feature_chat', 'Chat'],
   ['feature_reviews', 'Reseñas'],
+  ['feature_business_trial', 'Prueba gratis para negocios (sin cobros)'],
 ];
 
 export default async function Sistema({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; q?: string }> }) {
@@ -51,24 +53,28 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     ['Región', true, process.env.VERCEL_REGION || 'iad1'],
   ] as const;
 
+  const dashboardTabs = [
+    { key: 'resumen', label: 'Estado' },
+    { key: 'conexiones', label: 'Llaves' },
+    ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }, { key:'connect-cards', label:'Tarjetas digitales', href:'/sistema/connect/tarjetas' }] : []),
+    { key: 'dinero', label: 'Dinero' },
+    { key: 'moderacion', label: 'Moderación' },
+    { key: 'usuarios', label: 'Usuarios' },
+    { key: 'marca', label: 'Inicio y marca' },
+    { key: 'respaldo', label: 'Respaldo' },
+    { key: 'roles', label: 'Roles' },
+    { key: 'ajustes', label: 'Ajustes' },
+    { key: 'auditoria', label: 'Auditoría' },
+  ];
+
   return (
     <>
       <DashHero title="Sistema" subtitle="Control total de la plataforma" s={se} active="/sistema" />
       <DTabs
         base="/sistema"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Estado' },
-          { key: 'conexiones', label: 'Llaves' },
-          { key: 'dinero', label: 'Dinero' },
-          { key: 'moderacion', label: 'Moderación' },
-          { key: 'usuarios', label: 'Usuarios' },
-          { key: 'marca', label: 'Inicio y marca' },
-          { key: 'respaldo', label: 'Respaldo' },
-          { key: 'roles', label: 'Roles' },
-          { key: 'ajustes', label: 'Ajustes' },
-          { key: 'auditoria', label: 'Auditoría' },
-        ]}
+        tabs={dashboardTabs}
+        desktopOnly
       />
       {sp.ok && <Notice>Guardado.</Notice>}
       {sp.error === 'noexiste' && <Notice kind="err">Ese email no tiene cuenta en Pichea todavía. Pídele que se registre primero.</Notice>}
@@ -104,6 +110,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
           <Sec title="Usuarios por rol">
             <Kpis items={(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ label: ROLE_LABEL[r], value: roleCounts[r] || 0 }))} />
           </Sec>
+          <PanelShortcuts base="/sistema" tab={tab} tabs={dashboardTabs} />
           <Sec title="Registros por tabla" last>
             <Kpis items={TABLES.map((t) => ({ label: t, value: counts[t] ?? '—', color: counts[t] === null ? '#9B1C1C' : undefined }))} />
           </Sec>
@@ -157,6 +164,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
       {tab === 'ajustes' && (
         <Sec title="Ajustes de la plataforma" last>
           <form action={saveSettings} className="form panel">
+            <input type="hidden" name="business_trial_control" value="1" />
             <div className="field">
               <label htmlFor="banner">Banner en toda la app (vacío = sin banner)</label>
               <input id="banner" name="banner" defaultValue={st.banner} maxLength={200} placeholder="Ej: 🎉 Black Friday: destaca tu negocio a mitad de precio" />
@@ -228,6 +236,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
           )}
         </Sec>
       )}
+      {tab !== 'resumen' && <PanelShortcuts base="/sistema" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }

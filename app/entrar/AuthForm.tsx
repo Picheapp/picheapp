@@ -8,12 +8,12 @@ import { createClient } from '@/lib/supabase/client';
 import { safeNext } from '@/lib/social-login';
 import SocialLogin from './SocialLogin';
 
-export default function AuthForm({ adminMode = false, next: nextProp }: { adminMode?: boolean; next?: string }) {
+export default function AuthForm({ adminMode = false, next: nextProp, presentation = 'default', initialSignup = false }: { adminMode?: boolean; next?: string; presentation?: 'default' | 'entry'; initialSignup?: boolean }) {
   const {locale}=useLocale();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(nextProp || params.get('next'));
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>(initialSignup ? 'signup' : 'login');
   const [busy, setBusy] = useState(false);
   const [socialBusy, setSocialBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
@@ -79,11 +79,11 @@ export default function AuthForm({ adminMode = false, next: nextProp }: { adminM
   }
 
   return (
-    <div className="form">
+    <div className="form" data-auth-presentation={presentation}>
       {mode !== 'reset' && (
         <>
-          <SocialLogin next={next} disabled={busy || socialBusy} onBusy={setSocialBusy} clearMessage={() => setMsg(null)} />
-          <div className="sub" style={{ textAlign: 'center' }}><Tx text="o con tu email"/></div>
+          <SocialLogin appearance={presentation} next={next} disabled={busy || socialBusy} onBusy={setSocialBusy} clearMessage={() => setMsg(null)} />
+          <div className="sub pichea-entry-divider" style={{ textAlign: 'center' }}><Tx text="o con tu email"/></div>
         </>
       )}
       <form className="form" onSubmit={submit}>

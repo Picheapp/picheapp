@@ -1,0 +1,139 @@
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import ConnectLookup from '@/components/connect/ConnectLookup';
+import { db, requireSys } from '@/lib/auth';
+import { connectEnabled } from '@/lib/connect-server';
+import { setLeadHandled } from '@/app/actions/connect-leads';
+import { DashHero, Kpis, Notice, Sec } from '@/components/Dash';
+import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
+export const dynamic='force-dynamic';
+export const metadata={title:'Super Admin · PICHEA Connect'};
+type Plan={slug:string;label:string;max_active_cards:number|null;monthly_cents:number|null;visible:boolean};
+export default async function ConnectAdmin({searchParams}:{searchParams:Promise<{ok?:string;error?:string;listing?:string;q?:string;estado?:string;p?:string}>}){
+ if(!connectEnabled()) notFound();
+ const s=await requireSys(), c=db(), sp=await searchParams;
+ const selected=typeof sp.listing==='string'?sp.listing.trim().slice(0,120):'';
+ const selectedAccount=selected&&c?await c.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled').eq('listing_id',selected).maybeSingle():null;
+ const selectedListing=selected&&c?await c.from('listings').select('id,name,town,owner_id').eq('id',selected).maybeSingle():null;
+ const suggestedSlug=selectedListing?.data?.name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60).replace(/-$/,'') ?? '';
+ const q=typeof sp.q==='string'?sp.q.replace(/[^\p{L}\p{N} -]+/gu,' ').trim().slice(0,80):'';
+ const estado=sp.estado==='activo'||sp.estado==='pausado'?sp.estado:'';
+ const page=Math.max(1,Math.min(10000,Number.parseInt(typeof sp.p==='string'?sp.p:'')||1));
+ const per=24, from=(page-1)*per;
+ const base='/sistema/connect';
+ const pageLink=(p:number)=>base+'?'+new URLSearchParams({q,estado,p:String(p)}).toString()+'#membresias';
+ const filtered=c?.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled,activated_owner_id,listings!inner(name,town,owner_id)',{count:'exact'})
+   .order('listing_id').range(from,from+per-1);
+ if(q) filtered?.ilike('listings.name','%'+q+'%');
+ if(estado) filtered?.eq('enabled',estado==='activo');
+ const [catalog,members,activeAccounts,totalCards,publicCards,openLeads]=await Promise.all([
+   c?.from('connect_plans').select('slug,label,max_active_cards,monthly_cents,visible').order('sort_order'),
+   filtered,
+   c?.from('connect_accounts').select('listing_id',{count:'exact',head:true}).eq('enabled',true),
+   c?.from('connect_cards').select('id',{count:'exact',head:true}),
+   c?.from('connect_public_cards').select('id',{count:'exact',head:true}),
+   c?.from('connect_leads').select('id',{count:'exact',head:true}).eq('handled',false),
+ ]);
+ const {data,error}=catalog??{data:[],error:null};
+ const directory=(members?.data??[]) as unknown as {listing_id:string;public_slug:string;max_active_cards:number;enabled:boolean;activated_owner_id:string;listings:{name:string;town:string;owner_id:string|null}|null}[];
+ const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
+ return <>
+  <DashHero title="PICHEA Connect" subtitle="Super Admin · Acceso y planes" s={s} active="/sistema" back="/sistema"/>
+  <Sec title="Vista general">
+    <nav aria-label="Herramientas de Connect" className="row gap-8" style={{flexWrap:'wrap'}}>
+      <Link href="/sistema/connect/tarjetas" className="btn-s">Tarjetas</Link>
+      <Link href="#membresias" className="btn-s ghost">Membresías</Link>
+      <Link href="#solicitudes" className="btn-s ghost">Solicitudes</Link>
+      <Link href="#catalogo" className="btn-s ghost">Catálogo</Link>
+    </nav>
+    <Kpis items={[
+      {label:'Accesos habilitados',value:activeAccounts?.count??'—'},
+      {label:'Tarjetas registradas',value:totalCards?.count??'—'},
+      {label:'Tarjetas visibles al público',value:publicCards?.count??'—'},
+      {label:'Solicitudes pendientes',value:openLeads?.count??'—'},
+    ]}/>
+  </Sec>
+  <div id="membresias"><Sec title="Membresías de Connect">
+    <p className="sub">Estas son las cuentas de acceso manual a Connect. El cupo no confirma un plan pagado. El catálogo de Connect y los pagos de Pichea se administran por separado.</p>
+    <ConnectLookup view="access"/>
+    <form action={base+'#membresias'} className="panel form">
+      <label className="field">Estado de acceso<select name="estado" defaultValue={estado}>
+        <option value="">Todos</option><option value="activo">Habilitado</option><option value="pausado">Deshabilitado</option>
+      </select></label>
+      <button className="btn-s" type="submit">Filtrar membresías</button>
+    </form>
+    <div className="row gap-8" style={{flexWrap:'wrap'}}>
+      <Link href="#membresia-connect" className="btn-s ghost">Activar o ajustar cupos</Link>
+      <Link href="/admin?tab=pagos" className="btn-s ghost">Pagos de Pichea</Link>
+      <Link href="/sistema?tab=ajustes" className="btn-s ghost">Planes de Pichea</Link>
+    </div>
+    {members?.error ? <p role="alert">No se pudo cargar la lista de membresías.</p> : <>
+      <p className="sub">{members?.count??0} cuentas · Página {page}</p>
+      {!directory.length && <p>No hay cuentas que coincidan.</p>}
+      {directory.map(a=><article className="panel form" key={a.listing_id}>
+         <strong>{a.listings?.name??a.listing_id}</strong>
+         <p className="sub">{a.listings?.town} · {a.enabled ? a.listings?.owner_id===a.activated_owner_id ? 'Acceso manual activo' : 'Revisar titular de la cuenta' : 'Acceso deshabilitado'} · Cupo: {a.max_active_cards}</p>
+         <div className="row gap-8" style={{flexWrap:'wrap'}}>
+          <Link className="btn-s ghost" href={'/sistema/connect/tarjetas?listing='+encodeURIComponent(a.listing_id)}>Ver tarjetas</Link>
+          <Link className="btn-s ghost" href={base+'?listing='+encodeURIComponent(a.listing_id)+'#membresia-connect'}>Administrar acceso</Link>
+         </div>
+      </article>)}
+      <nav aria-label="Páginas de membresías" className="row gap-8">
+        {page>1&&<Link href={pageLink(page-1)}>Anterior</Link>}
+        {(members?.count??0)>from+per&&<Link href={pageLink(page+1)}>Siguiente</Link>}
+      </nav>
+    </>}
+  </Sec></div>
+  {sp.ok&&<Notice>{String(sp.ok).slice(0,180)}</Notice>}
+  {sp.error&&<Notice kind="err">{String(sp.error).slice(0,180)}</Notice>}
+  {error&&<Notice kind="err">El catálogo todavía no está disponible en este entorno.</Notice>}
+  <div id="solicitudes"><Sec title={'Solicitudes pendientes: '+(openLeads?.count??'sin verificar')}>
+   {!leads&&<p>No se pudieron cargar las solicitudes.</p>}
+   {leads?.length===0&&<p>Todavía no hay solicitudes de la página /tarjeta-digital.</p>}
+   {((leads??[]) as {id:string;name:string;business:string;phone:string;email:string|null;plan:string|null;source:string|null;handled:boolean;created_at:string}[]).map(x=><article key={x.id} className="panel form">
+    <div><strong>{x.business}</strong><p className="sub">{[x.name,x.email,x.plan&&'Plan '+x.plan,x.source&&'Origen · '+x.source,new Date(x.created_at).toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico'})].filter(Boolean).join(' · ')}</p></div>
+    <a href={'https://wa.me/'+x.phone.slice(1)}>WhatsApp {x.phone}</a>
+    <form action={setLeadHandled}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="handled" value={x.handled?'no':'yes'}/><button className="cta" type="submit">{x.handled?'Marcar por atender':'Marcar atendida'}</button></form>
+   </article>)}
+  </Sec></div>
+  <div id="membresia-connect"><Sec title="Activación manual por negocio">
+   {!selectedListing?.data ? <p>Escoge el negocio en el buscador de arriba para cargar su acceso.</p> :
+   <form key={selected} action={configureConnectPilot} className="form panel">
+    <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
+    <p><strong>{selectedListing.data.name}</strong> · {selectedListing.data.town}</p>
+    <p className="sub">{selectedAccount?.data ? 'Cuenta de Connect existente' : 'Este negocio todavía no tiene Connect.'}</p>
+    <label className="field">Enlace del negocio<input name="slug" defaultValue={selectedAccount?.data?.public_slug??(suggestedSlug==='c'?'':suggestedSlug)} placeholder="mi-negocio" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={60} required/></label>
+    <label className="field">Tarjetas activas permitidas<input name="max_active_cards" type="number" defaultValue={selectedAccount?.data?.max_active_cards??1} min={1} max={1000} required/></label>
+    <label className="field">Acceso<select name="enabled" defaultValue={selectedAccount?.data?.enabled?'yes':'no'}><option value="no">Desactivado</option><option value="yes">Activado</option></select></label>
+    <button type="submit" className="cta" disabled={!!selectedAccount?.error || !selectedListing.data.owner_id}>Guardar acceso</button>
+    {selectedAccount?.error&&<p role="alert">No se pudo leer el acceso existente. No hagas cambios hasta volver a cargarlo.</p>}
+    {!selectedListing.data.owner_id&&<p role="alert">El negocio necesita un dueño asignado antes de activar Connect.</p>}
+    <p className="sub">El acceso manual no crea pagos ni cambia el plan del listing.</p>
+   </form>}
+  </Sec>
+  </div>
+  <Sec title="Marca propia">
+   {!selectedListing?.data || !selectedAccount?.data ? <p>Selecciona un negocio que ya tenga Connect para administrar su marca.</p> :
+   <form key={selected} action={setConnectBrandAccess} className="form panel">
+    <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
+    <p><strong>{selectedListing.data.name}</strong></p>
+    <label className="field">Marca propia<select name="allowed" defaultValue="yes"><option value="yes">Activada</option><option value="no">Desactivada</option></select></label>
+    <button type="submit" className="cta">Guardar marca propia</button>
+    <p className="sub">Actívala a los negocios que pagan Connect. Su logo y color salen en las tarjetas y en Apple Wallet. Si la quitas, su diseño se guarda por si vuelven.</p>
+   </form>}
+  </Sec>
+  <div id="catalogo"><Sec title="Catálogo de suscripciones" last>
+   <p>Los precios son solo del complemento Connect. El listing básico sigue gratis. <Link href="/planes#connect">Ver catálogo de cara al cliente</Link></p>
+   {((data??[]) as Plan[]).map(p=><form className="form panel" action={updateConnectPlan} key={p.slug}>
+    <input type="hidden" name="slug" value={p.slug}/>
+    <label className="field">Nombre del plan<input name="label" defaultValue={p.label} maxLength={60} required/></label>
+    {p.slug!=='enterprise' ? <>
+     <label className="field">Perfiles digitales<input name="max_active_cards" type="number" min={1} max={1000} defaultValue={p.max_active_cards??1} required/></label>
+     <label className="field">Precio mensual en USD<input name="monthly_dollars" type="number" min={1} max={10000} step="0.01" defaultValue={(p.monthly_cents??0)/100} required/></label>
+    </> : <p>Precio y volumen por cotización.</p>}
+    <label className="field">Visibilidad<select name="visible" defaultValue={p.visible?'yes':'no'}><option value="yes">Visible</option><option value="no">Oculto</option></select></label>
+    <button type="submit" className="cta">Guardar plan</button>
+   </form>)}
+  </Sec></div>
+ </>;
+}

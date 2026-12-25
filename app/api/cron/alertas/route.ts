@@ -1,4 +1,7 @@
 import {db} from '@/lib/auth';
+
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
 export const dynamic='force-dynamic';
 export async function GET(req:Request){
  const secret=process.env.CRON_SECRET;if(!secret||req.headers.get('authorization')!=='Bearer '+secret)return Response.json({ok:false},{status:401});

@@ -3,6 +3,7 @@ import { ActBtn, Chip, DTabs, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, requireSession } from '@/lib/auth';
 import { myListings } from '@/lib/panel';
 import { orderStatus, productAction, saveProduct } from '@/app/actions/pro';
+import { orderMode, storeOrdersHref } from '@/lib/restaurant-ops';
 import PanelShell, { ListingSelect } from '../PanelShell';
 
 export const dynamic = 'force-dynamic';
@@ -11,19 +12,24 @@ export const metadata = { title: 'Tienda — Pichea' };
 type P = { id: string; listing_id: string; name: string; price: number; stock: number | null; photo_url: string | null; active: boolean };
 type O = { id: string; code: string; listing_id: string; buyer_name: string | null; total: number; status: string; delivery: string; created_at: string; items: { qty: number }[] };
 
-export default async function Tienda({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string }> }) {
+export default async function Tienda({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; negocio?: string; modo?: string }> }) {
   const sp = await searchParams;
   const sub = sp.tab === 'pedidos' ? 'pedidos' : 'productos';
   const se = await requireSession('/panel/tienda');
   const listings = await myListings(se);
-  const ids = listings.map((l) => l.id);
+  const current = listings.find(l => l.id === sp.negocio);
+  const ids = current ? [current.id] : listings.map((l) => l.id);
+  const allowedListings = current ? [current] : listings;
+  const mode = orderMode(sp.modo);
   const c = db();
   let products: P[] = [];
   let orders: O[] = [];
   if (c && ids.length) {
+    let ordersQuery = c.from('orders').select('id,code,listing_id,buyer_name,total,status,delivery,created_at,items').in('listing_id', ids);
+    if (sub === 'pedidos' && mode !== 'all') ordersQuery = ordersQuery.eq('delivery',mode);
     const [p, o] = await Promise.all([
       c.from('products').select('id,listing_id,name,price,stock,photo_url,active').in('listing_id', ids).order('created_at', { ascending: false }),
-      c.from('orders').select('id,code,listing_id,buyer_name,total,status,delivery,created_at,items').in('listing_id', ids).order('created_at', { ascending: false }).limit(200),
+      ordersQuery.order('created_at', { ascending: false }).limit(200),
     ]);
     products = (p.data as P[]) || [];
     orders = (o.data as O[]) || [];
@@ -32,6 +38,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
   const open = orders.filter((o) => ['pending', 'confirmed', 'ready'].includes(o.status));
   const sales = orders.filter((o) => o.status !== 'cancelled').reduce((n, o) => n + Number(o.total), 0);
 
+  const productsHref = current ? `/panel/tienda?negocio=${encodeURIComponent(current.id)}` : '/panel/tienda';
   return (
     <PanelShell se={se} tab="tienda" subtitle="Vende productos desde tu perfil" ok={sp.ok ? 'Guardado.' : null} error={sp.error ? 'Revisa el nombre y el precio.' : null} empty={!listings.length}>
       <Sec>
@@ -48,15 +55,15 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
         sub
         tab={sub}
         tabs={[
-          { key: 'productos', label: 'Productos' },
-          { key: 'pedidos', label: 'Pedidos', badge: open.length },
+          { key: 'productos', label: 'Productos', href: productsHref },
+          { key: 'pedidos', label: 'Pedidos', href: storeOrdersHref(current?.id), badge: open.length },
         ]}
       />
       {sub === 'productos' ? (
         <>
           <Sec title="Añadir producto">
             <form action={saveProduct} className="form panel">
-              <ListingSelect listings={listings} />
+              <ListingSelect listings={allowedListings} />
               <div className="field">
                 <label htmlFor="pname">Nombre</label>
                 <input id="pname" name="name" required maxLength={100} placeholder="Camiseta Pichea" />
@@ -112,7 +119,13 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
           </Sec>
         </>
       ) : (
-        <Sec title="Pedidos" last>
+        <Sec title={current ? `Pedidos · ${current.name}` : 'Pedidos'} last>
+          <nav className="row gap-8" aria-label="Modalidad de entrega" style={{flexWrap:'wrap',marginBottom:12}}>
+            {([['all','Todos'],['pickup','Recoger'],['delivery','Entrega propia']] as const).map(([value,label]) =>
+              <Link key={value} href={storeOrdersHref(current?.id,value)} className={`pill-btn${mode===value?' on':''}`} aria-current={mode===value?'page':undefined}>{label}</Link>
+            )}
+          </nav>
+          {mode === 'delivery' && <p className="sub">El negocio coordina la entrega. Este panel no solicita repartidores externos.</p>}
           {orders.length === 0 ? (
             <Empty>No hay pedidos todavía.</Empty>
           ) : (

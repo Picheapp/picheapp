@@ -1,6 +1,9 @@
 import { createClient as createPlainClient } from '@supabase/supabase-js';
+import { unstable_cache } from 'next/cache';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
+import { PUBLIC_READ_MS, timedFetch } from './supabase/timeout';
 import { listings as sample, type Listing } from './data';
+import { activePlan } from './plans';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -13,6 +16,7 @@ export type DbListing = Listing & {
   website?: string | null;
   video_url?: string | null;
   plan?: string;
+  plan_until?: string | null;
   views?: number;
   clicks?: number;
   price_from?: number | null;
@@ -61,6 +65,7 @@ type Row = {
   website: string | null;
   video_url: string | null;
   plan: string;
+  plan_until?: string | null;
   views: number;
   clicks: number;
   price_from: number | null;
@@ -89,7 +94,7 @@ type Row = {
 export type Service = { name: string; price: number | null; duration?: string; description?: string };
 
 export const LISTING_COLUMNS =
-  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
+  'id,name,type,category,town,address,about,bg,featured,bookable,verified,photo_url,phone,whatsapp,owner_id,status,claimed,photo_credit,hours,website,video_url,plan,plan_until,views,clicks,price_from,gallery,lat,lng,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,extras,ical_import,week_hours,limit_to_hours,features,services,videos,google_url,instagram,facebook,tiktok';
 
 export function fromRow(r: Row): DbListing {
   return {
@@ -101,7 +106,8 @@ export function fromRow(r: Row): DbListing {
     address: r.address,
     about: r.about,
     bg: r.bg,
-    featured: r.featured,
+    // A paid plan turns on featured; once the plan lapses the listing stops being featured too.
+    featured: r.featured && !(['pro', 'premium'].includes(r.plan) && activePlan(r.plan, r.plan_until) === 'free'),
     bookable: r.bookable,
     verified: r.verified,
     photo_url: r.photo_url,
@@ -114,7 +120,8 @@ export function fromRow(r: Row): DbListing {
     hours: r.hours,
     website: r.website,
     video_url: r.video_url,
-    plan: r.plan,
+    plan: activePlan(r.plan, r.plan_until),
+    plan_until: r.plan_until ?? null,
     views: r.views,
     clicks: r.clicks,
     price_from: r.price_from,
@@ -142,8 +149,16 @@ export function fromRow(r: Row): DbListing {
 }
 
 function publicClient() {
-  return createPlainClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  return createPlainClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: timedFetch(PUBLIC_READ_MS) },
+  });
 }
+
+// Caché compartida de lecturas públicas: muchas visitas (o un robot) a la misma página
+// hacen una sola consulta a Supabase cada pocos minutos en vez de una por visita.
+const LIST_TTL = 300;
+const ITEM_TTL = 120;
 
 // Horarios de ejemplo solo para la vista previa sin base de datos (nunca se usan con datos reales).
 const SAMPLE_HOURS: Record<string, string> = {
@@ -160,19 +175,28 @@ const sampleAsDb: DbListing[] = sample.map((l) => ({ ...l, verified: l.verified 
 // Las sucursales de una misma marca (mismo nombre) sí pueden compartir foto.
 let repCache: { at: number; set: Set<string> } | null = null;
 const marca = (n: string) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
-async function repeatedPhotos(): Promise<Set<string>> {
-  if (repCache && Date.now() - repCache.at < 5 * 60 * 1000) return repCache.set;
-  const set = new Set<string>();
-  const { data } = await publicClient().from('listings').select('name,photo_url').eq('status', 'approved').not('photo_url', 'is', null).limit(5000);
+const repeatedPhotoList = unstable_cache(async (): Promise<string[]> => {
+  const { data, error } = await publicClient().from('listings').select('name,photo_url').eq('status', 'approved').not('photo_url', 'is', null).limit(5000);
+  if (error) throw new Error('repeatedPhotos: ' + error.message);
   const by = new Map<string, Set<string>>();
   for (const r of (data as { name: string; photo_url: string }[] | null) || []) {
     const k = r.photo_url.split('?')[0];
     if (!by.has(k)) by.set(k, new Set());
     by.get(k)!.add(marca(r.name));
   }
-  for (const [k, names] of by) if (names.size > 1) set.add(k);
-  repCache = { at: Date.now(), set };
-  return set;
+  return [...by].filter(([, names]) => names.size > 1).map(([k]) => k);
+}, ['pichea-repeated-photos-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+
+async function repeatedPhotos(): Promise<Set<string>> {
+  if (repCache && Date.now() - repCache.at < 5 * 60 * 1000) return repCache.set;
+  try {
+    const set = new Set(await repeatedPhotoList());
+    repCache = { at: Date.now(), set };
+    return set;
+  } catch (e) {
+    console.error('repeatedPhotos', e);
+    return repCache?.set ?? new Set();
+  }
 }
 function sinRepetidas<T extends { photo_url?: string | null }>(l: T, rep: Set<string>): T {
   return l.photo_url && rep.has(l.photo_url.split('?')[0]) ? { ...l, photo_url: null } : l;
@@ -181,10 +205,45 @@ function sinRepetidas<T extends { photo_url?: string | null }>(l: T, rep: Set<st
 /** Tiene foto propia (no genérica ni repetida). */
 export const hasPhoto = (l: { photo_url?: string | null }) => Boolean(l.photo_url);
 
-export async function getListings(opts: { category?: string; featured?: boolean; q?: string; town?: string } = {}): Promise<DbListing[]> {
+const cachedCategoryCounts = unstable_cache(listingCategoryCounts, ['pichea-category-counts-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+
+export async function getListingCategoryCounts(): Promise<Record<string, number>> {
+  try {
+    return await cachedCategoryCounts();
+  } catch (e) {
+    console.error('getListingCategoryCounts', e);
+    return {};
+  }
+}
+
+async function listingCategoryCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = Object.create(null);
+  const count = (rows: { category: string }[]) => {
+    for (const {category} of rows) counts[category] = (counts[category] || 0) + 1;
+  };
+  if (!hasSupabase) {
+    count(sampleAsDb);
+    return counts;
+  }
+  const client = publicClient();
+  const size = 500;
+  for (let offset=0; ; offset+=size) {
+    const {data,error} = await client.from('listings').select('category').eq('status','approved')
+      .order('id').range(offset,offset+size-1);
+    if (error || !data) throw new Error('categoryCounts: ' + (error?.message || 'sin datos'));
+    count(data);
+    if (data.length<size) return counts;
+  }
+}
+
+type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string };
+
+async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
   if (!hasSupabase) {
     let out = sampleAsDb;
     if (opts.category) out = out.filter((l) => l.category === opts.category);
+    const allowed = opts.categories;
+    if (allowed?.length) out = out.filter((l) => allowed.includes(l.category));
     if (opts.featured) out = out.filter((l) => l.featured);
     if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
     if (opts.q) {
@@ -196,6 +255,7 @@ export async function getListings(opts: { category?: string; featured?: boolean;
 
   let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
   if (opts.category) query = query.eq('category', opts.category);
+  if (opts.categories?.length) query = query.in('category', opts.categories);
   if (opts.featured) query = query.eq('featured', true);
   if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
   if (opts.q) {
@@ -205,22 +265,63 @@ export async function getListings(opts: { category?: string; featured?: boolean;
   const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
   if (error || !data) {
     console.error('getListings', error);
-    return [];
+    // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
+    throw new Error('getListings: ' + (error?.message || 'sin datos'));
   }
   const rep = await repeatedPhotos();
   return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
 }
 
-export async function getListing(id: string): Promise<DbListing | null> {
-  if (!hasSupabase) return sampleAsDb.find((l) => l.id === id) ?? null;
+const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+
+export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]> {
+  if (!hasSupabase) return fetchListings(opts);
+  // Normaliza la llave para que variantes del mismo pedido compartan la caché.
+  const key: ListingQuery = {
+    category: opts.category || undefined,
+    categories: opts.categories?.length ? [...opts.categories].sort() : undefined,
+    featured: opts.featured || undefined,
+    q: opts.q?.trim().toLowerCase().slice(0, 80) || undefined,
+    town: opts.town?.trim().slice(0, 60) || undefined,
+  };
+  const memoKey = JSON.stringify(key);
+  const hit = listingMemo.get(memoKey);
+  if (hit && Date.now() - hit.at < 60_000) return hit.rows;
+  try {
+    const rows = await cachedListings(key);
+    if (listingMemo.size > 200) listingMemo.clear();
+    listingMemo.set(memoKey, { at: Date.now(), rows });
+    return rows;
+  } catch (e) {
+    console.error('getListings', e);
+    // Si la base falla, mejor mostrar la última lista conocida que una página vacía.
+    return hit?.rows ?? [];
+  }
+}
+// Copia en memoria por instancia (la caché de Next no guarda objetos de más de 2 MB).
+const listingMemo = new Map<string, { at: number; rows: DbListing[] }>();
+
+const cachedListing = unstable_cache(async (id: string): Promise<DbListing | null> => {
   const { data, error } = await publicClient()
     .from('listings')
     .select(LISTING_COLUMNS)
     .eq('id', id)
     .eq('status', 'approved')
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new Error('getListing: ' + error.message);
+  if (!data) return null;
   return sinRepetidas(fromRow(data as unknown as Row), await repeatedPhotos());
+}, ['pichea-listing-v1'], { revalidate: ITEM_TTL, tags: ['listings'] });
+
+export async function getListing(id: string): Promise<DbListing | null> {
+  if (!hasSupabase) return sampleAsDb.find((l) => l.id === id) ?? null;
+  if (!id || id.length > 200) return null;
+  try {
+    return await cachedListing(id);
+  } catch (e) {
+    console.error('getListing', e);
+    return null;
+  }
 }
 
 export function slugify(name: string) {
@@ -238,17 +339,26 @@ export function slugify(name: string) {
 export type Rating = { avg: number; count: number };
 
 /** Promedio de estrellas de las reseñas aprobadas de cada negocio. */
-export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
+const cachedRatings = unstable_cache(async (ids: string[]): Promise<Record<string, Rating>> => {
   const out: Record<string, Rating> = {};
-  if (!hasSupabase || ids.length === 0) return out;
-  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids.slice(0, 500)).eq('status', 'approved').limit(5000);
-  if (error || !data) return out;
+  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids).eq('status', 'approved').limit(5000);
+  if (error) throw new Error('getRatings: ' + error.message);
   const acc: Record<string, { sum: number; n: number }> = {};
-  for (const r of data as { listing_id: string; rating: number }[]) {
+  for (const r of (data || []) as { listing_id: string; rating: number }[]) {
     const a = (acc[r.listing_id] ||= { sum: 0, n: 0 });
     a.sum += Number(r.rating) || 0;
     a.n += 1;
   }
   for (const [id, a] of Object.entries(acc)) out[id] = { avg: Math.round((a.sum / a.n) * 10) / 10, count: a.n };
   return out;
+}, ['pichea-ratings-v1'], { revalidate: LIST_TTL, tags: ['reviews'] });
+
+export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
+  if (!hasSupabase || ids.length === 0) return {};
+  try {
+    return await cachedRatings([...new Set(ids.slice(0, 500))].sort());
+  } catch (e) {
+    console.error('getRatings', e);
+    return {};
+  }
 }

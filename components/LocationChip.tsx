@@ -1,5 +1,7 @@
 'use client';
 
+import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
+
 import { useEffect, useState } from 'react';
 import { TOWNS } from '@/lib/towns';
 
@@ -30,23 +32,22 @@ export function cercano(lat: number, lng: number) {
 
 export default function LocationChip() {
   const [lugar, setLugar] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
   const [buscando, setBuscando] = useState(false);
 
-  const pedir = () => {
-    if (!navigator.geolocation) return;
+  const pedir = async () => {
     setBuscando(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        const t = cercano(p.coords.latitude, p.coords.longitude);
-        setLugar(t || 'Fuera de Puerto Rico');
-        setBuscando(false);
-        try {
-          if (t) localStorage.setItem(KEY, t);
-        } catch {}
-      },
-      () => setBuscando(false),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 },
-    );
+    setMessage('');
+    const result = await requestNearbyPosition(navigator.geolocation);
+    setBuscando(false);
+    if (result.error) { setMessage(NEARBY_MESSAGES[result.error]); return; }
+    const t = cercano(...result.point);
+    if (!t) return;
+    setLugar(t);
+    try {
+      localStorage.setItem(KEY, t);
+      window.dispatchEvent(new Event('pichea:home-location-changed'));
+    } catch {}
   };
 
   useEffect(() => {
@@ -64,7 +65,8 @@ export default function LocationChip() {
   }, []);
 
   return (
-    <button type="button" className="loc-chip" onClick={pedir} aria-label="Usar mi ubicación">
+    <>
+    <button disabled={buscando} type="button" className="loc-chip" onClick={pedir} aria-label="Usar mi ubicación">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
       </svg>
@@ -74,5 +76,7 @@ export default function LocationChip() {
         <path d="m6 9 6 6 6-6" />
       </svg>
     </button>
+    {message && <span className="sub" role="status">{message}</span>}
+    </>
   );
 }

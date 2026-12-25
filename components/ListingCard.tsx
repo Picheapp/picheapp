@@ -75,7 +75,6 @@ export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) 
     <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
       <div style={{ position: 'relative' }}>
         <Media l={l} className="ph" />
-        {l.plan && l.plan !== 'free' ? <span className="badge">⭐ Destacado</span> : null}
       </div>
       <div className="body">
         <span className="kind">{l.type}</span>

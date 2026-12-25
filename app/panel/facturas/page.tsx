@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import { ActBtn, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, requireSession } from '@/lib/auth';
@@ -44,7 +45,7 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
           ]}
         />
       </Sec>
-      <Sec title="Nueva factura">
+      <Sec title="Nueva factura"><NextStep title="Antes de enviarla" hint="Confirma el cliente, el concepto y el total. Al crearla podrás compartirla por WhatsApp o email." steps={['Ejemplo de concepto — Limpieza de oficina, dos horas.','Comprueba el monto y crea la factura.','Abre Tus facturas para enviarla al cliente y revisar el estado.']} />
         <form action={saveInvoice} className="form panel">
           <ListingSelect listings={listings} />
           <div className="field">

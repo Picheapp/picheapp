@@ -1,0 +1,45 @@
+.card {
+  display: grid;
+  grid-template-columns: clamp(5.5rem, 20vw, 9rem) minmax(0, 1fr);
+  overflow: hidden;
+  min-inline-size: 0;
+  color: #151824;
+  background: #fff;
+  border: 1px solid #dfe4ec;
+  border-radius: 16px;
+  text-decoration: none;
+}
+.card:focus-visible { outline: 3px solid #245ece; outline-offset: 2px; }
+.media {
+  min-block-size: 7rem;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  color: #102d4b;
+  background: #dceffc;
+  font-size: .74rem;
+  font-weight: 800;
+}
+.media[data-kind="offer"] { background: #ffe5e7; color: #9c1523; }
+.media[data-kind="event"] { background: #f0e7fc; color: #542591; }
+.media img { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; }
+.body { min-width: 0; display:grid; align-content:center; gap:4px; padding:10px 12px; }
+.topline, .bottom { display:flex; align-items:center; flex-wrap:wrap; column-gap:10px; row-gap:4px; }
+.topline { color:#47566a; font-size:.72rem; font-weight:750; }
+.badge { color:#11543a; background:#d9f5e6; border-radius:99px; padding:2px 7px; }
+.title { font-size:1rem; line-height:1.2; overflow-wrap:anywhere; }
+.place,.status { color:#4e5b70; font-size:.79rem; line-height:1.35; overflow-wrap:anywhere; }
+.status { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.bottom { justify-content:space-between; margin-top:2px; }
+.price { font-size:.88rem; }
+.action { color:#a30d22; font-size:.82rem; font-weight:850; }
+:global(html.dark) .card { background:#161c28; color:#f6f8fc; border-color:#364257; }
+:global(html.dark) .topline, :global(html.dark) .place, :global(html.dark) .status { color:#c4cede; }
+:global(html.dark) .action { color:#ff9baa; }
+.card[data-kind="rental"] { grid-template-columns: minmax(0,1fr); align-content:start; }
+.card[data-kind="rental"] .media { min-height:0; aspect-ratio:16/10; background:#e6edf7; font-size:.86rem; }
+.card[data-kind="rental"] .body { padding:12px; gap:6px; }
+.card[data-kind="rental"] .status:empty { display:none; }
+.card[data-kind="rental"] .bottom { border-top:1px solid var(--line); padding-top:8px; margin-top:4px; }
+.photoBadge { position:absolute; top:9px; left:9px; background:#fff; border-radius:10px; padding:5px 8px; color:#145433; font-size:.72rem; font-weight:850; }

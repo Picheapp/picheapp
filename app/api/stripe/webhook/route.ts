@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { applyStripeCheckout } from '@/lib/payments';
+import { applyPlanRenewal, applyStripeCheckout, notifyPlanPaymentFailed, type StripeInvoice } from '@/lib/payments';
 import { hasStripeWebhook, verifyStripeSignature, type StripeWebhookEvent } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -35,6 +35,37 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Evento inválido' }, { status: 400 });
   }
 
+  if (['invoice.paid','invoice.payment_failed','customer.subscription.deleted','customer.subscription.updated','checkout.session.completed','checkout.session.expired'].includes(event.type)) {
+    try {
+      const {membershipEvent}=await import('@/lib/agenda/membership');
+      if(await membershipEvent(event.type,event.data.object as unknown as Parameters<typeof membershipEvent>[1]))return NextResponse.json({received:true});
+    } catch {
+      return NextResponse.json({error:'Membresía pendiente de conciliación'},{status:500});
+    }
+  }
+  if (event.data.object.metadata?.agenda_receipt && (PAYMENT_EVENTS.has(event.type) || event.type === 'checkout.session.expired')) {
+    try {
+      const { settleAgenda } = await import('@/lib/agenda/server');
+      await settleAgenda(event.type, event.data.object);
+      return NextResponse.json({ received: true });
+    } catch {
+      return NextResponse.json({ error: 'Cita pendiente de conciliación' }, { status: 500 });
+    }
+  }
+
+  if (event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
+    const inv = event.data.object as unknown as StripeInvoice;
+    if (!inv || typeof inv.id !== 'string') return NextResponse.json({ error: 'Factura inválida' }, { status: 400 });
+    try {
+      if (event.type === 'invoice.paid') await applyPlanRenewal(inv);
+      else await notifyPlanPaymentFailed(inv);
+      return NextResponse.json({ received: true });
+    } catch (error) {
+      console.error('[stripe] invoice processing failed:', error instanceof Error ? error.message : String(error));
+      return NextResponse.json({ error: 'No se pudo procesar la factura' }, { status: 500 });
+    }
+  }
+
   if (!PAYMENT_EVENTS.has(event.type)) return NextResponse.json({ received: true });
 
   const session = event.data.object;
@@ -52,4 +83,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'No se pudo procesar el pago' }, { status: 500 });
   }
 }
-

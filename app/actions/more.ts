@@ -3,13 +3,16 @@
 import { canManage } from '@/lib/team';
 import { REVIEW_BUCKET } from '@/lib/review-media';
 import { validRating } from '@/lib/community-rules';
+import { commentSpamReason } from '@/lib/public-comment-spam';
+import { formatQuoteMessage, QUOTE_LIMITS } from '@/lib/service-pro-quotes';
 
 import { redirect } from 'next/navigation';
 import { weekLines, type Week } from '@/lib/hours';
 import { revalidatePath } from 'next/cache';
 import { notifyFans } from '@/lib/fans';
 import { addPoints, audit, code, db, getSession, getSettings, notify, requireAdmin, requireSession, requireSys, type Role } from '@/lib/auth';
-import { createCheckout, hasStripe } from '@/lib/stripe';
+import { createCheckout, findListingSubscription, hasStripe, setSubscriptionRenewal } from '@/lib/stripe';
+import { activePlan } from '@/lib/plans';
 import { applyPayment } from '@/lib/payments';
 
 function s(f: FormData, k: string, max = 500) {
@@ -99,6 +102,21 @@ export async function addReview(f: FormData) {
   if (!l) redirect('/');
   if (await canManage(id, se)) redirect(`/negocio/${id}?error=propio#resenas`);
   const payload = { user_name: se.name, rating, body: s(f, 'body', 1200), r_service: crit(f, 'r_service'), r_quality: crit(f, 'r_quality'), r_price: crit(f, 'r_price') };
+  const spam = commentSpamReason(payload.body);
+  if (spam) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-' + spam + '#resenas');
+  const { data: recent, error: recentError } = await c.from('reviews').select('listing_id,body')
+    .eq('user_id', se.user.id).gte('created_at', new Date(Date.now() - 86_400_000).toISOString())
+    .order('created_at', { ascending: false }).limit(25);
+  if (recentError) redirect('/negocio/' + encodeURIComponent(id) + '?error=review#resenas');
+  const otherReviews = (recent ?? []).filter(row => row.listing_id !== id);
+  const duplicate = commentSpamReason(payload.body, otherReviews.map(row => row.body));
+  if (duplicate) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-' + duplicate + '#resenas');
+  if (otherReviews.length >= 20) {
+    // Allow edits to an existing review without resetting its original publish date.
+    const { data: own, error: ownError } = await c.from('reviews').select('id').eq('listing_id', id).eq('user_id', se.user.id).maybeSingle();
+    if (ownError) redirect('/negocio/' + encodeURIComponent(id) + '?error=review#resenas');
+    if (!own) redirect('/negocio/' + encodeURIComponent(id) + '?error=spam-limite#resenas');
+  }
   // La inserción idempotente impide premiar dos veces si se envían dos formularios a la vez.
   const created = await c.from('reviews').upsert({ ...payload, listing_id:id, user_id:se.user.id, status:'approved' }, { onConflict:'listing_id,user_id',ignoreDuplicates:true }).select('id,status').maybeSingle();
   if (created.error) redirect(`/negocio/${id}?error=review#resenas`);
@@ -117,8 +135,12 @@ export async function replyReview(f: FormData) {
   const { data: r } = await c.from('reviews').select('id,user_id,listing_id,listings(owner_id,name)').eq('id', id).maybeSingle();
   const owner = (r as unknown as { listings: { owner_id: string; name: string } | null } | null)?.listings;
   if (!r || (owner?.owner_id !== se.user.id && !se.isAdmin)) return;
-  await c.from('reviews').update({ reply: s(f, 'reply', 800) || null }).eq('id', id);
-  await notify(r.user_id as string, `${owner?.name} respondió tu reseña`, `/negocio/${r.listing_id}#resenas`);
+  const reply = s(f, 'reply', 800);
+  const spam = commentSpamReason(reply);
+  if (spam) redirect('/panel?tab=resenas&error=spam-' + spam);
+  const { error } = await c.from('reviews').update({ reply: reply || null }).eq('id', id);
+  if (error) redirect('/panel?tab=resenas&error=resena');
+  if (reply) await notify(r.user_id as string, `${owner?.name} respondió tu reseña`, `/negocio/${r.listing_id}#resenas`);
   revalidatePath('/panel');
 }
 
@@ -568,30 +590,55 @@ export async function createTask(f: FormData) {
 
 export async function sendQuote(f: FormData) {
   const id = s(f, 'task_id', 60);
+  if (!/^[0-9a-f-]{36}$/.test(id)) redirect('/tareas');
   const se = await requireSession(`/tareas/${id}`);
   const c = must(db());
-  const amount = num(f, 'amount');
+  const rawAmount = s(f, 'amount', 24);
+  const amount = /^\d+(?:[.,]\d{1,2})?$/.test(rawAmount) ? Number(rawAmount.replace(',', '.')) : 0;
   const { data: t } = await c.from('tasks').select('user_id,title,status').eq('id', id).maybeSingle();
-  if (!t || t.status !== 'open' || !amount) redirect(`/tareas/${id}?error=cotizacion`);
+  if (!t || t.status !== 'open' || amount <= 0 || amount > 10_000_000) redirect(`/tareas/${id}?error=cotizacion`);
   if (t.user_id === se.user.id) redirect(`/tareas/${id}?error=propia`);
-  await c
-    .from('quotes')
-    .upsert({ task_id: id, pro_id: se.user.id, pro_name: se.name, amount, message: s(f, 'message', 1000), status: 'pending' }, { onConflict: 'task_id,pro_id' });
-  await notify(t.user_id as string, `Nueva cotización de ${amount ? '$' + amount : ''} para "${t.title}"`, `/tareas/${id}`);
+  const scope = s(f, 'scope', QUOTE_LIMITS.scope);
+  const timing = s(f, 'timing', QUOTE_LIMITS.timing);
+  const notes = s(f, 'notes', QUOTE_LIMITS.notes);
+  const message = formatQuoteMessage({ scope, timing, notes }) || s(f, 'message', 1000);
+  const fields = { pro_name: se.name, amount, message };
+  const revised = await c.from('quotes').update(fields).eq('task_id', id).eq('pro_id', se.user.id)
+    .eq('status', 'pending').select('id').maybeSingle();
+  if (revised.error) redirect(`/tareas/${id}?error=cotizacion`);
+  if (!revised.data) {
+    const created = await c.from('quotes').insert({ ...fields, task_id: id, pro_id: se.user.id, status: 'pending' });
+    if (created.error) redirect(`/tareas/${id}?error=cotizacion`);
+  }
+  await notify(t.user_id as string, `Nueva cotización de ${amount} para "${t.title}"`, `/tareas/${id}`);
   redirect(`/tareas/${id}?cotizado=1`);
 }
 
 export async function acceptQuote(f: FormData) {
   const id = s(f, 'quote_id', 60);
   const se = await requireSession('/perfil?tab=tareas');
+  if (!/^[0-9a-f-]{36}$/.test(id)) return;
   const c = must(db());
-  const { data: q } = await c.from('quotes').select('id,task_id,pro_id,tasks(user_id,title)').eq('id', id).maybeSingle();
-  const task = (q as unknown as { tasks: { user_id: string; title: string } | null } | null)?.tasks;
-  if (!q || task?.user_id !== se.user.id) return;
-  await c.from('quotes').update({ status: 'rejected' }).eq('task_id', q.task_id).neq('id', id);
-  await c.from('quotes').update({ status: 'accepted' }).eq('id', id);
-  await c.from('tasks').update({ status: 'assigned' }).eq('id', q.task_id);
-  await notify(q.pro_id as string, `¡Aceptaron tu cotización para "${task?.title}"!`, `/tareas/${q.task_id}`);
+  const { data: q } = await c.from('quotes').select('id,task_id,pro_id,status,tasks(user_id,title,status)').eq('id', id).maybeSingle();
+  const task = (q as unknown as { tasks: { user_id: string; title: string; status: string } | null } | null)?.tasks;
+  if (!q || task?.user_id !== se.user.id || task.status !== 'open' || q.status !== 'pending' || se.user.id === q.pro_id) return;
+  // Claim only if still open, so competing acceptance requests cannot assign two quotes.
+  const claim = await c.from('tasks').update({ status: 'assigned' }).eq('id', q.task_id)
+    .eq('user_id', se.user.id).eq('status', 'open').select('id').maybeSingle();
+  if (claim.error || !claim.data) return;
+  const accepted = await c.from('quotes').update({ status: 'accepted' }).eq('id', id)
+    .eq('task_id', q.task_id).eq('status', 'pending').select('id').maybeSingle();
+  if (accepted.error) {
+    // The write may have reached the database. Do not reopen until the result is known.
+    redirect(`/tareas/${q.task_id}?error=aceptar`);
+  }
+  if (!accepted.data) {
+    await c.from('tasks').update({ status: 'open' }).eq('id', q.task_id)
+      .eq('user_id', se.user.id).eq('status', 'assigned');
+    redirect(`/tareas/${q.task_id}?error=aceptar`);
+  }
+  await c.from('quotes').update({ status: 'rejected' }).eq('task_id', q.task_id).eq('status', 'pending').neq('id', id);
+  await notify(q.pro_id as string, `¡Aceptaron tu cotización para "${task.title}"!`, `/tareas/${q.task_id}`);
   revalidatePath(`/tareas/${q.task_id}`);
 }
 
@@ -658,14 +705,18 @@ export async function adminEvent(f: FormData) {
   const c = must(db());
   const id = s(f, 'id', 60);
   const action = s(f, 'action', 20);
+  if (!['approve', 'reject', 'cancel'].includes(action)) return;
   const status = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'cancelled';
-  const { data: ev } = await c.from('events').update({ status }).eq('id', id).select('owner_id,title,listing_id,listings(name)').maybeSingle();
+  const update = c.from('events').update({ status }).eq('id', id);
+  // A recurring date must pass the explicit, ticket-aware cancellation route.
+  const scoped = status === 'cancelled' ? update.is('series_id', null).eq('status', 'approved') : update.eq('status', 'pending');
+  const { data: ev } = await scoped.select('owner_id,title,listing_id,listings(name)').maybeSingle();
   if (ev && status === 'approved') {
     const name = (ev as unknown as { listings?: { name?: string } | null }).listings?.name;
     await notifyFans(ev.listing_id as string | null, `${name || 'Un negocio que sigues'} tiene un evento nuevo: ${ev.title}`, `/eventos/${id}`, ev.owner_id as string);
   }
   if (ev) await notify(ev.owner_id as string, `Tu evento "${ev.title}": ${STATUS_TEXT[status]}`, '/panel?tab=eventos');
-  await audit(se.user.email, `event.${action}`, id);
+  if (ev) await audit(se.user.email, `event.${action}`, id);
   revalidatePath('/admin');
   revalidatePath('/eventos');
 }
@@ -675,7 +726,8 @@ export async function buyTicket(f: FormData) {
   const id = s(f, 'event_id', 60);
   const se = await requireSession(`/eventos/${id}`);
   const c = must(db());
-  const qty = Math.max(1, Math.min(10, Number(f.get('qty') || 1)));
+  const qty = Number(f.get('qty') || 1);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10) redirect(`/eventos/${id}?error=cantidad`);
   const { data: ev } = await c.from('events').select('id,title,price,capacity,status,owner_id').eq('id', id).maybeSingle();
   if (!ev || ev.status !== 'approved') redirect('/eventos');
   const { data: soldRows } = await c.from('tickets').select('qty,ticket_type_id').eq('event_id', id).neq('status', 'cancelled');
@@ -687,7 +739,9 @@ export async function buyTicket(f: FormData) {
   let unit = Number(ev.price);
   let typeId: string | null = null;
   let typeName: string | null = null;
-  const tt = s(f, 'ticket_type', 60);
+  const [tt, typeQuote, extra] = s(f, 'ticket_type', 100).split(':');
+  const quotedPrice = tt ? typeQuote : s(f, 'quoted_price', 40);
+  if (!quotedPrice || extra !== undefined || !Number.isFinite(Number(quotedPrice))) redirect(`/eventos/${id}?error=precio`);
   if (tt) {
     const { data: ty } = await c.from('ticket_types').select('id,name,price,capacity').eq('id', tt).eq('event_id', id).maybeSingle();
     if (!ty) redirect(`/eventos/${id}`);
@@ -699,15 +753,21 @@ export async function buyTicket(f: FormData) {
     typeId = ty.id as string;
     typeName = ty.name as string;
   }
-  const amount = unit * qty;
+  if (Number(quotedPrice) !== unit || unit < 0) redirect(`/eventos/${id}?error=precio`);
+  const amount = Math.round((unit * qty + Number.EPSILON) * 100) / 100;
   const tcode = code(8);
-  const { data: t } = await c
+  const { data: t, error: ticketError } = await c
     .from('tickets')
     .insert({ event_id: id, user_id: se.user.id, qty, amount, code: tcode, status: amount > 0 ? 'reserved' : 'paid', ticket_type_id: typeId, type_name: typeName })
     .select('id')
     .single();
+  if (ticketError || !t) {
+    const reason = ticketError?.message === 'pichea_event_sold_out' ? 'agotado'
+      : ticketError?.message === 'pichea_event_price_changed' ? 'precio' : 'reserva';
+    redirect(`/eventos/${id}?error=${reason}`);
+  }
   await notify(ev.owner_id as string, `${se.name} reservó ${qty} boleto(s) para ${ev.title}`, '/panel?tab=eventos');
-  if (amount > 0 && t) {
+  if (amount > 0) {
     const url = await pay(se.user.id, se.user.email, 'ticket', t.id as string, amount, `${ev.title}${typeName ? ` (${typeName})` : ''} × ${qty}`, `/eventos/${id}`);
     if (url) redirect(url);
   }
@@ -740,7 +800,7 @@ export async function checkinTicket(f: FormData) {
 
 /* ---------------- Pagos y planes ---------------- */
 
-async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string) {
+async function pay(userId: string, email: string | null | undefined, kind: string, ref: string, amount: number, name: string, cancelPath: string, monthly?: { metadata: Record<string, string> }) {
   const c = db();
   if (!c) return null;
   const { data: p } = await c
@@ -749,7 +809,7 @@ async function pay(userId: string, email: string | null | undefined, kind: strin
     .select('id')
     .single();
   if (!p || !hasStripe()) return null;
-  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath });
+  return createCheckout({ name, amount, paymentId: p.id as string, email, cancelPath, monthly });
 }
 
 export async function buyPlan(f: FormData) {
@@ -757,14 +817,49 @@ export async function buyPlan(f: FormData) {
   const c = must(db());
   const id = s(f, 'listing_id', 100);
   const plan = s(f, 'plan', 20) === 'premium' ? 'premium' : 'pro';
-  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  const { data: l } = await c.from('listings').select('owner_id,name,plan,plan_until').eq('id', id).maybeSingle();
   if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/planes?error=negocio');
+  // Si ya tiene un cobro mensual activo, se administra desde su panel y no se cobra doble.
+  if (hasStripe() && activePlan(l.plan as string, l.plan_until as string | null) !== 'free' && (await findListingSubscription(id))) redirect('/panel?tab=plan&ya=1');
   const st = await getSettings();
   const amount = Number(plan === 'premium' ? st.plan_premium_price : st.plan_pro_price) || 0;
-  const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${plan === 'premium' ? 'Premium' : 'Pro'} (30 días) — ${l.name}`, '/planes');
+  const label = plan === 'premium' ? 'Premium' : 'Pro';
+  const url = await pay(se.user.id, se.user.email, `plan:${plan}`, id, amount, `Pichea ${label} (mensual) — ${l.name}`, '/planes', {
+    metadata: { listing_id: id, plan, user_id: se.user.id },
+  });
   if (url) redirect(url);
   await notifyAdmins(`${se.name} quiere el plan ${plan} para ${l.name}`, '/admin?tab=pagos');
   redirect('/planes?sinpago=1');
+}
+
+/** El dueño para o reanuda el cobro mensual; el plan sigue hasta el fin del mes pagado. */
+export async function planRenewal(f: FormData) {
+  const se = await requireSession('/panel?tab=plan');
+  const c = must(db());
+  const id = s(f, 'listing_id', 100);
+  const renew = f.get('renew') === 'true';
+  const { data: l } = await c.from('listings').select('owner_id,name').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel?tab=plan');
+  const sub = await findListingSubscription(id);
+  const ok = sub ? await setSubscriptionRenewal(sub.id, renew) : false;
+  if (ok) await audit(se.user.email, renew ? 'plan.renew.on' : 'plan.renew.off', id);
+  revalidatePath('/panel');
+  redirect(`/panel?tab=plan&${ok ? (renew ? 'renueva=1' : 'cancelado=1') : 'error=plan'}`);
+}
+
+/** Beneficios que hace el equipo de Pichea: entrevista en Pichea TV (Pro) y contenido de Pichea Agency (Premium). */
+export async function requestPlanPerk(f: FormData) {
+  const se = await requireSession('/panel?tab=plan');
+  const c = must(db());
+  const id = s(f, 'listing_id', 100);
+  const perk = s(f, 'perk', 20) === 'agency' ? 'agency' : 'tv';
+  const { data: l } = await c.from('listings').select('owner_id,name,plan,plan_until').eq('id', id).maybeSingle();
+  if (!l || (l.owner_id !== se.user.id && !se.isAdmin)) redirect('/panel?tab=plan');
+  const plan = activePlan(l.plan as string, l.plan_until as string | null);
+  if (plan === 'free' || (perk === 'agency' && plan !== 'premium')) redirect('/planes?negocio=' + encodeURIComponent(id));
+  await notifyAdmins(perk === 'tv' ? `${l.name} (${plan}) pide su entrevista en Pichea TV` : `${l.name} (Premium) pide contenido de Pichea Agency`, '/admin');
+  await audit(se.user.email, `plan.perk.${perk}`, id);
+  redirect('/panel?tab=plan&pedido=' + perk);
 }
 
 export async function adminPayment(f: FormData) {
@@ -798,13 +893,10 @@ export async function adminListing(f: FormData) {
     patch.featured = featured;
   }
   if (action === 'verify') patch.verified = f.get('value') === 'true';
-  if (action === 'delete') {
-    await c.from('listings').delete().eq('id', id);
-  } else if (Object.keys(patch).length) {
-    const { data: l } = await c.from('listings').update(patch).eq('id', id).select('owner_id,name').maybeSingle();
-    if (l && (action === 'approve' || action === 'reject')) {
-      await notify(l.owner_id as string | null, `${l.name}: ${action === 'approve' ? 'publicado y verificado' : 'no aprobado'}`, '/panel');
-    }
+  if (!Object.keys(patch).length) return;
+  const { data: l } = await c.from('listings').update(patch).eq('id', id).select('owner_id,name').maybeSingle();
+  if (l && (action === 'approve' || action === 'reject')) {
+    await notify(l.owner_id as string | null, `${l.name}: ${action === 'approve' ? 'publicado y verificado' : 'no aprobado'}`, '/panel');
   }
   await audit(se.user.email, `listing.${action}`, id);
   revalidatePath('/admin');
@@ -875,6 +967,7 @@ export async function saveSettings(f: FormData) {
     'feature_events',
     'feature_chat',
     'feature_reviews',
+    ...(f.has('business_trial_control') ? ['feature_business_trial'] : []),
     'maintenance',
     'booking_online_pay',
   ];

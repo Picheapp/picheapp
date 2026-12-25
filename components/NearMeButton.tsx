@@ -1,5 +1,7 @@
 'use client';
 
+import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
+
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import Icon from './Icon';
@@ -18,7 +20,8 @@ export default function NearMeButton({ className = 'pill-btn' }: { className?: s
     router.push(`${path}?${next.toString()}`);
   }
 
-  function click() {
+  async function click() {
+    setErr('');
     const next = new URLSearchParams(params.toString());
     if (on) {
       next.delete('lat');
@@ -27,22 +30,15 @@ export default function NearMeButton({ className = 'pill-btn' }: { className?: s
       if (next.get('o') === 'distancia') next.delete('o');
       return go(next);
     }
-    if (!navigator.geolocation) return setErr('Tu navegador no comparte ubicación.');
     setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        next.set('lat', pos.coords.latitude.toFixed(3));
-        next.set('lng', pos.coords.longitude.toFixed(3));
-        next.set('o', 'distancia');
-        setBusy(false);
-        go(next);
-      },
-      () => {
-        setBusy(false);
-        setErr('No pudimos ver tu ubicación. Revisa el permiso del navegador.');
-      },
-      { timeout: 10000, maximumAge: 300000 },
-    );
+    const result = await requestNearbyPosition(navigator.geolocation);
+    setBusy(false);
+    if (result.error) return setErr(NEARBY_MESSAGES[result.error]);
+    const [lat, lng] = result.point;
+    next.set('lat', lat.toFixed(3));
+    next.set('lng', lng.toFixed(3));
+    next.set('o', 'distancia');
+    go(next);
   }
 
   return (

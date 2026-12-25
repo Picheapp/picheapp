@@ -133,6 +133,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   feature_events: 'on',
   feature_chat: 'on',
   feature_reviews: 'on',
+  feature_business_trial: 'on',
   maintenance: 'off',
 };
 

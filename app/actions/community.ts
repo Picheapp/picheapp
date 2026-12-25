@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { db, requireSession, requireAdmin, notify, audit } from '@/lib/auth';
 import { canManage } from '@/lib/team';
 import { REVIEW_BUCKET } from '@/lib/review-media';
+import { commentSpamReason } from '@/lib/public-comment-spam';
 import { canTransition, guestCount, prDate, MAX_REVIEW_MEDIA_BYTES, REVIEW_MEDIA_TYPES, validMediaHeader, type WaitlistState } from '@/lib/community-rules';
 
 const text = (f: FormData, key: string, max: number) => String(f.get(key) ?? '').trim().slice(0, max);
@@ -30,8 +31,15 @@ export async function askQuestion(f: FormData) {
   if (!listing.owner_id) feedback(path, 'sin-dueno', '#preguntas');
   const question = text(f, 'question', 500);
   if (question.length < 10 || await canManage(id, se)) feedback(path, 'pregunta-invalida', '#preguntas');
-  const { count, error: limitError } = await c.from('community_questions').select('id', { count: 'exact', head: true }).eq('user_id', se.user.id).gte('created_at', new Date(Date.now() - 86400000).toISOString());
-  if (limitError || (count ?? 0) >= 8) feedback(path, 'limite', '#preguntas');
+  const spam = commentSpamReason(question);
+  if (spam) feedback(path, 'spam-' + spam, '#preguntas');
+  const { data: recent, error: limitError } = await c.from('community_questions').select('listing_id,question')
+    .eq('user_id', se.user.id).gte('created_at', new Date(Date.now() - 86_400_000).toISOString())
+    .order('created_at', { ascending: false }).limit(8);
+  if (limitError) feedback(path, 'db', '#preguntas');
+  const duplicate = commentSpamReason(question, (recent ?? []).filter(row => row.listing_id === id).map(row => row.question));
+  if (duplicate) feedback(path, 'spam-' + duplicate, '#preguntas');
+  if ((recent?.length ?? 0) >= 8) feedback(path, 'spam-limite', '#preguntas');
   const { error } = await c.from('community_questions').insert({ listing_id: id, user_id: se.user.id, question });
   if (!error) await notify(listing.owner_id, 'Tienes una nueva pregunta en ' + listing.name, panelURL);
   revalidatePath(panelURL);
@@ -44,6 +52,8 @@ export async function answerQuestion(f: FormData) {
   if (!question || !(await canManage(question.listing_id, se))) feedback(panelURL, 'permiso');
   const answer = text(f, 'answer', 1000), hide = text(f, 'operation', 20) === 'hide';
   if (!hide && !answer) feedback(panelURL, 'invalido');
+  const spam = !hide && commentSpamReason(answer);
+  if (spam) feedback(panelURL, 'spam-' + spam);
   const { error } = await c.from('community_questions').update(hide ? { state: 'hidden' } : { state: 'published', answer, answered_at: new Date().toISOString() }).eq('id', id);
   if (!error && !hide) await notify(question.user_id, 'El negocio respondió tu pregunta', businessURL(question.listing_id) + '#preguntas');
   revalidatePath(businessURL(question.listing_id));
@@ -98,7 +108,7 @@ export async function logVisit(f: FormData) {
   const { c, se, id, path } = await listingContext(f);
   const { error } = await c.from('place_visits').upsert({ listing_id: id, user_id: se.user.id, visit_date: prDate() }, { onConflict: 'user_id,listing_id,visit_date', ignoreDuplicates: true });
   revalidatePath(collectionURL);
-  feedback(path, error ? 'db' : 'visita', '#comunidad');
+  feedback(path, error ? 'visita-error' : 'visita', '#check-in');
 }
 export async function deleteVisit(f: FormData) {
   const se = await requireSession(collectionURL), c = db();

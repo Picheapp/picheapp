@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec } from '@/components/Dash';
 import { BigStats } from '@/components/Charts';
 import AdMock from '@/components/AdMock';
@@ -96,7 +97,7 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
   return (
     <>
       <DashHero title="Anuncios" subtitle={`${pending.length} por revisar · ${active.length} activos`} s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok === 'activado' ? <Notice>Listo: anuncios nuevos activados.</Notice> : sp.ok === 'precios' ? <Notice>Precios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{decodeURIComponent(sp.error)}</Notice>}
       {!ready && (
@@ -179,6 +180,7 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
       >
         {list.length === 0 ? <Empty>No hay campañas aquí.</Empty> : <div className="dlist">{list.map((a) => <Row key={a.id} a={a} />)}</div>}
       </Sec>
+      <PanelShortcuts base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} />
     </>
   );
 }
