@@ -392,8 +392,6 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             </Sec>
           </>
         )}
-          </Sec>
-        )}
 
         {tab === 'resenas' && (
           <Sec title="Mis reseñas" last>
