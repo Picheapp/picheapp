@@ -1,3 +1,4 @@
+import { individualConnectOffer, publicConnectMonthlyCents } from '@/lib/connect-public-pricing';
 import Link from 'next/link';
 import { connectStripeTestConfig } from '@/lib/connect-checkout-test';
 import { db } from '@/lib/auth';
@@ -16,9 +17,9 @@ export default async function ConnectPlans(){
   <p>Tarjetas digitales para tu equipo. Tu perfil básico sigue gratis: no tienes que pagar Pro ni Premium para añadir Connect.</p>
   <div className="plans-grid">{(data as Plan[]).map(p=><article key={p.slug} className="panel form">
    <h3>{p.label}</h3>
-   <p>{p.monthly_cents===null?'Cotización':price.format(p.monthly_cents/100)+' al mes'}</p>
+   <p>{p.slug===individualConnectOffer.slug ? <>{price.format(individualConnectOffer.monthlyCents/100)} al mes o {price.format(individualConnectOffer.annualCents/100)} al año</> : p.monthly_cents===null?'Cotización':price.format(p.monthly_cents/100)+' al mes'}</p>
    <p>{p.max_active_cards===null?'Perfiles personalizados':p.max_active_cards+' '+(p.max_active_cards===1?'perfil digital':'perfiles digitales')}</p>
-   {test&&p.monthly_cents!==null?<Link className="cta" href={'/panel/connect/suscripcion?plan='+encodeURIComponent(p.slug)}>Probar suscripción</Link>:<Link className="cta" href={'/tarjeta-digital?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Solicitar '+p.label}</Link>}
+   {test&&p.slug!==individualConnectOffer.slug&&p.monthly_cents!==null?<Link className="cta" href={'/panel/connect/suscripcion?plan='+encodeURIComponent(p.slug)}>Probar suscripción</Link>:<Link className="cta" href={'/tarjeta-digital?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Solicitar '+p.label}</Link>}
   </article>)}</div>
   <p className="sub">{test?'Checkout de prueba. No genera cargos ni activa suscripciones.':'Te contactamos para activar tu plan. Enviar la solicitud es gratis.'}</p>
  <Link href="/tarjeta-digital">Probar la tarjeta</Link> · <Link href="/panel/connect">Administrar mis tarjetas</Link></section>;
