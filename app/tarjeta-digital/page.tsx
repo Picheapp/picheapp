@@ -56,7 +56,19 @@ export default async function TarjetaDigital() {
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
       <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.slug === individualConnectOffer.slug ? <>{usd.format(individualConnectOffer.monthlyCents / 100)}<span> al mes</span><br />{usd.format(individualConnectOffer.annualCents / 100)}<span> al año</span></> : p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p><a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Elegir '+p.label}</a></li>)}</ul></section>}
-    <section className={css.join} id="inscribirme"><div className={css.inner}><div className={css.joinIntro}><h2>Haz tu tarjeta</h2><p>Llena tus datos en un minuto. Te escribimos por WhatsApp para activarla y no te cobramos nada al enviar.</p><p className={css.joinNote}>¿Tienes un código como GRATIS2027? Escríbelo en el formulario.</p><div className={css.joinLinks}><a className={css.whats} href={whatsapp}>Escríbenos por WhatsApp</a><a className={css.light} href="/panel/connect">Ya tengo tarjeta · Abrir Connect</a></div></div>
+    <section className={css.join} id="inscribirme"><div className={css.inner}>
+      <aside className={css.promoBanner} aria-labelledby="gratis2027">
+        <div className={css.promoMedia}><img src={img('wallet.webp')} width={720} height={900} alt="Tarjeta digital de Pichea guardada en Apple Wallet con su código QR" loading="lazy" /></div>
+        <div className={css.promoBody}>
+          <p className={css.promoTag}>Solo para el grupo de WhatsApp</p>
+          <h2 id="gratis2027">Tu tarjeta digital <span>1 año gratis</span></h2>
+          <p>Si tu negocio es del grupo de WhatsApp de Pichea, pídela con el código <strong>GRATIS2027</strong>.</p>
+          <ul className={css.promoList}><li><strong>2</strong> tarjetas</li><li><strong>1</strong> usuario adicional</li><li><strong>$0</strong> al pedirla</li></ul>
+          <a className={css.promoCta} href="?cupon=GRATIS2027#inscribirme">Pedir mi año gratis</a>
+          <p className={css.promoSmall}>Antes de activarla confirmamos que tu negocio es del grupo.</p>
+        </div>
+      </aside>
+      <div className={css.joinIntro}><h2>Haz tu tarjeta</h2><p>Llena tus datos en un minuto. Te escribimos por WhatsApp para activarla y no te cobramos nada al enviar.</p><p className={css.joinNote}>¿Tienes otro código? Escríbelo en el formulario.</p><div className={css.joinLinks}><a className={css.whats} href={whatsapp}>Escríbenos por WhatsApp</a><a className={css.light} href="/panel/connect">Ya tengo tarjeta · Abrir Connect</a></div></div>
       <LeadForm whatsapp={whatsapp} plans={plans.map(p => ({ slug: p.slug, label: p.label + ' · ' + cards(p) }))} /></div></section>
     <section className={css.faq}><h2>Preguntas</h2>{faq(google).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
   </div>;
