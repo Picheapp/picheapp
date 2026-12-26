@@ -1,4 +1,4 @@
-import { individualConnectOffer, publicConnectMonthlyCents } from '@/lib/connect-public-pricing';
+import { individualConnectOffer, publicConnectExtraCents, publicConnectMonthlyCents } from '@/lib/connect-public-pricing';
 import type { Metadata } from 'next';
 import { db } from '@/lib/auth';
 import { googleWallet } from '@/lib/google-wallet';
@@ -62,7 +62,14 @@ export default async function TarjetaDigital() {
     <div className={css.rows}>{rows(google).map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
     {plans.length > 0 && <section className={css.plans} id="planes"><h2>Planes</h2><p>Todos incluyen tu marca, el botón de cita, el código QR y {google ? 'el Wallet de iPhone y Android' : 'Apple Wallet'}.</p>
-      <ul>{plans.map(p => <li key={p.slug}><h3>{p.label}</h3><p className={css.amount}>{p.slug === individualConnectOffer.slug ? <>{usd.format(individualConnectOffer.monthlyCents / 100)}<span> al mes</span><br />{usd.format(individualConnectOffer.annualCents / 100)}<span> al año</span></> : p.monthly_cents === null ? 'Cotización' : <>{usd.format(p.monthly_cents / 100)}<span> al mes</span></>}</p><p>{cards(p)}</p><a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{p.monthly_cents===null?'Pedir cotización':'Elegir '+p.label}</a></li>)}</ul></section>}
+      <ul>{plans.map(p => { const m = publicConnectMonthlyCents(p), extra = publicConnectExtraCents(p.slug), ind = p.slug === individualConnectOffer.slug; return <li key={p.slug} className={ind ? css.planStar : undefined}>
+        {ind && <span className={css.planBadge}>Para empezar</span>}
+        <h3>{p.label}</h3>
+        <p className={css.planCards}>{cards(p)}</p>
+        <p className={m === null ? css.amount + ' ' + css.quote : css.amount}>{m === null ? <>Te cotizamos</> : <>{usd.format(m / 100)}<span>/mes</span></>}</p>
+        <p className={css.planNote}>{ind ? <>o {usd.format(individualConnectOffer.annualCents / 100)} al año</> : extra !== null ? <>Tarjeta extra a {usd.format(extra / 100)}</> : <>Precio según tu equipo</>}</p>
+        <a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{m === null ? 'Cotizar' : 'Elegir'}</a>
+      </li>; })}</ul></section>}
     <section className={css.join} id="inscribirme"><div className={css.inner}>
       <aside className={css.promoBanner} aria-labelledby="tarjeta-banner">
         <div className={css.promoMedia}><img className={css.promoCard} src={img('wallet.webp')} width={720} height={900} alt="Tarjeta digital de Pichea con el logo del negocio, el contacto y el código QR" loading="lazy" /></div>
