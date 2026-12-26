@@ -73,3 +73,10 @@ html:global(.dark) .chip[aria-current=page]{background:#fff;color:#000}
 .wrap .badge,.wrap .mini span,.wrap .chip small{font-size:13px}
 .wrap a:focus-visible,.wrap button:focus-visible{outline:3px solid #7955ed;outline-offset:3px}
 .wrap .action span{overflow-wrap:anywhere}
+
+/* Dentro del bloque negro de estadísticas el texto es blanco: sin esto salía una barra blanca vacía. */
+.wrap .onDark{background:#ffffff12;border-color:#ffffff1f;color:#fff}
+.wrap .onDark p{color:#c9c9d1}
+/* Aire entre el encabezado negro y los negocios, y margen a los lados en el celular. */
+.wrap{padding-top:16px}
+@media(max-width:1023px){.wrap>.top{padding-inline:24px}}

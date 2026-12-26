@@ -3,15 +3,15 @@
 import { isFieldService, isRestaurant } from './fsm.ts';
 
 export const AREAS = [
-  { key: 'servicio', label: 'Servicio en campo', desc: 'Trabajos en casa del cliente, técnicos, rutas, cotizaciones y facturas.', pro: true, tabs: ['servicio'] },
-  { key: 'restaurante', label: 'Restaurante', desc: 'Salón y mesas, menú, cocina, pedidos y entrega propia.', tabs: ['restaurante', 'mesas'] },
-  { key: 'citas', label: 'Citas y reservas (Booking Pro)', desc: 'Agenda con horarios, servicios y equipo; tus clientes reservan solos.', tabs: ['reservas'] },
-  { key: 'connect', label: 'Tarjeta digital (Connect)', desc: 'Tarjetas de presentación digitales con QR y Wallet para tu equipo.', tabs: ['connect'] },
-  { key: 'ofertas', label: 'Ofertas y cupones', desc: 'Promociones pagadas y cupones con QR que dan puntos.', tabs: ['ofertas', 'cupones'] },
-  { key: 'servicios', label: 'Vender servicios', desc: 'Tus servicios con precio, portafolio de trabajos y facturas.', tabs: ['portafolio'] },
-  { key: 'productos', label: 'Vender productos (Tienda)', desc: 'Catálogo con fotos y precios, pedidos para recoger o entregar.', tabs: ['tienda'] },
-  { key: 'eventos', label: 'Eventos y boletos', desc: 'Fiestas, talleres o actividades con boletos QR.', tabs: ['eventos'] },
-  { key: 'market', label: 'Vender en Market', desc: 'Artículos sueltos, carros o casas en el Market de Pichea.', tabs: [] as string[] },
+  { key: 'servicio', icon: 'wrench', label: 'Servicio en campo', desc: 'Trabajos en casa del cliente, técnicos, rutas, cotizaciones y facturas.', en: { label: 'Field service', desc: 'Jobs at the customer’s home, technicians, routes, quotes and invoices.' }, pro: true, tabs: ['servicio'] },
+  { key: 'restaurante', icon: 'utensils', label: 'Restaurante', desc: 'Salón y mesas, menú, cocina, pedidos y entrega propia.', en: { label: 'Restaurant', desc: 'Dining room and tables, menu, kitchen, orders and your own delivery.' }, tabs: ['restaurante', 'mesas'] },
+  { key: 'citas', icon: 'calendar', label: 'Citas y reservas (Booking Pro)', desc: 'Agenda con horarios, servicios y equipo; tus clientes reservan solos.', en: { label: 'Appointments & bookings (Booking Pro)', desc: 'Schedule with hours, services and team; customers book on their own.' }, tabs: ['reservas'] },
+  { key: 'connect', icon: 'idcard', label: 'Tarjeta digital (Connect)', desc: 'Tarjetas de presentación digitales con QR y Wallet para tu equipo.', en: { label: 'Digital card (Connect)', desc: 'Digital business cards with QR and Wallet for your team.' }, tabs: ['connect'] },
+  { key: 'ofertas', icon: 'percent', label: 'Ofertas y cupones', desc: 'Promociones pagadas y cupones con QR que dan puntos.', en: { label: 'Offers & coupons', desc: 'Paid promotions and QR coupons that earn points.' }, tabs: ['ofertas', 'cupones'] },
+  { key: 'servicios', icon: 'briefcase', label: 'Vender servicios', desc: 'Tus servicios con precio, portafolio de trabajos y facturas.', en: { label: 'Sell services', desc: 'Your services with prices, a work portfolio and invoices.' }, tabs: ['portafolio'] },
+  { key: 'productos', icon: 'bag', label: 'Vender productos (Tienda)', desc: 'Catálogo con fotos y precios, pedidos para recoger o entregar.', en: { label: 'Sell products (Store)', desc: 'Catalog with photos and prices, orders for pickup or delivery.' }, tabs: ['tienda'] },
+  { key: 'eventos', icon: 'ticket', label: 'Eventos y boletos', desc: 'Fiestas, talleres o actividades con boletos QR.', en: { label: 'Events & tickets', desc: 'Parties, workshops or activities with QR tickets.' }, tabs: ['eventos'] },
+  { key: 'market', icon: 'tag', label: 'Vender en Market', desc: 'Artículos sueltos, carros o casas en el Market de Pichea.', en: { label: 'Sell on Market', desc: 'Individual items, cars or homes on the Pichea Market.' }, tabs: [] as string[] },
 ] as const;
 
 export type AreaKey = (typeof AREAS)[number]['key'];
