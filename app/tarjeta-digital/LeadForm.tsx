@@ -54,7 +54,7 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
     </fieldset>
     <fieldset className={css.group}>
       <legend>3. Código promocional <span className={css.opt}>(opcional)</span></legend>
-      <input className={css.code} name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={40} placeholder="Ej. GRATIS2027" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Código promocional" aria-describedby="promo-info" />
+      <input className={css.code} name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={40} placeholder="Tu código" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Código promocional" aria-describedby="promo-info" />
       {whatsappOffer ? <div className={css.promo} id="promo-info">
         <p><strong>GRATIS2027:</strong> pides un año gratis de tarjeta digital para tu negocio.</p>
         <p className={css.small}>Antes de activarla confirmamos que tu negocio es del grupo de WhatsApp de Pichea. No se te cobra nada al pedirla.</p>

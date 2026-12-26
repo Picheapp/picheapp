@@ -76,7 +76,7 @@ export default async function TarjetaDigital() {
           <p className={css.promoSmall}>La cambias desde tu teléfono cuando quieras. El enlace y el QR siguen siendo los mismos.</p>
         </div>
       </aside>
-      <div className={css.joinIntro}><h2>Haz tu tarjeta</h2><p>Llena tus datos en un minuto. Te escribimos por WhatsApp para activarla y no te cobramos nada al enviar.</p><p className={css.joinNote}>¿Tienes un código como GRATIS2027? Escríbelo en el formulario.</p><div className={css.joinLinks}><a className={css.whats} href={whatsapp}>Escríbenos por WhatsApp</a><a className={css.light} href="/panel/connect">Ya tengo tarjeta · Abrir Connect</a></div></div>
+      <div className={css.joinIntro}><h2>Haz tu tarjeta</h2><p>Llena tus datos en un minuto. Te escribimos por WhatsApp para activarla y no te cobramos nada al enviar.</p><div className={css.joinLinks}><a className={css.whats} href={whatsapp}>Escríbenos por WhatsApp</a><a className={css.light} href="/panel/connect">Ya tengo tarjeta · Abrir Connect</a></div></div>
       <LeadForm whatsapp={whatsapp} plans={plans.map(p => ({ slug: p.slug, label: p.label + ' · ' + cards(p) }))} /></div></section>
     <section className={css.faq}><h2>Preguntas</h2>{faq(google).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
   </div>;
