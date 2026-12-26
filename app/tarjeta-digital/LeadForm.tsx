@@ -36,25 +36,38 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
   const v = state?.values ?? {};
   const whatsappOffer = normalizePromo(coupon) === WHATSAPP_OFFER;
   if (state?.ok) return <div className={css.form} role="status" id="inscripcion-recibida"><h3>¡Listo!</h3><p>{state.message}</p>{state.activate&&<a className={css.primary} href={state.activate}>Activar mi tarjeta gratis</a>}<a className={css.secondary} href={whatsapp}>Escribir ahora por WhatsApp</a></div>;
+  const code=normalizePromo(coupon);
   return <form action={action} className={css.form}>
-    <label>Tu nombre<input name="name" defaultValue={v.name} autoComplete="name" maxLength={100} required /></label>
-    <label>Tu negocio<input name="business" defaultValue={v.business} autoComplete="organization" maxLength={120} required /></label>
-    <label>Teléfono o WhatsApp<input name="phone" defaultValue={v.phone} type="tel" autoComplete="tel" maxLength={40} placeholder="787-555-0102" required /></label>
-    <label>Email (opcional)<input name="email" defaultValue={v.email} type="email" autoComplete="email" maxLength={254} /></label>
-    <label>¿Cuántas tarjetas necesitas?<select name="plan" value={plan} onChange={e=>setPlan(e.target.value)}><option value="">No sé todavía</option>{plans.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}</select></label>
-    <label>Código promocional (opcional)<input name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={40} autoCapitalize="characters" aria-describedby="promo-info" /></label>
-    {whatsappOffer ? <div className={css.promo} id="promo-info">
-      <p><strong>GRATIS2027:</strong> Solicita un año gratis de Connect para tu negocio.</p>
-      <p className={css.small}>Confirmaremos si tu negocio pertenece al grupo de WhatsApp de Pichea antes de activar la oferta. No se te hará ningún cobro al solicitarla.</p>
-    </div> : validPromo(normalizePromo(coupon)) ? <div className={css.promo} id="promo-info">
-      <p><strong>¿Ya tienes cuenta en Pichea?</strong> Con el código {normalizePromo(coupon)} activas tu tarjeta digital gratis por 1 año, al momento, desde tu cuenta.</p>
-      <a className={css.primary} href={'/panel/connect?cupon='+encodeURIComponent(normalizePromo(coupon))+'#codigo'}>Activar mi tarjeta con el código</a>
-      <p className={css.small}>Si todavía no tienes cuenta, entra con Google, Apple o tu email y añade tu negocio. O llena este formulario y te ayudamos.</p>
-    </div> : <p className={css.small} id="promo-info">Si tienes un código, escríbelo aquí. Un código de tarjeta gratis se activa al momento desde tu cuenta.</p>}
+    <fieldset className={css.group}>
+      <legend>1. Tus datos</legend>
+      <label>Tu nombre<input name="name" defaultValue={v.name} autoComplete="name" maxLength={100} required /></label>
+      <label>Tu negocio<input name="business" defaultValue={v.business} autoComplete="organization" maxLength={120} required /></label>
+      <label>Teléfono o WhatsApp<input name="phone" defaultValue={v.phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="787-555-0102" required /></label>
+      <label>Email <span className={css.opt}>(opcional)</span><input name="email" defaultValue={v.email} type="email" inputMode="email" autoComplete="email" maxLength={254} /></label>
+    </fieldset>
+    <fieldset className={css.group}>
+      <legend>2. ¿Cuántas tarjetas necesitas?</legend>
+      <div className={css.choices}>
+        <label className={css.choice}><input type="radio" name="plan" value="" checked={plan===''} onChange={()=>setPlan('')} /><span>No sé todavía</span></label>
+        {plans.map(p => <label key={p.slug} className={css.choice}><input type="radio" name="plan" value={p.slug} checked={plan===p.slug} onChange={()=>setPlan(p.slug)} /><span>{p.label}</span></label>)}
+      </div>
+    </fieldset>
+    <fieldset className={css.group}>
+      <legend>3. Código promocional <span className={css.opt}>(opcional)</span></legend>
+      <input className={css.code} name="coupon" value={coupon} onChange={e=>setCoupon(e.target.value.toUpperCase())} maxLength={40} placeholder="Ej. GRATIS2027" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Código promocional" aria-describedby="promo-info" />
+      {whatsappOffer ? <div className={css.promo} id="promo-info">
+        <p><strong>GRATIS2027:</strong> pides un año gratis de tarjeta digital para tu negocio.</p>
+        <p className={css.small}>Antes de activarla confirmamos que tu negocio es del grupo de WhatsApp de Pichea. No se te cobra nada al pedirla.</p>
+      </div> : validPromo(code) ? <div className={css.promo} id="promo-info">
+        <p><strong>¿Ya tienes cuenta en Pichea?</strong> Con el código {code} activas tu tarjeta al momento desde tu cuenta.</p>
+        <a className={css.primary} href={'/panel/connect?cupon='+encodeURIComponent(code)+'#codigo'}>Activar con el código</a>
+        <p className={css.small}>Si todavía no tienes cuenta, envía este formulario y te ayudamos.</p>
+      </div> : <p className={css.small} id="promo-info">Si alguien te dio un código, escríbelo aquí.</p>}
+    </fieldset>
     <div className={css.trap} aria-hidden="true"><label>Sitio web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     <input type="hidden" name="source" value={source} />
     {state && <p role="alert" className={css.error}>{state.message}</p>}
-    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : whatsappOffer ? 'Solicitar la oferta' : 'Solicitar activación'}</button>
-    <p className={css.small}>Pichea usará estos datos para contactarte sobre tu tarjeta. No te cobramos nada al enviar. <a href="/privacidad">Privacidad</a></p>
+    <button type="submit" className={css.primary} disabled={pending}>{pending ? 'Enviando…' : whatsappOffer ? 'Pedir mi año gratis' : 'Enviar solicitud'}</button>
+    <p className={css.small}>Pichea usa estos datos solo para contactarte sobre tu tarjeta. <a href="/privacidad">Privacidad</a></p>
   </form>;
 }

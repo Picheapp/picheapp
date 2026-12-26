@@ -63,3 +63,27 @@
 .plans .choose:focus-visible{outline:3px solid #6040ed;outline-offset:3px}
 @media(max-width:400px){.plans li{grid-template-columns:1fr}.plans .amount{text-align:left}}
 .promo{display:grid;gap:10px;padding:14px;border-radius:12px;background:#fff4f5;border:1px solid #f7c4ca;color:#1a1a1a}.promo p{margin:0}
+/* Formulario "Haz tu tarjeta": botones claros, pasos y espacio sobre la barra de abajo en el celular. */
+.join{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.join h2{margin-bottom:8px}
+.joinIntro{display:grid;gap:12px}.joinIntro p{margin:0;font-size:18px;line-height:1.45}
+.joinNote{font-weight:700}
+.joinLinks{display:grid;gap:10px;margin-top:6px}
+.join a.whats,.join a.light{display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px 18px;border-radius:12px;font-weight:750;font-size:16px;text-decoration:none;text-align:center}
+.join a.whats{background:#0b7a3e;color:#fff}.join a.whats:hover{background:#086332}
+.join a.light{background:#fff;color:#001a29;border:2px solid #001a29}.join a.light:hover{background:#eaf7ff}
+.join a.whats:focus-visible,.join a.light:focus-visible{outline:3px solid #001a29;outline-offset:3px}
+@media(min-width:520px){.joinLinks{grid-template-columns:1fr 1fr}}
+.form{gap:18px;box-shadow:0 10px 30px rgba(0,26,41,.18)}
+.group{border:0;margin:0;padding:0;display:grid;gap:12px;min-width:0}
+.group legend{font-weight:800;font-size:17px;padding:0;margin-bottom:12px}
+.group+.group{border-top:1px solid #e3e7ec;padding-top:16px}
+.opt{font-weight:400;color:#5b6472}
+.choices{display:grid;gap:8px}
+.form label.choice{display:flex;align-items:center;gap:10px;min-height:50px;padding:10px 14px;border:1px solid #8a93a0;border-radius:10px;font-weight:600;cursor:pointer}
+.form label.choice input{width:20px;height:20px;min-height:0;margin:0;accent-color:#d41528;flex:none}
+.form label.choice:has(input:checked){border:2px solid #d41528;background:#fff4f5}
+.form label.choice:has(input:focus-visible){outline:3px solid #2f8cff;outline-offset:1px}
+.form input.code{text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:18px}
+.form input,.form select,.form button{scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom))}
+.join a.primary{color:#fff}.join a.secondary{color:#151a23}
