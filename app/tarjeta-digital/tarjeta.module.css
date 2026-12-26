@@ -160,3 +160,4 @@
 @media(min-width:900px){.promoBanner{grid-template-columns:minmax(0,340px) minmax(0,1fr);margin-bottom:16px}.promoMedia{height:auto;min-height:100%}.promoMedia::after{background:linear-gradient(90deg,rgba(0,0,0,0) 60%,#07182b 100%)}.promoBody{padding:34px 40px;align-content:center}.join a.promoCta{justify-self:start;padding:0 28px}}
 
 .promoPrice{font-size:16px!important}.promoPrice strong{font-size:26px;font-weight:900}
+@media(max-width:520px){.promoTag{font-size:11.5px!important;letter-spacing:.02em}}
