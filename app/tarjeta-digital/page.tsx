@@ -41,11 +41,18 @@ export default async function TarjetaDigital() {
   const individualIsEntry = plans.some(p => p.slug === individualConnectOffer.slug) && from === individualConnectOffer.monthlyCents;
   const cards = (p: Plan) => p.max_active_cards === null ? 'Equipos grandes' : p.max_active_cards === 1 ? '1 tarjeta' : 'Hasta ' + p.max_active_cards + ' tarjetas';
   const whatsapp = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent('Hola, quiero una tarjeta digital para mi negocio.');
-  return <div className={css.page}>
+  return <div className={css.page} data-digital-card-landing>
+    <header className={css.productHeader}>
+      <a href="/" className={css.productBrand}><img src="/logo-192.png" width={36} height={36} alt="" /><span><strong>Digital Card</strong><small>por Pichea</small></span></a>
+      <a className={css.call} href="tel:+19396493930"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72l.5 3a2 2 0 0 1-.45 1.82L7.91 9.8a16 16 0 0 0 6 6l1.26-1.25a2 2 0 0 1 1.82-.45l3 .5A2 2 0 0 1 22 16.92Z"/></svg>Llamar</a>
+    </header>
     <section className={css.hero}><div className={css.inner}><Demo google={google}>
-      <h1>Tu negocio completo en un solo enlace</h1>
-      <p>Tarjeta digital con tus fotos, tu WhatsApp, tus citas y tus redes. La compartes con un código QR.</p>
+      <p className={css.eyebrow}>HECHA PARA NEGOCIOS EN PUERTO RICO</p>
+      <h1><span className={css.desktopCopy}>Tu negocio completo en un solo enlace</span><span className={css.mobileCopy}>Tu tarjeta de negocio <em>digital.</em></span></h1>
+      <p className={css.desktopCopy}>Tarjeta digital con tus fotos, tu WhatsApp, tus citas y tus redes. La compartes con un código QR.</p>
+      <p className={css.mobileCopy}>Comparte tu contacto, WhatsApp y enlaces con un QR. Tu cliente no tiene que bajar un app.</p>
       <div className={css.actions}><a className={css.primary} href="#inscribirme">Quiero mi tarjeta</a><a className={css.ghost} href="#video">Ver el video</a>{plans.length>0 && <a className={css.ghost} href="#planes">Ver planes</a>}</div>
+      <p className={css.mobilePrice}>Individual: {usd.format(individualConnectOffer.monthlyCents / 100)}/mes <span aria-hidden="true">·</span> {usd.format(individualConnectOffer.annualCents / 100)}/año</p>
       {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes{individualIsEntry && <> o {usd.format(individualConnectOffer.annualCents / 100)} al año</>}</p>}
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>

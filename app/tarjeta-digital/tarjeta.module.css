@@ -8,7 +8,7 @@
 .inner{max-width:1120px;margin:0 auto;display:grid;gap:32px;align-items:center}
 .hero{background:#00b4ff;box-shadow:0 0 0 100vmax #00b4ff;clip-path:inset(0 -100vmax);color:#001a29;padding:36px 20px 48px}
 .copy h1{font-size:clamp(40px,9.5vw,74px);line-height:.98;letter-spacing:-.04em}
-.copy>p:first-of-type{font-size:20px;line-height:1.4;max-width:34ch;margin-top:18px}
+.copy>p.desktopCopy{font-size:20px;line-height:1.4;max-width:34ch;margin-top:18px}
 .stage{display:grid;justify-items:center;gap:4px;min-width:0}
 .stage .small{text-align:center;max-width:36ch}
 .phone{width:min(384px,100%);background:#06121c;border-radius:54px;padding:11px;box-shadow:0 40px 80px -20px #00324a99}
@@ -88,6 +88,57 @@
 .form input,.form select,.form button{scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom))}
 .join a.primary{color:#fff}.join a.secondary{color:#151a23}
 
+/* Independent product landing on small screens, unchanged desktop shell. */
+.productHeader,.mobileCopy,.mobilePrice,.eyebrow,.tryTitle{display:none}
+.hero .inner{row-gap:0}
+.hero .copy{grid-area:copy}
+.hero .stage{grid-area:stage;align-self:center}
+.hero .try{grid-area:try;align-self:start}
+.hero .inner{grid-template-areas:"copy" "stage" "try"}
+@media(min-width:860px){
+ .hero .inner{grid-template-areas:"copy stage" "try stage";grid-template-rows:1fr 1fr;row-gap:0}
+ .hero .copy{align-self:end}
+ .hero .stage{align-self:center}
+}
+@media(max-width:859px){
+ :global(body):has(.page) :global(:is(.mobile-head,.bnav)){display:none!important}
+ :global(body):has(.page) :global(.app-content){padding:0!important;max-width:none}
+ .page{margin-top:0;background:#fff;color:#151936}
+ .desktopCopy,.page .price{display:none}
+ .mobileCopy,.page .mobilePrice,.page .eyebrow{display:block}
+ .productHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px clamp(16px,5vw,32px);background:#fff;border-bottom:1px solid #e6e8f2}
+ .productBrand{display:flex;align-items:center;gap:9px;text-decoration:none;color:#1a2043;font-size:16px;line-height:1.1}
+ .productBrand img{display:block;border-radius:10px;background:#101829}
+ .productBrand small{display:block;font-size:12px;margin-top:3px;color:#5b6484}
+ .call{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border-radius:99px;background:#edf0ff;color:#302474;text-decoration:none;font-weight:750;font-size:14px}
+ .hero{padding:26px clamp(16px,5vw,32px) 28px;background:radial-gradient(ellipse at 5% 54%,#def3ff,transparent 57%),radial-gradient(ellipse at 94% 30%,#e9ddff,transparent 62%),#f6f7ff;color:#171a39;box-shadow:none;clip-path:none}
+ .hero .inner{row-gap:20px;max-width:550px}
+ .copy{text-align:center}
+ .page .eyebrow{font-size:10px;font-weight:850;letter-spacing:.09em;color:#493984;margin:0 auto 10px}
+ .copy h1{font-size:clamp(32px,9vw,52px);line-height:1.02;letter-spacing:-.045em;max-width:12ch;margin:auto}
+ .copy h1 em{font-style:normal;color:#5730a7}
+ .page .copy>p.mobileCopy{font-size:15px;line-height:1.38;max-width:34ch;margin:10px auto 0}
+ .actions{margin-top:14px;gap:0 14px;align-items:center;justify-content:center}
+ .actions .primary{width:min(100%,350px);min-height:47px;font-size:16px;border-radius:14px;box-shadow:0 6px 18px #a4162b26}
+ .actions .ghost{border:0;background:transparent;color:#362578;font-size:13px;padding:0 5px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+ .page .mobilePrice{font-weight:700;font-size:13px;color:#373052;margin:0 auto}
+ .mobilePrice span{padding-inline:4px}
+ .phone{width:min(290px,97%);padding:8px;border-radius:40px;box-shadow:0 23px 44px -15px #392c7266}
+ .screen{height:clamp(405px,62svh,530px);border-radius:32px;overscroll-behavior-y:auto;scrollbar-width:thin}
+ .screen::-webkit-scrollbar{display:initial;width:4px}
+ .stage .small{font-size:12px;color:#504774;line-height:1.45;margin-top:10px}
+ .try{margin:0 auto;padding:16px;max-width:none;width:100%;background:#fff;border:1px solid #e7e2f7;border-radius:18px}
+ .page .tryTitle{display:block;font-size:20px;letter-spacing:-.025em;margin-bottom:2px}
+ .try label{font-size:14px}.try input,.try select{min-height:48px;border:1px solid #c9c9e2;font-size:16px}
+ .video,.steps,.join{padding-block:32px;box-shadow:none;clip-path:none}
+ .video{background:#eee8ff;color:#212047}
+ .rows{padding-block:36px;gap:34px}
+ .row img{max-width:310px}
+ .join{background:#e7f0ff;color:#171a39}
+ .join .form{padding:18px;border:1px solid #d8e3f5;min-width:0}
+ .plans,.faq{padding-top:34px;padding-bottom:36px}
+ .page #inscribirme{scroll-margin-top:18px}
+}
 /* Banner informativo de GRATIS2027 en "Haz tu tarjeta" */
 .promoBanner{grid-column:1/-1;display:grid;overflow:hidden;border-radius:24px;background:radial-gradient(120% 140% at 100% 0,#3a0b14 0,#07182b 45%,#000 100%);color:#fff;box-shadow:0 18px 40px rgba(0,26,41,.35);margin-bottom:8px}
 .promoMedia{position:relative;height:220px;overflow:hidden;background:#000}

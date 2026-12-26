@@ -5,8 +5,8 @@ const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('request flow shows review instead of instant activation for the WhatsApp offer',()=>{
  const f=file('app/tarjeta-digital/LeadForm.tsx');
  assert.match(f,/whatsappOffer\s*\?\s*<div/);
- assert.match(f,/Confirmaremos si tu negocio pertenece al grupo de WhatsApp/);
- assert.match(f,/Solicitar la oferta/);
+ assert.match(f,/Antes de activarla confirmamos que tu negocio es del grupo de WhatsApp/);
+ assert.match(f,/whatsappOffer \? 'Pedir mi año gratis'/);
 });
 test('shared code cannot redeem directly or bypass staff review through lead response',()=>{
  const f=file('app/actions/connect-promo.ts');
