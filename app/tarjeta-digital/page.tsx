@@ -68,7 +68,7 @@ export default async function TarjetaDigital() {
         <div className={css.promoMedia}><img src={img('wallet.webp')} width={720} height={900} alt="Tarjeta digital de Pichea con el logo del negocio, el contacto y el código QR" loading="lazy" /></div>
         <div className={css.promoBody}>
           <p className={css.promoTag}>Digital Card · Pichea</p>
-          <h2 id="tarjeta-banner">Tu negocio <span>en un solo toque</span></h2>
+          <h2 id="tarjeta-banner">Tu negocio <span>en un solo clic</span></h2>
           <p>Tus clientes te llaman, te escriben por WhatsApp, piden cita y guardan tu contacto desde una sola tarjeta. Sin bajar un app y sin imprimir de nuevo.</p>
           <ul className={css.promoList}><li>Código QR</li><li>WhatsApp</li><li>Citas</li><li>{google ? 'Apple y Google Wallet' : 'Apple Wallet'}</li><li>Tus redes y menú</li></ul>
           {from !== null && <p className={css.promoPrice}>Desde <strong>{usd.format(from / 100)}</strong> al mes</p>}
