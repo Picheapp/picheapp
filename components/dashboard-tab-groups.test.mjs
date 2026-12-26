@@ -32,3 +32,12 @@ test('covers other dashboard bases and keeps future visible entries in a labeled
     assert.equal(groups[1].tabs[0],tabs[1]);
   }
 });
+
+test('Mi cuenta keeps My activity and its calendar first, then bookings & purchases, then the rest', () => {
+  const keys = ['resumen','calendario','trip','alertas','reclamaciones','notificaciones','reservas','favoritos','colecciones','comunidad','recompensas','contacto','boletos','tareas','resenas','busquedas','pagos','ajustes'];
+  const groups = dashboardTabGroups('/perfil', keys.map(key=>({key,label:key})));
+  assert.deepEqual(groups.map(g=>g.label),['Mi actividad','Reservas y compras','Más actividad','Mi cuenta']);
+  assert.deepEqual(groups[0].tabs.map(t=>t.key),['resumen','calendario']);
+  assert.deepEqual(groups[1].tabs.map(t=>t.key),['reclamaciones','reservas','boletos','tareas','pagos']);
+  assert.ok(!groups.some(g=>g.label==='Más opciones'));
+});

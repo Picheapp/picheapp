@@ -64,3 +64,46 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Servicios que pedí: banner explicativo, pasos y botones rápidos por tipo de servicio. */
+.svcBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #F52235, #ff7a3d);
+  color: #fff;
+}
+.svcBanner h2 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.2; }
+.svcBanner p { margin: 0; font-size: 14px; line-height: 1.5; color: #fff; opacity: .95; }
+.svcKicker { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.svcSteps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.svcSteps li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+.svcSteps b { flex: 0 0 24px; height: 24px; border-radius: 12px; background: #fff; color: #F52235; display: grid; place-items: center; font-size: 13px; font-weight: 900; }
+.svcCta { align-self: flex-start; margin-top: 4px; padding: 10px 18px; border-radius: 12px; background: #fff; color: #F52235; font-weight: 800; font-size: 14px; }
+.svcGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.svcQuick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: 700;
+  font-size: 13px;
+  transition: border-color .15s, transform .15s;
+}
+.svcQuick:hover { border-color: #F52235; transform: translateY(-1px); }
+.svcIc { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #FFE9EB; color: #F52235; }
+.svcIcSm { width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; background: #FFE9EB; color: #F52235; flex: 0 0 26px; }
+.svcLabel { line-height: 1.25; }
+:global(html.dark) .svcQuick { background: #1b1b1b; color: #eee; border-color: #ffffff22; }
+:global(html.dark) .svcIc, :global(html.dark) .svcIcSm { background: #F5223522; }
+@media (min-width: 1024px) {
+  .svcBanner { padding: 26px 28px; }
+  .svcSteps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

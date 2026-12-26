@@ -208,6 +208,24 @@ html.dark .dtabs { background: var(--bg); }
   html:not(.app-mode) .dt-grouped .dt-group-items { flex-direction: column; gap: 2px; }
 }
 
+/* Activity preview card that stands in for "Resumen" at the top of a desktop sidebar (Mi cuenta). */
+.dtabs a.dt-preview { display: none; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .dtabs a.dt-preview { display: flex; flex-direction: column; align-items: stretch; height: auto; gap: 8px; padding: 12px; margin-bottom: 4px; border-radius: 14px; border: 1px solid #ffffff22; background: linear-gradient(135deg, #2b2b2b, #161616); color: #fff; font-weight: 600; }
+  html:not(.app-mode) .dtabs a.dt-preview:hover { border-color: #ffffff44; }
+  html:not(.app-mode) .dtabs a.dt-preview.on { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+  html:not(.app-mode) .dtabs a.dt-preview-fallback { display: none; }
+}
+.dtp-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #b8b8c3; }
+.dtp-pts { display: flex; align-items: baseline; gap: 6px; }
+.dtp-pts b { font-size: 22px; font-weight: 900; color: #fff; }
+.dtp-pts span { font-size: 12px; color: #d9d9e0; }
+.dtp-bar { height: 5px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.dtp-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #F52235, #ff8a3d); }
+.dtp-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #e6e6ec; }
+.dtp-rows span { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dtp-rows em { font-style: normal; background: var(--red); color: #fff; border-radius: 8px; padding: 0 6px; font-size: 11px; font-weight: 800; }
+
 /* The Admin dashboard opts into compact mobile controls; other dashboards keep their menus. */
 .role-chips.admin-desktop-role,
 .dtabs.side.admin-desktop-nav { display: none; }

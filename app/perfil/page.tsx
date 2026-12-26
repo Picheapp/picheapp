@@ -6,7 +6,8 @@ import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec, Stars } from '
 import { ListingRow } from '@/components/ListingCard';
 import { db, fdate, ftime, getSession, money, ROLE_LABEL } from '@/lib/auth';
 import { fromRow, LISTING_COLUMNS } from '@/lib/db';
-import { tcat } from '@/lib/market';
+import { TASK_CATS, tcat } from '@/lib/market';
+import CatIcon from '@/components/CatIcon';
 import { fmtSlot } from '@/lib/booking';
 import { signOut, setBookingStatus } from '@/app/actions';
 import { deleteSearch, readNotifications, updateProfile } from '@/app/actions/more';
@@ -24,6 +25,12 @@ type Task = { id: string; title: string; category: string; status: string; creat
 type Review = { id: string; rating: number; body: string; reply: string | null; listing_id: string; listings: { name: string } | null };
 type Pay = { id: string; kind: string; amount: number; status: string; provider: string; created_at: string };
 type Notif = { id: string; text: string; href: string | null; read: boolean; created_at: string };
+
+// Icono para cada tipo de servicio que se puede pedir (botones rápidos de "Servicios que pedí").
+const TASK_ICONS: Record<string, string> = {
+  limpieza: 'sparkles', 'lavado-a-presion': 'droplet', mudanza: 'cart', handyman: 'hammer', electricista: 'bolt', plomero: 'wrench',
+  'aire-acondicionado': 'snow', jardineria: 'leaf', pintura: 'home', mecanico: 'car', clases: 'book', eventos: 'music', digital: 'monitor', otros: 'grid',
+};
 
 const ROLE_EN: Record<keyof typeof ROLE_LABEL, string> = {
   user: 'User',
@@ -141,6 +148,21 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
     { key: 'ajustes', label: 'Ajustes' },
   ];
 
+  const lvl = levelOf(se.profile.points);
+  const lvlPct = lvl.next ? Math.max(4, Math.min(100, Math.round(((se.profile.points - lvl.min) / (lvl.next.min - lvl.min)) * 100))) : 100;
+  const activityPreview = (
+    <>
+      <span className="dtp-top"><T es="Mi actividad" en="My activity" /><Icon name="chevron" size={14} /></span>
+      <span className="dtp-pts"><b>{se.profile.points}</b><span>pts · <T es={lvl.name} en={lvl.nameEn} /></span></span>
+      <span className="dtp-bar" aria-hidden="true"><i style={{ width: `${lvlPct}%` }} /></span>
+      <span className="dtp-rows">
+        <span><Icon name="pin" size={13} />{nextVisit ? `${nextVisit.listings?.name || 'Reserva'} · ${fdate(nextVisit.date)}` : <T es="Sin reservas próximas" en="No upcoming bookings" />}</span>
+        <span><Icon name="bell" size={13} /><T es="Avisos" en="Notices" />{unread > 0 && <em>{unread}</em>}</span>
+        <span><Icon name="heart" size={13} />{favs.length} <T es="favoritos" en="favorites" /></span>
+      </span>
+    </>
+  );
+
   return (
     <div className={styles.layout}>
       <DashHero
@@ -158,7 +180,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
           </Link>
         }
       />
-      <DTabs base="/perfil" tab={tab} tabs={profileTabs} desktopOnly />
+      <DTabs base="/perfil" tab={tab} tabs={profileTabs} desktopOnly preview={{ key: 'resumen', content: activityPreview }} />
       <div className={styles.content}>
         {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
         {sp.ok && <Notice>Cambios guardados.</Notice>}
@@ -322,25 +344,53 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
         )}
 
         {tab === 'tareas' && (
-          <Sec title="Servicios que pedí" right={<Link href="/tareas/nueva">+ Pedir</Link>} last>
-            {tasks.length === 0 ? (
-              <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Pide lo que necesites y recibe cotizaciones.</Empty>
-            ) : (
-              <div className="list">
-                {tasks.map((t) => (
-                  <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
-                    <div className="top">
-                      <span className="t">{t.title}</span>
-                      <Chip status={t.status} />
-                    </div>
-                    <span className="m">
-                      {tcat(t.category)} · {fdate(t.created_at)}
-                    </span>
+          <>
+            <Sec>
+              <div className={styles.svcBanner}>
+                <span className={styles.svcKicker}><T es="Servicios en Pichea" en="Services on Pichea" /></span>
+                <h2><T es="Pide un servicio y recibe cotizaciones" en="Request a service and get quotes" /></h2>
+                <p><T es="Dinos qué necesitas y los negocios de Pichea te mandan sus precios. Tú comparas y escoges. Pedir es gratis." en="Tell us what you need and Pichea businesses send you their prices. You compare and choose. Requesting is free." /></p>
+                <ol className={styles.svcSteps}>
+                  <li><b>1</b><span><T es="Escoge el tipo de servicio aquí abajo." en="Pick the type of service below." /></span></li>
+                  <li><b>2</b><span><T es="Explica el trabajo: qué es, en qué pueblo, para cuándo y tu presupuesto si lo tienes." en="Describe the job: what it is, which town, when, and your budget if you have one." /></span></li>
+                  <li><b>3</b><span><T es="Recibe cotizaciones, habla con el negocio por mensajes y escoge la que más te convenga." en="Get quotes, chat with the business in messages and pick the one that suits you." /></span></li>
+                </ol>
+                <Link href="/tareas/nueva" className={styles.svcCta}><T es="Pedir un servicio" en="Request a service" /></Link>
+              </div>
+            </Sec>
+            <Sec title="¿Qué necesitas?">
+              <div className={styles.svcGrid}>
+                {TASK_CATS.map((c) => (
+                  <Link key={c.slug} href={`/tareas/nueva?category=${c.slug}`} className={styles.svcQuick}>
+                    <span className={styles.svcIc}><CatIcon name={TASK_ICONS[c.slug] || 'grid'} size={22} /></span>
+                    <span className={styles.svcLabel}><Tx text={c.label} /></span>
                   </Link>
                 ))}
               </div>
-            )}
-          </Sec>
+            </Sec>
+            <Sec title="Servicios que pedí" right={<Link href="/tareas/nueva">+ Pedir</Link>} last>
+              {tasks.length === 0 ? (
+                <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Todavía no has pedido servicios. Escoge uno arriba y en minutos empiezas a recibir cotizaciones.</Empty>
+              ) : (
+                <div className="list">
+                  {tasks.map((t) => (
+                    <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
+                      <div className="top">
+                        <span className="t" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className={styles.svcIcSm}><CatIcon name={TASK_ICONS[t.category] || 'grid'} size={16} /></span>
+                          {t.title}
+                        </span>
+                        <Chip status={t.status} />
+                      </div>
+                      <span className="m">
+                        {tcat(t.category)} · {fdate(t.created_at)} · <T es="Toca para ver cotizaciones" en="Tap to see quotes" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Sec>
+          </>
         )}
 
         {tab === 'resenas' && (
