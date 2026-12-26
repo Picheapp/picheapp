@@ -37,7 +37,7 @@ export default function LeadForm({ plans, whatsapp }: { plans: { slug: string; l
   const whatsappOffer = normalizePromo(coupon) === WHATSAPP_OFFER;
   if (state?.ok) return <div className={css.form} role="status" id="inscripcion-recibida"><h3>¡Listo!</h3><p>{state.message}</p>{state.activate&&<a className={css.primary} href={state.activate}>Activar mi tarjeta gratis</a>}<a className={css.secondary} href={whatsapp}>Escribir ahora por WhatsApp</a></div>;
   const code=normalizePromo(coupon);
-  return <form action={action} className={css.form}>
+  return <form action={action} className={css.form} id="lead-form">
     <fieldset className={css.group}>
       <legend>1. Tus datos</legend>
       <label>Tu nombre<input name="name" defaultValue={v.name} autoComplete="name" maxLength={100} required /></label>

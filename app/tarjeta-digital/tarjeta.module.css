@@ -139,7 +139,7 @@
  .plans,.faq{padding-top:34px;padding-bottom:36px}
  .page #inscribirme{scroll-margin-top:18px}
 }
-/* Banner informativo de GRATIS2027 en "Haz tu tarjeta" */
+/* Banner informativo de la tarjeta digital en "Haz tu tarjeta" */
 .promoBanner{grid-column:1/-1;display:grid;overflow:hidden;border-radius:24px;background:radial-gradient(120% 140% at 100% 0,#3a0b14 0,#07182b 45%,#000 100%);color:#fff;box-shadow:0 18px 40px rgba(0,26,41,.35);margin-bottom:8px}
 .promoMedia{position:relative;height:220px;overflow:hidden;background:#000}
 .promoMedia img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
@@ -158,3 +158,5 @@
 .join a.promoCta:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .promoSmall{font-size:14px!important;color:#aeb8c6!important}
 @media(min-width:900px){.promoBanner{grid-template-columns:minmax(0,340px) minmax(0,1fr);margin-bottom:16px}.promoMedia{height:auto;min-height:100%}.promoMedia::after{background:linear-gradient(90deg,rgba(0,0,0,0) 60%,#07182b 100%)}.promoBody{padding:34px 40px;align-content:center}.join a.promoCta{justify-self:start;padding:0 28px}}
+
+.promoPrice{font-size:16px!important}.promoPrice strong{font-size:26px;font-weight:900}
