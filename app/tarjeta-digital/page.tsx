@@ -66,9 +66,9 @@ export default async function TarjetaDigital() {
         {ind && <span className={css.planBadge}>Para empezar</span>}
         <h3>{p.label}</h3>
         <p className={css.planCards}>{cards(p)}</p>
-        <p className={css.amount}>{m === null ? <>Te cotizamos</> : <>{usd.format(m / 100)}<span>/mes</span></>}</p>
+        <p className={m === null ? css.amount + ' ' + css.quote : css.amount}>{m === null ? <>Te cotizamos</> : <>{usd.format(m / 100)}<span>/mes</span></>}</p>
         <p className={css.planNote}>{ind ? <>o {usd.format(individualConnectOffer.annualCents / 100)} al año</> : extra !== null ? <>Tarjeta extra a {usd.format(extra / 100)}</> : <>Precio según tu equipo</>}</p>
-        <a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{m === null ? 'Pedir cotización' : 'Elegir'}</a>
+        <a className={css.choose} data-connect-plan={p.slug} href={'?plan='+encodeURIComponent(p.slug)+'#inscribirme'}>{m === null ? 'Cotizar' : 'Elegir'}</a>
       </li>; })}</ul></section>}
     <section className={css.join} id="inscribirme"><div className={css.inner}>
       <aside className={css.promoBanner} aria-labelledby="tarjeta-banner">

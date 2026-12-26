@@ -202,3 +202,8 @@
 .plans li.planStar .choose{background:#f52235}
 @media(min-width:700px){.plans li{padding:22px 16px 16px!important}.plans li h3{font-size:19px}.plans li p.amount{font-size:28px!important}.plans li p.planCards,.plans li p.planNote{font-size:14px}}
 @media(min-width:1000px){.plans ul{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:16px!important}}
+.plans li .choose{align-self:stretch!important;width:100%;grid-column:auto!important}
+.plans li p.amount{font-size:17px!important}
+.plans li p.amount span{display:block;margin-top:1px}
+.plans li p.amount.quote{font-size:15px!important;padding:2px 0 1px}
+@media(min-width:700px){.plans li p.amount{font-size:28px!important}.plans li p.amount span{display:inline}.plans li p.amount.quote{font-size:21px!important;padding:6px 0 4px}}
