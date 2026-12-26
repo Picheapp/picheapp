@@ -56,8 +56,8 @@ export default async function TarjetaDigital() {
       {from !== null && <p className={css.price}>Planes desde {usd.format(from / 100)} al mes{individualIsEntry && <> o {usd.format(individualConnectOffer.annualCents / 100)} al año</>}</p>}
     </Demo></div></section>
     <section id="video" className={css.video}><div className={css.inner}>
-      <div><h2>Mira Pichea en acción</h2><p>En 21 segundos: todo Puerto Rico en un app y cómo tu negocio sale en Pichea.</p></div>
-      <video controls playsInline preload="none" poster={img('pichea-video.jpg')} width={720} height={1280}><source src={img('pichea-video.mp4')} type="video/mp4" /></video>
+      <div><h2>Mírala funcionando</h2><p>En menos de un minuto: tu cliente escanea tu código, te llama o te escribe, pide cita y guarda tu contacto. Y también sirve para todo tu equipo.</p><p className={css.small}>Café La Ceiba es un negocio de ejemplo.</p></div>
+      <video controls playsInline preload="none" poster={img('tarjeta-video.jpg')} width={720} height={1280}><source src={img('tarjeta-video.mp4')} type="video/mp4" /></video>
     </div></section>
     <div className={css.rows}>{rows(google).map(r => <section key={r.image} className={css.row}><img src={img(r.image)} width={r.w} height={r.h} alt={r.alt} loading="lazy" /><div><h2>{r.title}</h2><p>{r.text}</p></div></section>)}</div>
     <section className={css.steps}><div className={css.inner}><h2>Cómo empiezas</h2><ol>{steps.map(([a, b]) => <li key={a}><h3>{a}</h3><p>{b}</p></li>)}</ol></div></section>
