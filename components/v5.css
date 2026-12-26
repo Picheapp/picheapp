@@ -281,3 +281,9 @@ html.dark .up-main, html.dark .up-add { background: #1c1c1c; border-color: #3a3a
 /* Botón oficial de Google Wallet: solo cambia el tamaño, con 8 px libres alrededor y nunca menos de 48 px de alto. */
 .google-wallet-button { display: flex; justify-content: center; padding: 8px 0; text-decoration: none; }
 .google-wallet-button img { display: block; height: 52px; width: auto; max-width: 100%; object-fit: contain; object-position: center; }
+
+/* Mi cuenta: la tarjeta "Mi actividad" del menú lateral crece con su contenido (no los 44px de los botones). */
+@media (min-width: 1024px) {
+  html:not(.app-mode) .dtabs.side a.dt-preview { height: auto; min-height: 0; flex-shrink: 0; justify-content: flex-start; align-items: stretch; gap: 8px; padding: 12px; margin-bottom: 6px; font-weight: 600; }
+  html:not(.app-mode) .dtabs.side a.dt-preview.on { background: linear-gradient(135deg, #3a1016, #161616); }
+}
