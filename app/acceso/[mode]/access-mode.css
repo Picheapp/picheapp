@@ -1,0 +1,22 @@
+.access-hub{--hub-accent:#283d8e}.access-hub-hero{border-radius:18px;background:linear-gradient(135deg,#090e1f,#162b59,var(--hub-accent),#402276);color:#fff;padding:22px}.access-hub-hero span{font-size:12px;letter-spacing:.12em;color:#e3ecff;font-weight:800}.access-hub-hero h1{color:white;margin:3px 0 5px;line-height:1.1}.access-hub-hero p{margin:0;color:#e9efff}.access-hub-shortcuts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));margin:13px 0}.access-hub-shortcuts a,.access-hub-change{display:flex;align-items:center;min-height:46px;padding:8px 12px;border:1px solid var(--line,#c5d4eb);border-radius:10px;color:var(--text,#1c365c);font-weight:750}.access-hub-businesses{margin:12px 0;padding:12px}.access-hub-businesses h2{margin:0 0 8px}.access-hub-businesses a:focus-visible,.access-hub-shortcuts a:focus-visible,.access-hub-change:focus-visible{outline:2px solid #2670c6}
+.access-hub .access-hub-shortcuts{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.access-hub-shortcut-group{min-width:0;border:1px solid var(--line,#c5d4eb);padding:0 8px 8px;border-radius:13px;background:var(--bg)}
+.access-hub-shortcut-group:not([open]){padding-bottom:0}
+.access-hub-shortcut-group summary{min-height:44px;padding:8px 5px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;font-weight:800;color:var(--text)}
+.access-hub-shortcut-group summary::-webkit-details-marker{display:none}
+.access-hub-shortcut-group summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-inline:5px}
+.access-hub-shortcut-group[open] summary::after{transform:rotate(225deg)}
+.access-hub-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.access-hub .access-hub-tiles a{min-height:58px;min-width:0;gap:7px;overflow-wrap:anywhere;font-size:13px}
+.access-hub-tiles svg{flex:none}
+.access-hub-shortcut-group summary:focus-visible{outline:2px solid #2670c6}
+
+.access-hub-shortcut-group[data-tone]{background:var(--tile-wash);border-color:var(--tile-line)}
+.access-hub-shortcut-group summary::after{margin-inline-start:auto}
+.access-hub .access-hub-tiles a{background:#fff;border-color:var(--tile-line);color:#172544}
+html.dark .access-hub .access-hub-tiles a{background:#222b3d;border-color:#41536f;color:#fff}
+
+.access-hub .access-hub-shortcuts.access-hub-desktop { display: none; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .access-hub .access-hub-shortcuts.access-hub-desktop { display: grid; }
+}

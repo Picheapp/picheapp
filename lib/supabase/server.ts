@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient as createPlainClient } from '@supabase/supabase-js';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './env';
+import { ADMIN_MS, USER_MS, timedFetch } from './timeout';
 
 /** Cliente con la sesión del usuario (cookies). */
 export async function createClient(defer?: (write: () => void) => void) {
@@ -10,6 +11,7 @@ export async function createClient(defer?: (write: () => void) => void) {
   return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     // Each OAuth tab must redeem the verifier from its own sign-in attempt.
     auth: { experimental: { appendPkceFlowIdToRedirects: true } },
+    global: { fetch: timedFetch(USER_MS) },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -34,7 +36,7 @@ export async function createClient(defer?: (write: () => void) => void) {
 export function createAdminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
   if (!SUPABASE_URL || !key) return null;
-  return createPlainClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createPlainClient(SUPABASE_URL, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: timedFetch(ADMIN_MS) } });
 }
 
 export async function getUser() {

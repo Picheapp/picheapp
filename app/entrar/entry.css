@@ -1,0 +1,92 @@
+
+/* The route owns its chrome so the sign-in controls stay high on iPhone. */
+body:has(.pichea-entry) :is(.dhead,.mobile-head,.bnav,.dfoot,.desk-side){display:none!important}
+body:has(.pichea-entry) .desk-bg{display:block;margin:0;max-width:none;min-height:100svh}
+body:has(.pichea-entry) .app{width:100%;max-width:none;min-height:100svh;margin:0}
+body:has(.pichea-entry) .app-content{padding:0;max-width:none;margin:0}
+.pichea-entry{font-family:var(--font-inter,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);box-sizing:border-box;width:100%;min-height:100svh;padding:0 0 env(safe-area-inset-bottom);background:#f3f6fb;color:#172441}
+.pichea-entry-shell{background:#fff;min-width:0;width:100%;margin:auto}
+.pichea-entry-brand{position:relative;isolation:isolate;overflow:hidden;padding:calc(11px + env(safe-area-inset-top)) 21px 19px;background:radial-gradient(ellipse at 96% 17%,#1f4e92 0%,#111f3e 41%,#0d172a 100%);color:#f6f9ff}
+.pichea-entry-brand::before{content:"";pointer-events:none;position:absolute;z-index:-1;inset:0;opacity:.48;background:repeating-linear-gradient(140deg,#c9e3ff16 0 1px,transparent 1px 5px)}
+.pichea-entry-brandbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.pichea-entry-logo{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:900;font-size:22px;letter-spacing:-.05em;text-decoration:none;min-width:0}
+.pichea-entry-logo img{object-fit:contain;border-radius:10px;background:#05070b;border:1px solid #3c5986}
+.pichea-entry-brandbar .language-toggle{display:inline-flex;gap:2px;padding:2px;background:#142c4f;border:1px solid #4e6c96;border-radius:10px}
+.pichea-entry-brandbar .language-toggle button{min-height:36px;padding:4px 8px;color:#e8f2ff;border:0;background:transparent;font-weight:750}
+.pichea-entry-brandbar .language-toggle button[aria-pressed=true]{background:#eff5ff;color:#183964;border-radius:8px}
+.pichea-entry-message{margin:14px 0 0}
+.pichea-entry-kicker{margin:0 0 4px;font-size:11px;font-weight:850;letter-spacing:.1em;color:#b5d4ff}
+.pichea-entry-message h2{margin:0;color:#fff;font-size:clamp(29px,8vw,47px);line-height:.99;letter-spacing:-.055em;font-weight:870}
+.pichea-entry-message h2 em{font-style:normal;color:#84bbff}
+.pichea-entry-intro{max-width:400px;margin:8px 0 0;color:#e5eeff;font-size:14px;line-height:1.45}
+.pichea-entry-topics{display:none;gap:7px;flex-wrap:wrap;list-style:none;margin:20px 0 0;padding:0}
+.pichea-entry-topics li{color:#e3eeff;border:1px solid #6082b4;border-radius:7px;padding:6px 8px;font-size:13px;font-weight:700}
+.pichea-entry-panel{min-width:0;padding:17px 20px 20px;color:#172441}
+.pichea-entry-panel-title{margin:0 0 11px}
+.pichea-entry-panel-title h1{margin:0;color:#172441;font-size:clamp(24px,6.7vw,34px);line-height:1.14;letter-spacing:-.035em}
+.pichea-entry-panel-title p,.pichea-entry-loading{margin:4px 0 0;color:#4d5d76;font-size:14px;line-height:1.4}
+.pichea-entry [data-auth-presentation=entry],.pichea-entry [data-auth-presentation=entry]>.form{padding:0;gap:9px;margin:0;width:100%;max-width:none;background:transparent}
+.pichea-entry [data-entry-providers=stacked]{grid-template-columns:minmax(0,1fr);gap:6px}
+.pichea-entry [data-entry-providers=stacked] button{min-height:46px;border-radius:12px;padding:8px 12px}
+.pichea-entry [data-auth-presentation=entry] label{color:#172441}
+.pichea-entry [data-auth-presentation=entry] input{background:#fff;color:#172441;border:1px solid #a8b6ca;min-height:44px;border-radius:10px}
+.pichea-entry [data-auth-presentation=entry] .tabs{display:flex;gap:6px;background:none}
+.pichea-entry [data-auth-presentation=entry] .tabs button{min-height:40px;font-weight:720}
+.pichea-entry [data-auth-presentation=entry] .cta{background:#1749a9;color:#fff;min-height:46px;border-radius:11px;border:0}
+.pichea-entry [data-auth-presentation=entry] .pill-btn:not(.on){color:#173b82;background:#eff4fd;border-color:#bbcae2}
+.pichea-entry [data-auth-presentation=entry] .pill-btn.on{color:white;background:#1749a9;border-color:#1749a9}
+.pichea-entry-divider{display:flex;align-items:center;gap:10px;font-size:13px;color:#455876}
+.pichea-entry-divider::before,.pichea-entry-divider::after{content:"";height:1px;background:#d3dcea;flex:1}
+.pichea-entry-guest{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;color:#173d85;text-align:center;border:1px solid #b7c6df;border-radius:10px;text-decoration:none;font-weight:750}
+.pichea-entry-footer{display:flex;justify-content:center;padding-top:6px}
+.pichea-entry-footer a{min-height:44px;display:flex;align-items:center;font-size:13px;color:#485c78;text-decoration:underline}
+.pichea-entry :is(button,input,a):focus-visible{outline:3px solid #2874db;outline-offset:2px}
+@media (min-width:850px){.pichea-entry{padding:44px 24px;display:grid;place-items:center}.pichea-entry-shell{max-width:940px;display:grid;grid-template-columns:.92fr 1fr;overflow:hidden;border-radius:26px;box-shadow:0 18px 62px #1a325222;border:1px solid #e0e7f4}.pichea-entry-brand{display:flex;flex-direction:column;justify-content:space-between;padding:29px 28px}.pichea-entry-message{margin:36px 0 28px}.pichea-entry-message h2{font-size:53px}.pichea-entry-intro{font-size:15px}.pichea-entry-topics{display:flex}.pichea-entry-panel{padding:30px 31px 24px}.pichea-entry-panel-title{margin-bottom:15px}}
+
+.pichea-entry :is(button,input,select){font-family:inherit}
+
+/* The large ghost logo and moving reflection are decorative, never over the controls. */
+.pichea-entry-brand{background:radial-gradient(ellipse at 93% 21%,#254a92 0%,#1a356a 25%,transparent 61%),radial-gradient(ellipse at 12% 95%,#17396c 0%,#111c35 42%,#081124 78%);border-bottom:1px solid #7eb8fb80}
+.pichea-entry-brand::before{opacity:.57;background:repeating-linear-gradient(132deg,#c9e3ff16 0 1px,transparent 1px 5px),linear-gradient(130deg,#1a2b5f00 28%,#345e8d35 63%,#6cb3fa2e)}
+.pichea-entry-brand::after{content:"";pointer-events:none;position:absolute;z-index:-1;inset:-65% auto -65% -18%;width:36%;transform:translateX(-150%) rotate(20deg);background:linear-gradient(90deg,transparent,#98caff24 37%,#e2f4ff80 48%,#889eff1c 66%,transparent 86%)}
+.pichea-entry-watermark{pointer-events:none;position:absolute;right:-32px;top:2px;z-index:-2;width:clamp(170px,55vw,330px);height:auto;object-fit:contain;opacity:.38;mix-blend-mode:screen;filter:saturate(1.13) contrast(1.08);mask-image:linear-gradient(90deg,transparent 1%,#000 42%);transform:rotate(-13deg)}
+.pichea-entry-brandbar .pichea-entry-logo img{box-shadow:0 3px 13px #062346a8;border-color:#82baffaa;border-radius:12px}
+.pichea-entry-brandbar .pichea-entry-logo span{letter-spacing:-.06em;text-shadow:0 2px 9px #06132a8c}
+.pichea-entry-message h2 em{color:#91c7ff;background:linear-gradient(95deg,#cae8ff 0%,#73b9ff 65%,#b8bbff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.pichea-entry-message h2,.pichea-entry-intro{text-shadow:0 2px 12px #071025ba}
+.pichea-entry [data-entry-providers=stacked] button{min-height:48px;border-radius:14px;box-shadow:0 2px 7px #13264a11}
+.pichea-entry [data-auth-presentation=entry] .cta{background:linear-gradient(104deg,#112a70,#215ac9 72%,#1d4dac);min-height:48px;border-radius:13px;box-shadow:0 6px 14px #1b448a30}
+.pichea-entry-guest{background:#f4f8ff;border-radius:13px}
+.pichea-entry [data-entry-providers=stacked] button:active,.pichea-entry [data-auth-presentation=entry] .cta:active{filter:brightness(.92)}
+@media (min-width:850px){.pichea-entry-watermark{top:auto;bottom:44px;right:-34px;width:min(86%,365px);opacity:.44}.pichea-entry-brand::after{width:32%}}
+@media (prefers-reduced-motion:no-preference){
+  .pichea-entry-brand::after{animation:pichea-entry-sheen 3.6s .18s ease-out both}
+  .pichea-entry-watermark{animation:pichea-entry-watermark 3.8s ease-in-out 1}
+  .pichea-entry [data-entry-providers=stacked] button,.pichea-entry [data-auth-presentation=entry] .cta{transition:transform .18s ease,box-shadow .18s ease}
+  .pichea-entry [data-entry-providers=stacked] button:hover,.pichea-entry [data-auth-presentation=entry] .cta:hover{transform:translateY(-1px);box-shadow:0 7px 16px #1637632e}
+}
+@keyframes pichea-entry-sheen{0%,15%{transform:translateX(-150%) rotate(20deg)}78%,100%{transform:translateX(410%) rotate(20deg)}}
+@keyframes pichea-entry-watermark{0%,100%{transform:rotate(-13deg) translateY(0)}53%{transform:rotate(-10deg) translateY(-4px)}}
+
+.pichea-entry-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 10px}
+.pichea-entry-modes a{display:flex;align-items:center;justify-content:center;min-height:43px;padding:3px 4px;background:#f1f5fc;color:#273b63;border:1px solid #c8d6ee;border-radius:10px;text-align:center;text-decoration:none;font-size:13px;line-height:1.2;font-weight:760}
+.pichea-entry-modes a[aria-current=page]{background:#183767;color:#fff;border-color:#183767}
+.pichea-entry-footer{gap:13px;flex-wrap:wrap}
+.pichea-entry[data-entry-mode=negocio] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#248184,transparent 57%),linear-gradient(145deg,#102941,#11344a)}
+.pichea-entry[data-entry-mode=negocio] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=negocio] [data-auth-presentation=entry] .cta{background:#146172}
+.pichea-entry[data-entry-mode=empleado] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#347f63,transparent 57%),linear-gradient(145deg,#102938,#143b3b)}
+.pichea-entry[data-entry-mode=empleado] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=empleado] [data-auth-presentation=entry] .cta{background:#236342}
+.pichea-entry[data-entry-mode=agencia] .pichea-entry-brand{background:radial-gradient(ellipse at 95% 0%,#67499f,transparent 57%),linear-gradient(145deg,#1a234d,#29204f)}
+.pichea-entry[data-entry-mode=agencia] .pichea-entry-modes a[aria-current=page],.pichea-entry[data-entry-mode=agencia] [data-auth-presentation=entry] .cta{background:#61428c}
+
+.pichea-entry-modes a{position:relative;isolation:isolate;overflow:hidden;text-align:left;justify-content:flex-start;gap:6px;padding:5px 6px;min-height:44px}
+.pichea-mode-icon{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;border:1px solid #a1c5f0;background:linear-gradient(135deg,#f2f8ff,#d9eaff);color:#204b8c}
+.pichea-mode-icon[data-icon=negocio]{color:#145562;border-color:#94cdd4;background:linear-gradient(135deg,#f0ffff,#ccecf0)}
+.pichea-mode-icon[data-icon=empleado]{color:#246747;border-color:#98cdb3;background:linear-gradient(135deg,#f6fff9,#d1eddc)}
+.pichea-mode-icon[data-icon=agencia]{color:#55387d;border-color:#bdace6;background:linear-gradient(135deg,#faf7ff,#e8dcf9)}
+.pichea-entry-modes a[aria-current=page]{border-color:#99b7e9;box-shadow:inset 0 1px 0 #e0eeff55,0 2px 8px #193f7620}
+.pichea-entry-modes a[aria-current=page] .pichea-mode-icon{color:white;background:#ffffff22;border-color:#e1eeff8c;box-shadow:inset 0 0 0 1px #ffffff23,0 0 8px #c3deff47}
+.pichea-entry-modes a[aria-current=page]::after{content:"";pointer-events:none;position:absolute;inset:-22% auto -22% -40%;width:26%;opacity:0;transform:skewX(-19deg);background:linear-gradient(90deg,transparent,#d9efff9c 50%,transparent)}
+@media (prefers-reduced-motion:no-preference){.pichea-entry-modes a[aria-current=page]::after{animation:pichea-mode-flash .72s .08s ease-out 1 both}}
+@keyframes pichea-mode-flash{0%{left:-37%;opacity:0}29%{opacity:.75}100%{left:116%;opacity:0}}
+@media(max-width:350px){.pichea-entry-modes a{gap:4px;font-size:12px}.pichea-mode-icon{width:23px;height:23px}.pichea-mode-icon svg{width:15px;height:15px}}

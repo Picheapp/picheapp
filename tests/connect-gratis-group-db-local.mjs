@@ -1,0 +1,48 @@
+// Run with PICHEA_PGLITE pointing to an installed local PGlite ESM entrypoint.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {PGlite}=await import(process.env.PICHEA_PGLITE??'@electric-sql/pglite');
+const pg=new PGlite();
+const owner='00000000-0000-0000-0000-000000000001', other='00000000-0000-0000-0000-000000000002', card='00000000-0000-0000-0000-000000000011', card2='00000000-0000-0000-0000-000000000012';
+try {
+  await pg.exec("create role anon; create role authenticated; create role service_role; create table public.listings(id text primary key,owner_id uuid,status text,name text,photo_url text);");
+  const migrations=['20261219011900_connect_pilot.sql','20261223103000_connect_brand_booking.sql','20261225201500_connect_promo_codes.sql','20261225224000_connect_gratis_group.sql'];
+  for(const file of migrations) await pg.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+  const query=async(sql,args=[])=> (await pg.query(sql,args)).rows;
+  const scalar=async(sql,args=[])=> (await query(sql,args))[0]?.v;
+  const approve=(id,by,slug)=>scalar('select connect_approve_gratis_group($1,$2,$3) v',[id,by,slug]);
+  const assign=(by,id,email)=>scalar('select connect_assign_gratis_member(\'cafe\',$1,$2,$3) v',[by,id,email]);
+  const cards=(email)=>query('select * from connect_gratis_member_cards($1)',[email]);
+  const save=(email,id)=>scalar("select connect_edit_gratis_member_card($1,$2,'Nuevo nombre',null,null,null) v",[email,id]);
+  await query("insert into listings(id,owner_id,status,name) values ('cafe',$1,'approved','Café'),('otro',$2,'approved','Otro'),('pendiente',$1,'pending','Pendiente')",[owner,other]);
+  assert.equal(await scalar("select connect_redeem_promo('GRATIS2027','cafe',$1,'cafe') v",[owner]),'invalid');
+  assert.equal(await approve('pendiente',owner,'pendiente'),'listing');
+  assert.equal(await approve('cafe',other,'cafe'),'listing');
+  assert.equal(await approve('cafe',owner,'cafe'),'ok');
+  assert.equal(await approve('cafe',owner,'cafe'),'existing');
+  assert.equal(await approve('otro',other,'cafe'),'slug');
+  assert.equal(await scalar("select count(*)::int v from connect_accounts"),1);
+  assert.equal(await scalar("select max_active_cards v from connect_accounts where listing_id='cafe'"),2);
+  assert.equal(await scalar("select allowed v from connect_brands where listing_id='cafe'"),true);
+  assert.equal(await scalar("select extract(day from (free_until-created_at))::int v from connect_promo_redemptions where listing_id='cafe'"),365);
+  await query("insert into connect_cards(id,listing_id,slug,name) values ($1,'cafe','miembro','Miembro'),($2,'cafe','dueno','Dueño')",[card,card2]);
+  assert.equal(await assign(other,card,'uno@example.com'),false);
+  assert.equal(await assign(owner,card,'uno@example.com'),true);
+  assert.equal((await cards('Uno@example.com')).length,1);
+  assert.equal(await save('uno@example.com',card2),false);
+  assert.equal(await save('uno@example.com',card),true);
+  assert.equal(await assign(owner,card,'dos@example.com'),true);
+  assert.equal((await cards('uno@example.com')).length,0);
+  assert.equal((await cards('dos@example.com'))[0]?.name,'Nuevo nombre');
+  assert.equal(await assign(owner,null,null),true);
+  assert.equal((await cards('dos@example.com')).length,0);
+  assert.equal(await assign(owner,card,'dos@example.com'),true);
+  await query("update connect_promo_redemptions set free_until=now()-interval '1 second' where listing_id='cafe'");
+  assert.equal((await cards('dos@example.com')).length,0);
+  assert.equal(await save('dos@example.com',card),false);
+  assert.equal((await query('select * from connect_end_free_promos()')).length,1);
+  assert.equal(await scalar("select enabled v from connect_accounts where listing_id='cafe'"),false);
+  assert.equal(await scalar("select has_function_privilege('authenticated','connect_approve_gratis_group(text,uuid,text)','EXECUTE') v"),false);
+  assert.equal(await scalar("select has_table_privilege('authenticated','connect_gratis_members','SELECT') v"),false);
+  console.log('GRATIS2027: approval, card cap, branding, isolation, reassignment, revocation, expiration and grants passed.');
+} finally {await pg.close();}

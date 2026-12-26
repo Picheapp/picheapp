@@ -28,12 +28,16 @@ export default async function TV() {
           <p style={{ margin: 0, color: '#d4d4d4' }}>Entrevistas y podcasts con los negocios y la gente que mueve a Puerto Rico.</p>
         </div>
       </Sec>
-      {byShow(tv).map((g) => (
-        <Sec key={g.show}>
+      <Sec><nav aria-label="Programas de Pichea TV" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        {byShow(tv).map((g,i)=><a className="btn-s ghost" style={{minHeight:44}} key={g.show} href={'#programa-'+i}>{g.show}</a>)}
+        <a className="btn-s ghost" style={{minHeight:44}} href="#videos-locales">Videos de negocios</a>
+      </nav></Sec>
+      {byShow(tv).map((g,i) => (
+        <Sec key={g.show}><div id={'programa-'+i} style={{scrollMarginTop:96}}/>
           <TvSlider items={g.videos.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title, listing: v.listing ? { id: v.listing.id, name: v.listing.name } : null }))} title={g.show} more={null} />
         </Sec>
       ))}
-      <Sec title="Videos de los negocios" last>
+      <div id="videos-locales" style={{scrollMarginTop:96}}/><Sec title="Videos de los negocios" last>
         {vids.length === 0 ? (
           <Empty cta={{ href: '/panel?tab=negocios', label: 'Añadir video a mi negocio' }}>
             Aquí saldrán los videos de los negocios. Los dueños pueden añadir un enlace de YouTube desde su panel.

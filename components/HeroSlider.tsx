@@ -39,8 +39,9 @@ const SLIDES = [
 export type HeroAd = { id: string; kicker: string; title: string; cta: string; href: string; img: string };
 
 /** Slider grande del inicio. Los anuncios pagados del formato "Slider grande" entran como segunda foto. */
-export default function HeroSlider({ ads = [] }: { ads?: HeroAd[] }) {
-  const all = [SLIDES[0], ...ads.map((a) => ({ ...a, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean })[];
+export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[]; premium?: HeroAd[] }) {
+  // Negocios Premium salen después de los anuncios; no cuentan como vistas de anuncio.
+  const all = [SLIDES[0], ...ads.map((a) => ({ ...a, ad: true })), ...premium.map((p) => ({ ...p, id: undefined, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean })[];
   const [i, setI] = useState(0);
   const [pause, setPause] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);

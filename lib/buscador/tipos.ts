@@ -5,6 +5,8 @@ export type Foto = {
   atribucion?: string | null;
   atribucion_url?: string | null;
   licencia?: string | null;
+  licencia_url?: string | null;
+  licencia_verificada?: "commons-v1";
   puede_guardarse: boolean;
   nota?: string | null;
 };
@@ -26,6 +28,7 @@ export type Negocio = {
   menu_url?: string | null;
   latitud?: number | null;
   longitud?: number | null;
+  coordenadas_fuente?: "web_oficial";
   google_place_id?: string | null;
   google_maps_url?: string | null;
   facebook?: string | null;

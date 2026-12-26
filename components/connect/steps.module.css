@@ -1,0 +1,29 @@
+/* Pasos de Pichea Connect: se ve uno a la vez en lugar de una página larga. */
+.steps{scroll-margin-top:88px;outline:none;container-type:inline-size}
+.steps p{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--muted)}
+.steps ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps li{display:grid}
+.steps button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;padding:10px;border:1px solid #c9cbd1;border-radius:14px;background:#fff;color:var(--text);font:inherit;font-size:14px;font-weight:700;line-height:1.25;text-align:left;cursor:pointer}
+.steps button:hover{border-color:var(--text)}
+.steps i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f4f4f5;color:var(--ink)}
+.steps span{min-width:0;overflow-wrap:break-word}
+.steps small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted)}
+.steps small[data-alert]{color:#b00f20}
+.steps button[aria-current=step]{border-color:#f52235;box-shadow:0 0 0 1px #f52235 inset;background:#fef3f4}
+.steps button[aria-current=step] i{background:#f52235;color:#fff}
+@container (min-width:660px){.steps ol{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.panel{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel[hidden]{display:none}
+
+.pager{display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+.pager button{min-height:48px;padding:0 20px;border:1px solid #c9cbd1;border-radius:14px;background:#fff;color:var(--text);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.pager .next{margin-left:auto;background:#000;border-color:#000;color:#fff}
+
+html:global(.dark) :is(.steps button,.pager button){background:#141414;border-color:#4a4a4a}
+html:global(.dark) .steps i{background:#262626}
+html:global(.dark) .steps button[aria-current=step]{background:#25100f;border-color:#f52235}
+html:global(.dark) .steps button[aria-current=step] i{background:#f52235}
+html:global(.dark) .steps small[data-alert]{color:#ff8792}
+html:global(.dark) .pager .next{background:#fff;border-color:#fff;color:#000}
+@media(max-width:1023px){.steps,.pager{margin-inline:24px}}

@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import { requireAdmin } from '@/lib/auth';
@@ -21,7 +22,7 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
   return (
     <>
       <DashHero title="Pichea TV" subtitle="Entrevistas en el inicio y en el perfil de cada negocio" s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="tv" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="tv" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok === 'activado' ? <Notice>Listo: Pichea TV activado con tus 3 episodios.</Notice> : sp.ok ? <Notice>Cambios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{ERR[sp.error] || sp.error}</Notice>}
 
@@ -125,6 +126,7 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
           ))}
         </div>
       </Sec>
+      <PanelShortcuts base="/admin" tab="tv" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

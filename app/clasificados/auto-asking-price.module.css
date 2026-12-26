@@ -1,0 +1,32 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 8px;
+  border: 1px solid #a8e4c4;
+  border-radius: 999px;
+  background: #e5f8eb;
+  color: #115436;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 750;
+}
+.explanation {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card, #fff);
+  color: var(--text);
+  min-inline-size: 0;
+}
+.explanation summary {
+  cursor: pointer;
+  line-height: 1.55;
+  min-height: 30px;
+}
+.explanation summary span:last-child {
+  margin-inline-start: 7px;
+  font-size: .82rem;
+  text-decoration: underline;
+}
+.explanation p { margin: 8px 0 0; font-size: .85rem; line-height: 1.5; }

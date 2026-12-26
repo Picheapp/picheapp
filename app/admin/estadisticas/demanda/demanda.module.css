@@ -1,0 +1,12 @@
+.shell{padding-inline:12px;display:grid;gap:12px;max-width:900px;margin-inline:auto;min-width:0}
+.hero{color:white;background:linear-gradient(130deg,#11182f,#1f467c 64%,#372267);border-radius:19px;padding:18px;display:grid;gap:4px}
+.hero span{font-size:11px;font-weight:850;letter-spacing:.08em;color:#cef0ff}
+.hero h1{font-size:25px;margin:0;line-height:1.18;color:#fff}
+.hero p{font-size:13px;margin:0;color:#e5ebff}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs a{min-height:44px;display:inline-flex;align-items:center;padding-inline:10px;border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--text);font-weight:750}
+.tabs a[aria-current=page]{background:#152d63;color:white;border-color:#152d63}
+.ranking{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.ranking li{display:grid;gap:3px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.ranking span,.ranking small,.note{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.note{margin:0 0 14px}

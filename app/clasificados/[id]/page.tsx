@@ -4,6 +4,9 @@ import CatIcon from '@/components/CatIcon';
 import { Chip } from '@/components/Dash';
 import { db, fdate, getSession, money } from '@/lib/auth';
 import { ccat } from '@/lib/market';
+import { classifiedFactsText } from '@/lib/classified-filters';
+import AutoAskingPrice from '../AutoAskingPrice';
+import { classifiedAutoBenchmark } from '../auto-price-bench';
 import { startConversation } from '@/app/actions/more';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +27,10 @@ export default async function Clasificado({ params }: { params: Promise<{ id: st
   const se = await getSession();
   if (!it || (it.status !== 'approved' && it.status !== 'sold' && it.owner_id !== se?.user.id && !se?.isAdmin)) notFound();
   await c.from('classifieds').update({ views: (it.views || 0) + 1 }).eq('id', id);
+  const benchmark = it.category === 'autos' && it.status === 'approved' ? await classifiedAutoBenchmark(c, [it]) : null;
+  const comparison = benchmark?.(it);
   const k = ccat(it.category);
+  const facts = classifiedFactsText(it);
   const tel = String(it.contact_phone || '').replace(/\D/g, '');
   const mine = se?.user.id === it.owner_id;
 
@@ -39,13 +45,14 @@ export default async function Clasificado({ params }: { params: Promise<{ id: st
       )}
       <section className="section" style={{ paddingBottom: 28 }}>
         <div className="row between">
-          <span className="price" style={{ fontSize: 26 }}>{it.price ? money(it.price) : 'Consultar precio'}</span>
+          <span className="price" style={{ fontSize: 26 }}>{it.price == null ? 'Consultar precio' : Number(it.price) === 0 ? 'Gratis' : money(it.price)}</span>
           {it.status !== 'approved' && <Chip status={it.status} />}
         </div>
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{it.title}</h1>
         <span className="meta">
-          {it.town} · publicado {fdate(it.created_at)} · {it.views + 1} vistas
+          {it.town}{facts ? ' · ' + facts : ''} · publicado {fdate(it.created_at)} · {it.views + 1} vistas
         </span>
+        {comparison && <AutoAskingPrice result={comparison} />}
         <div className="info" style={{ whiteSpace: 'pre-wrap' }}>{it.description || 'Sin descripción.'}</div>
         <div className="info" style={{ background: '#FFF4D6', color: '#8A5A00' }}>
           Consejo Pichea: conoce en un lugar público, revisa el artículo antes de pagar y nunca envíes dinero por adelantado a desconocidos.

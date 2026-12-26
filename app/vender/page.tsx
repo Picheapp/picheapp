@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec } from '@/components/Dash';
@@ -32,6 +33,12 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
   const views = items.reduce((n, i) => n + (i.views || 0), 0);
   const value = active.reduce((n, i) => n + Number(i.price || 0), 0);
 
+  const dashboardTabs = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'anuncios', label: 'Anuncios', badge: items.filter((i) => i.status === 'pending').length },
+    { key: 'mensajes', label: 'Interesados', badge: convs.length },
+  ];
+
   return (
     <>
       <DashHero
@@ -48,11 +55,8 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
       <DTabs
         base="/vender"
         tab={tab}
-        tabs={[
-          { key: 'resumen', label: 'Resumen' },
-          { key: 'anuncios', label: 'Anuncios', badge: items.filter((i) => i.status === 'pending').length },
-          { key: 'mensajes', label: 'Interesados', badge: convs.length },
-        ]}
+        tabs={dashboardTabs}
+        desktopOnly
       />
       {nuevo && <Notice>¡Anuncio enviado! Lo revisamos y lo publicamos pronto.</Notice>}
       {sinpago && <Notice kind="err">Los pagos en línea se activan pronto. Te contactamos para destacar tu anuncio (ATH Móvil o tarjeta).</Notice>}
@@ -71,6 +75,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
               ]}
             />
           </Sec>
+          <PanelShortcuts base="/vender" tab={tab} tabs={dashboardTabs} />
           <Sec title="Consejos para vender más" last>
             <div className="panel">
               <p>📸 Anuncios con foto reciben muchas más visitas. 💬 Responde rápido en Interesados. ⭐ Destaca tu anuncio por {money(st.boost_price)} para salir primero.</p>
@@ -135,6 +140,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           )}
         </Sec>
       )}
+      {tab !== 'resumen' && <PanelShortcuts base="/vender" tab={tab} tabs={dashboardTabs} />}
     </>
   );
 }

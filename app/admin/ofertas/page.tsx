@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, Chip, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import { BigStats } from '@/components/Charts';
@@ -28,7 +29,7 @@ export default async function AdminOfertas({ searchParams }: { searchParams: Pro
   return (
     <>
       <DashHero title="Ofertas pagadas" subtitle={`${pending} por aprobar`} s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok === 'activado' ? <Notice>Listo: ofertas pagadas activadas.</Notice> : sp.ok ? <Notice>Cambios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{sp.error}</Notice>}
       {!ready ? (
@@ -101,6 +102,7 @@ export default async function AdminOfertas({ searchParams }: { searchParams: Pro
           </Sec>
         </>
       )}
+      <PanelShortcuts base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

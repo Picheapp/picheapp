@@ -1,3 +1,4 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import PushToggle from '@/components/PushToggle';
 import { db, fdate, requireAdmin } from '@/lib/auth';
@@ -30,7 +31,7 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
   return (
     <>
       <DashHero title="Notificaciones push" subtitle="Avisos que llegan al teléfono aunque Pichea esté cerrada" s={s} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="push" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="push" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok !== undefined && <Notice>Enviada a {sp.ok} aparatos.</Notice>}
       {sp.error && <Notice kind="err">Escribe el título y el mensaje.</Notice>}
 
@@ -93,6 +94,7 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
           </div>
         )}
       </Sec>
+      <PanelShortcuts base="/admin" tab="push" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import CatIcon from '@/components/CatIcon';
@@ -63,7 +64,8 @@ export default function Market() {
 
       <Sec last>
         <div className="panel">
-          <h3>Vende sin miedo a estafas</h3>
+          <NextStep title="Prepara tu anuncio" hint="Sube fotos propias con buena luz. Incluye el precio, el pueblo y la condición del artículo." actions={[["Mis mensajes","/mensajes"]]} />
+          <h3>Compra y vende con cuidado</h3>
           <p>Cada anuncio se revisa antes de publicarse. Chatea dentro de la app y conoce en lugares públicos.</p>
           <Link href="/vender/nuevo" className="cta" style={{ height: 48, fontSize: 15 }}>
             Publicar un anuncio

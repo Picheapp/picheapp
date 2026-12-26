@@ -26,15 +26,19 @@ export type Post = {
 };
 
 export const TOPICS: Record<string, { label: string; color: string; emoji: string }> = {
-  negocios: { label: 'Negocios', color: '#0F6E8C', emoji: '💼' },
-  turismo: { label: 'Turismo', color: '#1E6B3E', emoji: '🏝️' },
-  eventos: { label: 'Eventos y cultura', color: '#6B21A8', emoji: '🎉' },
+  'ultima-hora': { label: 'Última hora', color: '#DC2626', emoji: '🚨' },
+  'puerto-rico': { label: 'Puerto Rico', color: '#2563EB', emoji: '🇵🇷' },
+  internacionales: { label: 'Internacionales', color: '#1E3A8A', emoji: '🌎' },
+  negocios: { label: 'Economía y negocios', color: '#15803D', emoji: '💼' },
+  tecnologia: { label: 'Tecnología e IA', color: '#0891B2', emoji: '💻' },
+  entretenimiento: { label: 'Entretenimiento', color: '#DB2777', emoji: '🎬' },
+  deportes: { label: 'Deportes', color: '#EA580C', emoji: '⚾' },
+  gobierno: { label: 'Gobierno y política', color: '#4B5563', emoji: '🏛️' },
+  eventos: { label: 'Eventos y cultura', color: '#7C3AED', emoji: '🎨' },
+  clima: { label: 'El tiempo', color: '#0369A1', emoji: '🌤️' },
+  turismo: { label: 'Turismo', color: '#0F766E', emoji: '🏝️' },
   gastronomia: { label: 'Gastronomía', color: '#B45309', emoji: '🍽️' },
-  deportes: { label: 'Deportes', color: '#1D4ED8', emoji: '⚾' },
-  tecnologia: { label: 'Tecnología', color: '#374151', emoji: '💡' },
   comunidad: { label: 'Comunidad', color: '#BE185D', emoji: '🤝' },
-  gobierno: { label: 'Gobierno', color: '#4B5563', emoji: '🏛️' },
-  clima: { label: 'Clima', color: '#0369A1', emoji: '🌤️' },
 };
 export const topicOf = (t: string | null | undefined) => TOPICS[t || ''] || { label: 'Puerto Rico', color: '#F52235', emoji: '🇵🇷' };
 

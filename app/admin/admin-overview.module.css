@@ -1,0 +1,76 @@
+.overview {
+  --ink: #132247;
+  --muted: #52617c;
+  --line: #dfe7f5;
+  --brand: #2550bf;
+  --soft: #f5f8ff;
+  gap: 14px;
+  padding-bottom: 12px;
+  container-type: inline-size;
+}
+.snapshot, .panel {
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 3px 12px #2348900a;
+}
+.snapshot {
+  background: linear-gradient(125deg, #f2f7ff 0%, #fff 58%, #f7f3ff 100%);
+}
+.heading, .panelHead { display:flex; align-items:flex-start; justify-content:space-between; gap: 10px 14px; flex-wrap:wrap; }
+.heading h2, .panelHead h2 { margin: 0; line-height: 1.14; letter-spacing: -.025em; }
+.heading h2 { font-size: clamp(23px, 4.5cqw, 34px); font-weight: 850; }
+.heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.eyebrow { display:block; margin-bottom: 8px; color: var(--brand); font-size: 10px; font-weight: 850; letter-spacing: .1em; }
+.report, .panelHead a { display:inline-flex; align-items:center; min-height: 44px; gap:6px; color:var(--brand); font-size:12px; font-weight:750; }
+.report { border-radius: 12px; background: #e9f0ff; padding: 0 11px; }
+.metrics, .shortcuts { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; padding:0; margin:13px 0 0; }
+.metric, .shortcuts a {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.metric dt { display:flex; flex-direction:column; align-items:flex-start; gap:5px; font-size: 12px; line-height:1.22; font-weight: 750; }
+.metric dd { margin: 8px 0 0; color:var(--ink); font-size:clamp(24px, 5cqw, 33px); font-weight:850; line-height:1; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+.metric dd.context, .asOf, .shortcuts small { color:var(--muted); font-size:11px; line-height:1.3; letter-spacing:normal; font-weight:500; }
+.metric dd.context { margin: 6px 0 0; }
+.asOf { margin:10px 0 0; }
+.blue, .violet { display:inline-grid; place-items:center; flex:none; width:34px; height:34px; border-radius:10px; }
+.blue { color:#2355c7; background:#eaf1ff; }
+.violet { color:#6233ba; background:#f0eaff; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.panelHead { align-items:center; }
+.panelHead h2 { font-size:18px; font-weight:820; }
+.queue, .shortcuts { list-style:none; }
+.queue { margin:3px 0 0; padding:0; }
+.queue li + li { border-top:1px solid var(--line); }
+.queue a { display:grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items:center; gap:9px; min-height:48px; font-size:13px; font-weight:700; padding:3px 0; }
+.queue a > svg { color:var(--brand); }
+.pill, .urgent { display:inline-grid; place-items:center; min-width:30px; min-height:27px; padding-inline:5px; border-radius:8px; font-weight:850; font-variant-numeric:tabular-nums; }
+.pill { color:var(--brand); background:#edf2fd; }
+.urgent { color:#ab2342; background:#fff0f3; }
+.notice, .empty { margin:9px 0 0; color:var(--muted); font-size:13px; line-height:1.4; }
+.empty { display:flex; align-items:center; gap:8px; background:var(--soft); padding:11px; border-radius:10px; }
+.empty svg { color:var(--brand); flex:none; }
+.shortcuts { margin-top:4px; }
+.shortcuts a { display:flex; height:100%; flex-direction:column; gap:5px; font-size:13px; line-height:1.23; background:var(--soft); }
+.shortcuts a:hover, .report:hover { border-color:#94afe9; background:#edf3ff; }
+.overview a:focus-visible { border-radius:6px; outline: 2px solid var(--brand); outline-offset: 3px; }
+@container (min-width: 640px) {
+  .snapshot, .panel { padding:20px; }
+  .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .metric, .shortcuts a { padding:12px; }
+  .metric dt { flex-direction:row; align-items:center; gap:8px; }
+  .heading { align-items:center; }
+  .workspace { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container (max-width: 285px) {
+  .snapshot, .panel { padding:12px; }
+  .metrics, .shortcuts { gap:5px; }
+  .metric, .shortcuts a { padding:8px; }
+}

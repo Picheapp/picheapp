@@ -1,0 +1,31 @@
+.wrap { display:grid; gap:14px; padding-bottom:34px; }
+.intro,.card,.filters,.empty { border:1px solid var(--line); border-radius:16px; background:var(--surface,#fff); padding:16px; }
+.intro { background:linear-gradient(115deg,#e9f2ff,#f2eaff); color:#14294b; }
+.intro span { font-size:11px; font-weight:850; letter-spacing:.08em; }
+.intro h2 { margin:4px 0; font-size:clamp(21px,4vw,30px); }
+.intro p,.hint,.count { margin:0; font-size:13px; line-height:1.5; }
+.hint { color:var(--muted); }
+.filters { display:grid; align-items:end; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; }
+.filters label { display:grid; gap:5px; font-size:13px; font-weight:750; }
+.filters input,.filters select { width:100%; min-width:0; min-height:44px; padding:5px 9px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:9px; }
+.filters button { min-height:44px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr)); gap:12px; }
+.card { display:grid; grid-template-rows:auto 1fr auto; gap:10px; min-width:0; }
+.card h3 { margin:0; overflow-wrap:anywhere; font-size:18px; }
+.card p { margin:3px 0 0; color:var(--muted); font-size:13px; }
+.signals { margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.signals div { background:var(--bg); border-radius:9px; padding:7px 9px; display:grid; gap:2px; }
+.signals dt { color:var(--muted); font-size:11px; font-weight:740; }
+.signals dd { margin:0; font-size:13px; font-weight:830; overflow-wrap:anywhere; }
+.actions { display:flex; flex-wrap:wrap; gap:6px; }
+.actions a,.pager a { display:inline-flex; align-items:center; min-height:40px; padding:5px 9px; border:1px solid var(--line); border-radius:9px; color:var(--text); text-decoration:none; font-size:12px; font-weight:750; }
+.actions a:hover,.pager a:hover { text-decoration:underline; }
+.pager { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+:global(html.dark) .card,:global(html.dark) .empty,:global(html.dark) .filters { background:#181818; }
+.refresh { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; border:1px solid var(--line); border-radius:14px; padding:12px 16px; }
+.refresh button { min-height:44px; text-align:center; white-space:normal; }
+.refresh p { margin:5px 0 0; font-size:12px; color:var(--muted); }
+.totals { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+.totals div { padding:8px 10px; border-radius:10px; background:#e9f2ff; color:#14294b; }
+.totals dt { font-size:11px; font-weight:760; }
+.totals dd { margin:0; font-size:20px; font-weight:850; }

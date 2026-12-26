@@ -1,0 +1,153 @@
+.page {
+  max-width: 780px;
+  margin: 10px auto 110px;
+  padding: 14px;
+  background: #f5f7fc;
+  color: #101933;
+  font-size: 15px;
+  line-height: 1.4;
+  border-radius: 24px;
+}
+.page header {
+  border-radius: 20px;
+  padding: 21px 17px;
+  color: white;
+  background: radial-gradient(circle at 90% 10%, #304bdf, transparent 60%), #060c22;
+}
+.page header small {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+.page header span {
+  float: right;
+  border: 1px solid #ffffff80;
+  border-radius: 10px;
+  padding: 4px 9px;
+  letter-spacing: 1px;
+}
+.page h1 {
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -1.6px;
+  margin: 24px 0 3px;
+}
+.page h2 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  margin: 24px 0 10px;
+}
+.page h3,
+.page p {
+  margin: 6px 0 10px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.5fr;
+  gap: 6px;
+  border-top: 1px solid #ffffff42;
+  margin-top: 24px;
+  padding-top: 15px;
+  font-size: 11px;
+}
+.metrics b {
+  display: block;
+  font-size: clamp(15px, 4vw, 22px);
+}
+.page button {
+  color: #182a56;
+  background: white;
+  border: 1px solid #dce2ef;
+  border-radius: 13px;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 9px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.page button[aria-pressed='true'],
+.page button:hover:not(:disabled) {
+  background: #1b3db1;
+  color: white;
+  border-color: #1b3db1;
+}
+.page button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.actions,
+.slots,
+.dates,
+.switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.slots {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+.dates {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dates button {
+  font-size: 12px;
+  padding: 8px 3px;
+  text-transform: capitalize;
+}
+.dates b {
+  display: block;
+  font-size: 20px;
+  margin-top: 4px;
+}
+.switcher {
+  grid-template-columns: 1fr 1fr;
+  margin: 15px 0;
+}
+.switcher button[aria-pressed='true'] {
+  background: #101933;
+  border-color: #101933;
+}
+.page .service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 7px;
+  text-align: left;
+  padding: 12px;
+}
+.service small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.page section {
+  padding: 15px;
+  background: white;
+  border-radius: 16px;
+  margin: 14px 0;
+}
+.page article {
+  border-top: 1px solid #e2e6f1;
+  padding: 13px 0;
+}
+.page .notice {
+  background: #e5ecff;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 15px;
+  color: #193789;
+}
+.page footer {
+  font-size: 12px;
+  padding: 14px 0;
+  color: #485976;
+}
+.page footer button {
+  display: block;
+  margin-top: 12px;
+  color: white;
+  background: #d6092b;
+  border-color: #d6092b;
+  width: 100%;
+}

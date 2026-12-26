@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { getUser, createAdminClient } from '@/lib/supabase/server';
 import { pushConfig } from '@/lib/push';
 
+// Trabajo largo: no depende del límite corto del resto del sitio.
+export const maxDuration = 300;
+
 export const dynamic = 'force-dynamic';
 
 /** Estado: si el servidor puede enviar push y cuántos aparatos tiene activados el usuario. */

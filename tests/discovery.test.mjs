@@ -9,7 +9,7 @@ test('English locale changes interface words but preserves original content',()=
 });
 test('New modules are grouped by role and do not generate unauthorized links',()=>{
  const profile=dashboardTabGroups('/perfil',[{key:'calendario',label:'A'},{key:'reclamaciones',label:'B'},{key:'trip',label:'C'}]);
- assert.deepEqual(profile.map(x=>x.label),['Mi actividad','Reservas y compras']);
+ assert.deepEqual(profile.map(x=>x.label),['Mi actividad','Reservas y compras','Más actividad']);
  assert.equal(dashboardTabGroups('/panel',[{key:'reputacion',label:'A'}])[0].label,'Promoción y clientes');
  assert.equal(dashboardTabGroups('/admin',[{key:'reclamaciones',label:'B'}])[0].label,'Directorio y moderación');
 });

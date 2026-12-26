@@ -1,0 +1,10 @@
+.page { width:min(1100px,calc(100% - 32px)); margin:16px auto 38px; display:grid; gap:22px; }
+.hero { padding:clamp(20px,4vw,42px); border-radius:17px; color:#fff; background:radial-gradient(ellipse at 92% 2%,#53337e,transparent 65%),#172b4b; }
+.hero span { font-size:11px; letter-spacing:.12em; font-weight:850; color:#c2dfff; }
+.hero h1 { margin:8px 0; font-size:clamp(26px,5vw,45px); }
+.hero p,.card p { margin:0; line-height:1.43; }
+.group h2 { margin:0 0 10px; font-size:20px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,266px),1fr)); gap:9px; }
+.card { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:76px; border:1px solid var(--line); border-radius:11px; padding:12px; text-decoration:none; background:var(--card,#fff); color:var(--text); }
+.card p,.note { color:var(--muted); font-size:13px; margin-top:4px; }
+.card:focus-visible { outline:2px solid #225aab; outline-offset:2px; }

@@ -13,6 +13,7 @@ export const CLASSIFIED_CATS = [
 
 export const TASK_CATS = [
   { slug: 'limpieza', label: 'Limpieza' },
+  { slug: 'lavado-a-presion', label: 'Lavado a presión' },
   { slug: 'mudanza', label: 'Mudanza' },
   { slug: 'handyman', label: 'Handyman / arreglos' },
   { slug: 'electricista', label: 'Electricista' },

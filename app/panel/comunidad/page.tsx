@@ -1,3 +1,4 @@
+import { commentSpamMessage } from '@/lib/public-comment-spam';
 import Link from 'next/link';
 import { db, requireSession, ftime } from '@/lib/auth';
 import { myListings } from '@/lib/panel';
@@ -24,7 +25,7 @@ export default async function PanelCommunity({searchParams}:{searchParams:Promis
   const ready=(entries?.data||[]).filter(e=>e.state==='ready');
   return <PanelShell se={se} tab="comunidad" subtitle="Preguntas de tus clientes y lista de espera"
     ok={comunidad==='actualizado'?'Cambios guardados.':null}
-    error={comunidad && comunidad!=='actualizado'?'No pudimos completar el cambio. Revisa los datos.':null}
+    error={comunidad && comunidad!=='actualizado'?(commentSpamMessage(comunidad) ?? 'No pudimos completar el cambio. Revisa los datos.'):null}
     empty={!ids.length}>
     {unavailable ? <Sec last><Empty>El módulo aún no está disponible. Intenta de nuevo más tarde.</Empty></Sec> : <>
       <Sec title="Actividad">

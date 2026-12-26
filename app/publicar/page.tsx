@@ -1,8 +1,11 @@
+import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import TopBar from '@/components/TopBar';
 import PublishForm from './PublishForm';
 import ListingForm from './ListingForm';
+
+import styles from './business-form-mobile.module.css';
 import { categories } from '@/lib/data';
 import { getUser } from '@/lib/supabase/server';
 import { hasSupabase } from '@/lib/supabase/env';
@@ -27,7 +30,7 @@ export default async function Publicar({
   const user = hasSupabase && !isMarket ? await getUser() : null;
 
   return (
-    <>
+    <div className={isMarket ? styles.normalPage : styles.page} data-pichea-light-mobile={isMarket ? undefined : ''}>
       <TopBar title="Publica en Pichea" />
       <section className="section" style={{ paddingBottom: 24 }}>
         {sp.error && ERRORS[sp.error] && (
@@ -36,25 +39,19 @@ export default async function Publicar({
           </div>
         )}
 
+        {!isMarket && <NextStep title={user?'Prepara tu ficha':'¿Cómo quieres publicar?'} hint={user?'Ten a mano una foto de portada, horario, dirección y teléfono. Busca tu negocio primero para evitar duplicados.':'Entra para administrar tu ficha o pide ayuda al equipo con el formulario. Si tu negocio ya aparece, abre su ficha y toca «Reclamar este negocio».'}
+          actions={user?[['Buscar mi negocio','/buscar']]:[...(hasSupabase ? [['Publicar por mi cuenta','/entrar?next=/publicar'] as [string,string]]:[]),['Solicitar ayuda','#asistida'],['Buscar mi negocio','/buscar']]} />}
         {user ? (
           <ListingForm categories={cats} initialCategory={sp.categoria} userId={user.id} />
         ) : (
           <>
-            {hasSupabase && !isMarket && (
-              <div className="panel">
-                <h3>Crea tu cuenta y publica tú mismo</h3>
-                <p>Con una cuenta subes tus fotos, recibes reservas y manejas todo desde tu panel.</p>
-                <Link href="/entrar?next=/publicar" className="cta" style={{ height: 48, fontSize: 15 }}>
-                  Entrar o crear cuenta
-                </Link>
-              </div>
-            )}
+            <div id="asistida" style={{scrollMarginTop:100}}/>
             <Suspense fallback={null}>
               <PublishForm categories={cats} />
             </Suspense>
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

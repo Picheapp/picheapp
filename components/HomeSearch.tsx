@@ -1,5 +1,7 @@
 'use client';
 
+import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
+
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -28,6 +30,8 @@ const POPULAR: { label: string; href: string }[] = [
 export default function HomeSearch({ placeholder }: { placeholder: string }) {
   const router = useRouter();
   const {locale}=useLocale();
+  const [locating, setLocating] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
   const [town, setTown] = useState('');
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -45,22 +49,21 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
     return () => document.removeEventListener('pointerdown', close);
   }, []);
 
-  const pickTown = (v: string) => {
+  const pickTown = async (v: string) => {
+    setLocationMessage('');
     if (v === '__aqui') {
-      navigator.geolocation?.getCurrentPosition(
-        (p) => {
-          const t = cercano(p.coords.latitude, p.coords.longitude);
-          if (t) {
-            setTown(t);
-            try {
-              localStorage.setItem(KEY, t);
-              window.dispatchEvent(new Event('pichea:home-location-changed'));
-            } catch {}
-          }
-        },
-        () => {},
-        { timeout: 10000, maximumAge: 600000 },
-      );
+      setLocating(true);
+      const result = await requestNearbyPosition(navigator.geolocation);
+      setLocating(false);
+      if (result.error) return setLocationMessage(NEARBY_MESSAGES[result.error]);
+      const t = cercano(...result.point);
+      if (t) {
+        setTown(t);
+        try {
+          localStorage.setItem(KEY, t);
+          window.dispatchEvent(new Event('pichea:home-location-changed'));
+        } catch {}
+      }
       return;
     }
     setTown(v);
@@ -79,16 +82,17 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
   };
 
   return (
+    <>
     <form ref={box} className="search search-v3 hs-box" action="/buscar" role="search" onSubmit={submit}>
       <label className="hs-town">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
         </svg>
-        <span>{town || 'Todo PR'}</span>
+        <span>{locating ? 'Buscando…' : town || 'Todo PR'}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
-        <select aria-label="Pueblo" value={TOWN_LIST.includes(town) ? town : ''} onChange={(e) => pickTown(e.target.value)}>
+        <select aria-label="Pueblo" disabled={locating} value={TOWN_LIST.includes(town) ? town : ''} onChange={(e) => pickTown(e.target.value)}>
           <option value=""><T es="Todo Puerto Rico" en="All Puerto Rico"/></option>
           <option value="__aqui">📍 <T es="Usar mi ubicación" en="Use my location"/></option>
           {TOWN_LIST.map((t) => (
@@ -115,5 +119,7 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
         </div>
       )}
     </form>
+    {locationMessage && <p className="sub" role="status">{locationMessage}</p>}
+    </>
   );
 }

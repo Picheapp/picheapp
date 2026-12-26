@@ -1,4 +1,6 @@
 'use client';
+
+import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
 import { T,Tx } from './I18n';
 
 import { useState } from 'react';
@@ -8,23 +10,23 @@ import { ListingCard } from './ListingCard';
 /** "Recomendados" del home: primero los que pagan; con un toque, ordena por lo que está cerca de verdad. */
 export default function NearYou({ picks }: { picks: DbListing[] }) {
   const [near, setNear] = useState<(DbListing & { d: number })[] | null>(null);
-  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
-  function locate() {
-    if (!navigator.geolocation) return setState('error');
-    setState('loading');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const r = await fetch(`/api/near?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}&foto=1`);
-          setNear((await r.json()) as (DbListing & { d: number })[]);
-          setState('idle');
-        } catch {
-          setState('error');
-        }
-      },
-      () => setState('error'),
-      { timeout: 10000, maximumAge: 300000 },
-    );
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function locate() {
+    setBusy(true);
+    setMessage('');
+    const result = await requestNearbyPosition(navigator.geolocation);
+    try {
+      if (result.error) return setMessage(NEARBY_MESSAGES[result.error]);
+      const [lat, lng] = result.point;
+      const r = await fetch(`/api/near?lat=${lat.toFixed(3)}&lng=${lng.toFixed(3)}&foto=1`);
+      if (!r.ok) throw new Error('nearby search failed');
+      setNear(await r.json() as (DbListing & { d: number })[]);
+    } catch {
+      setMessage('No pudimos cargar los negocios cercanos. Intenta otra vez.');
+    } finally {
+      setBusy(false);
+    }
   }
   const list = near || picks;
   return (
@@ -36,13 +38,14 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
             Ver recomendados
           </button>
         ) : (
-          <button type="button" className="link-btn" onClick={locate}>
-            {state === 'loading' ? 'Buscando…' : '📍 Cerca de mí'}
+          <button type="button" className="link-btn" onClick={locate} disabled={busy}>
+            {busy ? 'Buscando…' : '📍 Cerca de mí'}
           </button>
         )}
       </div>
-      {state === 'error' && <span className="sub">No pudimos ver tu ubicación. Actívala en el navegador.</span>}
-      <div className="hscroll">
+      {message && <span className="sub" role="status">{message}</span>}
+      {near?.length === 0 && <span className="sub" role="status">No encontramos negocios con foto cerca de tu ubicación.</span>}
+      <div className="hscroll home-desktop-tiles home-recommended-tiles">
         {list.map((l) => (
           <div key={l.id} style={{ position: 'relative', flexShrink: 0 }}>
             <ListingCard l={l} />

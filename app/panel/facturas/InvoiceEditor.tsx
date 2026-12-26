@@ -6,9 +6,9 @@ type Row = { name: string; qty: string; price: string };
 const fmt = (n: number) => `$${n.toFixed(2)}`;
 
 /** Creador de facturas: líneas, IVU y total en vivo. */
-export default function InvoiceEditor({ services }: { services: { name: string; price: number | null }[] }) {
-  const [rows, setRows] = useState<Row[]>([{ name: '', qty: '1', price: '' }]);
-  const [tax, setTax] = useState('11.5');
+export default function InvoiceEditor({ services, initial, initialTax }: { services: { name: string; price: number | null }[]; initial?: { name: string; qty: number; price: number }[]; initialTax?: number }) {
+  const [rows, setRows] = useState<Row[]>(initial?.length ? initial.map((x) => ({ name: x.name, qty: String(x.qty), price: String(x.price) })) : [{ name: '', qty: '1', price: '' }]);
+  const [tax, setTax] = useState(initialTax == null ? '11.5' : String(initialTax));
   const set = (i: number, k: keyof Row, v: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const sub = rows.reduce((n, r) => n + (Number(r.qty) || 0) * (Number(r.price) || 0), 0);
   const t = (sub * (Number(tax) || 0)) / 100;

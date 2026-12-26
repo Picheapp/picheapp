@@ -128,3 +128,35 @@ html.app-mode .app-content:has(> .page-banner) > * { order: 2; }
 html.app-mode .app-content:has(> .page-banner) > .banner-top { order: -1; }
 html.app-mode .app-content:has(> .page-banner) > .page-banner + * { order: 0; }
 html.app-mode .app-content:has(> .page-banner) > .page-banner { order: 1; }
+
+/* Desktop only: avoid single-card rows in these two Home sections. */
+@media (min-width: 1024px) {
+  html:not(.app-mode) .hscroll.home-desktop-tiles:is(.home-recommended-tiles,.home-event-tiles) {
+    display: grid;
+    grid-template-columns: repeat(var(--home-columns, 3), minmax(0, 1fr));
+    gap: clamp(12px, 1.2vw, 18px);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    align-items: stretch;
+  }
+  html:not(.app-mode) .hscroll.home-recommended-tiles { --home-columns: 3; }
+  html:not(.app-mode) .hscroll.home-recommended-tiles:has(> :nth-child(4):last-child) { --home-columns: 2; }
+  html:not(.app-mode) .hscroll.home-recommended-tiles:has(> :nth-child(7):last-child, > :nth-child(8):last-child, > :nth-child(10)) { --home-columns: 4; }
+  html:not(.app-mode) .hscroll.home-recommended-tiles > div > .card { min-width: 0; }
+  html:not(.app-mode) .hscroll.home-event-tiles { --home-columns: 4; }
+  html:not(.app-mode) .hscroll.home-event-tiles:has(> :nth-child(5):last-child, > :nth-child(6):last-child) { --home-columns: 3; }
+  html:not(.app-mode) .home-event-tiles > .ev-card { width: auto; min-width: 0; }
+  html:not(.app-mode) .home-event-tiles .ev-ph { height: auto; aspect-ratio: 16 / 9; }
+  html:not(.app-mode) .home-event-tiles .ev-ph-missing {
+    background: radial-gradient(ellipse at top right, #6749bd, transparent 76%), linear-gradient(125deg, #152752, #24204a);
+  }
+  html:not(.app-mode) .home-event-tiles .ev-ph-missing > span {
+    background: #0d173c96;
+    padding: .45em .85em;
+    border-radius: 99px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 750;
+  }
+}

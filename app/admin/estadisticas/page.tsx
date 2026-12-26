@@ -1,4 +1,6 @@
+import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
+import Icon, { type IconName } from '@/components/Icon';
 import { DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import { BigStats, DayChart, HBars, PeriodTabs } from '@/components/Charts';
 import { db, getSettings, money, requireAdmin } from '@/lib/auth';
@@ -6,6 +8,8 @@ import { categories } from '@/lib/data';
 import { daysBack, prDay, siteStats, statsReady } from '@/lib/stats';
 import { activateV3 } from '@/app/actions/v3';
 import { ADMIN_V3_TABS } from './tabs';
+import FixedPeriodTotals from './fixed-period-totals';
+import { puertoRicoPeriods, type FixedStatsTotals } from '@/lib/admin/stats-periods';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Estadísticas — Admin Pichea' };
@@ -24,7 +28,24 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
   const days = [7, 30, 90].includes(Number(sp.dias)) ? Number(sp.dias) : 30;
   const se = await requireAdmin('/admin/estadisticas');
   const c = db();
-  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const clock = new Date();
+  const now=clock.toISOString();
+  const {today,week}=puertoRicoPeriods(clock);
+  const exactCount = async (table:'profiles'|'listings'|'pichea_events',from?:string) => {
+    if (!c) return null;
+    let q=c.from(table).select('id',{count:'exact',head:true}).lte('created_at',now);
+    if (table==='pichea_events') q=q.eq('kind','visit');
+    if (from) q=q.gte('created_at',from);
+    const {count,error}=await q;
+    return error ? null : count;
+  };
+  const totalsPromise = Promise.all([today,week,undefined].map(async from => {
+    const [visits,accounts,listings]=await Promise.all([
+      exactCount('pichea_events',from),exactCount('profiles',from),exactCount('listings',from),
+    ]);
+    return {visits,accounts,listings};
+  }));
+  const since = new Date(clock.getTime() - days * 864e5).toISOString();
   const dayList = daysBack(days);
   const ready = await statsReady();
   const st = await siteStats(days);
@@ -47,7 +68,6 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
     return (n as number) || 0;
   };
 
-  const now = new Date().toISOString();
   const [usersNew, listingsNew, pays, approved, claimed, paid, noPhoto, pendL, pendClaims, pendEv, pendCls, reported, openReports, usersTotal, bookingsC, ordersPaid, ticketsPaid] = await Promise.all([
     c ? c.from('profiles').select('created_at').gte('created_at', since).limit(10000) : Promise.resolve({ data: [] }),
     c ? c.from('listings').select('created_at').gte('created_at', since).limit(10000) : Promise.resolve({ data: [] }),
@@ -67,6 +87,9 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
     c ? c.from('orders').select('total').eq('paid', true).gte('created_at', since).limit(10000) : Promise.resolve({ data: [] }),
     c ? c.from('tickets').select('amount').in('status', ['paid', 'used']).gte('created_at', since).limit(10000) : Promise.resolve({ data: [] }),
   ]);
+
+  const [todayTotals,weekTotals,allTotals]=await totalsPromise;
+  const fixedTotals:FixedStatsTotals={today:todayTotals,week:weekTotals,all:allTotals};
 
   const payRows = (pays.data as { kind: string; amount: number }[]) || [];
   const byKind = new Map<string, number>();
@@ -113,7 +136,7 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
   return (
     <>
       <DashHero title="Estadísticas" subtitle="Crecimiento, dinero y actividad de Pichea" s={se} active="/admin" back="/admin" />
-      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} />
+      <DTabs base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} desktopOnly />
       {sp.ok && <Notice>Listo: estadísticas, Pichea TV y noticias activadas.</Notice>}
       {sp.error && <Notice kind="err">No se pudo activar: {sp.error}</Notice>}
 
@@ -144,6 +167,20 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
             { label: 'Visitantes', value: st.visitors.toLocaleString('es-PR'), hint: st.ready ? `${st.returning.toLocaleString('es-PR')} regresaron otro día` : 'Se cuentan al activar' },
           ]}
         />
+      </Sec>
+
+      <Sec title="Totales por periodo"><FixedPeriodTotals totals={fixedTotals} /></Sec>
+
+      <Sec title="Qué revisar">
+        <nav className="stats-report-tiles" aria-label="Informes de estadísticas">
+          {[
+            { href: '/admin/estadisticas/demanda', title: 'Búsquedas sin resolver', icon:'search', tone:'blue', note: 'Demanda por municipio y categoría' },
+            { href: '/admin/estadisticas/resultados', title: 'Resultados y retención', icon:'route', tone:'violet', note: 'Confirmaciones, canjes y anuncios' },
+            { href: '/admin/estadisticas/operaciones', title: 'Operaciones', icon:'check', tone:'amber', note: 'Pendientes y antigüedad por cola' },
+            { href: '/admin/estadisticas/directorio', title: 'Salud del directorio', icon:'grid', tone:'mint', note: 'Fichas publicadas y qué les falta' },
+            { href: '/admin/estadisticas/demanda?vista=origen', title: 'De dónde llegan', icon:'globe', tone:'sky', note: 'Canales y campañas etiquetadas' },
+          ].map(r => <Link key={r.href} href={r.href} data-tone={r.tone} prefetch={false}><span className="stats-report-icon" aria-hidden="true"><Icon name={r.icon as IconName} size={20} /></span><strong>{r.title}</strong><span>{r.note}</span></Link>)}
+        </nav>
       </Sec>
 
       <Sec title="Crecimiento">
@@ -243,6 +280,7 @@ export default async function AdminStats({ searchParams }: { searchParams: Promi
           </a>
         </div>
       </Sec>
+      <PanelShortcuts base="/admin" tab="estadisticas" tabs={ADMIN_V3_TABS} />
     </>
   );
 }

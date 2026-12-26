@@ -50,10 +50,6 @@ html.app-mode .to-desk { display: inline-block; color: #cfcfcf; font-size: 14px;
   .dhead-nav a { padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #cfcfcf; }
   .dhead-nav a:hover { color: #fff; background: var(--navy-2); }
   .dhead-nav a.on { color: #fff; background: var(--navy-2); box-shadow: inset 0 -3px 0 var(--red); }
-  .dhead-search { flex: 1; min-width: 160px; max-width: 340px; margin-left: auto; height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--navy-2); color: #a3a3a3; }
-  .dhead-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font-size: 14px; }
-  .dhead-search input::placeholder { color: #a3a3a3; }
-  .dhead-search:focus-within { box-shadow: 0 0 0 2px var(--red); }
   .dhead-actions { display: flex; align-items: center; gap: 8px; }
   .dhead-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--navy-2); color: #fff; display: flex; align-items: center; justify-content: center; }
   .dhead-ic:hover { background: #1c4570; }
@@ -209,7 +205,6 @@ html.app-mode .to-desk { display: inline-block; color: #cfcfcf; font-size: 14px;
 @media (min-width: 1024px) and (max-width: 1180px) {
   .dhead-in { gap: 16px; padding: 0 24px; }
   .dhead-nav a { padding: 9px 8px; font-size: 13px; }
-  .dhead-search { min-width: 120px; }
   .dhead-actions .dhead-message { display: none; }
 }
 
@@ -232,4 +227,75 @@ html.app-mode .to-desk { display: inline-block; color: #cfcfcf; font-size: 14px;
 @media (min-width: 1024px) and (max-width: 1279px) {
   html:not(.app-mode) .results { grid-template-columns: 230px minmax(0, 1fr); }
   html:not(.app-mode) .results-map { display: none; }
+}
+
+/* Compact desktop disclosure navigation; the mobile header stays independent. */
+@media (min-width: 1024px) {
+  html:not(.app-mode) .dhead .dhead-nav-grouped {
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    overflow: visible;
+  }
+  html:not(.app-mode) .dhead .dhead-actions { margin-left: auto; }
+  html:not(.app-mode) .dhead .dhead-actions .dhead-message,
+  html:not(.app-mode) .dhead .dhead-actions .dhead-notice,
+  html:not(.app-mode) .dhead .dhead-actions .dhead-ic[aria-label="Para negocios"] {
+    display: flex;
+  }
+  .dhead-section { position: relative; }
+  .dhead-section-toggle {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 7px 13px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--header-ink, #fff);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 750;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dhead-section-toggle:hover,
+  .dhead-section-toggle[aria-expanded="true"] { background: #333; }
+  .dhead-section-toggle.on { box-shadow: inset 0 -3px 0 var(--red, #f52235); }
+  .dhead-section-toggle > span { display: flex; transform: rotate(90deg); }
+  .dhead-section-toggle[aria-expanded="true"] > span { transform: rotate(-90deg); }
+  html:not(.app-mode) .dhead .dhead-nav-grouped .dhead-direct-map {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    background: var(--header-chip, rgba(255,255,255,.09));
+    color: var(--header-ink, #fff);
+    white-space: nowrap;
+  }
+  html:not(.app-mode) .dhead .dhead-nav-grouped .dhead-direct-map:hover { background: var(--header-hover, rgba(120,152,191,.23)); }
+  html:not(.app-mode) .dhead .dhead-nav-grouped .dhead-direct-map span { display: inline-flex; }
+  .dhead-direct-map:focus-visible,
+  .dhead-section-toggle:focus-visible,
+  .dhead-section-panel a:focus-visible { outline: 2px solid #91c6ff; outline-offset: -2px; }
+  .dhead-section-panel {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 200px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--header-line, #444);
+    border-radius: 14px;
+    background: #171717;
+    box-shadow: 0 12px 28px #0006;
+    list-style: none;
+  }
+  .dhead-section-panel[hidden] { display: none; }
+  .dhead-section-panel li { margin: 0; padding: 0; }
+  .dhead-section-panel a { display: flex; align-items: center; min-height: 44px; }
 }
