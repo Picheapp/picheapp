@@ -161,3 +161,29 @@
 
 .promoPrice{font-size:16px!important}.promoPrice strong{font-size:26px;font-weight:900}
 @media(max-width:520px){.promoTag{font-size:11.5px!important;letter-spacing:.02em}}
+
+/* Banner: mejoras */
+.promoBanner{position:relative;isolation:isolate}
+.promoBanner::before{content:"";position:absolute;inset:auto -20% -40% auto;width:70%;aspect-ratio:1;background:radial-gradient(circle,rgba(245,34,53,.35),transparent 65%);z-index:-1;pointer-events:none}
+.promoMedia{background:radial-gradient(90% 90% at 50% 40%,#13b5ff 0,#0077d6 55%,#07182b 100%)}
+.promoMedia img.promoCard{width:auto;height:115%;max-width:none;margin:-4% auto 0;object-fit:contain;filter:drop-shadow(0 22px 30px rgba(0,0,0,.45));transform:rotate(-4deg);animation:promoFloat 6s ease-in-out infinite}
+@keyframes promoFloat{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.promoMedia img.promoCard{animation:none}}
+.promoList li{display:inline-flex;align-items:center;gap:7px}
+.promoList li svg{color:#ff5a68;flex:none}
+.promoActions{display:grid;gap:10px}
+.join a.promoGhost{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+.join a.promoGhost:hover{background:rgba(255,255,255,.08)}
+.join a.promoGhost:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(min-width:900px){.promoMedia img.promoCard{height:88%;margin:6% auto}.promoActions{grid-template-columns:auto auto;justify-content:start}.join a.promoGhost{padding:0 22px}}
+.promoMedia{background:#00b4ff}
+.promoMedia img.promoCard{height:120%;width:auto}
+@media(min-width:900px){
+ .promoBanner{grid-template-columns:minmax(0,360px) minmax(0,1fr);min-height:420px}
+ .promoMedia{height:auto;min-height:0;display:flex;align-items:center;justify-content:center}
+ .promoMedia img.promoCard{position:absolute;top:50%;left:50%;height:380px;width:auto;margin:0;translate:-50% -50%}
+}
+.promoMedia{background:#01b4ff}
+.promoMedia img.promoCard{filter:none;transform:none;animation:promoFloat2 6s ease-in-out infinite}
+@keyframes promoFloat2{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.promoMedia img.promoCard{animation:none}}
