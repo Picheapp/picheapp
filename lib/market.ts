@@ -7,7 +7,7 @@ export const CLASSIFIED_CATS = [
   { slug: 'ropa', ic: 'scissors', label: 'Ropa', ab: 'RO', bg: '#FCE7F3', fg: '#9D174D' },
   { slug: 'empleos', ic: 'briefcase', label: 'Empleos', ab: 'JOB', bg: '#FDE8D8', fg: '#9A3412' },
   { slug: 'botes', ic: 'anchor', label: 'Botes', ab: 'BO', bg: '#E0F4FA', fg: '#0F6E8C' },
-  { slug: 'mascotas', ic: 'leaf', label: 'Mascotas', ab: 'MA', bg: '#F1E8FD', fg: '#6B21A8' },
+  { slug: 'mascotas', ic: 'paw', label: 'Mascotas', ab: 'MA', bg: '#F1E8FD', fg: '#6B21A8' },
   { slug: 'articulos', ic: 'grid', label: 'Otros', ab: '+', bg: '#ECEFF3', fg: '#2D3748' },
 ];
 
