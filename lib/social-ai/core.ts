@@ -1,6 +1,6 @@
 // Pure helpers and official Meta Graph API client. No third-party publisher.
 export type Source = { title: string; url: string; name: string; description: string; date: string; region: 'PR' | 'World' };
-export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string } };
+export type Draft = { title: string; summary: string; body: string; topic: string; sources: Source[]; sensitive: boolean; manualInstagram?: { caption: string; credit: string }; imageCredit?: string; editorialExpires?: string };
 export const HANDLE = 'pichea.pr';
 export const MEDIA_NOT_AVAILABLE = 'Meta rechazó la solicitud (HTTP 400, código 9007).';
 export function canRecoverMedia(j: {state:string;ig_container_id:string|null;ig_post_id:string|null;last_error:string|null}) {
@@ -78,6 +78,13 @@ export class MetaClient {
     const data = await this.call(this.account, {fields: 'id,username'});
     if (String(data.id) !== this.account || String(data.username).toLowerCase() !== HANDLE) throw new Error('La cuenta autorizada no es @' + HANDLE);
     return {id: this.account, username: HANDLE};
+  }
+  async media(id:string) {
+    if(!/^\d{1,30}$/.test(id))throw new Error('Falta un ID de publicación confirmado.');
+    await this.verify();
+    const data=await this.call(id,{fields:'id,permalink'});
+    if(String(data.id)!==id)throw new Error('Meta no confirmó el ID de la publicación.');
+    return data.permalink as unknown;
   }
   async publishExistingContainer(container: string) {
     if (!/^\d{1,30}$/.test(container)) throw new Error('No hay un contenedor válido para recuperar.');
