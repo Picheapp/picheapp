@@ -1,4 +1,4 @@
-import TopBar from '@/components/TopBar';
+import PanelShell from '../PanelShell';
 import { requireSession } from '@/lib/auth';
 import { checkinAny } from '@/app/actions/offers';
 
@@ -22,12 +22,11 @@ const R: Record<string, { t: string; bg: string; fg: string }> = {
 
 export default async function Checkin({ searchParams }: { searchParams: Promise<{ r?: string; c?: string; n?: string; p?: string }> }) {
   const sp = await searchParams;
-  await requireSession('/panel/checkin');
+  const se = await requireSession('/panel/checkin');
   const res = sp.r ? R[sp.r] : null;
   return (
-    <>
-      <TopBar title="Check-in y cupones" back="/panel?tab=eventos" />
-      <section className="section" style={{ paddingBottom: 28 }}>
+    <PanelShell se={se} tab="eventos" title="Check-in y cupones" subtitle="Valida boletos, reservas, cupones y ofertas con el código del cliente">
+      <section className="section">
         {res && (
           <div className="info" style={{ background: res.bg, color: res.fg, fontWeight: 800, fontSize: 16 }}>
             {res.t}
@@ -47,6 +46,6 @@ export default async function Checkin({ searchParams }: { searchParams: Promise<
         </form>
         <p className="sub">Escribe el código debajo del QR del cliente: boletos de eventos, reservas (empiezan con R), cupones (empiezan con CP) u ofertas pagadas (empiezan con OF). Cada cupón usado le da puntos Pichea al cliente.</p>
       </section>
-    </>
+    </PanelShell>
   );
 }

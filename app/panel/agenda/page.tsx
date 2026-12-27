@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireSession, db } from '@/lib/auth';
 import { manageableIds } from '@/lib/team';
 import css from '@/components/agenda.module.css';
+import PanelShell from '../PanelShell';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Booking Pro · Pichea' };
 export default async function Page() {
@@ -18,12 +19,8 @@ export default async function Page() {
   if (error) throw Error('No pudimos cargar tus negocios');
   const shops = data || [];
   return (
-    <main className={css.box}>
-      <header>
-        <small>PICHEA CONNECT</small>
-        <h1>Booking Pro</h1>
-        <p>Agenda, equipo y cobros</p>
-      </header>
+    <PanelShell se={session} tab="reservas" title="Booking Pro" subtitle="Agenda, equipo y cobros">
+    <main className={css.box + ' zp-box'}>
       <NextStep title="Prepara tu agenda" hint="Abre el negocio que quieres gestionar." steps={['Añade los servicios con precio y duración.','Asigna el equipo y revisa los horarios disponibles.','Activa las reservas y comprueba la disponibilidad en tu ficha pública.']} />
       <h2>Mis negocios</h2>
       {shops.map((l) => (
@@ -59,5 +56,6 @@ export default async function Page() {
         <Link href="/panel">← Volver a mi panel</Link>
       </p>
     </main>
+    </PanelShell>
   );
 }

@@ -1,3 +1,4 @@
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
 import { db, ftime, getSettings, requireSys, ROLE_LABEL, type Role } from '@/lib/auth';
@@ -76,6 +77,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
         tabs={dashboardTabs}
         desktopOnly
       />
+      <ZohoFrame base="/sistema" tab={tab} tabs={dashboardTabs} subtitle="Control total de la plataforma">
       {sp.ok && <Notice>Guardado.</Notice>}
       {sp.error === 'noexiste' && <Notice kind="err">Ese email no tiene cuenta en Pichea todavía. Pídele que se registre primero.</Notice>}
 
@@ -237,6 +239,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
         </Sec>
       )}
       {tab !== 'resumen' && <PanelShortcuts base="/sistema" tab={tab} tabs={dashboardTabs} />}
+      </ZohoFrame>
     </>
   );
 }

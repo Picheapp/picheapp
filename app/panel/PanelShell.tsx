@@ -15,6 +15,7 @@ export default async function PanelShell({
   ok,
   error,
   empty,
+  title,
   children,
 }: {
   se: Session;
@@ -23,6 +24,7 @@ export default async function PanelShell({
   ok?: ReactNode;
   error?: ReactNode;
   empty?: boolean;
+  title?: string;
   children: ReactNode;
 }) {
   const tabs = filterTabsByAreas(PANEL_TABS, await sectionsFor(se));
@@ -40,7 +42,7 @@ export default async function PanelShell({
         }
       />
       <DTabs base="/panel" tab={tab} tabs={tabs} desktopOnly />
-      <ZohoFrame base="/panel" tab={tab} tabs={tabs} subtitle={subtitle} bare={tab === 'connect'}>
+      <ZohoFrame base="/panel" tab={tab} tabs={tabs} subtitle={subtitle} title={title} bare={tab === 'connect'}>
         {ok && <Notice>{ok}</Notice>}
         {error && <Notice kind="err">{error}</Notice>}
         {empty ? <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica o reclama tu negocio primero.</Empty> : children}

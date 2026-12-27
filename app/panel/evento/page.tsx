@@ -1,4 +1,4 @@
-import TopBar from '@/components/TopBar';
+import PanelShell from '../PanelShell';
 import { Notice } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
 import { createEvent } from '@/app/actions/more';
@@ -13,10 +13,9 @@ export default async function NuevoEvento({ searchParams }: { searchParams: Prom
   const { data } = c ? await c.from('listings').select('id,name').eq('owner_id', se.user.id) : { data: [] };
   const mine = (data as { id: string; name: string }[]) || [];
   return (
-    <>
-      <TopBar title="Nuevo evento" back="/panel?tab=eventos" />
+    <PanelShell se={se} tab="eventos" title="Nuevo evento" subtitle="Publica un evento con fecha, lugar y boletos">
       {error && <Notice kind="err">Escribe el nombre y la fecha del evento.</Notice>}
-      <section className="section" style={{ paddingBottom: 28 }}>
+      <section className="section">
         <form action={createEvent} className="form">
           <div className="field">
             <label htmlFor="title">Nombre del evento</label>
@@ -87,6 +86,6 @@ export default async function NuevoEvento({ searchParams }: { searchParams: Prom
           </button>
         </form>
       </section>
-    </>
+    </PanelShell>
   );
 }

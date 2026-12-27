@@ -67,3 +67,7 @@ html.dark body .zp{--zp-bg:#0b0b0d;--zp-card:#151518;--zp-line:#2a2a30;--zp-soft
 html.dark body .zp .section .panel,html.dark body .zp .section .ops-card,html.dark body .zp .kpi{border-color:#2a2a30}
 html.dark body .zp td{border-color:#24242a}
 html body .zp>.ops-picker{margin:0;border-color:var(--zp-line);border-radius:16px;box-shadow:0 1px 2px #1118270a}
+/* Booking Pro dentro del tablero: sin su propio fondo gris */
+html body .zp .zp-box{background:none;padding:0;margin:0;max-width:none;border-radius:0}
+/* Mi cuenta: el bloque de su contenido ya trae su margen */
+html body .zp>.zp-head+*{margin-top:0}

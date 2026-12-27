@@ -235,6 +235,8 @@ html.dark .btn-s.red { background: var(--red); }
   html:not(.app-mode) .dtabs.side a.on { background: rgba(245, 34, 53, .16); color: #fff; box-shadow: inset 3px 0 0 var(--red); }
   html:not(.app-mode) .dtabs.side a.on .dt-ic { color: var(--red); }
   html:not(.app-mode) .app-content:has(> .dtabs.side) > .dtabs.side { grid-column: 1; grid-row: 2 / span 60; }
+  /* Con un anuncio arriba (banner) el encabezado ocupa la fila 2, así que el menú empieza en la 3. */
+  html:not(.app-mode) .app-content:has(> .page-banner + .dash-hero) > .dtabs.side { grid-row: 3 / span 60; }
   html:not(.app-mode) .dash-hero { border-radius: 24px; margin-top: 20px; padding: 26px 28px; }
   html:not(.app-mode) .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
