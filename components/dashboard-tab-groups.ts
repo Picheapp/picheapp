@@ -3,10 +3,10 @@ type Definition = readonly [label: string, keys: readonly string[]];
 
 const menus: Record<string, readonly Definition[]> = {
   '/panel': [
-    ['Vista general', ['resumen', 'estadisticas', 'ai', 'areas']],
+    ['Vista general', ['resumen', 'clientes', 'estadisticas', 'ai', 'areas']],
     ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'connect', 'servicio', 'restaurante', 'mesas', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'impuestos', 'billetera', 'plan']],
-    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'reputacion', 'comunidad', 'clientes', 'recompensas', 'mensajes']],
+    ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'reputacion', 'comunidad', 'recompensas', 'mensajes']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],

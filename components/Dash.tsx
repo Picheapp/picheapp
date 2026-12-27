@@ -327,6 +327,7 @@ export function MonthCal({ busy, pending, month }: { busy: string[]; pending?: s
 /** Pestañas del panel de negocio (compartidas con las páginas Tienda, Recursos, Equipo, Anuncios). */
 export const PANEL_TABS: { key: string; label: string; href?: string; badge?: number }[] = [
   { key: 'resumen', label: 'Resumen' },
+  { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },
   { key: 'estadisticas', label: 'Estadísticas', href: '/panel/estadisticas' },
   { key: 'ai', label: 'Pichea AI', href: '/panel/ai' },
   { key: 'areas', label: 'Herramientas del negocio', href: '/panel/areas' },
@@ -350,7 +351,6 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'servicio', label: 'Servicio en campo', href: '/panel/servicio' },
   { key: 'restaurante', label: 'Operación del restaurante', href: '/panel/restaurante' },
   { key: 'mesas', label: 'Plano de mesas', href: '/panel/mesas' },
-  { key: 'clientes', label: 'CRM de clientes', href: '/panel/clientes' },
   { key: 'recompensas', label: 'Recompensas', href: '/panel/recompensas' },
   { key: 'mensajes', label: 'Mensajes' },
   { key: 'eventos', label: 'Eventos' },
