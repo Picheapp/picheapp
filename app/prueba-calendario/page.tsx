@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const people = [
     { id: 'p1', name: 'Patricia', color: '#e0567a', opens: h('10:00'), closes: h('18:00'), days: [1, 2, 3, 4, 5, 6] },
     { id: 'p2', name: 'Michael', color: '#3a7bd5', opens: h('09:00'), closes: h('17:00'), days: [1, 2, 3, 4, 5] },
-    { id: 'p3', name: 'Andrea', color: '#2a9d8f', opens: h('12:00'), closes: h('20:00'), days: [2, 3, 4, 5, 6] },
+    { id: 'p3', name: 'Andrea', color: '#2a9d8f', opens: h('12:00'), closes: h('20:00'), days: [0, 1, 2, 3, 4, 5, 6] },
   ];
   const v = (id: string, staff: string, client: string, service: string, a: string, b: string, state = 'confirmed', amount = 4500, paid = 0) => ({
     id, staff, client, service, start: h(a), end: h(b), state, amount, paid,
