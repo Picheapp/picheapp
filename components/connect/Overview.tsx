@@ -58,26 +58,34 @@ export function Mini({ v }: { v: number[] }) {
 }
 
 export function Area({ ds, a, b, label, bars }: { ds: string[]; a: number[]; b: number[]; label?: string; bars?: boolean }) {
-  const w = 640, h = 220, l = 34, r = 8, t = 12, bt = 26, max = Math.max(4, ...a, ...b);
-  const top = Math.ceil(max / 4) * 4, x = (i: number) => l + i * ((w - l - r) / (ds.length - 1)), y = (n: number) => t + (h - t - bt) * (1 - n / top);
-  const line = (v: number[]) => v.map((n, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(n).toFixed(1)).join(' ');
-  const ticks = [0, 1, 2, 3, 4].map(i => (top / 4) * i);
-  return <svg className={css.area} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label ?? `Visitas y escaneos por día. Total: ${sum(a)} visitas y ${sum(b)} escaneos en 30 días.`}>
-    <defs>
-      <linearGradient id="ovA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f52235" stopOpacity=".28" /><stop offset="1" stopColor="#f52235" stopOpacity="0" /></linearGradient>
-      <linearGradient id="ovB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2563eb" stopOpacity=".18" /><stop offset="1" stopColor="#2563eb" stopOpacity="0" /></linearGradient>
-    </defs>
-    {ticks.map(n => <g key={n}><line x1={l} x2={w - r} y1={y(n)} y2={y(n)} className={css.grid} /><text x={l - 8} y={y(n) + 4} textAnchor="end" className={css.axis}>{fmt.format(n)}</text></g>)}
-    {ds.map((d, i) => i % 7 === 1 || i === ds.length - 1 ? <text key={d} x={x(i)} y={h - 6} textAnchor={i === ds.length - 1 ? 'end' : 'middle'} className={css.axis}>{short.format(new Date(d + 'T12:00:00Z'))}</text> : null)}
-    {bars ? ds.map((d, i) => { const slot = (w - l - r) / ds.length, bw = Math.max(3, slot / 2 - 1.5), cx = l + (i + .5) * slot; return <g key={'b' + d}>
-      {a[i] > 0 && <rect x={cx - bw} y={y(a[i])} width={bw} height={y(0) - y(a[i])} rx="2" fill="#f52235" />}
-      {b[i] > 0 && <rect x={cx} y={y(b[i])} width={bw} height={y(0) - y(b[i])} rx="2" fill="#2563eb" />}
-    </g>; }) : <>
-    <path d={line(b) + ` L${x(ds.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill="url(#ovB)" />
-    <path d={line(a) + ` L${x(ds.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill="url(#ovA)" />
-    <path d={line(b)} fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d={line(a)} fill="none" stroke="#f52235" strokeWidth="2.6" strokeLinejoin="round" /></>}
-  </svg>;
+  // Las líneas se estiran con la caja; los números de los ejes son texto normal, así se leen igual en el celular.
+  const w = 300, h = 100, n = ds.length, max = Math.max(4, ...a, ...b), top = Math.ceil(max / 4) * 4;
+  const x = (i: number) => (i * w) / (n - 1), y = (v: number) => h - (v / top) * h;
+  const line = (v: number[]) => v.map((k, i) => (i ? 'L' : 'M') + x(i).toFixed(2) + ' ' + y(k).toFixed(2)).join(' ');
+  const ticks = [4, 3, 2, 1, 0].map(i => (top / 4) * i);
+  const slot = w / n, bw = slot / 2 - .6;
+  return <div className={css.chart} role="img" aria-label={label ?? `Visitas y escaneos por día. Total: ${sum(a)} visitas y ${sum(b)} escaneos en 30 días.`}>
+    <div className={css.yAxis} aria-hidden="true">{ticks.map(t => <span key={t}>{fmt.format(t)}</span>)}</div>
+    <div className={css.plot}>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="ovA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f52235" stopOpacity=".28" /><stop offset="1" stopColor="#f52235" stopOpacity="0" /></linearGradient>
+          <linearGradient id="ovB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2563eb" stopOpacity=".18" /><stop offset="1" stopColor="#2563eb" stopOpacity="0" /></linearGradient>
+        </defs>
+        {ticks.map(t => <line key={t} x1={0} x2={w} y1={y(t)} y2={y(t)} className={css.grid} vectorEffect="non-scaling-stroke" />)}
+        {bars ? ds.map((d, i) => <g key={d}>
+          {a[i] > 0 && <rect x={i * slot + .3} y={y(a[i])} width={bw} height={h - y(a[i])} fill="#f52235" />}
+          {b[i] > 0 && <rect x={i * slot + .3 + bw} y={y(b[i])} width={bw} height={h - y(b[i])} fill="#2563eb" />}
+        </g>) : <>
+          <path d={line(b) + ` L${w} ${h} L0 ${h} Z`} fill="url(#ovB)" />
+          <path d={line(a) + ` L${w} ${h} L0 ${h} Z`} fill="url(#ovA)" />
+          <path d={line(b)} fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={line(a)} fill="none" stroke="#f52235" strokeWidth="2.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </>}
+      </svg>
+      <div className={css.xAxis} aria-hidden="true">{[0, 7, 14, 21, n - 1].map(i => <span key={i} style={{ left: (bars ? ((i + .5) / n) : i / (n - 1)) * 100 + '%' }}>{short.format(new Date(ds[i] + 'T12:00:00Z'))}</span>)}</div>
+    </div>
+  </div>;
 }
 
 function Ring({ done, total }: { done: number; total: number }) {

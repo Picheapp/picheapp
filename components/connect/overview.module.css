@@ -17,6 +17,7 @@
 .primary:hover{background:#d91a2c}.ghost:hover{background:#ffffff24}
 
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpis>:last-child:nth-child(odd){grid-column:1/-1}
 .kpi{position:relative;display:grid;gap:4px;padding:14px 14px 10px;border-radius:16px;background:var(--ov-card);border:1px solid var(--ov-line);box-shadow:0 1px 2px #1118270a;overflow:hidden;
   --tone:#f52235;--tone-bg:#fee2e4}
 .kpi[data-tone=blue]{--tone:#2563eb;--tone-bg:#dbeafe}
@@ -39,9 +40,15 @@
 .legend{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:700;color:var(--ov-soft)}
 .legend span{width:10px;height:10px;border-radius:3px;margin-left:6px}
 .legend span[data-c=red]{background:#f52235}.legend span[data-c=blue]{background:#2563eb}
-.area{width:100%;height:auto;display:block}
+.chart{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;height:230px;padding-bottom:22px}
+.yAxis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;margin:-7px 0;font-size:11.5px;font-weight:600;color:var(--ov-soft)}
+.plot{position:relative;min-width:0}
+.plot svg{display:block;width:100%;height:100%;overflow:visible}
 .grid{stroke:var(--ov-line);stroke-width:1}
-.axis{font-size:11px;font-weight:600;fill:#6b7280}
+.xAxis{position:absolute;left:0;right:0;top:100%;height:22px}
+.xAxis span{position:absolute;top:6px;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--ov-soft);white-space:nowrap}
+.xAxis span:first-child{transform:none}.xAxis span:last-child{transform:translateX(-100%)}
+@container (max-width:420px){.chart{height:180px}.xAxis span:nth-child(2),.xAxis span:nth-child(4){display:none}}
 .empty{margin:0;padding:18px;border-radius:12px;background:#f8f9fb;border:1px dashed var(--ov-line);font-size:14px;color:var(--ov-soft);text-align:center}
 .empty a{font-weight:800;color:#d61d2e}
 
@@ -105,6 +112,7 @@
 
 @container (min-width:560px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpis>:last-child:nth-child(odd){grid-column:auto}
   .th{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr));padding:0 4px 8px;font-size:12px;font-weight:800;color:var(--ov-soft);text-transform:uppercase;letter-spacing:.04em}
   .th span+span,.tr>span[data-l]{text-align:right}
   .tr{grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr))}
