@@ -7,6 +7,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Negocio y agenda', ['negocios', 'pagina', 'portafolio', 'reservas', 'recursos', 'equipo', 'connect', 'servicio', 'restaurante', 'mesas', 'eventos']],
     ['Ventas y finanzas', ['ventas', 'tienda', 'facturas', 'impuestos', 'billetera', 'plan']],
     ['Promoción y clientes', ['ofertas', 'cupones', 'anuncios', 'resenas', 'reputacion', 'comunidad', 'recompensas', 'mensajes']],
+    ['Configuración', ['configuracion']],
   ],
   '/admin': [
     ['Vista general', ['resumen', 'estadisticas']],
@@ -14,6 +15,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Contenido y comunidad', ['tv', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
     ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['connect', 'reservas', 'pagos', 'anuncios', 'pedidos']],
+    ['Configuración', ['ajustes']],
   ],
   '/perfil': [
     ['Mi actividad', ['resumen', 'calendario']],
@@ -24,6 +26,7 @@ const menus: Record<string, readonly Definition[]> = {
   '/vender': [
     ['Vista general', ['resumen']],
     ['Ventas', ['anuncios', 'mensajes']],
+    ['Configuración', ['ajustes']],
   ],
   '/sistema': [
     ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes', 'connect', 'connect-cards']],

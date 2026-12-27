@@ -13,6 +13,9 @@ import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec, Stars } from '@/components/Dash';
+import ZohoFrame from '@/components/panel/ZohoFrame';
+import PushToggle from '@/components/PushToggle';
+import SettingsHub, { SettingsCard } from '@/components/panel/SettingsHub';
 import { db, fdate, ftime, money, requireAdmin, ROLE_LABEL, type Profile } from '@/lib/auth';
 import { ccat } from '@/lib/market';
 import { adminClaim, adminClassified, adminEvent, adminPayment, adminReview, adminReport, adminUser, importCsv } from '@/app/actions/more';
@@ -80,6 +83,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     { key: 'pedidos', label: 'Pedidos' },
     ADMIN_CSV_LINK,
     { key: 'push', label: 'Push', href: '/admin/push' },
+    { key: 'ajustes', label: 'Configuración' },
   ];
 
   return (
@@ -91,6 +95,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         tabs={dashboardTabs}
         desktopOnly
       />
+      <ZohoFrame base="/admin" tab={tab} tabs={dashboardTabs} subtitle={tab === 'resumen' ? 'Lo que pasa en Pichea y lo que espera revisión' : undefined}>
 
       {tab === 'resumen' && <NextStep title="Calidad del directorio" hint="Revisa fichas publicadas y corrige datos incompletos antes de destacarlas." actions={[
           ['Prioridad · Sin portada ni teléfono','/admin?tab=negocios&status=both'],['Sin portada · '+noPhoto,'/admin?tab=negocios&status=noPhoto'],['Sin teléfono · '+noPhone,'/admin?tab=negocios&status=noPhone'],['Sin reclamar · '+unclaimed,'/admin?tab=negocios&status=unclaimed'],['Revisar fotos','/admin/revisar-fichas'],
@@ -112,7 +117,32 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       {tab === 'anuncios' && <Anuncios c={c} />}
       {tab === 'pedidos' && <Pedidos c={c} />}
       {tab === 'importar' && <Importar ok={sp.ok} error={sp.error} />}
+      {tab === 'ajustes' && (
+        <SettingsHub
+          top={<SettingsCard title="Notificaciones" sub="Recibe en este aparato los avisos de fichas, reportes y reclamos nuevos."><PushToggle /></SettingsCard>}
+          groups={[
+            { title: 'Contenido', sub: 'Lo que se publica en Pichea', items: [
+              { label: 'Notificaciones push', note: 'Envía avisos a los usuarios', href: '/admin/push', icon: 'bell' },
+              { label: 'Pichea TV', note: 'Episodios y portada', href: '/admin/tv', icon: 'chart' },
+              { label: 'Noticias', note: 'Fuentes y publicaciones', href: '/admin/noticias', icon: 'inbox' },
+              { label: 'Ofertas', note: 'Ofertas pagadas y su estado', href: '/admin/ofertas', icon: 'star' },
+            ] },
+            { title: 'Directorio y moderación', sub: 'Calidad de las fichas y de la comunidad', items: [
+              { label: 'Revisar fotos de fichas', note: 'Portadas y fotos por aprobar', href: '/admin/revisar-fichas', icon: 'brush' },
+              { label: 'Usuarios', note: 'Buscar, bloquear y cambiar roles', href: '/admin?tab=usuarios', icon: 'team' },
+              { label: 'Reportes', note: 'Lo que la gente reportó', href: '/admin?tab=reportes', icon: 'inbox' },
+              { label: 'Moderación y Elite', note: 'Reglas de la comunidad', href: '/admin/comunidad', icon: 'check' },
+            ] },
+            { title: 'Plataforma', sub: se.isSys ? 'Ajustes generales en Sistema' : 'Solo el equipo de Sistema cambia esto', items: se.isSys ? [
+              { label: 'Ajustes del sistema', note: 'Precios, comisiones y modo mantenimiento', href: '/sistema?tab=ajustes', icon: 'gear' },
+              { label: 'Inicio y marca', note: 'Portada, colores y textos', href: '/sistema?tab=marca', icon: 'brush' },
+              { label: 'Roles', note: 'Quién es admin o moderador', href: '/sistema?tab=roles', icon: 'user' },
+            ] : [] },
+          ]}
+        />
+      )}
       {tab !== 'resumen' && <PanelShortcuts base="/admin" tab={tab} tabs={dashboardTabs} />}
+      </ZohoFrame>
     </>
   );
 }

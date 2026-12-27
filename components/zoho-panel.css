@@ -73,3 +73,9 @@ html body .zp .zp-box{background:none;padding:0;margin:0;max-width:none;border-r
 html body .zp>.zp-head+*{margin-top:0}
 /* Tarjetas sueltas (por ejemplo "Mi día") a todo el ancho y con el mismo estilo de tarjeta */
 html body .zp>[class*="next-step_box"]{background:#fff;border:1px solid #e6e8ee;border-radius:18px;box-shadow:0 1px 2px #1118270a}
+/* Acceso a Configuración en cada pestaña */
+html body .zp-head{position:relative}
+html body .zp-gear{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff2e;color:#fff;font-size:13px;font-weight:700;text-decoration:none;flex:none}
+html body .zp-gear:hover{background:#fff;color:#111}
+html body .zp-head:has(.zp-gear) .zp-head-text{padding-right:150px}
+@media(max-width:520px){html body .zp-gear{width:34px;padding:0;justify-content:center;font-size:0;gap:0}html body .zp-head:has(.zp-gear) .zp-head-text{padding-right:44px}}

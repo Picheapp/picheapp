@@ -18,6 +18,7 @@ export default function ZohoFrame({ base, tab, tabs, subtitle, title, bare, chil
   const groups = dashboardTabGroups(base, tabs) ?? [];
   const group = groups.find(g => g.tabs.some(t => t.key === tab));
   const current = tabs.find(t => t.key === tab);
+  const settings = tabs.find(t => t.key === 'configuracion' || t.key === 'ajustes');
   return <div className="zp" data-tab={tab}>
     {!bare && (current || title) && <header className="zp-head">
       <div className="zp-head-text">
@@ -25,6 +26,10 @@ export default function ZohoFrame({ base, tab, tabs, subtitle, title, bare, chil
         <h1><span className="zp-head-icon" aria-hidden="true"><TabIcon k={tab} /></span><Tx text={title ?? current?.label ?? ''} /></h1>
         {subtitle && <p className="zp-sub">{subtitle}</p>}
       </div>
+      {settings && settings.key !== tab && <Link className="zp-gear" href={settings.href || `${base}?tab=${settings.key}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+        <Tx text="Configuración" />
+      </Link>}
       {group && group.tabs.length > 1 && <nav className="zp-mods" aria-label={group.label}>
         {group.tabs.map(t => <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} aria-current={t.key === tab && !title ? 'page' : undefined}>
           <Tx text={t.label} />{t.badge ? <em>{t.badge}</em> : null}

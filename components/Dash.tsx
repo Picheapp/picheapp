@@ -117,7 +117,7 @@ const TAB_ICONS: Record<string, [kind: 'i' | 'c', name: string]> = {
   notificaciones: ['i', 'bell'], ajustes: ['i', 'sliders'], clasificados: ['c', 'percent'], tareas: ['c', 'hammer'], usuarios: ['c', 'users'],
   servicio: ['c','wrench'], areas: ['i','sliders'], restaurante: ['c','restaurant'], mesas: ['c','restaurant'], clientes: ['c','users'], comunidad: ['c','users'], connect: ['c','key'], portafolio: ['c','briefcase'], recompensas: ['i','star'], colecciones: ['i','heart'], contacto: ['i','phone'], roles: ['c', 'key'], moderacion: ['i', 'check'], reclamos: ['c', 'hand'], reportes: ['i', 'filter'], auditoria: ['i', 'search'],
   busquedas: ['i', 'search'], importar: ['i', 'globe'], importer: ['c', 'briefcase'], 'social-ai': ['c', 'sparkles'], conexiones: ['c', 'key'], dinero: ['c', 'calculator'], pagos: ['i', 'bag'],
-  marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'],
+  marca: ['c', 'sparkles'], respaldo: ['c', 'book'], push: ['i', 'bell'], configuracion: ['i', 'sliders'],
 };
 
 export function TabIcon({ k }: { k: string }) {
@@ -356,4 +356,5 @@ export const PANEL_TABS: { key: string; label: string; href?: string; badge?: nu
   { key: 'eventos', label: 'Eventos' },
   { key: 'billetera', label: 'Billetera' },
   { key: 'plan', label: 'Plan' },
+  { key: 'configuracion', label: 'Configuración', href: '/panel/configuracion' },
 ];

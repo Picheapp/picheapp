@@ -7,7 +7,6 @@ import { manageableIds } from '@/lib/team';
 import { benchmark, listingStats, pctChange } from '@/lib/stats';
 import PanelShell from '../PanelShell';
 import { BusinessHint, BusinessMetrics, RegionLinks } from '../BusinessOverview';
-import mobileLight from '../business-overview.module.css';
 import { acotarPanel, regiones } from '@/lib/panel-regiones';
 
 export const dynamic = 'force-dynamic';
@@ -86,7 +85,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const fmt = (x: number) => (x >= 10 ? Math.round(x).toLocaleString('es-PR') : x.toFixed(1));
 
   return (
-    <div className={mobileLight.lightPanel} data-pichea-light-mobile><PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={listings.length === 0}>
+    <PanelShell se={se} tab="estadisticas" subtitle="Cuánta gente te ve y te contacta en Pichea" empty={listings.length === 0}>
       <Sec>
         <RegionLinks listings={listings} selected={region} days={days} />
         {region && <p className="st-note">Mostrando las fichas de {regiones[region].label}.</p>}
@@ -256,6 +255,6 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           </table>
         </Sec>
       )}
-    </PanelShell></div>
+    </PanelShell>
   );
 }

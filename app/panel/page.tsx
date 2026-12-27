@@ -1,4 +1,3 @@
-import { NextStep } from '@/components/NextStep';
 import { businessTrialAccess } from '@/lib/business-trial';
 import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import PanelShortcuts from '@/components/PanelShortcuts';
@@ -16,12 +15,10 @@ import { fmtSlot } from '@/lib/booking';
 import { icalToken } from '@/lib/ical';
 import { siteUrl } from '@/lib/stripe';
 import { manageableIds } from '@/lib/team';
-import { BusinessHint, BusinessMetrics, RegionLinks } from './BusinessOverview';
-import mobileLight from './business-overview.module.css';
+import BusinessHome from '@/components/panel/BusinessHome';
 import { completeness, type CompletableListing } from '@/lib/completeness';
-import { listingStats, pctChange } from '@/lib/stats';
+import { listingStats } from '@/lib/stats';
 import { couponPublic } from '@/app/actions/offers';
-import PushToggle from '@/components/PushToggle';
 import { planRenewal, requestPlanPerk } from '@/app/actions/more';
 import { activePlan, PLAN_PERKS } from '@/lib/plans';
 import { findListingSubscription, hasStripe } from '@/lib/stripe';
@@ -83,7 +80,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const st = await getSettings();
   const ids7 = listings.map((l) => l.id);
   const [s7, prodCounts, sales30] = await Promise.all([
-    tab === 'resumen' ? listingStats(ids7, 7) : Promise.resolve(null),
+    tab === 'resumen' ? listingStats(ids7, 30) : Promise.resolve(null),
     (async () => {
       const m: Record<string, number> = {};
       if (!c || !ids7.length || tab !== 'resumen') return m;
@@ -118,8 +115,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const showBusinessTrial = tab === 'resumen' && listings.length > 0 && await businessTrialAccess(se);
   const dashboardTabs = filterTabsByAreas(PANEL_TABS, await sectionsFor(se)).map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
 
-  const subtitles: Record<string, string> = { reservas: 'Confirma, mueve y sigue las reservas de tus negocios', negocios: 'Tus fichas en Pichea y su estado', resenas: 'Lo que dicen tus clientes y tus respuestas', mensajes: 'Conversaciones con clientes interesados', eventos: 'Tus eventos y su publicación', cupones: 'Cupones con QR para tus clientes', billetera: 'Tu saldo, pagos y retiros', plan: 'Tu plan y lo que incluye' };
-  const Frame = ({ children }: { children: ReactNode }) => tab === 'resumen' ? <>{children}</> : <ZohoFrame base="/panel" tab={tab} tabs={dashboardTabs} subtitle={subtitles[tab]}>{children}</ZohoFrame>;
+  const subtitles: Record<string, string> = { resumen: 'Cómo van tus negocios: visitas, contactos, ventas y lo que espera por ti', reservas: 'Confirma, mueve y sigue las reservas de tus negocios', negocios: 'Tus fichas en Pichea y su estado', resenas: 'Lo que dicen tus clientes y tus respuestas', mensajes: 'Conversaciones con clientes interesados', eventos: 'Tus eventos y su publicación', cupones: 'Cupones con QR para tus clientes', billetera: 'Tu saldo, pagos y retiros', plan: 'Tu plan y lo que incluye' };
+  const Frame = ({ children }: { children: ReactNode }) => <ZohoFrame base="/panel" tab={tab} tabs={dashboardTabs} subtitle={subtitles[tab]}>{children}</ZohoFrame>;
   const vista = (
     <>
       <DashHero
@@ -147,125 +144,41 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab === 'resenas' && (commentSpamMessage(sp.error) || sp.error === 'resena') &&
         <Notice kind="err">{commentSpamMessage(sp.error) || 'No pudimos guardar tu respuesta. Intenta de nuevo.'}</Notice>}
 
-      {tab === 'resumen' && (
-        <>
-          {showBusinessTrial && <Sec>
-            <BusinessHint kind="store" title="Prueba gratis las herramientas nuevas" href="/panel/prueba-negocios">Plano de mesas, marca blanca, anuncios e impuestos sin tarjeta ni renovación automática.</BusinessHint>
-          </Sec>}
-          <PushToggle />
-          <Sec>
-            <BusinessHint kind="store" title="Booking Pro" href="/panel/agenda">Gestiona citas, personal, servicios, membresías y cobros por negocio.</BusinessHint>
-          </Sec>
-          <Sec>
-            <BusinessMetrics
-              items={[
-                {
-                  label: s7?.ready ? 'Visitas (7 días)' : 'Visitas acumuladas', icon: 'search', tone: 'blue',
-                  value: (s7?.ready ? s7.totalViews : views).toLocaleString('es-PR'),
-                  hint: s7?.ready ? pctChange(s7.totalViews, s7.prevViews) : 'Total de siempre',
-                  good: s7 ? s7.totalViews >= s7.prevViews : undefined,
-                },
-                {
-                  label: s7?.ready ? 'Contactos (7 días)' : 'Clics acumulados', icon: 'chat', tone: 'violet',
-                  value: (s7?.ready ? s7.totalContacts : clicks).toLocaleString('es-PR'),
-                  hint: s7?.ready ? pctChange(s7.totalContacts, s7.prevContacts) : 'Llamadas, WhatsApp y más',
-                  good: s7 ? s7.totalContacts >= s7.prevContacts : undefined,
-                },
-                { label: 'Ventas cobradas (30 días)', icon: 'bag', tone: 'teal', value: money(sales30), hint: pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas` },
-                { label: 'Reseñas', icon: 'star', tone: 'orange', value: avg ? `${avg.toFixed(1)} ★` : '—', hint: noReply ? `${noReply} sin responder` : `${reviews.length} reseñas` },
-              ]}
-            />
-            <Link href="/panel/estadisticas" className="btn-s ghost" style={{ alignSelf: 'flex-start' }}>
-              Ver todas las estadísticas
-            </Link>
-          </Sec>
-          {listings.length>0 && <NextStep title={pending.length?'Reservas por confirmar · '+pending.length:noReply?'Reseñas por responder · '+noReply:'Gestiona tu negocio'}
- hint={pending.length?'Revisa la fecha y la disponibilidad antes de confirmar.':noReply?'Contesta las reseñas pendientes desde tu panel.':'Abre tus herramientas diarias o revisa qué falta en cada perfil.'}
- actions={[
-   ...(pending.length ? [['Confirmar reservas','/panel?tab=reservas'] as [string,string]]:[]),
-   ...(noReply ? [['Responder reseñas','/panel?tab=resenas'] as [string,string]]:[]),
-   ['Agenda','/panel/agenda'],
-   ...dashboardTabs.filter(x=>['facturas','connect'].includes(x.key)&&x.href).map(x=>[x.key==='connect'?'Digital Card':x.label,x.href!] as [string,string]),
-   ['Completar perfiles','#completar-perfiles']
- ]}/>}
-          <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />
-          {listings.length > 0 && <>
-            <BusinessHint kind="map" title="Mira cómo van tus fichas por zona" href="/panel/estadisticas">Toca una región para ver sus visitas y contactos.</BusinessHint>
-            <Sec><RegionLinks listings={listings} /></Sec>
-          </>}
-          {listings.length === 0 ? (
-            <Sec last>
-              <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
-                Todavía no tienes un negocio. Publícalo gratis o busca el tuyo y tócale “Reclamar este negocio”.
-              </Empty>
-            </Sec>
-          ) : (
-            <>
-              <Sec title="Qué hacer hoy">
-                <div className="panel" style={{ padding: '4px 18px' }}>
-                  {pending.length > 0 && (
-                    <Link href="/panel?tab=reservas" className="menu-row">
-                      Confirma {pending.length} reserva(s) <Icon name="chevron" size={18} />
-                    </Link>
-                  )}
-                  {noReply > 0 && (
-                    <Link href="/panel?tab=resenas" className="menu-row">
-                      Responde {noReply} reseña(s) <Icon name="chevron" size={18} />
-                    </Link>
-                  )}
-                  {convs.length > 0 && (
-                    <Link href="/panel?tab=mensajes" className="menu-row">
-                      Revisa tus mensajes ({convs.length}) <Icon name="chevron" size={18} />
-                    </Link>
-                  )}
-                  <Link href="/panel/ai" className="menu-row">
-                    ✨ Mejora tu página y tus fotos con Pichea AI <Icon name="chevron" size={18} />
-                  </Link>
-                  {listings.some((l) => l.plan === 'free') && (
-                    <Link href="/planes" className="menu-row">
-                      Destaca tu negocio desde {money(st.plan_pro_price)}/mes <Icon name="chevron" size={18} />
-                    </Link>
-                  )}
-                </div>
-              </Sec>
-              <BusinessHint kind="store" title="Pon tu ficha al día" href="/panel/pagina">Empieza por los horarios, el contacto y una foto clara.</BusinessHint>
-              <div id="completar-perfiles" style={{scrollMarginTop:100}}/><Sec title="Tu perfil" last>
-                <div className="list">
-                  {listings.map((l) => {
-                    const cp = completeness(l, { products: prodCounts[l.id] || 0 });
-                    const missing = cp.steps.filter((x) => !x.done);
-                    return (
-                      <div key={l.id} className="drow">
-                        <div className="top">
-                          <span className="t">{l.name}</span>
-                          <b style={{ color: cp.pct === 100 ? '#1E6B3E' : 'var(--text)' }}>{cp.pct}%</b>
-                        </div>
-                        <div className="st-progress" role="progressbar" aria-valuenow={cp.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Perfil de ${l.name} completo al ${cp.pct}%`}>
-                          <i style={{ width: `${cp.pct}%` }} />
-                        </div>
-                        {missing.length === 0 ? (
-                          <span className="m">Tu perfil está completo. Los perfiles completos reciben más contactos.</span>
-                        ) : (
-                          <>
-                            <span className="m">Te falta:</span>
-                            <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
-                              {missing.map((x) => (
-                                <Link key={x.key} href={x.href} className="btn-s ghost">
-                                  + {x.label}
-                                </Link>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </Sec>
-            </>
-          )}
-        </>
-      )}
+      {tab === 'resumen' && (listings.length === 0 ? (
+        <Sec last>
+          <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>
+            Todavía no tienes un negocio. Publícalo gratis o busca el tuyo y tócale “Reclamar este negocio”.
+          </Empty>
+        </Sec>
+      ) : (
+        <BusinessHome
+          stats={s7}
+          sales={money(sales30)}
+          salesNote={pending.length ? `${pending.length} reserva(s) por confirmar` : `${confirmed.length} reserva(s) confirmadas`}
+          rating={avg ? `${avg.toFixed(1)} ★` : '—'}
+          ratingNote={noReply ? `${noReply} sin responder` : `${reviews.length} reseñas`}
+          regions={listings}
+          listings={listings.map((l) => {
+            const cp = completeness(l, { products: prodCounts[l.id] || 0 });
+            return { id: l.id, name: l.name, plan: l.plan, pct: cp.pct, missing: cp.steps.filter((x) => !x.done).map(({ key, label, href }) => ({ key, label, href })) };
+          })}
+          todos={[
+            ...(pending.length ? [{ label: 'Confirmar reservas', href: '/panel?tab=reservas', n: pending.length, tone: 'red' as const }] : []),
+            ...(noReply ? [{ label: 'Responder reseñas', href: '/panel?tab=resenas', n: noReply, tone: 'amber' as const }] : []),
+            ...(convs.length ? [{ label: 'Revisar mensajes', href: '/panel?tab=mensajes', n: convs.length, tone: 'blue' as const }] : []),
+            { label: 'Mejorar tu página y tus fotos con Pichea AI', href: '/panel/ai', tone: 'violet' as const },
+            ...(listings.some((l) => l.plan === 'free') ? [{ label: `Destacar tu negocio desde ${money(st.plan_pro_price)}/mes`, href: '/planes', tone: 'green' as const }] : []),
+            { label: 'Poner tu ficha al día: horarios, contacto y fotos', href: '/panel/pagina', tone: 'blue' as const },
+          ]}
+          tools={[
+            { label: 'Booking Pro', href: '/panel/agenda', note: 'Citas, personal, servicios y cobros', icon: 'cal' },
+            { label: 'Check-in y cupones', href: '/panel/checkin', note: 'Valida boletos, reservas y cupones', icon: 'qr' },
+            ...dashboardTabs.filter((x) => ['facturas', 'connect'].includes(x.key) && x.href).map((x) => ({ label: x.key === 'connect' ? 'Digital Business Cards' : x.label, href: x.href!, note: x.key === 'connect' ? 'Tus tarjetas, QR y Wallet' : 'Cobra y lleva tus facturas', icon: x.key === 'connect' ? 'card' : 'receipt' })),
+            ...(showBusinessTrial ? [{ label: 'Prueba gratis las herramientas nuevas', href: '/panel/prueba-negocios', note: 'Plano de mesas, marca blanca, anuncios e impuestos', icon: 'gift' }] : []),
+            { label: 'Configuración', href: '/panel/configuracion', note: 'Notificaciones, plan, pagos y equipo', icon: 'gear' },
+          ]}
+        />
+      ))}
 
       {tab === 'reservas' && (
         <>
@@ -614,5 +527,5 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
       {tab !== 'resumen' && <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />}
     </>
   );
-  return tab === 'resumen' ? <div className={mobileLight.lightPanel} data-pichea-light-mobile>{vista}</div> : vista;
+  return vista;
 }

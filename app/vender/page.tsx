@@ -1,5 +1,7 @@
 import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
+import PushToggle from '@/components/PushToggle';
+import SettingsHub, { SettingsCard } from '@/components/panel/SettingsHub';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Kpis, Notice, Sec } from '@/components/Dash';
@@ -38,6 +40,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
     { key: 'resumen', label: 'Resumen' },
     { key: 'anuncios', label: 'Anuncios', badge: items.filter((i) => i.status === 'pending').length },
     { key: 'mensajes', label: 'Interesados', badge: convs.length },
+    { key: 'ajustes', label: 'Configuración' },
   ];
 
   return (
@@ -141,6 +144,22 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
             </div>
           )}
         </Sec>
+      )}
+      {tab === 'ajustes' && (
+        <SettingsHub
+          top={<SettingsCard title="Notificaciones" sub="Entérate al momento cuando alguien te escriba por un anuncio."><PushToggle /></SettingsCard>}
+          groups={[
+            { title: 'Anuncios', sub: 'Lo que vendes en el Market', items: [
+              { label: 'Publicar anuncio', note: 'Fotos, precio y pueblo', href: '/vender/nuevo', icon: 'plus' },
+              { label: 'Mis anuncios', note: 'Marcar vendido, destacar o borrar', href: '/vender?tab=anuncios', icon: 'card' },
+              { label: 'Interesados', note: 'Conversaciones con compradores', href: '/vender?tab=mensajes', icon: 'chat' },
+            ] },
+            { title: 'Mi cuenta', sub: 'Lo que ven los compradores de ti', items: [
+              { label: 'Datos y contacto', note: 'Nombre, foto y cómo te contactan', href: '/perfil?tab=ajustes', icon: 'user' },
+              { label: 'Avisos', note: 'Historial de notificaciones', href: '/perfil?tab=notificaciones', icon: 'bell' },
+            ] },
+          ]}
+        />
       )}
       {tab !== 'resumen' && <PanelShortcuts base="/vender" tab={tab} tabs={dashboardTabs} />}
       </ZohoFrame>
