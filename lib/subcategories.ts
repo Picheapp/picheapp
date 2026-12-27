@@ -29,6 +29,18 @@ const rules: Record<string, Rule[]> = {
     { slug:'hospedaje', label:'Hospedajes', icon:'🏡', types:/hospedaje|apartamento|villa|hotel|alojamiento/ },
     { slug:'equipos', label:'Equipos', icon:'🧰', types:/equipos|herramientas/ },
   ],
+  canchas: [
+    { slug:'publicas', label:'Públicas', icon:'🏛️', types:/public|municipal|parque|comunal/, name:/\b(parque|municipal|comunal|publica)\b/ },
+    { slug:'privadas', label:'Privadas para alquilar', icon:'🔑', types:/privad|club|alquiler|academia/, name:/\b(club|academia|privad[ao])\b/ },
+    { slug:'padel', label:'Pádel', icon:'🎾', types:/padel/, name:/\bpadel\b/ },
+    { slug:'tenis', label:'Tenis', icon:'🎾', types:/tenis|tennis/, name:/\b(tenis|tennis)\b/ },
+    { slug:'pickleball', label:'Pickleball', icon:'🏓', types:/pickleball/, name:/\bpickleball\b/ },
+    { slug:'baloncesto', label:'Baloncesto', icon:'🏀', types:/baloncesto|basket/, name:/\b(baloncesto|basketball|basket)\b/ },
+    { slug:'voleibol', label:'Voleibol', icon:'🏐', types:/voleibol|volley/, name:/\b(voleibol|volleyball|volley)\b/ },
+    { slug:'futbol', label:'Fútbol', icon:'⚽', types:/futbol|soccer/, name:/\b(futbol|soccer)\b/ },
+    { slug:'beisbol', label:'Béisbol y softbol', icon:'⚾', types:/beisbol|softbol|baseball|softball/, name:/\b(beisbol|softbol|baseball|softball)\b/ },
+    { slug:'golf', label:'Golf', icon:'⛳', types:/golf/, name:/\bgolf\b/ },
+  ],
   belleza: [
     { slug:'unas', label:'Uñas', icon:'💅', types:/unas|manicur|nails/ },
     { slug:'salones', label:'Salones', icon:'✂️', types:/salon|estilista/ },
@@ -78,6 +90,7 @@ const existingIcons: Record<string,string> = {
   bolt:'⚡', droplet:'💧', hammer:'🔨', leaf:'🌿', snow:'❄️', sparkles:'✨',
   wrench:'🔧', bug:'🐜', pulse:'🩺', scale:'⚖️', calculator:'🧮', monitor:'💻',
   book:'📚', scissors:'✂️', home:'🏠', baby:'🧸', hand:'🤲', music:'🎵', mic:'🎙️', dumbbell:'🏋️',
+  solar:'☀️', paw:'🐾', camera:'📷', shield:'🛡️', truck:'🚚', phone:'📱', cctv:'📹', lock:'🔒', printer:'🖨️', chef:'👨‍🍳', roller:'🖌️', waves:'🏊', brain:'🧠', care:'🤝', plane:'✈️',
 };
 const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const slugOf = (s: string) => normalize(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,64);
