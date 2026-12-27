@@ -1,10 +1,11 @@
 import { monthly, monthlyView } from '@/lib/agenda/membership';
 import { view, pathFor } from '@/lib/agenda/server';
-import { at, local, money, clock, type Staff, type Service } from '@/lib/agenda/core';
+import { at, local, money, clock, minutes, type Staff, type Service } from '@/lib/agenda/core';
 import { accountReady, verifyMerchant } from '@/lib/agenda/payment';
 import { siteUrl } from '@/lib/stripe';
 import { agendaAction } from '@/app/actions/agenda';
-import { Board, BookingForm } from './AgendaBooking';
+import { BookingForm } from './AgendaBooking';
+import AgendaCalendar from './AgendaCalendar';
 import css from './agenda.module.css';
 import { agendaBrand } from '@/lib/agenda/branding';
 import QRCode from 'qrcode';
@@ -101,6 +102,15 @@ export default async function Agenda({
   const agendaHref = pathFor(id, admin) + '?day=' + encodeURIComponent(day);
 
   const settingsHref = (key: (typeof settingsAreas)[number]['key']) => agendaHref + '&ajuste=' + key + '#ajustes';
+  const nowLocal = local(new Date());
+  const iconOf = (key: string) => settingsAreas.find((a) => a.key === key)?.icon || '';
+  const calendarTabs = [
+    { label: 'Calendario', href: agendaHref, icon: settingsAreas[0].icon, on: true },
+    { label: 'Equipo', href: settingsHref('equipo'), icon: iconOf('equipo') },
+    { label: 'Servicios', href: settingsHref('servicios'), icon: iconOf('servicios') },
+    { label: 'Caja', href: settingsHref('pagos'), icon: iconOf('pagos') },
+    { label: 'Clientes', href: settingsHref('clientes'), icon: iconOf('clientes') },
+  ];
   const manualShortcut = boss && showAgenda && settings?.enabled && sp.accion === 'nueva-cita';
 
   function scope(op: string, visit = '') {
@@ -412,26 +422,43 @@ export default async function Agenda({
           </article>
         </div>
       )}
-      <form method="get" className={css.row} action={pathFor(id, admin)}>
-        {sp.ref && <input type="hidden" name="ref" value={sp.ref} />}
-        <label>
-          Fecha · Puerto Rico
-          <input type="date" name="day" defaultValue={day} required />
-        </label>
-        <button>Ver día</button>
-      </form>
+      {!admin && (
+        <form method="get" className={css.row} action={pathFor(id, admin)}>
+          {sp.ref && <input type="hidden" name="ref" value={sp.ref} />}
+          <label>
+            Fecha · Puerto Rico
+            <input type="date" name="day" defaultValue={day} required />
+          </label>
+          <button>Ver día</button>
+        </form>
+      )}
       {admin && (
-        <Board
+        <AgendaCalendar
           shop={id}
           day={day}
-          people={people}
-          visits={visits.map((v) => ({
-            id: v.id,
-            staff: v.staff,
-            title: v.name,
-            time: local(v.start_at).slice(11),
-            move: v.state === 'confirmed',
-          }))}
+          today={nowLocal.slice(0, 10)}
+          nowMin={minutes(nowLocal.slice(11, 16))}
+          basePath={pathFor(id, admin)}
+          people={people.map(({ id, name, color, opens, closes, days }) => ({ id, name, color, opens, closes, days }))}
+          visits={visits.map((v) => {
+            const s = local(v.start_at),
+              f = local(v.finish);
+            const start = minutes(s.slice(11, 16));
+            const end = f.slice(0, 10) > s.slice(0, 10) ? 1440 : Math.max(start + 15, minutes(f.slice(11, 16)));
+            return {
+              id: v.id,
+              staff: v.staff,
+              client: v.name,
+              service: v.state === 'block' ? '' : (v.detail?.items || []).map((i: Service) => i.name).join(' + '),
+              start,
+              end,
+              state: v.state,
+              amount: v.amount,
+              paid: v.paid,
+            };
+          })}
+          newHref={settings?.enabled ? agendaHref + '&accion=nueva-cita#nueva-cita' : undefined}
+          tabs={boss ? calendarTabs : undefined}
         />
       )}
       {settings?.enabled && (
@@ -480,7 +507,7 @@ export default async function Agenda({
       <h2>{admin ? 'Atención y caja' : 'Mis próximas citas'}</h2>
       {!visits.length && <p>Sin citas para mostrar.</p>}
       {visits.map((v) => (
-        <article key={v.id}>
+        <article key={v.id} id={'cita-' + v.id}>
           <small>
             {states[v.state]} · {local(v.start_at).replace('T', ' ')} ·{' '}
             {staff.find((p) => p.id === v.staff)?.name}
