@@ -59,7 +59,7 @@ export default function Chat({ initial }: { initial?: string }) {
   }
 
   return (
-    <section className="section" style={{ paddingBottom: 24 }}>
+    <section className="section" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {msgs.map((m, i) => (
           <div key={i} className={`bubble${m.role === 'user' ? ' me' : ''}`} style={{ whiteSpace: 'pre-wrap', alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '88%' }}>

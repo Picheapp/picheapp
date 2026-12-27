@@ -1,8 +1,13 @@
 // Pichea AI: llamadas a Claude a través del Vercel AI Gateway.
 // En Vercel usa el token OIDC del proyecto (header x-vercel-oidc-token); AI_GATEWAY_API_KEY lo reemplaza si existe.
+// Modelos por defecto: los "featured" del Token Pass del equipo, que no gastan crédito del AI Gateway.
+// Claude (anthropic/...) necesita crédito del AI Gateway: sin crédito el Gateway contesta 402 y Pichea AI no contesta.
+// Para volver a Claude, compra crédito y pon PICHEA_AI_MODEL (y PICHEA_AI_VISION_MODEL) en Vercel.
 import { headers } from 'next/headers';
 
-export const AI_MODEL = process.env.PICHEA_AI_MODEL || 'anthropic/claude-haiku-5.5';
+export const AI_MODEL = process.env.PICHEA_AI_MODEL || 'zai/glm-5.3';
+/** Para mensajes con fotos (GLM solo lee texto). */
+export const AI_VISION_MODEL = process.env.PICHEA_AI_VISION_MODEL || 'moonshotai/kimi-k3';
 export type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 export type Msg = { role: 'system' | 'user' | 'assistant'; content: string | Part[] };
 
@@ -23,15 +28,24 @@ export async function aiToken(req?: Request): Promise<string> {
 export async function aiChat(messages: Msg[], opts: { req?: Request; maxTokens?: number; temperature?: number } = {}): Promise<string | null> {
   const t = await aiToken(opts.req);
   if (!t) return null;
+  const hasImage = messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === 'image_url'));
+  const model = hasImage ? AI_VISION_MODEL : AI_MODEL;
   try {
     const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
       method: 'POST',
       headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: AI_MODEL, max_tokens: opts.maxTokens ?? 600, temperature: opts.temperature ?? 0.4, messages }),
+      body: JSON.stringify({
+        model,
+        max_tokens: opts.maxTokens ?? 600,
+        temperature: opts.temperature ?? 0.4,
+        messages,
+        // GLM piensa antes de contestar: poco esfuerzo para que conteste rápido y no gaste los tokens pensando.
+        ...(model.startsWith('zai/') ? { reasoning: { effort: 'low', exclude: true } } : {}),
+      }),
       signal: AbortSignal.timeout(30000),
     });
     if (!r.ok) {
-      console.warn('Pichea AI', r.status, (await r.text()).slice(0, 300));
+      console.warn('Pichea AI', model, r.status, (await r.text()).slice(0, 300));
       return null;
     }
     const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };

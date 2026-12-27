@@ -15,7 +15,8 @@ const items = [
 
 export default function BottomNav() {
   const path = usePathname() || '/';
-  if (path.startsWith('/negocio/') || path.startsWith('/mensajes/')) return null;
+  // En /asistente la caja para escribir va abajo, como en los mensajes: la barra la tapaba.
+  if (path.startsWith('/negocio/') || path.startsWith('/mensajes/') || path.startsWith('/asistente')) return null;
 
   return (
     <nav className="bnav" aria-label="Navegación principal">
