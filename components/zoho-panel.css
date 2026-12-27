@@ -2,7 +2,7 @@
    El prefijo "html body" gana sobre las reglas de v5.css/desktop.css sin usar !important. */
 html body .zp{--zp-bg:#f4f5f8;--zp-card:#fff;--zp-line:#e6e8ee;--zp-soft:#6b7280;--zp-ink:#111827;--zp-tile:#f8f9fb;
   display:flex;flex-direction:column;gap:14px;margin-top:20px;padding:16px;border-radius:24px;background:var(--zp-bg);color:var(--zp-ink);min-width:0}
-html body .zp>*{margin-top:0;margin-bottom:0}
+html body .zp>*{margin-top:0;margin-bottom:0;align-self:stretch;max-width:none}
 
 /* Encabezado de la pestaña */
 html body .zp-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:18px;
