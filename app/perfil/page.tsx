@@ -1,3 +1,4 @@
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
@@ -182,6 +183,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
       />
       <DTabs base="/perfil" tab={tab} tabs={profileTabs} desktopOnly preview={{ key: 'resumen', content: activityPreview }} />
       <div className={styles.content}>
+        <ZohoFrame base="/perfil" tab={tab} tabs={profileTabs}>
         {sp.reserva === 'ok' && <Notice>¡Listo! Tu solicitud de reserva se envió al negocio. Te avisamos cuando la confirme.</Notice>}
         {sp.ok && <Notice>Cambios guardados.</Notice>}
         {sp.bloqueado && <Notice kind="err">Tu cuenta está suspendida. Escribe a soporte.</Notice>}
@@ -492,6 +494,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             </form>
           </Sec>
         )}
+        </ZohoFrame>
       </div>
     </div>
   );

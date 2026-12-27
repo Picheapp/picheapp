@@ -1,3 +1,4 @@
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
@@ -58,6 +59,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         tabs={dashboardTabs}
         desktopOnly
       />
+      <ZohoFrame base="/vender" tab={tab} tabs={dashboardTabs} subtitle="Tus anuncios en el Market de Pichea">
       {nuevo && <Notice>¡Anuncio enviado! Lo revisamos y lo publicamos pronto.</Notice>}
       {sinpago && <Notice kind="err">Los pagos en línea se activan pronto. Te contactamos para destacar tu anuncio (ATH Móvil o tarjeta).</Notice>}
 
@@ -141,6 +143,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         </Sec>
       )}
       {tab !== 'resumen' && <PanelShortcuts base="/vender" tab={tab} tabs={dashboardTabs} />}
+      </ZohoFrame>
     </>
   );
 }
