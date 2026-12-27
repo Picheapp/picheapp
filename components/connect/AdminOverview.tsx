@@ -22,7 +22,7 @@ export default function AdminOverview({ accounts, accountsTotal, cards, publicCa
     { n: 'card', label: 'Negocios con Connect', v: num(accounts), sub: accountsTotal !== null ? fmt.format(accountsTotal) + ' cuentas en total' : '', tone: 'red', href: base + '?paso=membresias' },
     { n: 'user', label: 'Tarjetas registradas', v: num(cards), sub: pct(publicCards, cards) + ' visibles al público', tone: 'blue', href: '/sistema/connect/tarjetas' },
     { n: 'eye', label: 'Tarjetas públicas', v: num(publicCards), sub: 'Abiertas en picheapp.com', tone: 'green', href: '/sistema/connect/tarjetas' },
-    { n: 'inbox', label: 'Solicitudes por atender', v: num(openLeads), trend: leadDays, tone: 'amber', href: base + '?paso=solicitudes' },
+    { n: 'inbox', label: 'Solicitudes por atender', v: num(openLeads), trend: leadDays, note: fmt.format(leadDays.reduce((a, b) => a + b, 0)) + ' recibidas en 30 días', tone: 'amber', href: base + '?paso=solicitudes' },
     { n: 'tap', label: 'Activados con código', v: fmt.format(redeemed.length) + (redeemed.length >= 20 ? '+' : ''), trend: codeDays, tone: 'violet', href: base + '?paso=codigos' },
   ];
   const pending = leads.filter(l => !l.handled).slice(0, 5);
@@ -59,7 +59,7 @@ export default function AdminOverview({ accounts, accountsTotal, cards, publicCa
       {kpis.map(k => <Link key={k.label} href={k.href} className={css.kpi} data-tone={k.tone} style={{ textDecoration: 'none' }}>
         <div className={css.kpiTop}><i><Ic n={k.n} /></i><span>{k.label}</span></div>
         <strong>{k.v}</strong>
-        {k.trend ? <><Delta v={k.trend} /><Mini v={k.trend} /></> : <small className={css.flat}>{k.sub}</small>}
+        {k.trend ? <>{'note' in k && k.note ? <small className={css.flat}>{k.note}</small> : <Delta v={k.trend} />}<Mini v={k.trend} /></> : <small className={css.flat}>{k.sub}</small>}
       </Link>)}
     </section>
 
