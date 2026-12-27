@@ -1,0 +1,69 @@
+/* Mi negocio estilo tablero (Zoho): lienzo gris, encabezado oscuro y cada sección como tarjeta blanca.
+   El prefijo "html body" gana sobre las reglas de v5.css/desktop.css sin usar !important. */
+html body .zp{--zp-bg:#f4f5f8;--zp-card:#fff;--zp-line:#e6e8ee;--zp-soft:#6b7280;--zp-ink:#111827;--zp-tile:#f8f9fb;
+  display:flex;flex-direction:column;gap:14px;margin-top:20px;padding:16px;border-radius:24px;background:var(--zp-bg);color:var(--zp-ink);min-width:0}
+html body .zp>*{margin-top:0;margin-bottom:0;align-self:stretch;max-width:none}
+
+/* Encabezado de la pestaña */
+html body .zp-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:18px;
+  background:radial-gradient(circle at 92% 0,#3b1220 0,#0b0b0f 58%);color:#fff}
+html body .zp-head-text{min-width:0;flex:1 1 260px}
+html body .zp-kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ff8a94}
+html body .zp-head h1{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
+html body .zp-head-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffffff17;border:1px solid #ffffff24;color:#ff6b77;flex:none}
+html body .zp-head-icon svg{width:19px;height:19px}
+html body .zp-sub{margin:8px 0 0;font-size:14px;line-height:1.4;color:#c9ccd3}
+html body .zp-mods{display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+html body .zp-mods::-webkit-scrollbar{display:none}
+html body .zp-mods a{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff24;color:#e5e7eb;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+html body .zp-mods a:hover{background:#ffffff26;color:#fff}
+html body .zp-mods a[aria-current=page]{background:#fff;color:#111;border-color:#fff}
+html body .zp-mods em{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#f52235;color:#fff;font-size:11px;display:inline-grid;place-items:center}
+
+/* Secciones como tarjetas */
+html body .zp .section{margin:0;padding:18px;border-radius:16px;background:var(--zp-card);border:1px solid var(--zp-line);box-shadow:0 1px 2px #1118270a;gap:12px;min-width:0}
+html body .zp .section .section{padding:0;border:0;box-shadow:none;background:none}
+html body .zp .section-title{align-items:center;gap:8px;flex-wrap:wrap}
+html body .zp .section-title h2{font-size:17px;letter-spacing:-.01em}
+
+/* Tarjetas sueltas (buscador de negocio, formularios) */
+html body .zp>.panel,html body .zp>form.panel,html body .zp>.form{background:var(--zp-card);border:1px solid var(--zp-line);border-radius:16px;box-shadow:0 1px 2px #1118270a}
+/* Dentro de una tarjeta, los bloques internos son grises suaves para no apilar bordes */
+html body .zp .section .panel,html body .zp .section .ops-card,html body .zp .section .st-card{background:var(--zp-tile);border-color:#eef0f4;box-shadow:none;border-radius:14px}
+
+/* Números clave como mosaicos */
+html body .zp .kpis{gap:12px}
+html body .zp .kpi{position:relative;overflow:hidden;padding:16px 14px 14px;border-radius:14px;background:var(--zp-tile);border:1px solid #eef0f4;gap:2px;--zp-tone:#f52235}
+html body .zp .kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--zp-tone)}
+html body .zp .kpi:nth-child(5n+2){--zp-tone:#2563eb}
+html body .zp .kpi:nth-child(5n+3){--zp-tone:#16a34a}
+html body .zp .kpi:nth-child(5n+4){--zp-tone:#7c3aed}
+html body .zp .kpi:nth-child(5n+5){--zp-tone:#d97706}
+html body .zp .kpi b{order:2;font-size:28px;line-height:1.1;color:var(--zp-ink)}
+html body .zp .kpi span{order:1;font-size:13px;font-weight:700;color:var(--zp-soft)}
+html body .zp .kpi small{order:3}
+/* Una sección que solo trae números no necesita marco propio */
+html body .zp .section:has(> .kpis:only-child){padding:0;background:none;border:0;box-shadow:none}
+html body .zp .section:has(> .kpis:only-child) .kpi{background:var(--zp-card);border-color:var(--zp-line);box-shadow:0 1px 2px #1118270a}
+
+/* Tablas y listas */
+html body .zp table{width:100%;border-collapse:collapse;font-size:14px}
+html body .zp th{text-align:left;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--zp-soft);padding:8px 10px;border-bottom:1px solid var(--zp-line)}
+html body .zp td{padding:10px;border-bottom:1px solid #f0f1f4}
+html body .zp .empty,html body .zp .dempty{border-radius:14px}
+
+/* Celular y tableta */
+@media(max-width:1023px){html body .zp{margin:16px 16px 0}}
+@media(max-width:520px){
+  html body .zp{margin:12px 0 0;padding:12px;border-radius:0;gap:12px}
+  html body .zp-head{padding:16px}
+  html body .zp-head h1{font-size:21px}
+  html body .zp .section{padding:14px}
+  html body .zp .kpi b{font-size:24px}
+}
+
+/* Modo oscuro */
+html.dark body .zp{--zp-bg:#0b0b0d;--zp-card:#151518;--zp-line:#2a2a30;--zp-soft:#a1a1aa;--zp-ink:#f4f4f5;--zp-tile:#1c1c21}
+html.dark body .zp .section .panel,html.dark body .zp .section .ops-card,html.dark body .zp .kpi{border-color:#2a2a30}
+html.dark body .zp td{border-color:#24242a}
+html body .zp>.ops-picker{margin:0;border-color:var(--zp-line);border-radius:16px;box-shadow:0 1px 2px #1118270a}

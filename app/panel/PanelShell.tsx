@@ -6,6 +6,7 @@ import { DashHero, DTabs, Empty, Notice, PANEL_TABS } from '@/components/Dash';
 import type { Session } from '@/lib/auth';
 import { filterTabsByAreas } from '@/lib/business-areas';
 import { sectionsFor } from '@/lib/fsm-data';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 
 export default async function PanelShell({
   se,
@@ -39,9 +40,11 @@ export default async function PanelShell({
         }
       />
       <DTabs base="/panel" tab={tab} tabs={tabs} desktopOnly />
-      {ok && <Notice>{ok}</Notice>}
-      {error && <Notice kind="err">{error}</Notice>}
-      {empty ? <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica o reclama tu negocio primero.</Empty> : children}
+      <ZohoFrame base="/panel" tab={tab} tabs={tabs} subtitle={subtitle} bare={tab === 'connect'}>
+        {ok && <Notice>{ok}</Notice>}
+        {error && <Notice kind="err">{error}</Notice>}
+        {empty ? <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica o reclama tu negocio primero.</Empty> : children}
+      </ZohoFrame>
       <PanelShortcuts base="/panel" tab={tab} tabs={tabs} />
     </>
   );

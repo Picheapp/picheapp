@@ -6,6 +6,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { filterTabsByAreas } from '@/lib/business-areas';
 import { sectionsFor } from '@/lib/fsm-data';
+import type { ReactNode } from 'react';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import { ActBtn, Bars, Chip, DashHero, DTabs, Empty, Kpis, MonthCal, Notice, PANEL_TABS, Sec, Stars } from '@/components/Dash';
 import { db, fdate, ftime, getSettings, money, requireSession } from '@/lib/auth';
 import { setBookingStatus } from '@/app/actions';
@@ -116,6 +118,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const showBusinessTrial = tab === 'resumen' && listings.length > 0 && await businessTrialAccess(se);
   const dashboardTabs = filterTabsByAreas(PANEL_TABS, await sectionsFor(se)).map((t) => ({ ...t, badge: t.key === 'reservas' ? pending.length : t.key === 'resenas' ? noReply : undefined }));
 
+  const subtitles: Record<string, string> = { reservas: 'Confirma, mueve y sigue las reservas de tus negocios', negocios: 'Tus fichas en Pichea y su estado', resenas: 'Lo que dicen tus clientes y tus respuestas', mensajes: 'Conversaciones con clientes interesados', eventos: 'Tus eventos y su publicación', cupones: 'Cupones con QR para tus clientes', billetera: 'Tu saldo, pagos y retiros', plan: 'Tu plan y lo que incluye' };
+  const Frame = ({ children }: { children: ReactNode }) => tab === 'resumen' ? <>{children}</> : <ZohoFrame base="/panel" tab={tab} tabs={dashboardTabs} subtitle={subtitles[tab]}>{children}</ZohoFrame>;
   const vista = (
     <>
       <DashHero
@@ -135,6 +139,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         tabs={dashboardTabs}
         desktopOnly
       />
+      <Frame>
       {sp.nuevo && <Notice>{tab === 'eventos' ? '¡Evento enviado! Lo revisamos y lo publicamos pronto.' : '¡Recibido! Tu negocio está en revisión. Lo verificamos y lo publicamos pronto.'}</Notice>}
       {sp.ok && <Notice>Cambios guardados.</Notice>}
       {tab === 'negocios' && sp.visibilidad === 'retirada' && <Notice>Ficha retirada del directorio. Para publicarla de nuevo necesita aprobación de Administración.</Notice>}
@@ -605,6 +610,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           })}
         </Sec>
       )}
+      </Frame>
       {tab !== 'resumen' && <PanelShortcuts base="/panel" tab={tab} tabs={dashboardTabs} />}
     </>
   );
