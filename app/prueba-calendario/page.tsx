@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         day={day}
         today={now.slice(0, 10)}
         nowMin={minutes(now.slice(11, 16))}
-        basePath="/panel/agenda/demo"
+        basePath="/prueba-calendario"
         people={people}
         visits={visits}
         newHref="#"
