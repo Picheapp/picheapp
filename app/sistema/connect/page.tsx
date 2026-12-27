@@ -6,7 +6,10 @@ import { WHATSAPP_OFFER } from '@/lib/connect-promo-code';
 import { connectEnabled } from '@/lib/connect-server';
 import { approveGratisGroup } from '@/app/actions/connect-gratis-group';
 import { setLeadHandled } from '@/app/actions/connect-leads';
-import { DashHero, Kpis, Notice, Sec } from '@/components/Dash';
+import { DashHero, Notice, Sec } from '@/components/Dash';
+import Steps from '@/components/connect/Steps';
+import AdminOverview from '@/components/connect/AdminOverview';
+import css from '@/components/connect/panel.module.css';
 import { configureConnectPilot,setConnectBrandAccess,updateConnectPlan } from '@/app/actions/connect';
 import { activatePromoSchema, saveConnectPromo, setConnectPromoActive } from '@/app/actions/connect-promo';
 export const dynamic='force-dynamic';
@@ -24,18 +27,19 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  const page=Math.max(1,Math.min(10000,Number.parseInt(typeof sp.p==='string'?sp.p:'')||1));
  const per=24, from=(page-1)*per;
  const base='/sistema/connect';
- const pageLink=(p:number)=>base+'?'+new URLSearchParams({q,estado,p:String(p)}).toString()+'#membresias';
+ const pageLink=(p:number)=>base+'?'+new URLSearchParams({q,estado,p:String(p),paso:'membresias'}).toString();
  const filtered=c?.from('connect_accounts').select('listing_id,public_slug,max_active_cards,enabled,activated_owner_id,listings!inner(name,town,owner_id)',{count:'exact'})
    .order('listing_id').range(from,from+per-1);
  if(q) filtered?.ilike('listings.name','%'+q+'%');
  if(estado) filtered?.eq('enabled',estado==='activo');
- const [catalog,members,activeAccounts,totalCards,publicCards,openLeads]=await Promise.all([
+ const [catalog,members,activeAccounts,totalCards,publicCards,openLeads,allAccounts]=await Promise.all([
    c?.from('connect_plans').select('slug,label,max_active_cards,monthly_cents,visible').order('sort_order'),
    filtered,
    c?.from('connect_accounts').select('listing_id',{count:'exact',head:true}).eq('enabled',true),
    c?.from('connect_cards').select('id',{count:'exact',head:true}),
    c?.from('connect_public_cards').select('id',{count:'exact',head:true}),
    c?.from('connect_leads').select('id',{count:'exact',head:true}).eq('handled',false),
+   c?.from('connect_accounts').select('listing_id',{count:'exact',head:true}),
  ]);
  const {data,error}=catalog??{data:[],error:null};
  const directory=(members?.data??[]) as unknown as {listing_id:string;public_slug:string;max_active_cards:number;enabled:boolean;activated_owner_id:string;listings:{name:string;town:string;owner_id:string|null}|null}[];
@@ -49,31 +53,26 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
  return <>
   <DashHero title="PICHEA Connect" subtitle="Super Admin · Acceso y planes" s={s} active="/sistema" back="/sistema"/>
-  <Sec title="Vista general">
-    <nav aria-label="Herramientas de Connect" className="row gap-8" style={{flexWrap:'wrap'}}>
-      <Link href="/sistema/connect/tarjetas" className="btn-s">Tarjetas</Link>
-      <Link href="#membresias" className="btn-s ghost">Membresías</Link>
-      <Link href="#solicitudes" className="btn-s ghost">Solicitudes</Link>
-      <Link href="#catalogo" className="btn-s ghost">Catálogo</Link>
-    </nav>
-    <Kpis items={[
-      {label:'Accesos habilitados',value:activeAccounts?.count??'—'},
-      {label:'Tarjetas registradas',value:totalCards?.count??'—'},
-      {label:'Tarjetas visibles al público',value:publicCards?.count??'—'},
-      {label:'Solicitudes pendientes',value:openLeads?.count??'—'},
-    ]}/>
-  </Sec>
-  <div id="membresias"><Sec title="Membresías de Connect">
+  {sp.ok&&<Notice>{String(sp.ok).slice(0,180)}</Notice>}
+  {sp.error&&<Notice kind="err">{String(sp.error).slice(0,180)}</Notice>}
+  {error&&<Notice kind="err">El catálogo todavía no está disponible en este entorno.</Notice>}
+  <div className={css.wrap}>
+  <Steps label="Menú de Connect para admin" start={selected?'activar':'resumen'}
+   alias={{membresias:'membresias',solicitudes:'solicitudes',codigos:'codigos','membresia-connect':'activar',catalogo:'catalogo'}} steps={[
+   {key:'resumen',label:'Resumen',icon:'grid',hint:'Todo en una vista',content:<AdminOverview base={base} accounts={activeAccounts?.count??null} accountsTotal={allAccounts?.count??null} cards={totalCards?.count??null} publicCards={publicCards?.count??null} openLeads={openLeads?.count??null}
+     leads={((leads??[]) as {id:string;name:string;business:string;phone:string;handled:boolean;created_at:string;plan:string|null}[])} redeemed={redeemed} promosActive={promos.filter(p=>p.active).length}/>},
+   {key:'membresias',label:'Membresías',icon:'idcard',hint:(members?.count??0)+' cuentas',content:<><div id="membresias"><Sec title="Membresías de Connect">
     <p className="sub">Estas son las cuentas de acceso manual a Connect. El cupo no confirma un plan pagado. El catálogo de Connect y los pagos de Pichea se administran por separado.</p>
     <ConnectLookup view="access"/>
-    <form action={base+'#membresias'} className="panel form">
+    <form action={base} className="panel form">
+      <input type="hidden" name="paso" value="membresias"/>
       <label className="field">Estado de acceso<select name="estado" defaultValue={estado}>
         <option value="">Todos</option><option value="activo">Habilitado</option><option value="pausado">Deshabilitado</option>
       </select></label>
       <button className="btn-s" type="submit">Filtrar membresías</button>
     </form>
     <div className="row gap-8" style={{flexWrap:'wrap'}}>
-      <Link href="#membresia-connect" className="btn-s ghost">Activar o ajustar cupos</Link>
+      <Link href={base+"?paso=activar"} className="btn-s ghost">Activar o ajustar cupos</Link>
       <Link href="/admin?tab=pagos" className="btn-s ghost">Pagos de Pichea</Link>
       <Link href="/sistema?tab=ajustes" className="btn-s ghost">Planes de Pichea</Link>
     </div>
@@ -85,7 +84,7 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
          <p className="sub">{a.listings?.town} · {a.enabled ? a.listings?.owner_id===a.activated_owner_id ? 'Acceso manual activo' : 'Revisar titular de la cuenta' : 'Acceso deshabilitado'} · Cupo: {a.max_active_cards}</p>
          <div className="row gap-8" style={{flexWrap:'wrap'}}>
           <Link className="btn-s ghost" href={'/sistema/connect/tarjetas?listing='+encodeURIComponent(a.listing_id)}>Ver tarjetas</Link>
-          <Link className="btn-s ghost" href={base+'?listing='+encodeURIComponent(a.listing_id)+'#membresia-connect'}>Administrar acceso</Link>
+          <Link className="btn-s ghost" href={base+'?listing='+encodeURIComponent(a.listing_id)+'&paso=activar'}>Administrar acceso</Link>
          </div>
       </article>)}
       <nav aria-label="Páginas de membresías" className="row gap-8">
@@ -94,10 +93,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
       </nav>
     </>}
   </Sec></div>
-  {sp.ok&&<Notice>{String(sp.ok).slice(0,180)}</Notice>}
-  {sp.error&&<Notice kind="err">{String(sp.error).slice(0,180)}</Notice>}
-  {error&&<Notice kind="err">El catálogo todavía no está disponible en este entorno.</Notice>}
-  <div id="solicitudes"><Sec title={'Solicitudes pendientes: '+(openLeads?.count??'sin verificar')}>
+</>},
+   {key:'solicitudes',label:'Solicitudes',icon:'users',hint:(openLeads?.count??0)+' por atender',alert:(openLeads?.count??0)>0,content:<><div id="solicitudes"><Sec title={'Solicitudes pendientes: '+(openLeads?.count??'sin verificar')}>
    {!leads&&<p>No se pudieron cargar las solicitudes.</p>}
    {leads?.length===0&&<p>Todavía no hay solicitudes de la página /tarjeta-digital.</p>}
    {((leads??[]) as {id:string;name:string;business:string;phone:string;email:string|null;plan:string|null;source:string|null;handled:boolean;created_at:string}[]).map(x=><article key={x.id} className="panel form">
@@ -106,7 +103,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     <form action={setLeadHandled}><input type="hidden" name="id" value={x.id}/><input type="hidden" name="handled" value={x.handled?'no':'yes'}/><button className="cta" type="submit">{x.handled?'Marcar por atender':'Marcar atendida'}</button></form>
    </article>)}
   </Sec></div>
-  <div id="codigos"><Sec title="Códigos promocionales">
+</>},
+   {key:'codigos',label:'Códigos',icon:'tag',hint:'Promociones',content:<><div id="codigos"><Sec title="Códigos promocionales">
    <p>Los códigos de esta sección son de canje automático. GRATIS2027 se aprueba por negocio; usa la sección de activación manual. Cada negocio lo usa una vez y recibe su tiempo gratis desde ese día. Al terminar, Connect se apaga para ese negocio y se le avisa que escoja un plan; si lo activas a mano después, se queda activo. Apagar el código no afecta a los que ya lo usaron.</p>
    {promoRes?.error ? <form action={activatePromoSchema} className="form panel"><p>Las tablas de códigos todavía no existen. Se crean solas con el primer uso en picheapp.com, o ahora con este botón (incluye GRATIS2027).</p><button type="submit" className="cta">Crear tablas de códigos</button></form> : <>
     {promos.filter(p=>p.code!==WHATSAPP_OFFER).map(p=><article key={p.code} className="panel form">
@@ -124,10 +122,11 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
      <label className="field">Estado<select name="active" defaultValue="yes"><option value="yes">Activo</option><option value="no">Apagado</option></select></label>
      <button type="submit" className="cta">Guardar código</button>
     </form>
-    {redeemed.length>0&&<><p><strong>Últimos negocios activados con código</strong></p><ul>{redeemed.map(r=><li key={r.code+r.listing_id}><Link href={'/sistema/connect?listing='+encodeURIComponent(r.listing_id)+'#membresia-connect'}>{r.listings?.name??r.listing_id}</Link> · {r.code} · {prDay(r.created_at)} · {r.ended_at?'Año gratis terminado':r.free_until?'Gratis hasta '+prDay(r.free_until):''}</li>)}</ul></>}
+    {redeemed.length>0&&<><p><strong>Últimos negocios activados con código</strong></p><ul>{redeemed.map(r=><li key={r.code+r.listing_id}><Link href={base+'?listing='+encodeURIComponent(r.listing_id)+'&paso=activar'}>{r.listings?.name??r.listing_id}</Link> · {r.code} · {prDay(r.created_at)} · {r.ended_at?'Año gratis terminado':r.free_until?'Gratis hasta '+prDay(r.free_until):''}</li>)}</ul></>}
    </>}
   </Sec></div>
-  <div id="membresia-connect"><Sec title="Activación manual por negocio">
+</>},
+   {key:'activar',label:'Activar negocio',icon:'key',hint:'Acceso manual',content:<><div id="membresia-connect"><Sec title="Activación manual por negocio">
    {!selectedListing?.data ? <p>Escoge el negocio en el buscador de arriba para cargar su acceso.</p> :
    <form key={selected} action={configureConnectPilot} className="form panel">
     <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
@@ -151,7 +150,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
    </form>}
   </Sec>
   </div>
-  <Sec title="Marca propia">
+</>},
+   {key:'marca',label:'Marca propia',icon:'sparkles',hint:'Logo y color',content:<><Sec title="Marca propia">
    {!selectedListing?.data || !selectedAccount?.data ? <p>Selecciona un negocio que ya tenga Connect para administrar su marca.</p> :
    <form key={selected} action={setConnectBrandAccess} className="form panel">
     <input type="hidden" name="listing_id" value={selectedListing.data.id}/>
@@ -161,7 +161,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     <p className="sub">Actívala a los negocios que pagan Connect. Su logo y color salen en las tarjetas y en Apple Wallet. Si la quitas, su diseño se guarda por si vuelven.</p>
    </form>}
   </Sec>
-  <div id="catalogo"><Sec title="Catálogo de suscripciones" last>
+</>},
+   {key:'catalogo',label:'Catálogo',icon:'calculator',hint:'Planes y precios',content:<><div id="catalogo"><Sec title="Catálogo de suscripciones" last>
    <p>Los precios son solo del complemento Connect. El listing básico sigue gratis. <Link href="/planes#connect">Ver catálogo de cara al cliente</Link></p>
    {((data??[]) as Plan[]).map(p=><form className="form panel" action={updateConnectPlan} key={p.slug}>
     <input type="hidden" name="slug" value={p.slug}/>
@@ -174,5 +175,8 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
     <button type="submit" className="cta">Guardar plan</button>
    </form>)}
   </Sec></div>
+</>},
+  ]}/>
+  </div>
  </>;
 }
