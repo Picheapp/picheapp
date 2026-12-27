@@ -115,7 +115,7 @@
   .ov{padding:22px}
   .kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
   .grid2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-  .quick{grid-template-columns:1fr}
+  .grid2>.box:not(.wide){align-self:stretch}
 }
 @media(max-width:1023px){.ov{margin-inline:16px}}
 @media(max-width:520px){.ov{margin-inline:0;border-radius:0;padding:14px}.head{padding:16px}.head h2{font-size:21px}.headBtns{width:100%}.headBtns a{flex:1;justify-content:center}}

@@ -57,7 +57,7 @@ export function Mini({ v }: { v: number[] }) {
   return <svg className={css.mini} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
-export function Area({ ds, a, b, label }: { ds: string[]; a: number[]; b: number[]; label?: string }) {
+export function Area({ ds, a, b, label, bars }: { ds: string[]; a: number[]; b: number[]; label?: string; bars?: boolean }) {
   const w = 640, h = 220, l = 34, r = 8, t = 12, bt = 26, max = Math.max(4, ...a, ...b);
   const top = Math.ceil(max / 4) * 4, x = (i: number) => l + i * ((w - l - r) / (ds.length - 1)), y = (n: number) => t + (h - t - bt) * (1 - n / top);
   const line = (v: number[]) => v.map((n, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(n).toFixed(1)).join(' ');
@@ -69,10 +69,14 @@ export function Area({ ds, a, b, label }: { ds: string[]; a: number[]; b: number
     </defs>
     {ticks.map(n => <g key={n}><line x1={l} x2={w - r} y1={y(n)} y2={y(n)} className={css.grid} /><text x={l - 8} y={y(n) + 4} textAnchor="end" className={css.axis}>{fmt.format(n)}</text></g>)}
     {ds.map((d, i) => i % 7 === 1 || i === ds.length - 1 ? <text key={d} x={x(i)} y={h - 6} textAnchor={i === ds.length - 1 ? 'end' : 'middle'} className={css.axis}>{short.format(new Date(d + 'T12:00:00Z'))}</text> : null)}
+    {bars ? ds.map((d, i) => { const slot = (w - l - r) / ds.length, bw = Math.max(3, slot / 2 - 1.5), cx = l + (i + .5) * slot; return <g key={'b' + d}>
+      {a[i] > 0 && <rect x={cx - bw} y={y(a[i])} width={bw} height={y(0) - y(a[i])} rx="2" fill="#f52235" />}
+      {b[i] > 0 && <rect x={cx} y={y(b[i])} width={bw} height={y(0) - y(b[i])} rx="2" fill="#2563eb" />}
+    </g>; }) : <>
     <path d={line(b) + ` L${x(ds.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill="url(#ovB)" />
     <path d={line(a) + ` L${x(ds.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill="url(#ovA)" />
     <path d={line(b)} fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinejoin="round" />
-    <path d={line(a)} fill="none" stroke="#f52235" strokeWidth="2.6" strokeLinejoin="round" />
+    <path d={line(a)} fill="none" stroke="#f52235" strokeWidth="2.6" strokeLinejoin="round" /></>}
   </svg>;
 }
 

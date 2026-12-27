@@ -67,7 +67,7 @@ export default function AdminOverview({ accounts, accountsTotal, cards, publicCa
       <section className={css.box + ' ' + css.wide}>
         <div className={css.boxHead}><h3>Solicitudes y activaciones · 30 días</h3>
           <p className={css.legend}><span data-c="red" />Solicitudes <span data-c="blue" />Activados con código</p></div>
-        <Area ds={ds} a={leadDays} b={codeDays} label={`Por día: ${leadDays.reduce((a, b) => a + b, 0)} solicitudes y ${codeDays.reduce((a, b) => a + b, 0)} activaciones con código en 30 días.`} />
+        <Area bars ds={ds} a={leadDays} b={codeDays} label={`Por día: ${leadDays.reduce((a, b) => a + b, 0)} solicitudes y ${codeDays.reduce((a, b) => a + b, 0)} activaciones con código en 30 días.`} />
       </section>
       <section className={css.box}>
         <div className={css.boxHead}><h3>Por atender</h3><Link href={base + '?paso=solicitudes'}>Ver todas <Ic n="arrow" s={14} /></Link></div>

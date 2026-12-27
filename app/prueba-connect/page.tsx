@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Connect de prueba · Pichea' };
 
 // Solo en vista previa: el resumen de Connect (negocio y admin) con datos de ejemplo, para revisarlo sin entrar.
-export default async function Page({ searchParams }: { searchParams: Promise<{ vista?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ vista?: string; movil?: string }> }) {
   if (process.env.VERCEL_ENV === 'production') notFound();
-  const admin = (await searchParams).vista === 'admin';
+  const sp = await searchParams, admin = sp.vista === 'admin', phone = sp.movil === '1';
   const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
   const iso = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
   const wave = (i: number, k: number) => Math.max(0, Math.round(k * (1 + Math.sin(i / 3)) + i / 4));
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     ]}
     redeemed={[0, 2, 3, 7, 9, 12, 15, 21].map((n, i) => ({ code: 'GRATIS2027', listing_id: 'x' + i, created_at: iso(-24 * n - 2), free_until: iso(24 * (365 - n)), ended_at: null, listings: { name: ['Dakiti Bar & Bites', 'Toro Pinto Cleaning', 'Power Solar', 'LIVMED', 'Tony Punta Cana', 'Club Brava', 'Rienier Refrigeration', 'Jorge Handy Plumbing'][i] } }))} />;
   const other = (t: string) => <p className="sub" style={{ padding: 16 }}>{t} (en la página real sale el contenido de siempre).</p>;
-  return <main style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 0 40px' }}>
+  return <main style={{ maxWidth: phone ? 390 : 1240, margin: '0 auto', padding: '16px 0 40px' }}>
     <p className="sub" style={{ padding: '0 16px' }}>Vista previa con datos de ejemplo · <a href="/prueba-connect">Panel del negocio</a> · <a href="/prueba-connect?vista=admin">Admin</a></p>
     <div className={css.wrap}>
       {admin ? <Steps label="Menú de Connect para admin" start="resumen" steps={[
