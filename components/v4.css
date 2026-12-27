@@ -23,6 +23,7 @@
 .cta.navy { background: var(--grad-navy); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 /* Botón blanco (p. ej. "Continuar con Google") */
 .cta[style*="background: #fff"], .cta[style*="background:#fff"] { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08); }
+a.pill-btn { display: inline-flex; align-items: center; justify-content: center; }
 .pill-btn, .btn-s { min-height: 44px; padding: 0 18px; font-size: 14.5px; font-weight: 800; }
 .pill-btn.on { background: var(--grad-navy); color: #fff; border-color: transparent; }
 .addbar { background: var(--grad-navy); padding: 16px 18px; }
