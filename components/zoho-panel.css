@@ -2,7 +2,7 @@
    El prefijo "html body" gana sobre las reglas de v5.css/desktop.css sin usar !important. */
 html body .zp{--zp-bg:#f4f5f8;--zp-card:#fff;--zp-line:#e6e8ee;--zp-soft:#6b7280;--zp-ink:#111827;--zp-tile:#f8f9fb;
   display:flex;flex-direction:column;gap:14px;margin-top:20px;padding:16px;border-radius:24px;background:var(--zp-bg);color:var(--zp-ink);min-width:0}
-html body .zp>*{margin-top:0;margin-bottom:0;align-self:stretch;max-width:none}
+html body .zp>*{margin:0;align-self:stretch;max-width:none}
 
 /* Encabezado de la pestaña */
 html body .zp-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:18px;
@@ -71,3 +71,5 @@ html body .zp>.ops-picker{margin:0;border-color:var(--zp-line);border-radius:16p
 html body .zp .zp-box{background:none;padding:0;margin:0;max-width:none;border-radius:0}
 /* Mi cuenta: el bloque de su contenido ya trae su margen */
 html body .zp>.zp-head+*{margin-top:0}
+/* Tarjetas sueltas (por ejemplo "Mi día") a todo el ancho y con el mismo estilo de tarjeta */
+html body .zp>[class*="next-step_box"]{background:#fff;border:1px solid #e6e8ee;border-radius:18px;box-shadow:0 1px 2px #1118270a}
