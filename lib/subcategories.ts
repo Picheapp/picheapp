@@ -30,7 +30,7 @@ const rules: Record<string, Rule[]> = {
     { slug:'equipos', label:'Equipos', icon:'🧰', types:/equipos|herramientas/ },
   ],
   canchas: [
-    { slug:'publicas', label:'Públicas', icon:'🏛️', types:/public|municipal|parque|comunal/, name:/\b(parque|municipal|comunal|publica)\b/ },
+    { slug:'publicas', label:'Públicas', icon:'🏛️', types:/public|municipal|parque|comunal|complejo|estadio|recinto/, name:/\b(parque|municipal|comunal|publica|complejo|estadio|recinto)\b/ },
     { slug:'privadas', label:'Privadas para alquilar', icon:'🔑', types:/privad|club|alquiler|academia/, name:/\b(club|academia|privad[ao])\b/ },
     { slug:'padel', label:'Pádel', icon:'🎾', types:/padel/, name:/\bpadel\b/ },
     { slug:'tenis', label:'Tenis', icon:'🎾', types:/tenis|tennis/, name:/\b(tenis|tennis)\b/ },
