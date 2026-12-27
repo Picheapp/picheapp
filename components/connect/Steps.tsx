@@ -9,8 +9,8 @@ export type Step = { key: string; label: string; hint: string; icon: string; ale
 const OLD: Record<string, string> = { crear: 'tarjeta', 'qr-presentacion': 'tarjeta', 'contactos-connect': 'contactos', 'marca-connect': 'marca', citas: 'booking', 'boton-cita': 'cita', 'numeros-connect': 'numeros' };
 
 /** Un paso a la vez. Los demás siguen montados, así no se pierde lo que se escribió sin guardar. */
-export default function Steps({ steps, label }: { steps: Step[]; label: string }) {
-  const paso = useSearchParams().get('paso');
+export default function Steps({ steps, label, start, alias }: { steps: Step[]; label: string; start?: string; alias?: Record<string, string> }) {
+  const paso = useSearchParams().get('paso') ?? start;
   const at = Math.max(0, steps.findIndex(s => s.key === paso));
   const router = useRouter();
   const top = useRef<HTMLElement>(null);
@@ -20,27 +20,26 @@ export default function Steps({ steps, label }: { steps: Step[]; label: string }
     return location.pathname + '?' + q;
   };
   useEffect(() => {
-    const old = OLD[location.hash.slice(1)];
-    if (old && !new URLSearchParams(location.search).has('paso')) router.replace(url(old), { scroll: false });
-  }, [router]);
+    const map = { ...OLD, ...alias };
+    const old = map[location.hash.slice(1)];
+    if (old && !new URLSearchParams(location.search).has('paso')) router.replace(url(old) + location.hash, { scroll: false });
+    // Un enlace "#seccion" dentro de la página abre su pestaña.
+    const onHash = () => { const k = map[location.hash.slice(1)]; if (k) history.replaceState(null, '', url(k) + location.hash); };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, [router, alias]);
   const go = (i: number) => {
     if (i !== at) history.pushState(null, '', url(steps[i].key));
     top.current?.scrollIntoView({ block: 'start' });
     top.current?.focus({ preventScroll: true });
   };
-  const now = steps[at];
   return <>
     <nav ref={top} tabIndex={-1} className={css.steps} aria-label={label}>
-      <p>Paso {at + 1} de {steps.length}</p>
-      <ol>{steps.map((s, i) => <li key={s.key}><button type="button" aria-current={i === at ? 'step' : undefined} onClick={() => go(i)}>
-        <i aria-hidden="true"><CatIcon name={s.icon} size={20} /></i>
-        <span>{i + 1}. {s.label}<small data-alert={s.alert || undefined}>{s.hint}</small></span>
+      <ol>{steps.map((s, i) => <li key={s.key}><button type="button" aria-current={i === at ? 'page' : undefined} onClick={() => go(i)} title={s.hint}>
+        <i aria-hidden="true"><CatIcon name={s.icon} size={18} /></i>
+        <span>{s.label}{s.alert && <b className={css.badge}>{s.hint.match(/^\d+/)?.[0] ?? '!'}</b>}</span>
       </button></li>)}</ol>
     </nav>
     {steps.map((s, i) => <div key={s.key} className={css.panel} hidden={i !== at}>{s.content}</div>)}
-    {now.pager !== false && <div className={css.pager}>
-      {at > 0 && <button type="button" onClick={() => go(at - 1)}>Anterior</button>}
-      {at < steps.length - 1 && <button type="button" className={css.next} onClick={() => go(at + 1)}>Siguiente: {steps[at + 1].label}</button>}
-    </div>}
   </>;
 }

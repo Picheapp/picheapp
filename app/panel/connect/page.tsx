@@ -21,6 +21,7 @@ import { emptyProfile } from '@/lib/connect-profile';
 import Steps from '@/components/connect/Steps';
 import CardShare from '@/components/connect/CardShare';
 import css from '@/components/connect/panel.module.css';
+import ConnectOverview from '@/components/connect/Overview';
 import { googleWallet } from '@/lib/google-wallet';
 import WalletLink from '@/components/WalletLink';
 import { walletSigning } from '@/lib/digital-wallet';
@@ -97,6 +98,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
  const button=booking?.enabled?{es:booking.label_es,en:booking.label_en,href:booking.mode==='link'?booking.href:booking.mode==='pichea'?pichea:null,schedule:booking.mode==='calendar'?booking:null}:null;
  const route='/panel/connect?listing='+encodeURIComponent(list?.id??'');
  const wallet=walletSigning(), google=googleWallet(), all=totals(stats), live=cards.filter(x=>x.is_public).length;
+ const firstLive=list?.status==='approved'?cards.find(x=>x.is_public):undefined;
  const showEditor=Boolean(edit)||sp.new==='1'||cards.length===0;
  const promo=typeof sp.cupon==='string'&&validPromo(normalizePromo(sp.cupon))?normalizePromo(sp.cupon):'';
  return <PanelShell se={s} tab="connect" subtitle="Pichea Connect · Edita y comparte las tarjetas de tu negocio" empty={!owned.length&&!promo}
@@ -115,7 +117,20 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
    <Link className={account?'cta':css.btn} href="/tarjeta-digital#inscribirme">Solicitar activación</Link><Link className={css.btn} href="/tarjeta-digital#planes">Comparar planes</Link></Sec> :
    <>
    {freeUntil&&<p className="sub">Tu tarjeta digital es gratis hasta el {new Date(freeUntil).toLocaleDateString('es-PR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Puerto_Rico'})}. Después puedes escoger un plan para seguir usándola.</p>}
-   <Steps key={list.id} label="Pasos de tu tarjeta digital" steps={[
+   <Steps key={list.id} label="Menú de Pichea Connect" start={showEditor||qrCard?'tarjeta':'resumen'} steps={[
+    {key:'resumen',label:'Resumen',icon:'grid',hint:'Todo en una vista',content:<ConnectOverview business={list.name} route={route} max={account.max_active_cards} freeUntil={freeUntil} error={Boolean(statRes?.error)}
+     stats={stats} qrHref={firstLive?route+'&qr='+encodeURIComponent(firstLive.id)+'&paso=tarjeta#qr-presentacion':null}
+     cards={cards.map(card=>({id:card.id,name:card.name,role:[card.job_title,card.department].filter(Boolean).join(' · '),photo:card.photo_url,live:card.is_public&&list.status==='approved',hidden:card.is_public&&list.status!=='approved',profile:card.is_public&&list.status==='approved'?makeShareLinks(card.id,account.public_slug,card.slug).profile:null}))}
+     contacts={(inbox?.data??[]).map(x=>({id:x.id,name:x.name,created_at:x.created_at,card:cards.find(card=>card.id===x.card_id)?.name||'tu tarjeta'}))}
+     appts={appointments.map(a=>({id:a.id,name:a.name,starts_at:a.starts_at,status:a.status}))}
+     setup={[
+      {key:'crear',label:'Crea tu primera tarjeta',done:cards.length>0,href:route+'&new=1&paso=tarjeta'},
+      {key:'publicar',label:'Publica una tarjeta',done:live>0,href:route+'&paso=tarjeta'},
+      {key:'foto',label:'Pon tu foto de perfil',done:cards.some(card=>card.photo_url),href:cards[0]?route+'&edit='+encodeURIComponent(cards[0].id)+'&paso=tarjeta#marca-fotos':route+'&new=1&paso=tarjeta'},
+      ...(brand?.allowed?[{key:'logo',label:'Sube el logo de tu negocio',done:Boolean(brand.logo_path),href:route+'&paso=marca'}]:[]),
+      {key:'cita',label:'Enciende el botón de cita',done:Boolean(button),href:route+'&paso=cita'},
+      {key:'compartir',label:'Comparte tu QR o enlace',done:all.scans+stats.filter(x=>x.item==='share').reduce((n,x)=>n+x.hits,0)>0,href:firstLive?route+'&qr='+encodeURIComponent(firstLive.id)+'&paso=tarjeta#qr-presentacion':route+'&paso=tarjeta'},
+     ]}/>},
     {key:'tarjeta',label:'Tarjeta',icon:'idcard',hint:live+' de '+account.max_active_cards+' activas',pager:!showEditor,content:<>
     {qrCard&&<section id="qr-presentacion" className={css.qrPresentation} aria-labelledby="qr-nombre">
     <div className={css.qrDisplay} style={{background:qrPalette.bg,color:qrPalette.fg}}>
