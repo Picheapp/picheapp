@@ -1,13 +1,15 @@
 .card{width:100%;max-width:480px;margin:0 auto;border-radius:28px;overflow:hidden;font-size:16px;line-height:1.45;text-align:center;box-shadow:0 1px 0 #0001,0 24px 60px #0b152a1f}
 .card a{color:inherit;text-decoration:none}.card button{font-family:inherit;color:inherit;cursor:pointer}
 .card a:focus-visible,.card button:focus-visible{outline:3px solid #2f8cff!important;outline-offset:3px}
-.cover{height:176px;overflow:hidden;display:grid;place-items:center}.cover img{width:100%;height:100%;object-fit:cover;display:block}.cover .mark{width:auto;height:92px;max-width:60%;object-fit:contain;margin-bottom:26px}
+.cover{position:relative;height:176px;overflow:hidden;display:grid;place-items:center}.cover>*{grid-area:1/1}.cover img{width:100%;height:100%;object-fit:cover;display:block}.cover .mark{width:auto;height:92px;max-width:60%;object-fit:contain;margin-bottom:26px}
 .card .main{font-weight:700}.who{padding:0 24px}.avatar{position:relative;width:124px;height:124px;margin:-66px auto 0;border:5px solid;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:46px;font-weight:800}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .card .who h1{font-size:29px;line-height:1.12;letter-spacing:-.02em;font-weight:800;margin:14px 0 0;color:inherit;overflow-wrap:anywhere}
 .card p{margin:6px 0 0;color:inherit}.role b{font-weight:600}.bio{color:var(--muted)!important;max-width:36ch;margin:10px auto 0!important;text-wrap:pretty}
-.primary{padding:20px 20px 4px}
+.primary{display:grid;gap:12px;padding:22px 20px 4px}
 .main,.link[style]{box-shadow:inset 0 2px 2px #fff4,inset 0 -3px 3px #0002,0 5px 12px #101c3921}
-.primary .main{font-size:18px;font-weight:750;min-height:58px}
+.primary .main{width:100%;box-sizing:border-box;font-size:18px;font-weight:750;min-height:58px;margin:0}
+.card .second{background:var(--soft);color:inherit;border:1px solid var(--line);box-shadow:0 1px 2px #0b152a14;font-size:17px}
+.main svg{flex:none}
 .quick{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 0;padding:20px 8px 8px}
 .quick a,.quick button{flex:0 0 25%;min-width:min(72px,100%);background:none;border:0;padding:0 1px;display:flex;align-items:center;flex-direction:column;gap:8px;font-size:13px;line-height:1.25;font-weight:650;overflow-wrap:anywhere;touch-action:manipulation}
 .tile{width:54px;height:54px;display:grid;place-items:center;border-radius:26%;position:relative;flex:none;box-shadow:inset 0 2px 2px #fffa,inset 0 -4px 5px #0003,0 2px 0 #10142b38,0 6px 10px #17285526;transition:transform .15s}
@@ -19,6 +21,8 @@
 .link .tile{width:34px;height:34px}
 .link span:first-of-type{flex:1}
 .stack{display:grid;gap:12px;padding:18px 20px 24px}
+.waves{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 0%,#ffffff2b,#fff0 46%),radial-gradient(circle at 92% 18%,#ffffff1f,#fff0 40%),repeating-radial-gradient(circle at 50% 122%,#fff0 0 30px,#ffffff24 31px 32px);-webkit-mask-image:linear-gradient(#0009,#000 70%);mask-image:linear-gradient(#0009,#000 70%)}
+.gallery{padding:8px 20px 22px}.gallery h2{font-size:17px;margin:0 0 10px}.gallery>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .main,.link{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:12px 18px;font-weight:700;font-size:17px;border:0;border-radius:16px;overflow-wrap:anywhere;transition:transform .15s}
 .main:active,.link:active{transform:scale(.985)}.link{border:1px solid var(--line);background:var(--soft);font-weight:600}
 .card[data-shape=pill] :is(.main,.link){border-radius:99px}.card[data-shape=square] :is(.main,.link){border-radius:3px}
@@ -36,7 +40,7 @@
 .card[data-shine] .avatar{overflow:visible}.card[data-shine] .avatar>*{border-radius:50%}
 .card[data-shine] .avatar::before{content:'';position:absolute;inset:-9px;z-index:-1;border-radius:50%;background:conic-gradient(#ffd36b,#ff7eb6,#b48bff,#5cc8ff,#7dffc8,#ffd36b);animation:turn 9s linear infinite}
 .card[data-shine] .who{position:relative;z-index:2;isolation:isolate}
-.card[data-shine] .main{position:relative;overflow:hidden}
+.card[data-shine] .main{position:relative;overflow:hidden}.card[data-shine] .second::after{display:none}
 .card[data-shine] .main::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,#fff0 40%,#ffffff38 50%,#fff0 60%);transform:translateX(-110%);animation:sweep 5.5s ease-in-out 1.35s infinite;pointer-events:none}
 @keyframes sweep{0%{transform:translateX(-110%)}26%,100%{transform:translateX(110%)}}@keyframes turn{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.card[data-shine] .cover::after,.card[data-shine] .main::after{display:none}.card[data-shine] .avatar::before{animation:none}}

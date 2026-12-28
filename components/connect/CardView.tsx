@@ -37,6 +37,8 @@ export default function CardView({ card, demo = false, start = false }: { card: 
   const ink = dark ? '#ffffff' : '#151a23', on = p.links.filter(l => l.on), socials = on.filter(l => network(l.href)), links = on.filter(l => !network(l.href) || youtubeId(l.href));
   const button = palette(p.buttonColor || card.color);
   const main = { background: button.bg, color: button.fg, border: '1px solid ' + ink + '66' };
+  // Con cita, "Guardar contacto" va como segundo botón (borde) para que no compitan.
+  const booked = Boolean(card.booking && (card.booking.schedule || card.booking.href));
   const track = (item: string) => { if (card.id && !demo) try { navigator.sendBeacon('/connect/c/' + card.id + '/hit', item); } catch {} };
   const stop = (e: React.MouseEvent) => { if (demo) e.preventDefault(); };
   async function share() {
@@ -51,17 +53,21 @@ export default function CardView({ card, demo = false, start = false }: { card: 
   // El reflejo sigue el dedo o el mouse; sin tocar, pasa solo cada varios segundos.
   const light = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--x', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); };
   return <article className={css.card} data-shape={p.shape} data-shine={p.shine || undefined} onPointerMove={p.shine ? light : undefined} style={{ background: page, color: ink, '--line': dark ? '#ffffff33' : '#d5d9e0', '--soft': dark ? '#ffffff1f' : '#f1f3f6', '--muted': dark ? '#e3e5ea' : '#4a5363' } as React.CSSProperties} aria-label={card.name}>
-    <div className={css.cover} style={{ background: `linear-gradient(115deg, ${look.bg}, ${look.end})` }}>{card.cover ? <img src={card.cover} alt="" /> : card.logo && card.avatar && <img className={css.mark} src={card.logo} alt="" />}</div>
+    <div className={css.cover} data-art={card.cover ? undefined : ''} style={{ background: `linear-gradient(115deg, ${look.bg}, ${look.end})` }}>{card.cover ? <img src={card.cover} alt="" />
+      // Sin portada: ondas suaves alrededor de la foto, para que la franja no quede vacía.
+      : <><i className={css.waves} aria-hidden="true" />{card.logo && card.avatar && <img className={css.mark} src={card.logo} alt="" />}</>}</div>
     <div className={css.who}>
       <div className={css.avatar} style={{ borderColor: page, background: look.end, color: look.fg }}>{card.avatar ? <img src={card.avatar} alt={card.name} /> : card.logo ? <img src={card.logo} alt={card.company} /> : <span aria-hidden="true">{card.name.trim()[0]?.toUpperCase()}</span>}</div>
       <h1>{card.name}</h1>
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
-    {card.booking && <div className={css.primary}>{(card.booking.schedule
+    {(card.booking || card.contact) && <div className={css.primary}>
+      {card.booking && (card.booking.schedule
         ? <button type="button" className={css.main} style={main} onClick={() => { track('booking'); setOpen(true); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></button>
-        : card.booking.href && <a className={css.main} style={main} href={card.booking.href} onClick={e => { stop(e); track('booking'); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></a>)}</div>}
-    {card.contact && <div className={css.primary}><a className={css.main} style={main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a></div>}
+        : card.booking.href && <a className={css.main} style={main} href={card.booking.href} onClick={e => { stop(e); track('booking'); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></a>)}
+      {card.contact && <a className={booked ? css.main + ' ' + css.second : css.main} style={booked ? undefined : main} href={card.contact} onClick={e => { stop(e); track('contact'); }}><Icon d="M16 21H3v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4zM13.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM20 8v6m-3-3h6" /><T es="Guardar contacto" en="Save contact" /></a>}
+    </div>}
     <nav className={css.quick} aria-label={locale === 'en' ? 'Contact' : 'Contacto'}>
       {card.phone && quick('phone', 'tel:' + card.phone, 'Llamar', 'Call')}
       {card.whatsapp && quick('chat', 'https://wa.me/' + card.whatsapp.replace(/\D/g, ''), 'WhatsApp', 'WhatsApp')}
@@ -75,8 +81,7 @@ export default function CardView({ card, demo = false, start = false }: { card: 
         </a>;
       })}
     </nav>
-    <div className={css.stack}>
-      
+    {(links.length > 0 || demo) && <div className={css.stack}>
       {links.map(l => { const video = youtubeId(l.href);
         return video ? <div key={l.id} className={css.video}>{play === l.id ? <iframe src={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1'} title={l.label} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
           : <button type="button" onClick={() => { track(l.id); setPlay(l.id); }} style={{ backgroundImage: `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)` }}><span>▶</span><b>{l.label}</b></button>}</div>
@@ -84,9 +89,9 @@ export default function CardView({ card, demo = false, start = false }: { card: 
               <ActionIcon name={/\bmen[uú]|\bcarta\b/i.test(l.label) ? 'menu' : /servic/i.test(l.label) ? 'services' : 'link'} />
               <span>{isGoogleReview(l.href) ? <T es="Dejar una reseña en Google" en="Leave a Google review" /> : l.label}</span><span aria-hidden="true">↗</span></a>; })}
       {demo && <div className={css.save}><WalletLink href={card.wallet} google={card.google} className={css.wallet} demo onPick={track} /></div>}
-    </div>
-    {card.gallery?.some(Boolean) && <section aria-label="Galería de fotos" style={{padding:'14px 0'}}><h2><T es="Galería de fotos" en="Photo gallery" /></h2>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{card.gallery.map((photo,i)=>photo&&<a href={photo} target="_blank" rel="noreferrer" key={i} onClick={stop}><img src={photo} alt={(locale==='en'?'Gallery photo ':'Foto de galería ')+(i+1)} loading="lazy" width="320" height="240" style={{display:'block',width:'100%',height:'auto',aspectRatio:'4 / 3',objectFit:'cover',borderRadius:10}} /></a>)}</div></section>}
+    </div>}
+    {card.gallery?.some(Boolean) && <section className={css.gallery} aria-label="Galería de fotos"><h2><T es="Galería de fotos" en="Photo gallery" /></h2>
+      <div>{card.gallery.map((photo,i)=>photo&&<a href={photo} target="_blank" rel="noreferrer" key={i} onClick={stop}><img src={photo} alt={(locale==='en'?'Gallery photo ':'Foto de galería ')+(i+1)} loading="lazy" width="320" height="240" style={{display:'block',width:'100%',height:'auto',aspectRatio:'4 / 3',objectFit:'cover',borderRadius:10}} /></a>)}</div></section>}
     {p.capture && card.id && !demo && <CardContactForm cardId={card.id} business={card.company} english={locale==='en'} />}
     {card.qr && <figure className={css.qr}><img src={card.qr} alt={locale === 'en' ? 'QR code for this card' : 'Código QR de esta tarjeta'} width={200} height={200} /><figcaption><T es="Escanea para abrir esta tarjeta" en="Scan to open this card" /></figcaption></figure>}
     <footer className={css.foot}>{card.business && <a href={card.business} onClick={stop}><T es="Ver negocio en Pichea" en="View business on Pichea" /></a>}<a href="/tarjeta-digital" onClick={stop}><T es="Hecho con Pichea" en="Made with Pichea" /></a></footer>
