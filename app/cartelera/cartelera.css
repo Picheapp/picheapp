@@ -7,7 +7,7 @@
 .ce-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .ce-card { border: 1px solid var(--line, #e7e8ef); border-radius: 20px; overflow: hidden; background: var(--card, var(--bg, #fff)); }
 .ce-card-body { padding: clamp(16px, 3vw, 24px); }
-.ce-card-body h2 { margin: 7px 0 9px; font-size: clamp(21px, 3.4vw, 32px); font-weight: 850; line-height: 1.07; letter-spacing: -.032em; }
+.ce-card-body h2, .ce-card-body .ce-event-title { margin: 7px 0 9px; font-size: clamp(21px, 3.4vw, 32px); font-weight: 850; line-height: 1.07; letter-spacing: -.032em; }
 .ce-card-body h2 a { color: inherit; text-decoration: none; }
 .ce-card-body h2 a:hover { text-decoration: underline; }
 .ce-kicker { font-weight: 850; letter-spacing: .075em; text-transform: uppercase; margin: 0; font-size: 11px; }

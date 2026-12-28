@@ -6,7 +6,8 @@ import TvSlider from '@/components/TvSlider';
 import { byShow, getTvVideos } from '@/lib/tv';
 
 export const revalidate = 300;
-export const metadata = { title: 'Pichea TV — Pichea', description: 'Entrevistas, podcasts y videos de negocios de Puerto Rico.' };
+import { pageMeta } from '@/lib/seo';
+export const metadata = pageMeta({ title: 'Pichea TV — Pichea', description: 'Entrevistas, podcasts y videos de negocios de Puerto Rico.', path: '/tv' });
 
 function yt(url: string | null | undefined) {
   const m = (url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);

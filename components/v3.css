@@ -135,7 +135,7 @@
 
 /* Barra de arriba de las páginas internas */
 .topbar { background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line); }
-.topbar h1 { font-weight: 900; color: var(--navy); }
+.topbar h1, .topbar .topbar-title { font-weight: 900; color: var(--navy); }
 
 /* Campos */
 .field input, .field select, .field textarea { border-color: #dfe4eb; border-radius: 14px; }
@@ -186,7 +186,7 @@
 
 /* ---------- Modo oscuro ---------- */
 html.dark .home-top, html.dark .round-btn, html.dark .search-filter { background: #141414; color: var(--text); border-color: var(--line); }
-html.dark .home-top h1, html.dark .home-top .logo-word, html.dark .section-title h2, html.dark .topbar h1, html.dark .biz-sheet h1 { color: #f2f2f2; }
+html.dark .home-top h1, html.dark .home-top .logo-word, html.dark .section-title h2, html.dark .topbar h1, html.dark .topbar .topbar-title, html.dark .biz-sheet h1 { color: #f2f2f2; }
 html.dark .search-v3, html.dark .qact > span { background: #1c1c1c; border-color: var(--line); color: var(--text); }
 html.dark .qact { color: #cfcfcf; }
 html.dark .bnav { background: rgba(20, 20, 20, 0.94); }

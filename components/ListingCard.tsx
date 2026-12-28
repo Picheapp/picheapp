@@ -30,7 +30,7 @@ function Media({ l, className }: { l: Listing; className: string }) {
     <div className={className} style={{ background: cat?.bg || l.bg }}>
       {img ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" loading="lazy" className="cover" />
+        <img src={img} alt={l.name} loading="lazy" className="cover" />
       ) : (
         <span style={{ color: cat?.fg || '#2b2b2b', display: 'flex' }}>
           <CatIcon name={cat?.icon || 'grid'} size={className === 'thumb' ? 30 : 44} />

@@ -4,6 +4,8 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, hasSupabase } from './supabase/env';
 import { PUBLIC_READ_MS, timedFetch } from './supabase/timeout';
 import { listings as sample, type Listing } from './data';
 import { activePlan } from './plans';
+import { canonicalListingId, collapseDuplicateListings, listingAliasIds } from './listing-aliases';
+import { spanishListingAbout } from './listing-copy';
 
 export type DbListing = Listing & {
   verified?: boolean;
@@ -250,7 +252,7 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
       const s = opts.q.toLowerCase();
       out = out.filter((l) => [l.name, l.type, l.category, l.town, l.address].some((f) => f.toLowerCase().includes(s)));
     }
-    return out;
+    return collapseDuplicateListings(out).map((l) => ({ ...l, about: spanishListingAbout(l.id, l.about, l.category) }));
   }
 
   let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
@@ -269,10 +271,13 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     throw new Error('getListings: ' + (error?.message || 'sin datos'));
   }
   const rep = await repeatedPhotos();
-  return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
+  return collapseDuplicateListings((data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep))).map((l) => ({
+    ...l,
+    about: spanishListingAbout(l.id, l.about, l.category),
+  }));
 }
 
-const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v2'], { revalidate: LIST_TTL, tags: ['listings'] });
 
 export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]> {
   if (!hasSupabase) return fetchListings(opts);
@@ -301,7 +306,7 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
 // Copia en memoria por instancia (la caché de Next no guarda objetos de más de 2 MB).
 const listingMemo = new Map<string, { at: number; rows: DbListing[] }>();
 
-const cachedListing = unstable_cache(async (id: string): Promise<DbListing | null> => {
+async function readApprovedListing(id: string): Promise<DbListing | null> {
   const { data, error } = await publicClient()
     .from('listings')
     .select(LISTING_COLUMNS)
@@ -311,10 +316,25 @@ const cachedListing = unstable_cache(async (id: string): Promise<DbListing | nul
   if (error) throw new Error('getListing: ' + error.message);
   if (!data) return null;
   return sinRepetidas(fromRow(data as unknown as Row), await repeatedPhotos());
-}, ['pichea-listing-v1'], { revalidate: ITEM_TTL, tags: ['listings'] });
+}
+
+const cachedListing = unstable_cache(async (id: string): Promise<DbListing | null> => {
+  const keeperId = canonicalListingId(id);
+  const ids = [keeperId, ...listingAliasIds(keeperId), ...(keeperId === id ? [] : [id])];
+  const rows = (await Promise.all([...new Set(ids)].map((listingId) => readApprovedListing(listingId)))).filter(Boolean) as DbListing[];
+  if (!rows.length) return null;
+  const keeper = rows.find((r) => r.id === keeperId) || rows[0];
+  const merged = collapseDuplicateListings([{ ...keeper, id: keeperId }, ...rows.filter((r) => r.id !== keeper.id)])[0] || keeper;
+  return { ...merged, id: keeperId, about: spanishListingAbout(keeperId, merged.about, merged.category) };
+}, ['pichea-listing-v2'], { revalidate: ITEM_TTL, tags: ['listings'] });
 
 export async function getListing(id: string): Promise<DbListing | null> {
-  if (!hasSupabase) return sampleAsDb.find((l) => l.id === id) ?? null;
+  if (!hasSupabase) {
+    const rows = collapseDuplicateListings(sampleAsDb);
+    const keeperId = canonicalListingId(id);
+    const found = rows.find((l) => l.id === keeperId) ?? sampleAsDb.find((l) => l.id === id) ?? null;
+    return found ? { ...found, id: keeperId, about: spanishListingAbout(keeperId, found.about, found.category) } : null;
+  }
   if (!id || id.length > 200) return null;
   try {
     return await cachedListing(id);

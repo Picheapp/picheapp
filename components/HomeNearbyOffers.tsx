@@ -8,8 +8,6 @@ import { distanceKm } from '@/lib/weather-towns';
 import type { HomeOffer } from '@/lib/home-offer-cards';
 import './home-discovery.css';
 
-const money = new Intl.NumberFormat('es-PR',{style:'currency',currency:'USD'});
-const expiry = new Intl.DateTimeFormat('es-PR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Puerto_Rico'});
 const KEY = 'pichea-ubicacion';
 
 export default function HomeNearbyOffers({ offers }: { offers:HomeOffer[] }) {
@@ -44,10 +42,10 @@ export default function HomeNearbyOffers({ offers }: { offers:HomeOffer[] }) {
       <p className="home-discovery-context">{point ? <>{town} · <T es="Ubicación aproximada" en="Approximate location"/></> : <T es="Puerto Rico" en="Puerto Rico"/>}</p>
       <ul className="home-discovery-grid home-discovery-scroll">{cards.map(o => <li key={o.id}>
         <Link className="home-discovery-card" href={'/ofertas/'+encodeURIComponent(o.id)}>
-          <span className="home-discovery-chip">{money.format(o.price)}</span>
+          <span className="home-discovery-chip">{o.priceLabel}</span>
           <b>{o.title}</b>
           {(o.business || o.town) && <span>{[o.business,o.town].filter(Boolean).join(' · ')}</span>}
-          <time dateTime={o.endsAt}>Vence: {expiry.format(new Date(o.endsAt))}</time>
+          <time dateTime={o.endsAt}>Vence: {o.endsLabel}</time>
         </Link>
       </li>)}</ul>
     </section>

@@ -81,6 +81,8 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
             description: p.summary,
             datePublished: p.published_at,
             author: { '@type': 'Organization', name: 'Pichea' },
+            publisher: { '@type': 'Organization', name: 'Pichea', logo: { '@type': 'ImageObject', url: 'https://picheapp.com/icon-512.png' } },
+            dateModified: p.published_at || p.created_at,
             ...(p.source_url ? { isBasedOn: p.source_url, citation: p.source_url } : {}),
           }).replace(/</g, '\\u003c'),
         }}

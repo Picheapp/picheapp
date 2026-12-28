@@ -6,7 +6,8 @@ import NewsCard from '@/components/NewsCard';
 import { getPosts, TOPICS } from '@/lib/news';
 
 export const revalidate = 300;
-export const metadata = { title: 'Pichea Noticias — Puerto Rico', description: siteSections.find(s => s.path === '/noticias')?.description, alternates: { canonical: publicUrl('/noticias') } };
+import { pageMeta } from '@/lib/seo';
+export const metadata = pageMeta({ title: 'Pichea Noticias — Puerto Rico', description: siteSections.find(s => s.path === '/noticias')?.description, path: '/noticias' });
 
 export default async function Noticias({ searchParams }: { searchParams: Promise<{ tema?: string; tipo?: string }> }) {
   const sp = await searchParams;

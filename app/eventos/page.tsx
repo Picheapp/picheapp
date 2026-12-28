@@ -12,7 +12,8 @@ import { guidePaths } from '@/lib/editorial-guides';
 import { featureOn, db, ftime, money } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Eventos en Puerto Rico — Pichea', description: siteSections.find(s => s.path === '/eventos')?.description, alternates: { canonical: publicUrl('/eventos') } };
+import { pageMeta } from '@/lib/seo';
+export const metadata = pageMeta({ title: 'Eventos en Puerto Rico — Pichea', description: siteSections.find(s => s.path === '/eventos')?.description, path: '/eventos' });
 
 type E = { id: string; title: string; venue: string; town: string; starts_at: string; price: number; photo_url: string | null };
 

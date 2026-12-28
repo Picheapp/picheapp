@@ -13,6 +13,14 @@
       "feature/google-wallet-boton": false
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.picheapp.com" }],
+      "destination": "https://picheapp.com/:path*",
+      "permanent": true
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/noticias",

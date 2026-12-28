@@ -4,14 +4,24 @@ import { Notice } from '@/components/Dash';
 import { db, ftime, getSession, money } from '@/lib/auth';
 import { hasStripe } from '@/lib/stripe';
 import { buyTicket } from '@/app/actions/more';
+import { pageMeta } from '@/lib/seo';
+import JsonLd from '@/components/JsonLd';
+import { publicUrl } from '@/lib/public-sections';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = db();
-  const { data } = c && /^[0-9a-f-]{36}$/.test(id) ? await c.from('events').select('title').eq('id', id).maybeSingle() : { data: null };
-  return { title: data ? `${data.title} — Eventos Pichea` : 'Eventos — Pichea' };
+  const { data } = c && /^[0-9a-f-]{36}$/.test(id) ? await c.from('events').select('title,description,photo_url,starts_at').eq('id', id).maybeSingle() : { data: null };
+  if (!data) return { title: 'Eventos — Pichea' };
+  return pageMeta({
+    title: `${data.title} — Eventos Pichea`,
+    description: data.description || `${data.title} en Puerto Rico`,
+    path: `/eventos/${encodeURIComponent(id)}`,
+    image: data.photo_url,
+    imageAlt: data.title,
+  });
 }
 
 export default async function Evento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -40,7 +50,21 @@ export default async function Evento({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <TopBar title="Evento" back="/eventos" />
+      <TopBar title={e.title} back="/eventos" />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: e.title,
+          description: e.description || undefined,
+          startDate: e.starts_at,
+          url: publicUrl(`/eventos/${encodeURIComponent(id)}`),
+          image: e.photo_url || undefined,
+          eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+          location: { '@type': 'Place', name: e.venue || e.town || 'Puerto Rico', address: { '@type': 'PostalAddress', addressLocality: e.town || undefined, addressRegion: 'PR', addressCountry: 'US' } },
+          offers: { '@type': 'Offer', price: Number(e.price) || 0, priceCurrency: 'USD', availability: left === 0 ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: publicUrl(`/eventos/${encodeURIComponent(id)}`) },
+        }}
+      />
       {e.photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={e.photo_url} alt={e.title} style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
@@ -54,7 +78,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
       {e.status !== 'approved' && <Notice kind="err">{e.status === 'cancelled' ? 'Esta fecha fue cancelada.' : 'Esta fecha aún no está publicada.'}</Notice>}
       <section className="section" style={{ paddingBottom: 28 }}>
         <span style={{ color: '#F52235', fontWeight: 800, fontSize: 14, textTransform: 'capitalize' }}>{ftime(e.starts_at)}</span>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{e.title}</h1>
+        <p style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>{e.title}</p>
         <span className="meta">
           {e.venue}
           {e.town ? ` · ${e.town}` : ''}

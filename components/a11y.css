@@ -1,0 +1,113 @@
+/* Contraste AA, zonas de toque y nombres accesibles. Se carga al final para ganar. */
+:root {
+  --red: #c8102e;
+  --red-text: #c8102e;
+  --verified: #0b6fbf;
+}
+html.dark {
+  --red: #c8102e;
+  --red-text: #ff7a86;
+  --verified: #6ec0f7;
+}
+
+.section-title a,
+.biz-kicker,
+.link-btn,
+.flink,
+.bnav a.on,
+.wknd-go,
+.hs-town svg:first-child,
+.loc-chip svg:first-child,
+.map-cat.on small,
+.dtabs a.on .dt-ic,
+.wz-type .go,
+.wz-link,
+.offer-pct,
+.deal-price,
+.addbar .addbtn {
+  color: var(--red-text) !important;
+}
+
+.vbadge,
+.meta.verified {
+  color: var(--verified) !important;
+}
+
+.addbar,
+.cta,
+.slide-text .btn,
+.wz-chip.on,
+.role-chips a.on,
+html.dark .dtabs a.on,
+.deal-off,
+.tv-badge,
+.tv-play {
+  background: var(--red) !important;
+  color: #fff !important;
+}
+.addbar .addbtn {
+  background: #fff !important;
+  color: var(--red) !important;
+}
+
+.language-toggle button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px 8px;
+}
+
+.dots button,
+.nws-dots button {
+  min-width: 24px;
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  position: relative;
+}
+.dots button::after,
+.nws-dots button::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.dots button.on,
+.nws-dots button.on {
+  width: 32px;
+}
+.nws-dots button::after { background: #d4d4d4; }
+html.dark .nws-dots button::after { background: #3a3a3a; }
+.nws-dots button.on::after,
+.dots button.on::after { background: #fff; inset-inline: 6px; }
+.home-news .nws-dots button::after { background: rgba(255, 255, 255, 0.35); }
+.home-news .nws-dots button.on::after { background: #fff; }
+
+.site-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  padding: 12px 16px 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.site-legal a {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+}
+@media (min-width: 1024px) {
+  html:not(.app-mode) .site-legal { display: none; }
+}
+
+.home-top .home-lead {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #fff;
+}

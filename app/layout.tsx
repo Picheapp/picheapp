@@ -12,6 +12,8 @@ import SiteBanner from '@/components/SiteBanner';
 import { VisitHit } from '@/components/Hit';
 import PageBannerAds from '@/components/PageBannerAds';
 import { SiteAdBar, SiteAdFull } from '@/components/SiteAds';
+import SiteLegalFooter from '@/components/SiteLegalFooter';
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN } from '@/lib/seo';
 import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
@@ -27,18 +29,36 @@ import '@/components/operations.css';
 import '@/components/theme.css';
 import '@/components/mobile-navigation.css';
 import '@/components/business-light-shell.css';
+import '@/components/a11y.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_ORIGIN),
   title: 'Pichea — Encuentra todo en la isla',
-  description:
-    'El directorio de Puerto Rico: negocios verificados, servicios, alquileres, eventos y marketplace.',
-  applicationName: 'Pichea',
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
   appleWebApp: { capable: true, title: 'Pichea', statusBarStyle: 'black-translucent' },
   icons: {
-    icon: '/logo-192.png',
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
     apple: '/logo.png',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'es_PR',
+    siteName: SITE_NAME,
+    title: 'Pichea — Encuentra todo en la isla',
+    description: DEFAULT_DESCRIPTION,
+    images: [{ url: DEFAULT_OG_IMAGE, alt: 'Pichea' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Pichea — Encuentra todo en la isla',
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -95,6 +115,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <PageBannerAds />
               {children}
             </main>
+            <SiteLegalFooter />
             <BottomNav />
           </div>
           <SiteAdFull />
