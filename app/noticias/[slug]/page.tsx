@@ -38,6 +38,8 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
   const p = await readPost(slug);
   if (!p || p.status !== 'approved') notFound();
   const [more, biz] = await Promise.all([getPosts({ status: 'approved', limit: 4, topic: p.topic || undefined }), p.listing_id ? getListing(p.listing_id) : Promise.resolve(null)]);
+  // Una portada *.video.jpg identifica un MP4 local con póster vertical y subtítulos.
+  const video = p.image_url?.match(/^https:\/\/picheapp\.com(\/noticias-media\/[\w-]+)\.video\.jpg$/)?.[1];
   const paras = p.body.split(/\n{1,}/).map((x) => x.trim()).filter(Boolean);
   return (
     <>
@@ -60,8 +62,17 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
       />
       <Sec>
         <article className="nw-art">
-          <NewsCover p={p} big />
-          {p.image_url && p.image_credit && <span className="sub">Foto: {p.image_credit}</span>}
+          {video ? (
+            <video
+              controls playsInline preload="metadata" aria-label={p.title}
+              src={video + '.mp4'} poster={video + '.poster.jpg'}
+              style={{ display: 'block', margin: '0 auto', width: 'min(100%, 40.5svh, 440px)', aspectRatio: '9 / 16', background: '#000', borderRadius: 16 }}
+            >
+              <track kind="captions" srcLang="es" label="Español" src={video + '.vtt'} />
+              <a href={video + '.mp4'}>Ver video</a>
+            </video>
+          ) : <NewsCover p={p} big />}
+          {p.image_url && p.image_credit && <span className="sub">{video ? 'Video' : 'Foto'}: {p.image_credit}</span>}
           <span className="nw-meta">
             {topicOf(p.topic).label} · {fdate(p.published_at, { day: 'numeric', month: 'long', year: 'numeric' })}
           </span>
@@ -77,11 +88,11 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
             <div className="nw-source">
               <b>Fuente</b>
               <span>
-                Resumen escrito por Pichea a partir de la nota de{' '}
+                {video ? 'Video original de ' : 'Resumen escrito por Pichea a partir de la nota de '}
                 <a href={p.source_url} target="_blank" rel="noopener">
                   {p.source_name || new URL(p.source_url).hostname.replace(/^www\./, '')}
                 </a>
-                . Lee la nota completa en su sitio.
+                {video ? '.' : '. Lee la nota completa en su sitio.'}
               </span>
             </div>
           )}
