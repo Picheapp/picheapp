@@ -83,232 +83,293 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     `Hola ${job.customer_name || ''}, le escribe ${listing.name}. Cotización para "${job.title}":\n${items.map((x) => `• ${x.name} (${x.qty} × $${x.price.toFixed(2)})`).join('\n')}\nTotal con IVU: $${totals.total.toFixed(2)}.\n¿Le parece bien para programar el trabajo?`,
   );
 
-  return (
-    <PanelShell se={se} tab="servicio" subtitle="Servicio en campo" ok={sp.ok ? OK[sp.ok] || 'Listo.' : null} error={sp.error ? ERR[sp.error] || 'No se pudo completar.' : null}>
-      <Sec>
-        <p style={{ margin: '0 0 8px' }}>
-          <Link href={`/panel/servicio?negocio=${encodeURIComponent(job.listing_id)}`}>← Todos los trabajos</Link>
-        </p>
-        <div className={styles.hero}>
-          <div>
-            <span className={styles.kicker}>
-              TRABAJO #{job.number} · {listing.name.toUpperCase()}
-            </span>
-            <h1>{job.title}</h1>
-            <p>
-              <span className={styles.chip} style={{ background: info.bg, color: info.fg }}>
-                {info.label}
-              </span>{' '}
-              {job.priority === 'urgent' && <span className={`${styles.chip} ${styles.urgent}`}>Urgente</span>}{' '}
-              {job.scheduled_at ? `${fdate(job.scheduled_at, { weekday: 'long', day: 'numeric', month: 'long' })} · ${prTime(job.scheduled_at)}` : 'Sin fecha'} · {crewName(crew, job.assigned_email)}
-            </p>
-          </div>
-        </div>
-      </Sec>
+  const quoteLabel = QUOTE_LABEL[job.quote_status] || job.quote_status;
+  const invoiceLabel = invoice ? (invoice.status === 'paid' ? 'Pagada' : invoice.status === 'void' ? 'Anulada' : invoice.status === 'draft' ? 'Borrador' : 'Por cobrar') : null;
 
-      <Sec title="Estado">
-        <div className={styles.card}>
-          <div className={styles.steps} aria-label="Progreso">
-            {order.map((sKey, i) => (
-              <span key={sKey} className={`${styles.step} ${job.status === sKey ? styles.on : pos > i && job.status !== 'cancelled' ? styles.past : ''}`}>
-                {STATUS_INFO[sKey as keyof typeof STATUS_INFO].label}
-              </span>
-            ))}
-            {job.status === 'cancelled' && <span className={`${styles.step} ${styles.on}`}>Cancelado</span>}
+  return (
+    <PanelShell
+      se={se}
+      tab="servicio"
+      title={`Trabajo #${job.number}`}
+      subtitle={`${listing.name} · ${job.title}`}
+      ok={sp.ok ? OK[sp.ok] || 'Listo.' : null}
+      error={sp.error ? ERR[sp.error] || 'No se pudo completar.' : null}
+    >
+      <div className={styles.toolbar}>
+        <div className={styles.toolLeft}>
+          <Link className={styles.ghostBtn} href={`/panel/servicio?negocio=${encodeURIComponent(job.listing_id)}`}>
+            ← Órdenes de trabajo
+          </Link>
+          <span className={styles.chip} style={{ background: info.bg, color: info.fg }}>
+            <i />
+            {info.label}
+          </span>
+          {job.priority === 'urgent' && <span className={`${styles.chip} ${styles.urgent}`}>Urgente</span>}
+        </div>
+        <div className={styles.links}>
+          <a className={styles.ghostBtn} href="#notas">
+            Añadir nota o foto
+          </a>
+          <a className={styles.ghostBtn} href="#datos">
+            Editar
+          </a>
+        </div>
+      </div>
+
+      <Sec title={job.title}>
+        {job.status === 'cancelled' ? (
+          <div className={styles.cancelled}>Este trabajo está cancelado.</div>
+        ) : (
+          <div className={styles.progress} aria-label="Progreso del trabajo">
+            {order.map((sKey, i) => {
+              const state = job.status === sKey ? 'on' : pos > i ? 'past' : 'todo';
+              return (
+                <span key={sKey} className={styles.pstep} data-s={state} aria-current={state === 'on' ? 'step' : undefined}>
+                  <i>{state === 'past' ? '✓' : ''}</i>
+                  {STATUS_INFO[sKey as keyof typeof STATUS_INFO].label}
+                </span>
+              );
+            })}
           </div>
-          <div className={styles.statusBar}>
-            {info.next && (
-              <form action={setJobStatus}>
-                <input type="hidden" name="id" value={job.id} />
-                <input type="hidden" name="status" value={info.next} />
-                <button className={styles.primary} type="submit">
-                  {info.action}
-                </button>
-              </form>
-            )}
-            {(job.status === 'en_route' || job.status === 'scheduled') && phone && (
-              <a className="btn-s ghost" href={`https://wa.me/${phone}?text=${wayMsg}`} target="_blank" rel="noopener">
-                Avisar por WhatsApp que vamos en camino
-              </a>
-            )}
-            <form action={setJobStatus} className="row gap-8">
+        )}
+        <div className={styles.actions}>
+          {info.next && (
+            <form action={setJobStatus}>
               <input type="hidden" name="id" value={job.id} />
-              <select name="status" defaultValue={job.status} aria-label="Cambiar estado" style={{ minHeight: 36, borderRadius: 8 }}>
-                {JOB_STATUSES.map((sKey) => (
-                  <option key={sKey} value={sKey}>
-                    {STATUS_INFO[sKey].label}
-                  </option>
-                ))}
-              </select>
-              <button className="btn-s ghost" type="submit">
-                Cambiar
+              <input type="hidden" name="status" value={info.next} />
+              <button className={styles.newBtn} type="submit">
+                {info.action}
               </button>
             </form>
-          </div>
-          {job.status === 'done' && !job.invoice_id && (
-            <p className="sub" style={{ margin: 0 }}>
-              Trabajo completado. Si ya tiene cotización, crea la factura abajo.
-            </p>
           )}
-        </div>
-      </Sec>
-
-      <Sec title="Cliente y lugar">
-        <div className={styles.grid2}>
-          <div className={styles.card}>
-            <h3>{job.customer_name || 'Cliente sin nombre'}</h3>
-            {job.customer_phone && <div>{job.customer_phone}</div>}
-            {job.customer_email && <div>{job.customer_email}</div>}
-            <div>{[job.address, job.town].filter(Boolean).join(', ') || 'Sin dirección'}</div>
-            <div className={styles.links}>
-              {job.customer_phone && (
-                <a className="btn-s ghost" href={`tel:${job.customer_phone.replace(/[^\d+]/g, '')}`}>
-                  Llamar
-                </a>
-              )}
-              {phone && (
-                <a className="btn-s ghost" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">
-                  WhatsApp
-                </a>
-              )}
-              {directions && (
-                <a className="btn-s" href={directions} target="_blank" rel="noopener">
-                  Cómo llegar
-                </a>
-              )}
-            </div>
-            {job.description && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{job.description}</p>}
-          </div>
-          <div className={styles.card}>
-            {point ? (
-              <>
-                <iframe className={styles.map} title="Mapa del trabajo" src={osmEmbed(point[0], point[1])} loading="lazy" />
-                <small className="sub">{exact ? 'Ubicación exacta.' : `Ubicación aproximada: centro de ${job.town}.`}</small>
-              </>
-            ) : (
-              <p className="sub" style={{ margin: 0 }}>
-                Añade el pueblo para ver el mapa, o guarda la ubicación exacta cuando estés en el lugar.
-              </p>
-            )}
-            <HereButton id={job.id} action={saveJobPoint} />
-          </div>
-        </div>
-      </Sec>
-
-      <Sec title="Cotización">
-        <div className={styles.card} id="cotizacion">
-          <div className="row gap-8" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-            <b>{QUOTE_LABEL[job.quote_status] || job.quote_status}</b>
-            {job.quote_total != null && <b>{money(job.quote_total)}</b>}
-          </div>
-          <form action={saveQuote} className="form" style={{ display: 'grid', gap: 10 }}>
-            <input type="hidden" name="id" value={job.id} />
-            <InvoiceEditor services={services} initial={items} initialTax={Number(job.quote_tax_pct)} />
-            <div className="row gap-8" style={{ flexWrap: 'wrap' }}>
-              <button className="btn-s" type="submit" name="quote_status" value="draft">
-                Guardar borrador
-              </button>
-              <button className="btn-s green" type="submit" name="quote_status" value="sent">
-                Guardar y marcar como enviada
-              </button>
-            </div>
-          </form>
-          {items.length > 0 && (
-            <div className={styles.links}>
-              {phone && (
-                <a className="btn-s ghost" href={`https://wa.me/${phone}?text=${quoteMsg}`} target="_blank" rel="noopener">
-                  Enviar cotización por WhatsApp
-                </a>
-              )}
-              {job.customer_email && (
-                <a className="btn-s ghost" href={`mailto:${job.customer_email}?subject=${encodeURIComponent(`Cotización: ${job.title}`)}&body=${quoteMsg}`}>
-                  Enviar por email
-                </a>
-              )}
-              {job.quote_status !== 'accepted' && (
-                <form action={setQuoteStatus}>
-                  <input type="hidden" name="id" value={job.id} />
-                  <input type="hidden" name="quote_status" value="accepted" />
-                  <button className="btn-s green" type="submit">
-                    El cliente la aceptó
-                  </button>
-                </form>
-              )}
-              {job.quote_status !== 'rejected' && (
-                <form action={setQuoteStatus}>
-                  <input type="hidden" name="id" value={job.id} />
-                  <input type="hidden" name="quote_status" value="rejected" />
-                  <button className="btn-s red" type="submit">
-                    La rechazó
-                  </button>
-                </form>
-              )}
-            </div>
+          {(job.status === 'en_route' || job.status === 'scheduled') && phone && (
+            <a className={styles.ghostBtn} href={`https://wa.me/${phone}?text=${wayMsg}`} target="_blank" rel="noopener">
+              Avisar por WhatsApp que vamos en camino
+            </a>
           )}
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-            {invoice ? (
-              <div className="row gap-8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-                <span>
-                  Factura #{invoice.number} · {money(invoice.total)} · {invoice.status === 'paid' ? 'Pagada' : invoice.status === 'void' ? 'Anulada' : invoice.status === 'draft' ? 'Borrador' : 'Por cobrar'}
-                </span>
-                <Link className="btn-s ghost" href={`/factura/${invoice.code}`}>
-                  Ver factura
-                </Link>
-                <Link className="btn-s ghost" href="/panel/facturas">
-                  Ir a Facturas
-                </Link>
-              </div>
-            ) : (
-              <form action={invoiceFromJob} className="row gap-8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-                <input type="hidden" name="id" value={job.id} />
-                <button className="btn-s" type="submit" disabled={!items.length}>
-                  Crear factura con esta cotización
-                </button>
-                <small className="sub">La factura queda en Facturas para enviarla por WhatsApp o email.</small>
-              </form>
-            )}
-          </div>
-        </div>
-      </Sec>
-
-      <Sec title="Notas y fotos">
-        <div className={styles.card} id="notas">
-          <form action={addJobNote} className="form" style={{ display: 'grid', gap: 8 }}>
+          <form action={setJobStatus} className={styles.inline}>
             <input type="hidden" name="id" value={job.id} />
-            <div className="field">
-              <label htmlFor="note-body">Nota</label>
-              <textarea id="note-body" name="body" rows={2} maxLength={2000} placeholder="Qué se encontró, qué se hizo, materiales usados…" />
-            </div>
-            <div className="field">
-              <label htmlFor="note-photo">Foto (antes, después, piezas)</label>
-              <input id="note-photo" name="photo" type="file" accept="image/*" capture="environment" />
-            </div>
-            <button className="btn-s" type="submit">
-              Guardar nota
+            <select name="status" defaultValue={job.status} aria-label="Cambiar estado">
+              {JOB_STATUSES.map((sKey) => (
+                <option key={sKey} value={sKey}>
+                  {STATUS_INFO[sKey].label}
+                </option>
+              ))}
+            </select>
+            <button className={styles.ghostBtn} type="submit">
+              Cambiar estado
             </button>
           </form>
-          <div className={styles.timeline}>
-            {notes.length === 0 && <div className={styles.empty}>Todavía no hay notas.</div>}
-            {notes.map((n) => (
-              <div key={n.id} className={`${styles.note} ${n.kind === 'note' || n.kind === 'photo' ? '' : styles.system}`}>
-                <small>
-                  {fdate(n.created_at, { day: 'numeric', month: 'short' })} · {prTime(n.created_at)} · {n.author_email || 'Pichea'}
-                </small>
-                {n.body && <p>{n.body}</p>}
-                {n.photo_url && (
-                  <a href={n.photo_url} target="_blank" rel="noopener">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={n.photo_url} alt="Foto del trabajo" loading="lazy" />
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
         </div>
+        {job.status === 'done' && !job.invoice_id && <p className={styles.muted}>Trabajo completado. Si ya tiene cotización, crea la factura en Cotización y factura.</p>}
       </Sec>
 
+      <div className={styles.row}>
+        <div className={styles.stack}>
+          <Sec title="Cliente y lugar">
+            <div className={styles.row} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' }}>
+              <div className={styles.tile}>
+                <h3>{job.customer_name || 'Cliente sin nombre'}</h3>
+                {job.customer_phone && <div>{job.customer_phone}</div>}
+                {job.customer_email && <div style={{ overflowWrap: 'anywhere' }}>{job.customer_email}</div>}
+                <div>{[job.address, job.town].filter(Boolean).join(', ') || 'Sin dirección'}</div>
+                <div className={styles.links}>
+                  {job.customer_phone && (
+                    <a className={styles.ghostBtn} href={`tel:${job.customer_phone.replace(/[^\d+]/g, '')}`}>
+                      Llamar
+                    </a>
+                  )}
+                  {phone && (
+                    <a className={styles.ghostBtn} href={`https://wa.me/${phone}`} target="_blank" rel="noopener">
+                      WhatsApp
+                    </a>
+                  )}
+                  {directions && (
+                    <a className="btn-s" href={directions} target="_blank" rel="noopener">
+                      Cómo llegar
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div className={styles.tile}>
+                {point ? (
+                  <>
+                    <iframe className={styles.map} title="Mapa del trabajo" src={osmEmbed(point[0], point[1])} loading="lazy" />
+                    <small className="sub">{exact ? 'Ubicación exacta.' : `Ubicación aproximada: centro de ${job.town}.`}</small>
+                  </>
+                ) : (
+                  <p className={styles.muted}>Añade el pueblo para ver el mapa, o guarda la ubicación exacta cuando estés en el lugar.</p>
+                )}
+                <HereButton id={job.id} action={saveJobPoint} />
+              </div>
+            </div>
+            {job.description && (
+              <div className={styles.tile}>
+                <h3>Descripción del trabajo</h3>
+                <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{job.description}</p>
+              </div>
+            )}
+          </Sec>
+
+          <Sec title="Cotización y factura" right={<span className="sub">{quoteLabel}</span>}>
+            <div id="cotizacion" style={{ display: 'grid', gap: 12, scrollMarginTop: 100 }}>
+              {job.quote_total != null && (
+                <div className={styles.totalBar}>
+                  <span className="sub">Total cotizado</span>
+                  <b>{money(job.quote_total)}</b>
+                </div>
+              )}
+              <form action={saveQuote} className="form" style={{ display: 'grid', gap: 10 }}>
+                <input type="hidden" name="id" value={job.id} />
+                <InvoiceEditor services={services} initial={items} initialTax={Number(job.quote_tax_pct)} />
+                <div className={styles.actions}>
+                  <button className="btn-s" type="submit" name="quote_status" value="draft">
+                    Guardar borrador
+                  </button>
+                  <button className="btn-s green" type="submit" name="quote_status" value="sent">
+                    Guardar y marcar como enviada
+                  </button>
+                </div>
+              </form>
+              {items.length > 0 && (
+                <div className={styles.actions}>
+                  {phone && (
+                    <a className={styles.ghostBtn} href={`https://wa.me/${phone}?text=${quoteMsg}`} target="_blank" rel="noopener">
+                      Enviar cotización por WhatsApp
+                    </a>
+                  )}
+                  {job.customer_email && (
+                    <a className={styles.ghostBtn} href={`mailto:${job.customer_email}?subject=${encodeURIComponent(`Cotización: ${job.title}`)}&body=${quoteMsg}`}>
+                      Enviar por email
+                    </a>
+                  )}
+                  {job.quote_status !== 'accepted' && (
+                    <form action={setQuoteStatus}>
+                      <input type="hidden" name="id" value={job.id} />
+                      <input type="hidden" name="quote_status" value="accepted" />
+                      <button className="btn-s green" type="submit">
+                        El cliente la aceptó
+                      </button>
+                    </form>
+                  )}
+                  {job.quote_status !== 'rejected' && (
+                    <form action={setQuoteStatus}>
+                      <input type="hidden" name="id" value={job.id} />
+                      <input type="hidden" name="quote_status" value="rejected" />
+                      <button className="btn-s red" type="submit">
+                        La rechazó
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+              <div className={styles.divider}>
+                {invoice ? (
+                  <div className={styles.actions}>
+                    <span>
+                      Factura #{invoice.number} · {money(invoice.total)} · {invoiceLabel}
+                    </span>
+                    <Link className={styles.ghostBtn} href={`/factura/${invoice.code}`}>
+                      Ver factura
+                    </Link>
+                    <Link className={styles.ghostBtn} href="/panel/facturas">
+                      Ir a Facturas
+                    </Link>
+                  </div>
+                ) : (
+                  <form action={invoiceFromJob} className={styles.actions}>
+                    <input type="hidden" name="id" value={job.id} />
+                    <button className="btn-s" type="submit" disabled={!items.length}>
+                      Crear factura con esta cotización
+                    </button>
+                    <small className="sub">La factura queda en Facturas para enviarla por WhatsApp o email.</small>
+                  </form>
+                )}
+              </div>
+            </div>
+          </Sec>
+        </div>
+
+        <div className={styles.stack}>
+          <Sec title="Resumen">
+            <dl className={styles.facts}>
+              <div>
+                <dt>Estado</dt>
+                <dd>{info.label}</dd>
+              </div>
+              <div>
+                <dt>Prioridad</dt>
+                <dd>{job.priority === 'urgent' ? 'Urgente' : 'Normal'}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{job.scheduled_at ? `${fdate(job.scheduled_at, { weekday: 'short', day: 'numeric', month: 'short' })} · ${prTime(job.scheduled_at)}` : 'Sin fecha'}</dd>
+              </div>
+              {job.duration_min ? (
+                <div>
+                  <dt>Duración</dt>
+                  <dd>{job.duration_min >= 60 ? `${Math.floor(job.duration_min / 60)} h${job.duration_min % 60 ? ` ${job.duration_min % 60} min` : ''}` : `${job.duration_min} min`}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Técnico</dt>
+                <dd>{crewName(crew, job.assigned_email)}</dd>
+              </div>
+              <div>
+                <dt>Cotización</dt>
+                <dd>{job.quote_total != null ? `${money(job.quote_total)} · ${quoteLabel}` : quoteLabel}</dd>
+              </div>
+              <div>
+                <dt>Factura</dt>
+                <dd>{invoice ? `#${invoice.number} · ${invoiceLabel}` : 'Sin factura'}</dd>
+              </div>
+              <div>
+                <dt>Creado</dt>
+                <dd>{fdate(job.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</dd>
+              </div>
+            </dl>
+          </Sec>
+
+          <Sec title="Notas y fotos" right={<span className="sub">{notes.length}</span>}>
+            <div id="notas" style={{ display: 'grid', gap: 14, scrollMarginTop: 100 }}>
+              <form action={addJobNote} className="form" style={{ display: 'grid', gap: 8 }}>
+                <input type="hidden" name="id" value={job.id} />
+                <div className="field">
+                  <label htmlFor="note-body">Nota</label>
+                  <textarea id="note-body" name="body" rows={2} maxLength={2000} placeholder="Qué se encontró, qué se hizo, materiales usados…" />
+                </div>
+                <div className="field">
+                  <label htmlFor="note-photo">Foto (antes, después, piezas)</label>
+                  <input id="note-photo" name="photo" type="file" accept="image/*" capture="environment" />
+                </div>
+                <button className="btn-s" type="submit">
+                  Guardar nota
+                </button>
+              </form>
+              <div className={styles.timeline}>
+                {notes.length === 0 && <div className={styles.empty}>Todavía no hay notas.</div>}
+                {notes.map((n) => (
+                  <div key={n.id} className={`${styles.note} ${n.kind === 'note' || n.kind === 'photo' ? '' : styles.system}`}>
+                    <small>
+                      {fdate(n.created_at, { day: 'numeric', month: 'short' })} · {prTime(n.created_at)} · {n.author_email || 'Pichea'}
+                    </small>
+                    {n.body && <p>{n.body}</p>}
+                    {n.photo_url && (
+                      <a href={n.photo_url} target="_blank" rel="noopener">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={n.photo_url} alt="Foto del trabajo" loading="lazy" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Sec>
+        </div>
+      </div>
+
       <Sec title="Datos del trabajo" last>
-        <form action={updateJob} className="form panel" id="datos">
+        <form action={updateJob} className="form" id="datos" style={{ scrollMarginTop: 100 }}>
           <input type="hidden" name="id" value={job.id} />
           <JobFields job={job} crew={crew} idPrefix="edit" />
           <button className="cta" type="submit">
