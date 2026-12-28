@@ -7,6 +7,7 @@ import { createListing } from '@/app/actions';
 import { createClient } from '@/lib/supabase/client';
 import { AreaIcon, BusinessFormHint, type Area } from './BusinessFormArea';
 import styles from './business-form-mobile.module.css';
+import { RENTAL_GROUPS, RENTAL_TYPES, getRentalType } from '@/lib/rental-types';
 import { AREAS, suggestAreas } from '@/lib/business-areas';
 
 type Up = { id: string; name: string; kind: 'img' | 'video'; preview: string; url?: string; error?: string; progress: number };
@@ -28,7 +29,7 @@ function Submit({ busy }: { busy: boolean }) {
 const TYPES = [
   { key: 'local', icon: '🏪', name: 'Negocio local', desc: 'Restaurante, tienda, barbería, gimnasio, bar…', cats: ['restaurantes', 'compras', 'vida-nocturna', 'barberias', 'belleza', 'gimnasios', 'supermercados', 'farmacias', 'dealers'] },
   { key: 'servicio', icon: '🛠️', name: 'Servicio', desc: 'Electricista, plomero, abogado, clases, DJ…', section: 'servicios' },
-  { key: 'alquiler', icon: '🏠', name: 'Alquiler o estadía', desc: 'Casa, apartamento, carros, botes, equipos', cats: ['alquileres', 'botes'] },
+  { key: 'alquiler', icon: '🏠', name: 'Alquiler o estadía', desc: 'Can-Am, motoras, kayaks, carros, gazebos, casas, equipos', cats: ['alquileres', 'botes'] },
   { key: 'lugar', icon: '🌴', name: 'Atracción o lugar', desc: 'Tours, playas, museos, para la familia', cats: ['atracciones', 'playas', 'museos', 'familia'] },
   { key: 'evento', icon: '🎟️', name: 'Evento', desc: 'Fiesta, concierto o actividad con boletos QR', href: '/panel/evento' },
   { key: 'market', icon: '🛍️', name: 'Producto en Market', desc: 'Vende algo: carro, casa, artículo', href: '/vender/nuevo' },
@@ -52,10 +53,12 @@ const STEP_HINTS: { area: Area; title: string; text: string }[] = [
 export default function ListingForm({
   categories,
   initialCategory,
+  initialRental,
   userId,
 }: {
   categories: { slug: string; label: string; section?: string }[];
   initialCategory?: string;
+  initialRental?: string;
   userId: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,6 +66,7 @@ export default function ListingForm({
   const [step, setStep] = useState(firstType ? 1 : 0);
   const [tipo, setTipo] = useState(firstType || '');
   const [cat, setCat] = useState(initialCategory || '');
+  const [rental, setRental] = useState(initialRental || '');
   const [allCats, setAllCats] = useState(false);
   const [err, setErr] = useState('');
   const [summary, setSummary] = useState<Record<string, string>>({});
@@ -216,6 +220,7 @@ export default function ListingForm({
       {hint && <BusinessFormHint area={hint.area} title={hint.title}>{hint.text}</BusinessFormHint>}
       <input type="hidden" name="categoria" value={cat} />
       <input type="hidden" name="tipo" value={tipo} />
+      {cat === 'alquileres' && rental && <input type="hidden" name="subtipo" value={rental} />}
 
       {/* Paso 1: qué publica */}
       <fieldset className={`lstep ${styles.step}`} data-form-area="tipo" hidden={step !== 0}>
@@ -275,6 +280,21 @@ export default function ListingForm({
             </button>
           )}
         </div>
+        {cat === 'alquileres' && (
+          <div className="field">
+            <label htmlFor="alquila">¿Qué alquilas?</label>
+            <select id="alquila" value={rental} onChange={(e) => setRental(e.target.value)}>
+              <option value="">Otro o varios tipos</option>
+              {RENTAL_GROUPS.map((g) => (
+                <optgroup key={g.key} label={g.es}>
+                  {RENTAL_TYPES.filter((r) => r.group === g.key).map((r) => (
+                    <option key={r.slug} value={r.slug}>{r.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="detalles">Sobre tu {t?.key === 'servicio' ? 'servicio' : 'negocio'}</label>
           <textarea id="detalles" name="detalles" rows={4} placeholder="Qué ofreces, qué te hace diferente…" />
@@ -469,6 +489,7 @@ export default function ListingForm({
           <Row k="Tipo" v={t?.name} />
           <Row k="Nombre" v={summary.nombre} />
           <Row k="Categoría" v={catLabel} />
+          <Row k="Alquila" v={cat === 'alquileres' ? getRentalType(rental)?.label : undefined} />
           <Row k="Pueblo" v={summary.pueblo} />
           <Row k="Dirección" v={summary.direccion} />
           <Row k="Teléfono" v={summary.telefono} />

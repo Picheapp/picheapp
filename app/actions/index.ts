@@ -1,5 +1,6 @@
 'use server';
 
+import { getRentalType } from '@/lib/rental-types';
 import { cleanAreas } from '@/lib/business-areas';
 import { ensureAreasColumn } from '@/lib/areas-db';
 
@@ -87,7 +88,7 @@ export async function createListing(formData: FormData) {
     id,
     owner_id: user.id,
     name,
-    type: cat.label,
+    type: (cat.slug === 'alquileres' && getRentalType(str(formData, 'subtipo', 40))?.type) || cat.label,
     category: cat.slug,
     town: str(formData, 'pueblo', 80),
     address: str(formData, 'direccion', 200),

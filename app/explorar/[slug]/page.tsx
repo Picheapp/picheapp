@@ -6,6 +6,7 @@ import Results from '@/components/Results';
 import { categories, getCategory } from '@/lib/data';
 import SubcategoryRail from '@/components/SubcategoryRail';
 import styles from '@/components/subcategory-rail.module.css';
+import { RENTAL_CROSS_CATEGORIES, isRentalListing } from '@/lib/rental-types';
 import { filterSubcategory, getSubcategories, subcategoryHref } from '@/lib/subcategories';
 
 const serviceCategories = categories.filter(c => c.section === 'servicios');
@@ -33,7 +34,9 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   if (!cat) notFound();
 
   const allServices = cat.slug === 'servicios';
-  const items = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug) } : { category: cat.slug });
+  const isRentals = cat.slug === 'alquileres';
+  const found = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug) } : isRentals ? { categories: [cat.slug, ...RENTAL_CROSS_CATEGORIES] } : { category: cat.slug });
+  const items = isRentals ? found.filter(isRentalListing) : found;
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, typeof sp[k] === 'string' ? sp[k] : undefined]));
   const base = `/explorar/${cat.slug}`;
   const groups = getSubcategories(cat.slug, cat.label, items, serviceCategories);
@@ -42,7 +45,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const ratings = await getRatings(subItems.map(l => l.id));
   const publishHref = allServices
     ? selected ? `/publicar?categoria=${encodeURIComponent(selected.slug)}` : '/publicar'
-    : `/publicar?categoria=${encodeURIComponent(cat.slug)}`;
+    : `/publicar?categoria=${encodeURIComponent(cat.slug)}${isRentals && selected ? `&sub=${encodeURIComponent(selected.slug)}` : ''}`;
   const empty = (
     <div className="panel" style={{ marginTop: 8 }}>
       <h3>Todavía no hay negocios en {selected?.label || cat.label}</h3>
@@ -62,7 +65,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           ]} />
         )}
         {subItems.length > 0 ? (
-          <Results hideCount resultLabel={selected?.label} rentals={cat.slug === 'alquileres'} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
+          <Results hideCount resultLabel={selected?.label} rentals={isRentals} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
         ) : empty}
       </section>
       <div style={{ height: 24 }} />

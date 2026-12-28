@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { rentalIcons } from './rental-icons';
 
 const P: Record<string, ReactNode> = {
   pin: (
@@ -494,7 +495,7 @@ export default function CatIcon({ name, size = 28, color = 'currentColor' }: { n
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {P[name] || P.grid}
+      {P[name] || rentalIcons[name] || P.grid}
     </svg>
   );
 }

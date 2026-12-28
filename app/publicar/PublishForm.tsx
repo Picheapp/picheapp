@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { WHATSAPP_NUMBER } from '@/lib/config';
+import { getRentalType } from '@/lib/rental-types';
 import { BusinessFormArea, AreaIcon, BusinessFormHint } from './BusinessFormArea';
 import styles from './business-form-mobile.module.css';
 
@@ -11,6 +12,8 @@ export default function PublishForm({ categories }: { categories: { slug: string
   const isMarket = params.get('tipo') === 'market';
   const [cat, setCat] = useState(params.get('categoria') || categories[0]?.slug || '');
 
+  const rental = cat === 'alquileres' ? getRentalType(params.get('sub'))?.label : undefined;
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -18,7 +21,7 @@ export default function PublishForm({ categories }: { categories: { slug: string
     const lines = [
       isMarket ? 'Hola Pichea, quiero publicar un anuncio en Market:' : 'Hola Pichea, quiero publicar mi negocio:',
       `Nombre: ${f.get('nombre') || ''}`,
-      isMarket ? `Artículo: ${f.get('articulo') || ''}` : `Categoría: ${label}`,
+      isMarket ? `Artículo: ${f.get('articulo') || ''}` : `Categoría: ${label}${rental ? ` · ${rental}` : ''}`,
       `Pueblo: ${f.get('pueblo') || ''}`,
       `Teléfono: ${f.get('telefono') || ''}`,
       `Detalles: ${f.get('detalles') || ''}`,

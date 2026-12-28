@@ -1,3 +1,5 @@
+import { RENTAL_TYPES, crossRentalSlugs } from './rental-types.ts';
+
 type Listing = { id: string; type: string; name: string; category: string };
 type Service = { slug: string; label: string; icon: string };
 type Rule = { slug: string; label: string; icon: string; types: RegExp; name?: RegExp };
@@ -24,11 +26,7 @@ const rules: Record<string, Rule[]> = {
     { slug:'bioluminiscencia', label:'Bahías bioluminiscentes', icon:'✨', types:/bioluminisc/ },
     { slug:'aventura', label:'Aventura', icon:'🧗', types:/aventura/ },
   ],
-  alquileres: [
-    { slug:'autos', label:'Alquiler de autos', icon:'🚗', types:/autos|vehiculos|car rental/ },
-    { slug:'hospedaje', label:'Hospedajes', icon:'🏡', types:/hospedaje|apartamento|villa|hotel|alojamiento/ },
-    { slug:'equipos', label:'Equipos', icon:'🧰', types:/equipos|herramientas/ },
-  ],
+  alquileres: RENTAL_TYPES.map(({ slug, label, emoji, types, name }) => ({ slug, label, icon: emoji, types, name })),
   canchas: [
     { slug:'publicas', label:'Públicas', icon:'🏛️', types:/public|municipal|parque|comunal|complejo|estadio|recinto/, name:/\b(parque|municipal|comunal|publica|complejo|estadio|recinto)\b/ },
     { slug:'privadas', label:'Privadas para alquilar', icon:'🔑', types:/privad|club|alquiler|academia/, name:/\b(club|academia|privad[ao])\b/ },
@@ -130,7 +128,15 @@ function groups(category: string, label: string, list: readonly Listing[], servi
   for (const r of list) {
     const kind = normalize(r.type || '');
     const name = normalize(r.name || '');
-    const matches = definitions.filter(d=>d.types.test(kind) || d.name?.test(name));
+    if (category==='alquileres' && r.category!=='alquileres') {
+      // Fichas de Botes, Canchas y Salones que también se alquilan: solo entran en su tipo.
+      const cross = crossRentalSlugs(r);
+      for (const d of definitions) if (cross.includes(d.slug)) add(d.slug,d.label,d.icon,r.id);
+      continue;
+    }
+    // En alquileres el nombre solo decide cuando la ficha no dice qué alquila.
+    const useName = category!=='alquileres' || !kind || generic.has(kind) || equivalent(kind,normalize(label));
+    const matches = definitions.filter(d=>d.types.test(kind) || (useName && d.name?.test(name)));
     if (matches.length) {
       for (const d of matches) add(d.slug,d.label,d.icon,r.id);
     } else if (kind && !generic.has(kind) && !equivalent(kind,normalize(label))) {
