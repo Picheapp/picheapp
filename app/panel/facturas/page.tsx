@@ -99,7 +99,8 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
           <SmartList className="dlist" placeholder="Buscar por cliente o número">
             {[...overdue, ...inv.filter((i) => !late(i))].map((i) => {
               const link = `${base}/factura/${i.code}`;
-              const msg = encodeURIComponent(`Hola ${i.client_name}, aquí está su factura #${i.number} de ${name(i.listing_id)} por ${money(i.total)}: ${link}`);
+              const days = late(i) ? Math.round((Date.parse(today) - Date.parse(i.due!.slice(0, 10))) / 864e5) : 0;
+              const msg = encodeURIComponent(late(i) ? `Hola ${i.client_name}, le escribimos de ${name(i.listing_id)}. Le recordamos que su factura #${i.number} por ${money(i.total)} venció el ${fdate(i.due!, { day: 'numeric', month: 'long' })}. La puede ver aquí: ${link}. Si ya la pagó, déjenos saber. ¡Gracias!` : `Hola ${i.client_name}, aquí está su factura #${i.number} de ${name(i.listing_id)} por ${money(i.total)}: ${link}`);
               const phone = (i.client_phone || '').replace(/\D/g, '');
               return (
                 <div key={i.id} className="drow">
@@ -112,14 +113,14 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
                     <Chip status={late(i) ? 'failed' : i.status === 'sent' ? 'pending' : i.status === 'paid' ? 'confirmed' : 'cancelled'} label={late(i) ? 'Vencida' : LABEL[i.status]} />
                     <div className="sub">
                       {money(i.total)} · {fdate(i.created_at)}
-                      {i.due ? ` · vence ${fdate(i.due)}` : ''} · {name(i.listing_id)}
+                      {late(i) ? ` · venció hace ${days} ${days === 1 ? 'día' : 'días'}` : i.due ? ` · vence ${fdate(i.due)}` : ''} · {name(i.listing_id)}
                     </div>
                   </div>
-                  <a className="btn-s ghost" href={`https://wa.me/${phone ? (phone.length === 10 ? `1${phone}` : phone) : ''}?text=${msg}`} target="_blank" rel="noopener">
-                    WhatsApp
+                  <a className={late(i) ? 'btn-s zp-remind' : 'btn-s ghost'} href={`https://wa.me/${phone ? (phone.length === 10 ? `1${phone}` : phone) : ''}?text=${msg}`} target="_blank" rel="noopener">
+                    {late(i) ? 'Recordar por WhatsApp' : 'WhatsApp'}
                   </a>
                   {i.client_email && (
-                    <a className="btn-s ghost" href={`mailto:${i.client_email}?subject=${encodeURIComponent(`Factura #${i.number}`)}&body=${msg}`}>
+                    <a className="btn-s ghost" href={`mailto:${i.client_email}?subject=${encodeURIComponent(late(i) ? `Recordatorio: factura #${i.number}` : `Factura #${i.number}`)}&body=${msg}`}>
                       Email
                     </a>
                   )}

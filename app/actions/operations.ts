@@ -24,12 +24,12 @@ export async function saveCRM(fd:FormData){
  const r=await c.from('crm_contacts').upsert({listing_id:id,user_id:user,stage,notes:t(fd,'notes',1500),follow_up:follow||null,updated_at:new Date().toISOString()});
  done(path,!r.error);
 }
-/** Kanban: cambia solo la etapa. Las notas y la fecha de seguimiento se quedan como estaban. */
-export async function moveCRM(listing:string,user:string,stage:string):Promise<boolean>{
+/** Kanban: cambia la etapa y, si se escogió, la fecha de seguimiento. Lo demás se queda como estaba. */
+export async function moveCRM(listing:string,user:string,stage:string,follow?:string):Promise<boolean>{
  const fd=new FormData();fd.set('listing_id',String(listing));
  const {c,id}=await merchant(fd,'/panel/clientes');
- if(!Object.hasOwn(CRM_STAGES,String(stage))||!await isCustomer(c,id,String(user)))return false;
- const r=await c.from('crm_contacts').upsert({listing_id:id,user_id:user,stage,updated_at:new Date().toISOString()});
+ if(!Object.hasOwn(CRM_STAGES,String(stage))||(follow!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(String(follow)))||!await isCustomer(c,id,String(user)))return false;
+ const r=await c.from('crm_contacts').upsert({listing_id:id,user_id:user,stage,...(follow!==undefined?{follow_up:follow}:{}),updated_at:new Date().toISOString()});
  return !r.error;
 }
 export async function consentCRM(fd:FormData){
