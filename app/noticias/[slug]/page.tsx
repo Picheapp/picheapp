@@ -1,3 +1,7 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import NewsShare from './NewsShare';
+import { articleUrl, socialImage } from './share';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import TopBar from '@/components/TopBar';
@@ -9,16 +13,29 @@ import { getListing } from '@/lib/db';
 
 export const revalidate = 300;
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+const readPost = cache(getPost);
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const p = await getPost(slug);
+  const p = await readPost(slug);
   if (!p || p.status !== 'approved') return { title: 'Noticias — Pichea' };
-  return { title: `${p.title} — Pichea`, description: p.summary.slice(0, 160) };
+  const url = articleUrl(p.slug);
+  const image = socialImage(p);
+  const description = (p.summary?.trim() || p.body?.trim() || p.title).slice(0, 160);
+  return {
+    title: `${p.title} — Pichea`, description, alternates: { canonical: url },
+    openGraph: {
+      type: 'article', url, siteName: 'Pichea Noticias', locale: 'es_PR',
+      title: p.title, description, images: [image],
+      publishedTime: p.published_at || p.created_at, section: topicOf(p.topic).label,
+    },
+    twitter: { card: 'summary_large_image', title: p.title, description, images: [{ url: image.url, alt: image.alt }] },
+  };
 }
 
 export default async function Nota({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const p = await getPost(slug);
+  const p = await readPost(slug);
   if (!p || p.status !== 'approved') notFound();
   const [more, biz] = await Promise.all([getPosts({ status: 'approved', limit: 4, topic: p.topic || undefined }), p.listing_id ? getListing(p.listing_id) : Promise.resolve(null)]);
   const paras = p.body.split(/\n{1,}/).map((x) => x.trim()).filter(Boolean);
@@ -32,11 +49,13 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
             '@context': 'https://schema.org',
             '@type': p.kind === 'blog' ? 'BlogPosting' : 'NewsArticle',
             headline: p.title,
+            url: articleUrl(p.slug),
+            image: socialImage(p).url,
             description: p.summary,
             datePublished: p.published_at,
             author: { '@type': 'Organization', name: 'Pichea' },
             ...(p.source_url ? { isBasedOn: p.source_url, citation: p.source_url } : {}),
-          }),
+          }).replace(/</g, '\\u003c'),
         }}
       />
       <Sec>
@@ -47,6 +66,7 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
             {topicOf(p.topic).label} · {fdate(p.published_at, { day: 'numeric', month: 'long', year: 'numeric' })}
           </span>
           <h1>{p.title}</h1>
+          <NewsShare title={p.title} url={articleUrl(p.slug)} />
           {p.summary && <p className="lead">{p.summary}</p>}
           <div className="txt">
             {paras.map((x, i) => (
