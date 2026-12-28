@@ -1,3 +1,7 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import ConvList from '@/components/panel/ConvList';
+import ReservasBoard from '@/components/panel/ReservasBoard';
 import { businessTrialAccess } from '@/lib/business-trial';
 import DashboardBusinessCard, { DashboardBusinessGrid } from '@/components/DashboardBusinessCard';
 import PanelShortcuts from '@/components/PanelShortcuts';
@@ -36,7 +40,7 @@ type Conv = { id: string; subject: string; last_at: string };
 
 import { commentSpamMessage } from '@/lib/public-comment-spam';
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string; visibilidad?: string }> }) {
+export default async function Panel({ searchParams }: { searchParams: Promise<{ tab?: string; nuevo?: string; ok?: string; ya?: string; renueva?: string; cancelado?: string; pedido?: string; error?: string; visibilidad?: string; cuando?: string; negocio?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab || 'resumen';
   const se = await requireSession('/panel');
@@ -59,14 +63,15 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     listings = ((data as L[]) || []).map((l) => ({ ...l, plan: activePlan(l.plan, l.plan_until) }));
     const ids = listings.map((l) => l.id);
     const [b, r, e, cv, cp] = await Promise.all([
-      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in,paid').in('listing_id', ids).order('date', { ascending: true }).limit(200) : Promise.resolve({ data: [] }),
+      ids.length ? c.from('bookings').select('id,date,guests,note,status,user_email,listing_id,created_at,time,nights,end_date,amount,code,coupon,checked_in,paid').in('listing_id', ids).order('date', { ascending: false }).limit(500) : Promise.resolve({ data: [] }),
       ids.length ? c.from('reviews').select('id,listing_id,user_name,rating,body,reply,status,created_at').in('listing_id', ids).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
       c.from('events').select('id,title,starts_at,status,price,capacity,series_id').eq('owner_id', se.user.id).order('starts_at', { ascending: false }).limit(50),
       c.from('conversations').select('id,subject,last_at').eq('owner_id', se.user.id).eq('kind', 'listing').order('last_at', { ascending: false }).limit(50),
       c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active,public,title').eq('owner_id', se.user.id).order('created_at', { ascending: false }).then(async (r) => (r.error ? await c.from('coupons').select('id,listing_id,code,percent,uses,max_uses,expires,active').eq('owner_id', se.user.id).order('created_at', { ascending: false }) : r)),
     ]);
     coupons = (cp.data as Cp[]) || [];
-    bookings = (b.data as B[]) || [];
+    // Se piden las más recientes y se dejan en orden de fecha.
+    bookings = ((b.data as B[]) || []).reverse();
     reviews = (r.data as R[]) || [];
     events = (e.data as E[]) || [];
     convs = (cv.data as Conv[]) || [];
@@ -180,70 +185,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         />
       ))}
 
-      {tab === 'reservas' && (
-        <>
-          <Sec>
-            <MonthCal busy={[...new Set(confirmed.map((b) => b.date))]} pending={[...new Set(pending.map((b) => b.date))]} />
-            <div className="row gap-8">
-              <Link href="/panel/checkin" className="cta navy" style={{ height: 44, fontSize: 14 }}>
-                Escanear / check-in
-              </Link>
-            </div>
-            {listings.filter((l) => l.bookable).map((l) => (
-              <div key={l.id} className="info" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                <b>Sincroniza {l.name} con Airbnb, Booking o Google Calendar (iCal):</b>
-                <br />
-                {`${siteUrl()}/api/ical/${l.id}?k=${icalToken(l.id)}`}
-              </div>
-            ))}
-          </Sec>
-          <Sec title="Reservas" last>
-            {bookings.length === 0 ? (
-              <Empty>Cuando un cliente reserve, aparecerá aquí para que la confirmes. Activa “Acepta reservas” en tu negocio.</Empty>
-            ) : (
-              <div className="list">
-                {bookings
-                  .slice()
-                  .sort((a, b) => (a.status === 'pending' ? -1 : 0) - (b.status === 'pending' ? -1 : 0) || a.date.localeCompare(b.date))
-                  .map((b) => (
-                    <div key={b.id} className="drow">
-                      <div className="top">
-                        <span className="t">
-                          {fdate(b.date, { weekday: 'short', day: 'numeric', month: 'short' })}
-                          {b.time ? ` · ${fmtSlot(b.time)}` : ''}
-                          {b.nights ? ` → ${fdate(b.end_date, { day: 'numeric', month: 'short' })} (${b.nights}n)` : ''}
-                        </span>
-                        <Chip status={b.status} />
-                      </div>
-                      <span className="m">
-                        {nameOf(b.listing_id)} · {b.guests} persona(s){b.user_email ? ` · ${b.user_email}` : ''}
-                      </span>
-                      <span className="m" style={{ fontWeight: 700 }}>
-                        {b.amount ? money(b.amount) : ''}
-                        {b.coupon ? ` · cupón ${b.coupon}` : ''}
-                        {b.code ? ` · código ${b.code}` : ''}
-                        {b.checked_in ? ' · ✅ llegó' : ''}
-                      </span>
-                      {b.note && <div className="info">{b.note}</div>}
-                      {b.status === 'pending' && (
-                        <div className="acts">
-                          <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'confirmed' }} label="Confirmar" kind="green" />
-                          <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'cancelled' }} label="Rechazar" kind="ghost" />
-                        </div>
-                      )}
-                      {b.status === 'confirmed' && (
-                        <div className="acts">
-                          <ActBtn action={setBookingStatus} fields={{ id: b.id, status: 'cancelled' }} label="Cancelar" kind="ghost" />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-              </div>
-            )}
-          </Sec>
-        </>
-      )}
+      {tab === 'reservas' && <ReservasBoard bookings={bookings} listings={listings} cuando={sp.cuando} negocio={sp.negocio} />}
 
+      {tab === 'negocios' && listings.length > 0 && <Sec><Kpis items={[{ label: 'Publicados', value: listings.filter((l) => l.status === 'approved').length }, { label: 'En revisión', value: listings.filter((l) => l.status === 'pending').length }, { label: 'Con plan Pro o Premium', value: listings.filter((l) => l.plan !== 'free').length }, { label: 'Vistas totales', value: views.toLocaleString('es-PR') }]} /></Sec>}
       {tab === 'negocios' && (
         <Sec title="Mis negocios" right={<Link href="/publicar">+ Añadir</Link>} last>
           {listings.length === 0 ? (
@@ -266,6 +210,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         </Sec>
       )}
 
+      {tab === 'resenas' && reviews.length > 0 && <Sec><Kpis items={[{ label: 'Promedio', value: avg ? avg.toFixed(1) : '—' }, { label: 'Reseñas', value: reviews.length }, { label: 'Sin responder', value: noReply, color: noReply ? '#F52235' : undefined }, { label: '5 estrellas', value: reviews.filter((r) => r.rating === 5).length }]} /></Sec>}
       {tab === 'resenas' && (
         <Sec title="Reseñas" right={avg ? <span className="row gap-8"><Stars n={avg} /> {avg.toFixed(1)}</span> : undefined} last>
           <div className="info">
@@ -283,12 +228,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           {reviews.length === 0 ? (
             <Empty>Pide a tus clientes que te dejen una reseña en tu perfil de Pichea.</Empty>
           ) : (
-            <div className="list">
+            <SmartList>
               {reviews.map((r) => (
                 <div key={r.id} className="drow">
                   <div className="top">
                     <span className="t">{r.user_name || 'Cliente'}</span>
-                    <Stars n={r.rating} size={13} />
+                    <span className="row gap-8"><Stars n={r.rating} size={13} /><Chip status={r.reply ? 'done' : 'pending'} label={r.reply ? 'Respondida' : 'Sin responder'} /></span>
                   </div>
                   <span className="m">
                     {nameOf(r.listing_id)} · {fdate(r.created_at)}
@@ -306,7 +251,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   </div>
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}
@@ -316,20 +261,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           {convs.length === 0 ? (
             <Empty>Cuando un cliente te escriba desde tu perfil, aparecerá aquí.</Empty>
           ) : (
-            <div className="list">
-              {convs.map((cv) => (
-                <Link key={cv.id} href={`/mensajes/${cv.id}`} className="drow">
-                  <div className="top">
-                    <span className="t">{cv.subject}</span>
-                    <span className="m">{ftime(cv.last_at)}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <ConvList convs={convs} uid={se.user.id} />
           )}
         </Sec>
       )}
 
+      {tab === 'eventos' && events.length > 0 && <Sec><Kpis items={[{ label: 'Próximos', value: events.filter((e) => e.status === 'approved' && new Date(e.starts_at).getTime() > Date.now()).length }, { label: 'En revisión', value: events.filter((e) => e.status === 'pending').length }, { label: 'Boletos', value: Object.values(sold).reduce((n, x) => n + x, 0) }, { label: 'Ventas de boletos', value: money(ticketRevenue) }]} /></Sec>}
       {tab === 'eventos' && (
         <Sec title="Mis eventos" right={<Link href="/panel/evento">+ Nuevo</Link>} last>
           <div className="row gap-8">
@@ -343,7 +280,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           {events.length === 0 ? (
             <Empty>Publica fiestas, conciertos o actividades y vende boletos con QR.</Empty>
           ) : (
-            <div className="list">
+            <SmartList>
               {events.map((e) => (
                 <div key={e.id} className="drow">
                   <div className="top">
@@ -359,17 +296,18 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                   )}
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}
 
+      {tab === 'cupones' && coupons.length > 0 && <Sec><Kpis items={[{ label: 'Activos', value: coupons.filter((x) => x.active).length }, { label: 'Veces usados', value: coupons.reduce((n, x) => n + x.uses, 0) }, { label: 'En tu perfil', value: coupons.filter((x) => x.public).length }]} /></Sec>}
       {tab === 'cupones' && (
         <Sec title="Cupones de descuento" last>
           {listings.length === 0 ? (
             <Empty cta={{ href: '/publicar', label: 'Publicar mi negocio' }}>Publica tu negocio para crear cupones.</Empty>
           ) : (
-            <form action={createCoupon} className="form panel">
+            <Fold label="Crear cupón" hint="Código, descuento y límite de usos" open={!coupons.length} plain><form action={createCoupon} className="form panel">
               <div className="row gap-8">
                 <div className="field" style={{ flex: 1 }}>
                   <label htmlFor="code">Código</label>
@@ -410,9 +348,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               <button className="cta" type="submit" style={{ height: 48, fontSize: 15 }}>
                 Crear cupón
               </button>
-            </form>
+            </form></Fold>
           )}
-          <div className="list">
+          <SmartList>
             {coupons.map((cp) => (
               <div key={cp.id} className="drow">
                 <div className="top">
@@ -433,7 +371,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 </div>
               </div>
             ))}
-          </div>
+          </SmartList>
         </Sec>
       )}
 

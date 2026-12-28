@@ -30,7 +30,7 @@ export function OutcomesView({report,days,demo=false}:{report:OutcomeReport;days
  const bars=independentBars(intent.map(([,key])=>c[key]));
  const mix=bookingMix(c);
  return <section className={styles.panel} aria-labelledby="outcomes-title">
-  <header className={styles.hero}><small>PICHEA · ADMINISTRACIÓN</small><h1 id="outcomes-title">Resultados y conversiones</h1>
+  <header className={styles.hero} data-own-head><small>PICHEA · ADMINISTRACIÓN</small><h1 id="outcomes-title">Resultados y conversiones</h1>
    <p>Distingue el interés de las gestiones confirmadas.</p>
    {demo?<strong className={styles.badge}>VISTA DE PRUEBA · DATOS FICTICIOS</strong>:<Link href="/admin/estadisticas">← Estadísticas</Link>}
   </header>

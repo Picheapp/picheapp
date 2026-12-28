@@ -204,6 +204,25 @@ export async function orderStatus(f: FormData) {
   revalidatePath(`/pedido/${o.code}`);
 }
 
+/** Tablero de pedidos: solo hacia adelante y solo si nadie lo movió antes, para no avisarle dos veces al cliente. */
+export async function moveOrder(id: string, status: string): Promise<boolean> {
+  const c = db();
+  const flow = ['pending', 'confirmed', 'ready', 'delivered'];
+  const to = flow.indexOf(String(status));
+  if (!c || to < 1) return false;
+  const se = await requireSession('/panel/tienda?tab=pedidos');
+  const { data: o } = await c.from('orders').select('listing_id,buyer_id,code,status').eq('id', String(id)).maybeSingle();
+  if (!o || !(await canManage(o.listing_id as string, se))) return false;
+  const from = flow.indexOf(o.status as string);
+  if (from < 0 || from >= to) return false;
+  const { data: saved, error } = await c.from('orders').update({ status, ...(status === 'delivered' ? { paid: true } : {}) }).eq('id', String(id)).eq('status', o.status).select('id').maybeSingle();
+  if (error || !saved) return false;
+  const TXT: Record<string, string> = { confirmed: 'confirmado', ready: 'listo para recoger/entregar', delivered: 'entregado' };
+  if (o.buyer_id && o.buyer_id !== se.user.id) await notify(o.buyer_id as string, `Tu pedido ${o.code} fue ${TXT[status]}`, `/pedido/${o.code}`);
+  revalidatePath(`/pedido/${o.code}`);
+  return true;
+}
+
 /* ---------------- Anuncios (Ads Manager) ---------------- */
 
 export async function createAd(f: FormData) {

@@ -1,3 +1,4 @@
+import SubShell from '@/components/panel/SubShell';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import ConnectLookup from '@/components/connect/ConnectLookup';
@@ -6,7 +7,7 @@ import { WHATSAPP_OFFER } from '@/lib/connect-promo-code';
 import { connectEnabled } from '@/lib/connect-server';
 import { approveGratisGroup } from '@/app/actions/connect-gratis-group';
 import { setLeadHandled } from '@/app/actions/connect-leads';
-import { DashHero, Notice, Sec } from '@/components/Dash';
+import { Notice, Sec } from '@/components/Dash';
 import Steps from '@/components/connect/Steps';
 import AdminOverview from '@/components/connect/AdminOverview';
 import css from '@/components/connect/panel.module.css';
@@ -51,8 +52,7 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
  const promos=(promoRes?.data??[]) as Promo[], redeemed=(redeemRes?.data??[]) as unknown as {code:string;listing_id:string;created_at:string;free_until:string|null;ended_at:string|null;listings:{name:string}|null}[];
  const prDay=(iso:string)=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Puerto_Rico'});
  const {data:leads}=await c?.from('connect_leads').select('id,name,business,phone,email,plan,source,handled,created_at').order('handled').order('created_at',{ascending:false}).limit(100)??{data:null};
- return <>
-  <DashHero title="PICHEA Connect" subtitle="Super Admin · Acceso y planes" s={s} active="/sistema" back="/sistema"/>
+ return <SubShell base="/sistema" tab="connect" subtitle="Membresías, solicitudes, códigos y catálogo">
   {sp.ok&&<Notice>{String(sp.ok).slice(0,180)}</Notice>}
   {sp.error&&<Notice kind="err">{String(sp.error).slice(0,180)}</Notice>}
   {error&&<Notice kind="err">El catálogo todavía no está disponible en este entorno.</Notice>}
@@ -178,5 +178,5 @@ export default async function ConnectAdmin({searchParams}:{searchParams:Promise<
 </>},
   ]}/>
   </div>
- </>;
+ </SubShell>;
 }

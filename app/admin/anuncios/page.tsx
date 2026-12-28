@@ -1,3 +1,6 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec } from '@/components/Dash';
 import { BigStats } from '@/components/Charts';
@@ -96,8 +99,9 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <DashHero title="Anuncios" subtitle={`${pending.length} por revisar · ${active.length} activos`} s={se} active="/admin" back="/admin" />
+      <DashHero title="Administración" subtitle={`${pending.length} por revisar · ${active.length} activos`} s={se} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} desktopOnly />
+      <ZohoFrame base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} subtitle="Campañas por revisar, formatos y precios">
       {sp.ok === 'activado' ? <Notice>Listo: anuncios nuevos activados.</Notice> : sp.ok === 'precios' ? <Notice>Precios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{decodeURIComponent(sp.error)}</Notice>}
       {!ready && (
@@ -124,7 +128,7 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
           ]}
         />
       </Sec>
-      <Sec title="Formatos y precios" right={<span className="sub">Lo que ven los negocios al crear su campaña</span>}>
+      <Fold label="Formatos y precios" hint="Lo que ven los negocios al crear su campaña" open={false}>
         <form action={saveAdPrices} className="panel ab-wrap">
           <table className="ab-price-table">
             <thead>
@@ -168,7 +172,7 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
             Guardar precios
           </button>
         </form>
-      </Sec>
+      </Fold>
       <Sec
         title="Campañas"
         last
@@ -178,8 +182,9 @@ export default async function AdminAnuncios({ searchParams }: { searchParams: Pr
           </span>
         }
       >
-        {list.length === 0 ? <Empty>No hay campañas aquí.</Empty> : <div className="dlist">{list.map((a) => <Row key={a.id} a={a} />)}</div>}
+        {list.length === 0 ? <Empty>No hay campañas aquí.</Empty> : <SmartList className="dlist">{list.map((a) => <Row key={a.id} a={a} />)}</SmartList>}
       </Sec>
+      </ZohoFrame>
       <PanelShortcuts base="/admin" tab="anuncios" tabs={ADMIN_V3_TABS} />
     </>
   );

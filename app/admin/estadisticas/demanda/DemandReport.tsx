@@ -19,7 +19,7 @@ export default function DemandReport({period,tab,demand,acquisition,fixture=fals
  const totalAcq=acquisition?.reduce((n,r)=>n+r.sessions,0)??null;
  const channels=acquisition ? new Set(acquisition.map(r=>`${r.source}:${r.medium}`)).size : null;
  return <div className={styles.shell}>
-  <header className={styles.hero}>
+  <header className={styles.hero} data-own-head>
    <span>{fixture?'VISTA DE PRUEBA · DATOS DE EJEMPLO':'ANALÍTICA PRIVADA · PICHEA'}</span>
    <h1>{label}</h1>
    <p>{tab==='búsqueda'?'Distingue falta de resultados de resultados que nadie abrió.':'Distingue campañas etiquetadas, referidos y visitas sin fuente verificable.'}</p>

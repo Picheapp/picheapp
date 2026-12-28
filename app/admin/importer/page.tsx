@@ -1,4 +1,4 @@
-import TopBar from '@/components/TopBar';
+import SubShell from '@/components/panel/SubShell';
 import { requireAdmin } from '@/lib/auth';
 import ImporterClient from './ImporterClient';
 
@@ -10,9 +10,8 @@ export default async function ImporterPage({ searchParams }: { searchParams: Pro
   const { tab } = await searchParams;
   await requireAdmin(tab === 'actualizar' ? '/admin/importer?tab=actualizar' : '/admin/importer');
   return (
-    <>
-      <TopBar title="Importador de negocios" back="/admin" />
+    <SubShell base="/admin" tab="importer" subtitle="Encuentra negocios de Puerto Rico, revisa la fuente y aprueba lo que irá al directorio">
       <ImporterClient initialTab={tab === "actualizar" ? "actualizar" : "buscar"} />
-    </>
+    </SubShell>
   );
 }

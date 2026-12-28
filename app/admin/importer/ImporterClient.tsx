@@ -217,7 +217,7 @@ export default function ImporterClient({ initialTab = "buscar" }: { initialTab?:
   ];
 
   return <main className={styles.root}>
-    <header className={styles.hero}>
+    <header className={styles.hero} data-own-head>
       <div><p className={styles.eyebrow}>Pichea / Administración</p><h1>Importador de negocios</h1><p>Encuentra negocios de Puerto Rico, revisa la fuente y aprueba lo que irá al directorio.</p></div>
       <span className={styles.heroBadge}>Revisión manual</span>
     </header>

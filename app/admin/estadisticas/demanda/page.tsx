@@ -1,11 +1,11 @@
+import SubShell from '@/components/panel/SubShell';
 import { requireAdmin, db } from '@/lib/auth';
 import { DEMAND_KINDS, summarizeAcquisition, summarizeDemand } from '@/lib/demand-metrics';
 import DemandReport from './DemandReport';
-import { DashHero } from '@/components/Dash';
 export const dynamic='force-dynamic';
 
 export default async function DemandPage({searchParams}:{searchParams:Promise<{dias?:string;vista?:string}>}) {
- const session=await requireAdmin('/admin/estadisticas/demanda');
+ await requireAdmin('/admin/estadisticas/demanda');
  const sp=await searchParams;
  const days=[7,30,90].includes(Number(sp.dias)) ? Number(sp.dias) : 30;
  const c=db();
@@ -30,9 +30,8 @@ export default async function DemandPage({searchParams}:{searchParams:Promise<{d
    cursor=data[data.length-1].id;
   }
  }
- return <>
-  <DashHero title="Informes de demanda" subtitle="Pichea · Administración" s={session} active="/admin" back="/admin/estadisticas"/>
+ return <SubShell base="/admin" tab="estadisticas" title="Informes de demanda" subtitle="Lo que la gente busca y de dónde llega" back="/admin/estadisticas">
   <DemandReport period={days} tab={tab} demand={tab==='búsqueda'&&rows?summarizeDemand(rows,now.getTime()):null}
    acquisition={tab==='origen'&&rows?summarizeAcquisition(rows):null}/>
- </>;
+ </SubShell>;
 }

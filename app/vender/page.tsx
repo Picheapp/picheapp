@@ -1,3 +1,5 @@
+import SmartList from '@/components/panel/SmartList';
+import ConvList from '@/components/panel/ConvList';
 import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import PushToggle from '@/components/PushToggle';
@@ -83,7 +85,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           <PanelShortcuts base="/vender" tab={tab} tabs={dashboardTabs} />
           <Sec title="Consejos para vender más" last>
             <div className="panel">
-              <p>📸 Anuncios con foto reciben muchas más visitas. 💬 Responde rápido en Interesados. ⭐ Destaca tu anuncio por {money(st.boost_price)} para salir primero.</p>
+              <p>Anuncios con foto reciben muchas más visitas. Responde rápido en Interesados. Destaca tu anuncio por {money(st.boost_price)} para salir primero.</p>
               <Link href="/vender/nuevo" className="cta" style={{ height: 46, fontSize: 15 }}>
                 Publicar anuncio
               </Link>
@@ -92,12 +94,13 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
         </>
       )}
 
+      {tab === 'anuncios' && items.length > 0 && <Sec><Kpis items={[{ label: 'A la venta', value: active.length }, { label: 'En revisión', value: items.filter((i) => i.status === 'pending').length }, { label: 'Vendidos', value: sold.length, color: '#1E6B3E' }, { label: 'Valor en venta', value: money(value) }]} /></Sec>}
       {tab === 'anuncios' && (
         <Sec last>
           {items.length === 0 ? (
             <Empty cta={{ href: '/vender/nuevo', label: 'Publicar anuncio' }}>No tienes anuncios todavía.</Empty>
           ) : (
-            <div className="list">
+            <SmartList>
               {items.map((i) => (
                 <div key={i.id} className="drow">
                   <div className="top">
@@ -122,7 +125,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
                   </div>
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}
@@ -132,16 +135,7 @@ export default async function Vender({ searchParams }: { searchParams: Promise<{
           {convs.length === 0 ? (
             <Empty>Cuando alguien te escriba por un anuncio, aparecerá aquí.</Empty>
           ) : (
-            <div className="list">
-              {convs.map((cv) => (
-                <Link key={cv.id} href={`/mensajes/${cv.id}`} className="drow">
-                  <div className="top">
-                    <span className="t">{cv.subject}</span>
-                    <span className="m">{ftime(cv.last_at)}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <ConvList convs={convs} uid={se.user.id} />
           )}
         </Sec>
       )}

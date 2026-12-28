@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import TopBar from '@/components/TopBar';
+import SubShell from '@/components/panel/SubShell';
 import { db, requireSession } from '@/lib/auth';
 import { updateListing } from '@/app/actions/more';
 import { MODE_LABEL, type BookingMode } from '@/lib/booking';
@@ -28,8 +28,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
     </div>
   );
   return (
-    <div className={styles.page} data-pichea-light-mobile>
-      <TopBar title="Editar negocio" back="/panel?tab=negocios" />
+    <SubShell base="/panel" tab="negocios" title="Editar negocio" subtitle={l.name} back="/panel?tab=negocios"><div className={styles.page} data-pichea-light-mobile>
       <section className="section" style={{ paddingBottom: 28 }}>
         <form action={updateListing} className={`form ${styles.mobileForm}`}>
           <input type="hidden" name="id" value={id} />
@@ -187,6 +186,6 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           </button>
         </form>
       </section>
-    </div>
+    </div></SubShell>
   );
 }

@@ -1,5 +1,5 @@
+import SubShell from '@/components/panel/SubShell';
 import Link from 'next/link';
-import TopBar from '@/components/TopBar';
 import { db, requireAdmin } from '@/lib/auth';
 import { auditSearch, listingHealth } from '@/lib/listing-health';
 import s from './listing-review.module.css';
@@ -47,8 +47,7 @@ export default async function ListingReview({ searchParams }: { searchParams: Pr
     missingCount = missing ? missing.count : result.count;
   }
 
-  return <>
-    <TopBar title="Revisar fichas publicadas" back="/admin?tab=negocios" />
+  return <SubShell base="/admin" tab="negocios" title="Revisar fichas publicadas" subtitle="Encuentra fichas sin foto, horario o teléfono" back="/admin?tab=negocios">
     <section className={`section ${s.wrap}`}>
       <div className={s.intro}>
         <span>DIRECTORIO · SOLO ADMIN</span>
@@ -106,5 +105,5 @@ export default async function ListingReview({ searchParams }: { searchParams: Pr
         </nav>}
       </>}
     </section>
-  </>;
+  </SubShell>;
 }

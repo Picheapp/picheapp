@@ -1,6 +1,6 @@
+import SubShell from '@/components/panel/SubShell';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import TopBar from '@/components/TopBar';
 import { db, requireSession } from '@/lib/auth';
 import { withdrawPublicListing } from '@/app/actions/listing-visibility';
 import { listingTakedownAllowed, listingTakedownResultUrl } from '@/lib/listing-takedown';
@@ -22,8 +22,7 @@ export default async function ConfirmWithdrawal({ params, searchParams }: {
   const back = listingTakedownResultUrl(origen, se.isAdmin);
   const withdrawal = withdrawPublicListing.bind(null, id, origen);
 
-  return <>
-    <TopBar title="Retirar ficha pública" back={back} />
+  return <SubShell base="/panel" tab="negocios" title="Retirar ficha pública" subtitle="Tus reservas, facturas y fotos se quedan guardadas" back={back}>
     <section className="section" aria-labelledby="withdraw-business-name">
       <div className="panel" style={{ maxWidth: 660 }}>
         <h2 id="withdraw-business-name" style={{ margin: 0 }}>{listing.name}</h2>
@@ -40,5 +39,5 @@ export default async function ConfirmWithdrawal({ params, searchParams }: {
         </form>
       </div>
     </section>
-  </>;
+  </SubShell>;
 }

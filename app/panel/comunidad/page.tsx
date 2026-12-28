@@ -1,3 +1,4 @@
+import SmartList from '@/components/panel/SmartList';
 import { commentSpamMessage } from '@/lib/public-comment-spam';
 import Link from 'next/link';
 import { db, requireSession, ftime } from '@/lib/auth';
@@ -38,21 +39,21 @@ export default async function PanelCommunity({searchParams}:{searchParams:Promis
           <form action={setWaitlist}><input type="hidden" name="listing_id" value={l.id}/><input type="hidden" name="enabled" value={String(!enabled)}/><button type="submit" className="btn-s ghost">{enabled?'Pausar':'Activar'}</button></form>
         </div>})}</div>
         {!entries?.data?.length && <Empty>No hay clientes en espera.</Empty>}
-        {(entries?.data||[]).map((e)=><article className="panel" key={e.id}>
-          <div className="row between"><b>{e.display_name}</b><span className="sub">{WAITLIST_LABELS[e.state as WaitlistState]}</span></div>
+        <SmartList className="zp-cards">{(entries?.data||[]).map((e)=><article className="panel" key={e.id}>
+          <div className="row between"><b>{e.display_name}</b><span className="ops-pill">{WAITLIST_LABELS[e.state as WaitlistState]}</span></div>
           <p>{name(e.listing_id)} · {e.guests} persona{e.guests===1?'':'s'} · {ftime(e.created_at)}</p>
           <div className="row gap-8" style={{flexWrap:'wrap'}}>{(e.state==='waiting'?[['ready','Avisar turno'],['seated','Atendido'],['cancelled','Cancelar']]:[['seated','Atendido'],['cancelled','Cancelar']]).map(([status,label])=><form key={status} action={manageWaitlist}><input type="hidden" name="id" value={e.id}/><input type="hidden" name="state" value={status}/><button type="submit" className={status==='ready'?'btn-s':'btn-s ghost'}>{label}</button></form>)}</div>
-        </article>)}
+        </article>)}</SmartList>
       </Sec>
       <Sec title="Preguntas y respuestas" last>
         <p className="sub">Solo las preguntas respondidas serán visibles en el perfil público. Oculta las que contengan información personal o contenido inapropiado.</p>
         {!questions?.data?.length && <Empty>No tienes preguntas todavía.</Empty>}
-        {(questions?.data||[]).map(q=><article key={q.id} className="panel">
-          <div className="row between"><Link href={'/negocio/'+encodeURIComponent(q.listing_id)+'#preguntas'} className="sub">{name(q.listing_id)}</Link><span className="sub">{q.state==='pending'?'Pendiente':'Publicada'}</span></div>
+        <SmartList className="zp-cards">{(questions?.data||[]).map(q=><article key={q.id} className="panel">
+          <div className="row between"><Link href={'/negocio/'+encodeURIComponent(q.listing_id)+'#preguntas'} className="sub">{name(q.listing_id)}</Link><span className="ops-pill">{q.state==='pending'?'Pendiente':'Publicada'}</span></div>
           <b>{q.question}</b>
           <form action={answerQuestion} className="form"><input type="hidden" name="id" value={q.id}/><div className="field"><label htmlFor={'answer-'+q.id}>Respuesta del negocio</label><textarea id={'answer-'+q.id} name="answer" rows={3} maxLength={1000} required defaultValue={q.answer||''}/></div><button type="submit" className="cta">{q.state==='pending'?'Responder y publicar':'Actualizar respuesta'}</button></form>
           <form action={answerQuestion}><input type="hidden" name="id" value={q.id}/><input type="hidden" name="operation" value="hide"/><button className="btn-s ghost" type="submit">Ocultar pregunta</button></form>
-        </article>)}
+        </article>)}</SmartList>
       </Sec>
     </>}
   </PanelShell>;

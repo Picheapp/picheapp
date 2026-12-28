@@ -1,3 +1,5 @@
+import SmartList from '@/components/panel/SmartList';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, Chip, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
@@ -28,8 +30,9 @@ export default async function AdminOfertas({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <DashHero title="Ofertas pagadas" subtitle={`${pending} por aprobar`} s={se} active="/admin" back="/admin" />
+      <DashHero title="Administración" subtitle={`${pending} por aprobar`} s={se} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} desktopOnly />
+      <ZohoFrame base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} subtitle="Ofertas por aprobar, ventas y comisión">
       {sp.ok === 'activado' ? <Notice>Listo: ofertas pagadas activadas.</Notice> : sp.ok ? <Notice>Cambios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{sp.error}</Notice>}
       {!ready ? (
@@ -70,7 +73,7 @@ export default async function AdminOfertas({ searchParams }: { searchParams: Pro
             last
           >
             {deals.length === 0 && <p className="st-empty">No hay ofertas aquí.</p>}
-            <div className="list">
+            <SmartList>
               {deals.map((d) => {
                 const m = dealMoney(vouchers.filter((v) => v.deal_id === d.id), pct);
                 return (
@@ -98,10 +101,11 @@ export default async function AdminOfertas({ searchParams }: { searchParams: Pro
                   </div>
                 );
               })}
-            </div>
+            </SmartList>
           </Sec>
         </>
       )}
+      </ZohoFrame>
       <PanelShortcuts base="/admin" tab="ofertas" tabs={ADMIN_V3_TABS} />
     </>
   );

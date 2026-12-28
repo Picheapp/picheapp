@@ -1,3 +1,4 @@
+import SubShell from '@/components/panel/SubShell';
 import { db, requireAdmin } from '@/lib/auth';
 import { queueSources, sortQueues, TARGET_HOURS, type QueueRow } from '@/lib/admin-operations-metrics';
 import { OperationsReport } from '../operations-directory-ui';
@@ -20,5 +21,5 @@ export default async function OperationsPage(){
     ]);
     return {...entry,count:current.error?null:current.count,overdue:late?.error?null:late?.count??null,oldest:first?.error?null:first?.data?.[0]?.created_at??null};
   }));
-  return <OperationsReport rows={sortQueues(rows)} now={now}/>;
+  return <SubShell base="/admin" tab="estadisticas" title="Operaciones" subtitle="Qué requiere atención y desde cuándo" back="/admin/estadisticas"><OperationsReport rows={sortQueues(rows)} now={now}/></SubShell>;
 }

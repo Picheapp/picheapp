@@ -1,4 +1,6 @@
-import { ActBtn, Empty, Sec } from '@/components/Dash';
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import { ActBtn, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
 import { myListings } from '@/lib/panel';
 import { addResource, resourceAction } from '@/app/actions/pro';
@@ -39,7 +41,8 @@ export default async function Recursos({ searchParams }: { searchParams: Promise
   const name = (id: string) => listings.find((l) => l.id === id)?.name || '';
   return (
     <PanelShell se={se} tab="recursos" subtitle="Empleados, salas o equipo que se reservan" ok={sp.ok === 'horario' ? 'Horario guardado.' : sp.ok ? 'Recurso añadido.' : null} error={sp.error === 'horario' ? 'Verifica las horas y la fecha.' : sp.error === 'permiso' ? 'No tienes permiso para editar ese horario.' : sp.error === 'guardar' ? 'No se guardó el horario. Actualiza y vuelve a intentar.' : sp.error ? 'Verifica los datos del recurso.' : null} empty={!listings.length}>
-      <Sec title="Añadir recurso">
+      <Sec><Kpis items={[{ label: 'Activos', value: rows.filter((r) => r.active).length }, { label: 'Personas', value: rows.filter((r) => r.kind === 'persona').length }, { label: 'Salas y equipo', value: rows.filter((r) => r.kind !== 'persona').length }, { label: 'Pausados', value: rows.filter((r) => !r.active).length }]} /></Sec>
+      <Fold label="Añadir recurso" hint="Personal, salas o equipo que se reserva" open={!rows.length || Boolean(sp.error)}>
         <p className="sub" style={{ marginTop: 0 }}>
           Añade personal, salas o equipo para que los clientes puedan seleccionar quién o qué reservar.
         </p>
@@ -63,27 +66,27 @@ export default async function Recursos({ searchParams }: { searchParams: Promise
             Añadir
           </button>
         </form>
-      </Sec>
+      </Fold>
       <Sec title="Tus recursos" last>
         {rows.length === 0 ? (
           <Empty>Sin recursos: una reserva por horario.</Empty>
         ) : (
-          <div className="dlist">
+          <SmartList className="dlist">
             {rows.map((r) => (
               <div key={r.id}><div className="drow">
                 <div style={{ flex: 1 }}>
-                  <b>{r.name}</b>
+                  <b>{r.name}</b> <Chip status={r.active ? 'active' : 'cancelled'} label={r.active ? 'Activo' : 'Pausado'} />
                   <div className="sub">
-                    {KIND[r.kind] || r.kind} · {name(r.listing_id)} {r.active ? '' : '· pausado'}
+                    {KIND[r.kind] || r.kind} · {name(r.listing_id)}
                   </div>
                 </div>
                 <ActBtn action={resourceAction} fields={{ id: r.id, action: 'toggle' }} label={r.active ? 'Pausar' : 'Activar'} kind="ghost" />
-                <ActBtn action={resourceAction} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
+                <ActBtn action={resourceAction} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="danger" />
               </div>
               {schedulesReady && allowed.has(r.listing_id) && <ScheduleForm resource={r} />}
               </div>
             ))}
-          </div>
+          </SmartList>
         )}
       </Sec>
     </PanelShell>

@@ -1,5 +1,5 @@
+import SubShell from '@/components/panel/SubShell';
 import { notFound } from 'next/navigation';
-import TopBar from '@/components/TopBar';
 import { Chip, Notice } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
 import { updateEventOccurrence } from '@/app/actions/event-occurrences';
@@ -46,10 +46,8 @@ export default async function EditOccurrence({ params, searchParams }: { params:
   const canEdit = ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now();
   const when = new Intl.DateTimeFormat('es-PR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Puerto_Rico' }).format(new Date(e.starts_at));
   return (
-    <>
-      <TopBar title="Editar solo esta fecha" back={se.isAdmin ? '/admin?tab=eventos' : '/panel?tab=eventos'} />
+    <SubShell base="/panel" tab="eventos" title="Editar solo esta fecha" subtitle={e.title} back={se.isAdmin ? '/admin?tab=eventos' : '/panel?tab=eventos'}>
       <section className="section" style={{ paddingBottom: 28 }}>
-        <h1>{e.title}</h1>
         <div className="row gap-8"><time dateTime={e.starts_at}>{when}</time><Chip status={e.status} /></div>
         {r && Object.hasOwn(messages, r) && <Notice kind={r === 'saved' || r === 'cancelled' ? undefined : 'err'}>{messages[r]}</Notice>}
         {types.error && <Notice kind="err">No se pudieron consultar los tipos de boleto. Recarga antes de hacer cambios.</Notice>}
@@ -86,6 +84,6 @@ export default async function EditOccurrence({ params, searchParams }: { params:
           </>
         )}
       </section>
-    </>
+    </SubShell>
   );
 }

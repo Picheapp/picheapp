@@ -1,3 +1,4 @@
+import SmartList from '@/components/panel/SmartList';
 import { NextStep } from '@/components/NextStep';
 import { businessTrialAccess } from '@/lib/business-trial';
 import Link from 'next/link';
@@ -115,7 +116,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           {ads.length === 0 ? (
             <Empty cta={{ href: '/panel/anuncios?tab=nueva', label: 'Crear campaña' }}>Sin campañas todavía.</Empty>
           ) : (
-            <div className="dlist">
+            <SmartList className="dlist">
               {ads.map((a) => {
                 const f = fmt(a.format || (a.placement === 'search' ? 'search' : 'home'));
                 const m = modelOf(a.model);
@@ -154,7 +155,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                   </div>
                 );
               })}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}
@@ -165,7 +166,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
           ) : leads.length === 0 ? (
             <Empty cta={{ href: '/panel/anuncios?tab=nueva', label: 'Crear campaña por clientes' }}>Todavía no te llegan clientes. Crea una campaña con el botón “Pedir información” o paga por clientes.</Empty>
           ) : (
-            <div className="dlist">
+            <SmartList className="dlist">
               {leads.map((ld) => (
                 <div key={ld.id} className="drow">
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -181,7 +182,7 @@ export default async function Anuncios({ searchParams }: { searchParams: Promise
                   </Link>
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}

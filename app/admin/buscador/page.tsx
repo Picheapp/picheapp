@@ -1,4 +1,4 @@
-import TopBar from '@/components/TopBar';
+import SubShell from '@/components/panel/SubShell';
 import { requireAdmin } from '@/lib/auth';
 import BuscadorClient from './BuscadorClient';
 
@@ -9,9 +9,8 @@ export const dynamic = 'force-dynamic';
 export default async function BuscadorPage() {
   await requireAdmin();
   return (
-    <>
-      <TopBar title="Buscador de negocios" back="/admin" />
+    <SubShell base="/admin" tab="importer" title="Buscador de negocios" subtitle="Busca por pueblo y categoría y guarda los que faltan" back="/admin/importer">
       <BuscadorClient />
-    </>
+    </SubShell>
   );
 }

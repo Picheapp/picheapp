@@ -6,7 +6,7 @@ const fmt = new Intl.NumberFormat('es-PR');
 const value=(n:number|null)=>n===null?'—':fmt.format(n);
 const dates=new Intl.DateTimeFormat('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'});
 function Head({ title, description, sample }: {title:string;description:string;sample?:boolean}){
-  return <header className={styles.header}><Link href="/admin/estadisticas">← Estadísticas</Link><h1>{title}</h1><p>{description}</p>{sample&&<strong>Vista de prueba · datos simulados</strong>}</header>;
+  return <header className={styles.header} data-own-head><Link href="/admin/estadisticas">← Estadísticas</Link><h1>{title}</h1><p>{description}</p>{sample&&<strong>Vista de prueba · datos simulados</strong>}</header>;
 }
 function Summary({ items }: {items:readonly [string,number|null][]}){
   return <dl className={styles.grid}>{items.map(([label,n])=><div key={label}><dt>{label}</dt><dd>{value(n)}</dd></div>)}</dl>;

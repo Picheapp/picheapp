@@ -1,3 +1,4 @@
+import SmartList from '@/components/panel/SmartList';
 import { NextStep } from '@/components/NextStep';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { ADMIN_CSV_LINK, ADMIN_TOOL_LINKS } from './admin-tool-links';
@@ -12,7 +13,7 @@ import { signedReviewMedia } from '@/lib/review-media';
 import { DisplayReviewMedia } from '@/app/negocio/[id]/ReviewMedia';
 import { moderateCommunityReport, moderateReviewMedia } from '@/app/actions/community';
 import { adAction } from '@/app/actions/pro';
-import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec, Stars } from '@/components/Dash';
+import { ActBtn, Chip, DashHero, DTabs, Empty, Notice, Sec, Stars, Kpis } from '@/components/Dash';
 import ZohoFrame from '@/components/panel/ZohoFrame';
 import PushToggle from '@/components/PushToggle';
 import SettingsHub, { SettingsCard } from '@/components/panel/SettingsHub';
@@ -214,11 +215,13 @@ async function Reclamos({ c }: { c: C }) {
   const { data } = await c.from('claims').select('id,listing_id,email,name,phone,proof,status,created_at,listings(name,town)').order('created_at', { ascending: false }).limit(80);
   const rows = (data as unknown as { id: string; listing_id: string; email: string; name: string; phone: string; proof: string; status: string; created_at: string; listings: { name: string; town: string } | null }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Por revisar', value: rows.filter((r) => r.status === 'pending').length, color: rows.some((r) => r.status === 'pending') ? '#F52235' : undefined },{ label: 'Aprobados', value: rows.filter((r) => r.status === 'approved').length },{ label: 'Rechazados', value: rows.filter((r) => r.status === 'rejected').length }]} /></Sec>}
     <Sec title="Reclamos de negocios" last>
       {rows.length === 0 ? (
         <Empty>No hay reclamos.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((r) => (
             <div key={r.id} className="drow">
               <div className="top">
@@ -237,9 +240,10 @@ async function Reclamos({ c }: { c: C }) {
               )}
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -247,11 +251,13 @@ async function Clasificados({ c }: { c: C }) {
   const { data } = await c.from('classifieds').select('id,title,category,price,town,description,photo_url,status,boosted,created_at').order('status', { ascending: false }).order('created_at', { ascending: false }).limit(80);
   const rows = (data as { id: string; title: string; category: string; price: number | null; town: string; description: string; photo_url: string | null; status: string; boosted: boolean; created_at: string }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Por aprobar', value: rows.filter((r) => r.status === 'pending').length, color: rows.some((r) => r.status === 'pending') ? '#F52235' : undefined },{ label: 'Publicados', value: rows.filter((r) => r.status === 'approved').length },{ label: 'Destacados', value: rows.filter((r) => r.boosted).length },{ label: 'Vendidos', value: rows.filter((r) => r.status === 'sold').length }]} /></Sec>}
     <Sec title="Clasificados" last>
       {rows.length === 0 ? (
         <Empty>No hay anuncios.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((r) => (
             <div key={r.id} className="drow">
               <div className="top">
@@ -271,13 +277,14 @@ async function Clasificados({ c }: { c: C }) {
                 {r.status === 'pending' && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'approve' }} label="Aprobar" kind="green" />}
                 {r.status === 'pending' && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
                 {r.status === 'approved' && !r.boosted && <ActBtn action={adminClassified} fields={{ id: r.id, action: 'boost' }} label="Destacar" />}
-                <ActBtn action={adminClassified} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
+                <ActBtn action={adminClassified} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="danger" />
               </div>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -285,11 +292,13 @@ async function Anuncios({ c }: { c: C }) {
   const { data } = await c.from('ad_campaigns').select('id,headline,placement,days,budget,status,views,clicks,ends,listings(name)').order('created_at', { ascending: false }).limit(80);
   const rows = (data as unknown as { id: string; headline: string; placement: string; days: number; budget: number; status: string; views: number; clicks: number; ends: string | null; listings: { name: string } | null }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Por aprobar', value: rows.filter((r) => r.status === 'pending').length, color: rows.some((r) => r.status === 'pending') ? '#F52235' : undefined },{ label: 'Activas', value: rows.filter((r) => r.status === 'active').length },{ label: 'Vistas', value: rows.reduce((n, r) => n + r.views, 0).toLocaleString('es-PR') },{ label: 'Clics', value: rows.reduce((n, r) => n + r.clicks, 0).toLocaleString('es-PR') }]} /></Sec>}
     <Sec title="Campañas de anuncios" last>
       {rows.length === 0 ? (
         <Empty>No hay campañas.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((a) => (
             <div key={a.id} className="drow">
               <div className="top">
@@ -305,9 +314,10 @@ async function Anuncios({ c }: { c: C }) {
               </div>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -315,11 +325,13 @@ async function Pedidos({ c }: { c: C }) {
   const { data } = await c.from('orders').select('id,code,buyer_name,total,status,paid,created_at,listings(name)').order('created_at', { ascending: false }).limit(100);
   const rows = (data as unknown as { id: string; code: string; buyer_name: string | null; total: number; status: string; paid: boolean; created_at: string; listings: { name: string } | null }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Pagado', value: money(rows.filter((r) => r.paid).reduce((n, r) => n + Number(r.total || 0), 0)), color: '#1E6B3E' },{ label: 'Sin pagar', value: money(rows.filter((r) => !r.paid && r.status !== 'cancelled').reduce((n, r) => n + Number(r.total || 0), 0)) },{ label: 'Abiertos', value: rows.filter((r) => ['pending', 'confirmed', 'ready'].includes(r.status)).length },{ label: 'Entregados', value: rows.filter((r) => r.status === 'delivered').length }]} /></Sec>}
     <Sec title="Pedidos de las tiendas" last>
       {rows.length === 0 ? (
         <Empty>No hay pedidos.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((o) => (
             <div key={o.id} className="drow">
               <div className="top">
@@ -333,9 +345,10 @@ async function Pedidos({ c }: { c: C }) {
               </span>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -343,11 +356,13 @@ async function Eventos({ c }: { c: C }) {
   const { data } = await c.from('events').select('id,title,venue,town,starts_at,price,status,description,series_id').order('status', { ascending: false }).order('starts_at', { ascending: false }).limit(80);
   const rows = (data as { id: string; title: string; venue: string; town: string; starts_at: string; price: number; status: string; description: string; series_id?: string | null }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Por aprobar', value: rows.filter((r) => r.status === 'pending').length, color: rows.some((r) => r.status === 'pending') ? '#F52235' : undefined },{ label: 'Próximos', value: rows.filter((r) => r.status === 'approved' && new Date(r.starts_at).getTime() > Date.now()).length },{ label: 'Gratis', value: rows.filter((r) => !(Number(r.price) > 0)).length }]} /></Sec>}
     <Sec title="Eventos" last>
       {rows.length === 0 ? (
         <Empty>No hay eventos.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((e) => (
             <div key={e.id} className="drow">
               <div className="top">
@@ -361,16 +376,17 @@ async function Eventos({ c }: { c: C }) {
               <div className="acts">
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'approve' }} label="Aprobar" kind="green" />}
                 {e.status === 'pending' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'reject' }} label="Rechazar" kind="ghost" />}
-                {!e.series_id && e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="red" />}
+                {!e.series_id && e.status === 'approved' && <ActBtn action={adminEvent} fields={{ id: e.id, action: 'cancel' }} label="Cancelar evento" kind="danger" />}
                 {e.series_id && ['pending', 'approved'].includes(e.status) && new Date(e.starts_at).getTime() > Date.now() && (
                   <Link href={`/panel/evento/${e.id}`} className="pill-btn">Editar solo esta fecha</Link>
                 )}
               </div>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -390,7 +406,7 @@ async function Resenas({ c }: { c: C }) {
         <div className="acts">
           {a.state!=='approved' && <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'approve'}} label="Aprobar" kind="green"/>}
           {a.state==='approved' && <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'hide'}} label="Ocultar" kind="ghost"/>}
-          <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'delete'}} label="Eliminar archivo" kind="red"/>
+          <ActBtn action={moderateReviewMedia} fields={{id:a.id,operation:'delete'}} label="Eliminar archivo" kind="danger"/>
         </div>
       </div>)}
     </Sec>
@@ -398,7 +414,7 @@ async function Resenas({ c }: { c: C }) {
       {rows.length === 0 ? (
         <Empty>No hay reseñas.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((r) => (
             <div key={r.id} className="drow">
               <div className="top">
@@ -413,11 +429,11 @@ async function Resenas({ c }: { c: C }) {
               <div className="acts">
                 {r.status !== 'hidden' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'hide' }} label="Ocultar" kind="ghost" />}
                 {r.status !== 'approved' && <ActBtn action={adminReview} fields={{ id: r.id, action: 'restore' }} label="Restaurar" kind="green" />}
-                <ActBtn action={adminReview} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="red" />
+                <ActBtn action={adminReview} fields={{ id: r.id, action: 'delete' }} label="Borrar" kind="danger" />
               </div>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
     </>
@@ -441,7 +457,7 @@ async function Usuarios({ c, q, selfId, isSys }: { c: C; q?: string; selfId: str
         </form>
       </Sec>
       <Sec title="Usuarios" right={isSys ? <Link href="/sistema?tab=roles">Cambiar roles</Link> : undefined} last>
-        <div className="list">
+        <SmartList>
           {rows.map((u) => (
             <div key={u.id} className="drow">
               <div className="top">
@@ -458,7 +474,7 @@ async function Usuarios({ c, q, selfId, isSys }: { c: C; q?: string; selfId: str
               )}
             </div>
           ))}
-        </div>
+        </SmartList>
       </Sec>
     </>
   );
@@ -468,11 +484,13 @@ async function Reservas({ c }: { c: C }) {
   const { data } = await c.from('bookings').select('id,date,guests,status,user_email,listing_id,listings(name)').order('created_at', { ascending: false }).limit(100);
   const rows = (data as unknown as { id: string; date: string; guests: number; status: string; user_email: string; listing_id: string; listings: { name: string } | null }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Por confirmar', value: rows.filter((r) => r.status === 'pending').length },{ label: 'Confirmadas', value: rows.filter((r) => r.status === 'confirmed').length },{ label: 'Canceladas', value: rows.filter((r) => r.status === 'cancelled').length },{ label: 'Personas', value: rows.filter((r) => r.status !== 'cancelled').reduce((n, r) => n + r.guests, 0) }]} /></Sec>}
     <Sec title="Reservas recientes" last>
       {rows.length === 0 ? (
         <Empty>No hay reservas.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((b) => (
             <div key={b.id} className="drow">
               <div className="top">
@@ -484,9 +502,10 @@ async function Reservas({ c }: { c: C }) {
               </span>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -494,32 +513,34 @@ async function Pagos({ c }: { c: C }) {
   const { data } = await c.from('payments').select('id,kind,ref,amount,status,provider,created_at,user_id').order('created_at', { ascending: false }).limit(100);
   const rows = (data as { id: string; kind: string; ref: string; amount: number; status: string; provider: string; created_at: string }[]) || [];
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Cobrado', value: money(rows.filter((r) => r.status === 'paid').reduce((n, r) => n + Number(r.amount || 0), 0)), color: '#1E6B3E' },{ label: 'Pendiente', value: money(rows.filter((r) => r.status === 'pending').reduce((n, r) => n + Number(r.amount || 0), 0)), color: rows.some((r) => r.status === 'pending') ? '#F52235' : undefined },{ label: 'Reembolsado', value: money(rows.filter((r) => r.status === 'refunded').reduce((n, r) => n + Number(r.amount || 0), 0)) }]} /></Sec>}
     <Sec title="Pagos" last>
       <div className="info">Pagos “manual”: solicitudes sin tarjeta (ATH Móvil/efectivo). Márcalos pagados cuando recibas el dinero y se activa el plan, boleto o destacado.</div>
       {rows.length === 0 ? (
         <Empty>No hay pagos.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((p) => (
             <div key={p.id} className="drow">
               <div className="top">
-                <span className="t">{p.kind}</span>
-                <span className="price">{money(p.amount)}</span>
+                <span className="t">{p.kind.startsWith('plan:') ? `Plan ${p.kind.slice(5) === 'premium' ? 'Premium' : 'Pro'}` : ({ ticket: 'Boletos', boost: 'Anuncio destacado' } as Record<string, string>)[p.kind] || p.kind}</span>
+                <span className="row gap-8"><span className="price">{money(p.amount)}</span><Chip status={p.status} /></span>
               </div>
               <span className="m">
                 {p.provider} · {p.ref} · {fdate(p.created_at)}
               </span>
               <div className="acts">
-                <Chip status={p.status} />
                 {p.status === 'pending' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'paid' }} label="Marcar pagado" kind="green" />}
                 {p.status === 'pending' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'failed' }} label="Anular" kind="ghost" />}
                 {p.status === 'paid' && <ActBtn action={adminPayment} fields={{ id: p.id, action: 'refunded' }} label="Marcar reembolsado" kind="ghost" />}
               </div>
             </div>
           ))}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 
@@ -561,11 +582,13 @@ async function Reportes({ c }: { c: C }) {
     reviewIds.length ? c.from('reviews').select('id,listing_id,body,status').in('id',reviewIds) : Promise.resolve({data:[]}),
   ]);
   return (
+    <>
+    {rows.length > 0 && <Sec><Kpis items={[{ label: 'Abiertos', value: rows.filter((r) => r.status === 'open').length, color: rows.some((r) => r.status === 'open') ? '#F52235' : undefined },{ label: 'Resueltos', value: rows.filter((r) => r.status === 'resolved').length },{ label: 'Descartados', value: rows.filter((r) => r.status === 'dismissed').length }]} /></Sec>}
     <Sec title="Reportes de usuarios" last>
       {rows.length === 0 ? (
         <Empty>No hay reportes.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {rows.map((r) => {
             const question = questions.data?.find(q=>q.id===r.ref);
             const review = reviews.data?.find(q=>q.id===r.ref);
@@ -586,16 +609,17 @@ async function Reportes({ c }: { c: C }) {
               {review && <div className="info">{review.body}</div>}
               {r.status === 'open' && (
                 <div className="acts">
-                  {community && <ActBtn action={moderateCommunityReport} fields={{id:r.id}} label="Ocultar contenido" kind="red"/>}
+                  {community && <ActBtn action={moderateCommunityReport} fields={{id:r.id}} label="Ocultar contenido" kind="danger"/>}
                   <ActBtn action={adminReport} fields={{ id: r.id, action: 'resolve' }} label="Resuelto" kind="green" />
                   <ActBtn action={adminReport} fields={{ id: r.id, action: 'dismiss' }} label="Descartar" kind="ghost" />
                 </div>
               )}
             </div>
           );})}
-        </div>
+        </SmartList>
       )}
     </Sec>
+    </>
   );
 }
 

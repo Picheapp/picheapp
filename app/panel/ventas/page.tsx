@@ -1,3 +1,4 @@
+import SmartList from '@/components/panel/SmartList';
 import Link from 'next/link';
 import { Bars, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, requireSession } from '@/lib/auth';
@@ -69,8 +70,8 @@ export default async function Ventas() {
         {sales.length === 0 ? (
           <Empty cta={{ href: '/panel/facturas', label: 'Crear una factura' }}>Aún no hay ventas. Las reservas confirmadas, pedidos, boletos pagados y facturas pagadas salen aquí.</Empty>
         ) : (
-          <div className="dlist">
-            {sales.slice(0, 100).map((s, i) => (
+          <SmartList className="dlist">
+            {sales.slice(0, 300).map((s, i) => (
               <Link key={i} href={s.href} className="drow">
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <b>{s.label}</b>
@@ -81,7 +82,7 @@ export default async function Ventas() {
                 <b>{money(s.amount)}</b>
               </Link>
             ))}
-          </div>
+          </SmartList>
         )}
       </Sec>
     </PanelShell>

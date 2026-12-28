@@ -204,7 +204,7 @@ export default async function Agenda({
     );
   }
   return (
-    <div className={css.box} data-admin={admin || undefined} data-setting={area?.key}>
+    <div className={css.box + (admin ? ' zp-box' : '')} data-admin={admin || undefined} data-setting={area?.key}>
       <header data-branded={brand ? 'true' : undefined} style={brand ? {'--booking-accent': brand.color} as React.CSSProperties : undefined}>
         {brand?.cover && <img className={css.brandCover} src={brand.cover} alt="" />}
         <div className={css.brandIdentity}>

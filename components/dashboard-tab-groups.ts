@@ -30,7 +30,7 @@ const menus: Record<string, readonly Definition[]> = {
   ],
   '/sistema': [
     ['Estado y configuración', ['resumen', 'conexiones', 'marca', 'ajustes', 'connect', 'connect-cards']],
-    ['Acceso y moderación', ['usuarios', 'roles', 'moderacion']],
+    ['Acceso y moderación', ['usuarios', 'roles', 'moderacion', 'privacidad']],
     ['Control y respaldo', ['dinero', 'auditoria', 'respaldo']],
   ],
 };

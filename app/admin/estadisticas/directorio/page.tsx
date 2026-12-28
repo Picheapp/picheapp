@@ -1,3 +1,4 @@
+import SubShell from '@/components/panel/SubShell';
 import { db, requireAdmin } from '@/lib/auth';
 import { ACTION_KINDS } from '@/lib/stats';
 import { directoryHealth, listingGaps, type InventoryRow } from '@/lib/admin-operations-metrics';
@@ -21,7 +22,7 @@ export default async function DirectoryPage({searchParams}:{searchParams:Promise
   await requireAdmin('/admin/estadisticas/directorio');
   const {ficha}=await searchParams;
   const c=db();
-  if(!c)return <DirectoryReport inventory={null} examples={[]} selected={null} score={null}/>;
+  if(!c)return <SubShell base="/admin" tab="estadisticas" title="Salud del directorio" subtitle="Fichas publicadas que necesitan atención" back="/admin/estadisticas"><DirectoryReport inventory={null} examples={[]} selected={null} score={null}/></SubShell>;
   const { rows, complete }=await approvedInventory(c);
   const examples=rows.filter(r=>Object.values(listingGaps(r)).some(Boolean)).slice(0,8);
   const selected=typeof ficha==='string'?rows.find(x=>x.id===ficha)??null:null;
@@ -35,5 +36,5 @@ export default async function DirectoryPage({searchParams}:{searchParams:Promise
     ]);
     score={views:views.error?null:views.count,actions:actions.error?null:actions.count,bookings:bookings.error?null:bookings.count};
   }
-  return <DirectoryReport inventory={complete?directoryHealth(rows):null} examples={examples} selected={selected} score={score}/>;
+  return <SubShell base="/admin" tab="estadisticas" title="Salud del directorio" subtitle="Fichas publicadas que necesitan atención" back="/admin/estadisticas"><DirectoryReport inventory={complete?directoryHealth(rows):null} examples={examples} selected={selected} score={score}/></SubShell>;
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { TabIcon } from '@/components/Dash';
+import KeepActive from './KeepActive';
 import { Tx } from '@/components/I18n';
 import { dashboardTabGroups, type DashboardTab } from '@/components/dashboard-tab-groups';
 import '@/components/zoho-panel.css';
@@ -31,6 +32,7 @@ export default function ZohoFrame({ base, tab, tabs, subtitle, title, bare, chil
         <Tx text="Configuración" />
       </Link>}
       {group && group.tabs.length > 1 && <nav className="zp-mods" aria-label={group.label}>
+        <KeepActive tab={tab} />
         {group.tabs.map(t => <Link key={t.key} href={t.href || `${base}?tab=${t.key}`} aria-current={t.key === tab && !title ? 'page' : undefined}>
           <Tx text={t.label} />{t.badge ? <em>{t.badge}</em> : null}
         </Link>)}
