@@ -1,3 +1,4 @@
+import SubShell from '@/components/panel/SubShell';
 import { db, requireAdmin } from '@/lib/auth';
 import { OutcomesView } from './OutcomesView';
 import { outcomeReport } from './report-data';
@@ -9,5 +10,5 @@ export default async function ResultsPage({searchParams}:{searchParams:Promise<{
  await requireAdmin('/admin/estadisticas/resultados');
  const requested=Number((await searchParams).dias);
  const days=[7,30,90].includes(requested)?requested:30;
- return <OutcomesView report={await outcomeReport(db(),days)} days={days}/>;
+ return <SubShell base="/admin" tab="estadisticas" title="Resultados y conversiones" subtitle="El interés y las gestiones confirmadas" back="/admin/estadisticas"><OutcomesView report={await outcomeReport(db(),days)} days={days}/></SubShell>;
 }

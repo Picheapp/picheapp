@@ -1,5 +1,6 @@
+import SmartList from '@/components/panel/SmartList';
 import Link from 'next/link';
-import TopBar from '@/components/TopBar';
+import SubShell from '@/components/panel/SubShell';
 import { db, requireSession } from '@/lib/auth';
 import { Sec, Notice, Empty } from '@/components/Dash';
 import { savePublicProfile } from '@/app/actions/community';
@@ -18,7 +19,7 @@ export default async function MyCommunity({searchParams}:{searchParams:Promise<{
   const accounts=c&&accountIds.length?await c.from('profiles').select('id').eq('banned',false).in('id',accountIds):null;
   const active=new Set((accounts?.data||[]).map(a=>a.id));
   const unavailable=!c||profile?.error||following?.error||targets?.error||accounts?.error;
-  return <><TopBar title="Mi comunidad" back="/perfil"/>
+  return <SubShell base="/perfil" tab="comunidad" subtitle="Tu perfil público y las personas que sigues">
     {comunidad && <Notice kind={comunidad==='actualizado'?'ok':'err'}>{comunidad==='actualizado'?'Cambios guardados.':'No se pudo guardar el cambio.'}</Notice>}
     {unavailable?<Sec last><Empty>La comunidad no está disponible por el momento.</Empty></Sec>:<>
       <Sec title="Perfil público">
@@ -34,8 +35,8 @@ export default async function MyCommunity({searchParams}:{searchParams:Promise<{
       </Sec>
       <Sec title="Personas que sigues" last>
         {!(targets?.data||[]).some(p=>active.has(p.user_id)) && <Empty>Cuando encuentres a alguien que comparte buenas reseñas, puedes seguirlo desde su perfil público.</Empty>}
-        {(targets?.data||[]).filter(p=>active.has(p.user_id)).map(p=><Link key={p.id} href={'/comunidad/'+p.id} className="drow"><b>{p.alias}</b><span>{p.bio}</span></Link>)}
+        <SmartList className="dlist">{(targets?.data||[]).filter(p=>active.has(p.user_id)).map(p=><Link key={p.id} href={'/comunidad/'+p.id} className="drow"><b>{p.alias}</b><span className="sub">{p.bio}</span></Link>)}</SmartList>
       </Sec>
     </>}
-  </>;
+  </SubShell>;
 }

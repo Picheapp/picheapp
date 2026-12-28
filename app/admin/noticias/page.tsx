@@ -1,3 +1,6 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, Chip, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
@@ -89,9 +92,10 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <DashHero title="Noticias y blog" subtitle="El bot busca noticias de Puerto Rico; tú apruebas lo que sale" s={se} active="/admin" back="/admin" />
+      <DashHero title="Administración" subtitle="El bot busca noticias de Puerto Rico; tú apruebas lo que sale" s={se} active="/admin" back="/admin" />
       {/* Keep the sidebar immediately after the full-width hero in the desktop dashboard grid. */}
       <DTabs base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} desktopOnly />
+      <ZohoFrame base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} subtitle="Notas por revisar, blog y fuentes del bot">
       <Sec><div className="panel"><h3>Publicador de Pichea Noticias</h3><p className="sub">Revisa las portadas y publica la misma noticia en la web y en Instagram.</p><Link className="cta" href="/admin/social-ai">Abrir publicador →</Link></div></Sec>
       {sp.ok === 'activado' && <Notice>Listo: noticias activadas.</Notice>}
       {sp.ok === '1' && <Notice>Cambios guardados.</Notice>}
@@ -144,7 +148,7 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
             }
           >
             {posts.length === 0 && <p className="st-empty">No hay notas aquí.</p>}
-            <div className="list">
+            <SmartList>
               {posts.map((p) => (
                 <div key={p.id} className="drow">
                   <div className="top">
@@ -180,14 +184,14 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
                   </details>
                 </div>
               ))}
-            </div>
+            </SmartList>
           </Sec>
 
-          <Sec title="Escribir en el blog">
+          <Fold label="Escribir en el blog" hint="Nota nueva con título, foto y texto" open={false}>
             <PostForm />
-          </Sec>
+          </Fold>
 
-          <Sec title="Fuentes del bot" last>
+          <Fold label="Fuentes del bot" hint="Enlaces RSS de los medios" plain={false}>
             <form action={saveFeeds} className="form panel">
               <div className="field">
                 <label htmlFor="feeds">Enlaces RSS de medios, uno por línea</label>
@@ -197,9 +201,10 @@ export default async function AdminNoticias({ searchParams }: { searchParams: Pr
                 Guardar fuentes
               </button>
             </form>
-          </Sec>
+          </Fold>
         </>
       )}
+      </ZohoFrame>
       <PanelShortcuts base="/admin" tab="noticias" tabs={ADMIN_V3_TABS} />
     </>
   );

@@ -72,10 +72,180 @@ html body .zp .zp-box{background:none;padding:0;margin:0;max-width:none;border-r
 /* Mi cuenta: el bloque de su contenido ya trae su margen */
 html body .zp>.zp-head+*{margin-top:0}
 /* Tarjetas sueltas (por ejemplo "Mi día") a todo el ancho y con el mismo estilo de tarjeta */
-html body .zp>[class*="next-step_box"]{background:#fff;border:1px solid #e6e8ee;border-radius:18px;box-shadow:0 1px 2px #1118270a}
+html body .zp [class*="next-step_box"]{background:var(--zp-card);color:var(--zp-ink);border:1px solid var(--zp-line);max-width:none;margin:0;border-radius:18px;box-shadow:0 1px 2px #1118270a}
 /* Acceso a Configuración en cada pestaña */
 html body .zp-head{position:relative}
 html body .zp-gear{position:absolute;top:16px;right:16px;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff2e;color:#fff;font-size:13px;font-weight:700;text-decoration:none;flex:none}
 html body .zp-gear:hover{background:#fff;color:#111}
 html body .zp-head:has(.zp-gear) .zp-head-text{padding-right:150px}
 @media(max-width:520px){html body .zp-gear{width:34px;padding:0;justify-content:center;font-size:0;gap:0}html body .zp-head:has(.zp-gear) .zp-head-text{padding-right:44px}}
+
+/* "Mi día" y consejos: también se leen en modo oscuro */
+html body .zp [class*="next-step_box"] h2{color:var(--zp-ink)}
+html body .zp [class*="next-step_box"] :is(p,ol){color:var(--zp-soft)}
+html.dark body .zp [class*="next-step_box"] summary{color:#c4b5fd}
+html.dark body .zp [class*="next-step_links"] a{background:#2a2a30;color:#f4f4f5}
+html.dark body .zp [class*="next-step_links"] a:first-child{background:#f4f4f5;color:#111}
+
+/* ---------- Listas con buscador (SmartList) ---------- */
+html body .zp .sl{display:flex;flex-direction:column;gap:12px;min-width:0}
+html body .zp .sl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+html body .zp .sl-search{flex:1 1 240px;display:flex;align-items:center;gap:8px;height:42px;margin:0;padding:0 12px;border-radius:11px;background:var(--zp-tile);border:1px solid var(--zp-line);color:var(--zp-soft)}
+html body .zp .sl-search:focus-within{border-color:#f52235;background:var(--zp-card)}
+html body .zp .sl-search input{flex:1;width:100%;min-width:0;min-height:0;height:100%;padding:0;border:0;outline:0;background:none;box-shadow:none;color:var(--zp-ink);font:inherit;font-size:16px}
+html body .zp .sl-states{display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+html body .zp .sl-states::-webkit-scrollbar{display:none}
+html body .zp .sl-states button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--zp-line);background:var(--zp-card);color:var(--zp-ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+html body .zp .sl-states button[aria-pressed=true]{background:var(--zp-ink);border-color:var(--zp-ink);color:var(--zp-card)}
+html body .zp .sl-states em{font-style:normal;font-size:12px;opacity:.7}
+html body .zp .sl-list>[hidden]{display:none!important}
+html body .zp .sl-none{margin:0;padding:18px;text-align:center;font-size:14px;color:var(--zp-soft)}
+html body .zp .sl-none button{border:0;background:none;color:#e11d48;font:inherit;font-weight:750;text-decoration:underline;cursor:pointer}
+html body .zp .sl-more{align-self:center;height:40px;padding:0 18px;border-radius:11px;border:1px solid var(--zp-line);background:var(--zp-card);color:var(--zp-ink);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+html body .zp .sl-more:hover{background:var(--zp-tile)}
+
+/* Filas tipo tabla: una línea por registro, datos a la izquierda y acciones a la derecha */
+html body .zp :is(.list,.dlist):has(>.drow){display:flex;flex-direction:column;gap:0;border:1px solid var(--zp-line);border-radius:14px;overflow:hidden;background:var(--zp-card)}
+html body .zp :is(.list,.dlist)>.drow{margin:0;border:0;border-radius:0;box-shadow:none;background:none;padding:13px 15px;border-bottom:1px solid var(--zp-line);color:var(--zp-ink);text-decoration:none;gap:6px}
+html body .zp :is(.list,.dlist)>.drow:last-child{border-bottom:0}
+html body .zp :is(.list,.dlist)>.drow:hover{background:var(--zp-tile)}
+html body .zp .dlist>.drow{gap:10px}
+html body .zp .drow .t{color:var(--zp-ink);overflow-wrap:anywhere}
+html body .zp .drow :is(.m,.sub){color:var(--zp-soft);overflow-wrap:anywhere}
+html body .zp .drow .zp-strong{font-weight:700;color:var(--zp-ink)}
+html body .zp .drow .acts:empty{display:none}
+html body .zp .drow form{margin:0}
+@media(min-width:760px){
+  html body .zp .list>.drow:has(>.acts:not(:empty)):not(:has(>.inline-form)){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;align-items:start}
+  html body .zp .list>.drow:has(>.acts):not(:has(>.inline-form))>*{grid-column:1}
+  html body .zp .list>.drow:has(>.acts):not(:has(>.inline-form))>.acts{grid-column:2;grid-row:1/span 4;align-self:center;justify-content:flex-end;max-width:330px}
+  html body .zp .list>.drow>.acts~.acts{grid-row:5/span 2}
+  html body .zp .list>.drow>.top{justify-content:flex-start;align-items:center;flex-wrap:wrap}
+}
+
+/* Fichas en lista (preguntas, casos, moderación) */
+html body .zp .zp-cards{display:flex;flex-direction:column;gap:10px}
+html body .zp .zp-cards>:is(.panel,.ops-card){margin:0}
+html body .zp .ops-card{background:var(--zp-tile);border-color:var(--zp-line);color:var(--zp-ink);border-radius:14px;margin:0}
+html body .zp .ops-grid{gap:12px}
+html body .zp .ops-pill{padding:4px 10px;align-self:center}
+html body .zp .ops-card>.ops-pill{align-self:flex-start}
+html.dark body .zp .ops-pill{background:#2a2a30;color:#e5e7eb}
+html.dark body .zp :is(.ops-card,.ops-picker) :is(input:not([type=checkbox],[type=radio]),select,textarea){background:#1c1c21;color:#f4f4f5;border-color:#3a3a42}
+
+/* Formulario plegado (crear algo nuevo) */
+html body .zp .zp-fold{border:1px solid var(--zp-line);border-radius:16px;background:var(--zp-card);box-shadow:0 1px 2px #1118270a;overflow:hidden}
+html body .zp .zp-fold.plain{background:var(--zp-tile);box-shadow:none;border-radius:14px}
+html body .zp .zp-fold>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;color:var(--zp-ink)}
+html body .zp .zp-fold>summary::-webkit-details-marker{display:none}
+html body .zp .zp-fold>summary>i{position:relative;flex:none;width:34px;height:34px;border-radius:10px;background:#f52235}
+html body .zp .zp-fold>summary>i::before,html body .zp .zp-fold>summary>i::after{content:"";position:absolute;left:10px;right:10px;top:16px;height:2.4px;border-radius:2px;background:#fff}
+html body .zp .zp-fold>summary>i::after{transform:rotate(90deg);transition:transform .16s}
+html body .zp .zp-fold[open]>summary>i::after{transform:none}
+html body .zp .zp-fold>summary span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html body .zp .zp-fold>summary b{font-size:15px;font-weight:800}
+html body .zp .zp-fold>summary small{font-size:13px;color:var(--zp-soft)}
+html body .zp .zp-fold>summary:focus-visible,html body .zp .zp-people summary:focus-visible{outline:3px solid #f5223566;outline-offset:-3px}
+html body .zp .zp-fold-body{display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px}
+html body .zp .zp-fold-body>.panel,html body .zp .zp-fold-body>.ops-card{padding:0;border:0;box-shadow:none;background:none}
+html body .zp .zp-more>summary{cursor:pointer;font-size:14px;font-weight:750;color:var(--zp-ink);padding:6px 0}
+html body .zp .zp-more[open]{display:flex;flex-direction:column;gap:10px}
+@media(prefers-reduced-motion:reduce){html body .zp .zp-fold>summary>i::after{transition:none}}
+
+/* Barra de herramientas: vistas, negocio y acción principal */
+html body .zp .zp-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px;border-radius:16px;background:var(--zp-card);border:1px solid var(--zp-line);box-shadow:0 1px 2px #1118270a}
+html body .zp .zp-seg{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:12px;background:var(--zp-bg)}
+html body .zp .zp-seg::-webkit-scrollbar{display:none}
+html body .zp .zp-seg a{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:9px;color:var(--zp-soft);font-size:14px;font-weight:750;text-decoration:none}
+html body .zp .zp-seg a[aria-current=page]{background:var(--zp-card);color:var(--zp-ink);box-shadow:0 1px 3px #11182722}
+html body .zp .zp-seg em{font-style:normal;font-size:12px;opacity:.7}
+html body .zp .zp-pick{display:flex;gap:6px;align-items:center;margin:0;min-width:0}
+html body .zp .zp-pick select{height:40px;min-width:0;max-width:230px;padding:0 10px;border-radius:10px;border:1px solid var(--zp-line);background:var(--zp-card);color:var(--zp-ink);font:inherit;font-size:14px}
+html body .zp .zp-go{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 16px;border-radius:11px;background:#f52235;color:#fff;font-size:14px;font-weight:800;text-decoration:none}
+@media(max-width:520px){html body .zp .zp-go,html body .zp .zp-pick{flex:1 1 100%;margin:0}html body .zp .zp-pick select{flex:1;max-width:none}}
+
+/* CRM */
+html body .zp .zp-avatar{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e0e7ff;color:#3730a3;font-size:15px;font-weight:800}
+html.dark body .zp .zp-avatar{background:#2a2f55;color:#c7d2fe}
+html body .zp .zp-people{border:1px solid var(--zp-line);border-radius:14px;overflow:hidden}
+html body .zp .zp-people>details{border-bottom:1px solid var(--zp-line)}
+html body .zp .zp-people>details:last-child{border-bottom:0}
+html body .zp .zp-people summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto 118px;gap:12px;align-items:center;padding:12px 15px;cursor:pointer;list-style:none}
+html body .zp .zp-people summary::-webkit-details-marker{display:none}
+html body .zp .zp-people summary:hover,html body .zp .zp-people>details[open]{background:var(--zp-tile)}
+html body .zp .zp-who{display:flex;flex-direction:column;gap:2px;min-width:0}
+html body .zp .zp-who b{font-size:15px;overflow-wrap:anywhere}
+html body .zp :is(.zp-who,.zp-next) small{font-size:13px;color:var(--zp-soft)}
+html body .zp .zp-who .zp-note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .zp .zp-late{display:inline-flex;padding:4px 10px;border-radius:99px;background:#fff4d6;color:#8a5a00;font-size:12px;font-weight:800;white-space:nowrap}
+html body .zp .zp-stage{justify-self:end;display:inline-flex;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:800;background:#dbeafe;color:#1e40af}
+html body .zp .zp-stage[data-stage=followup]{background:#fff4d6;color:#8a5a00}
+html body .zp .zp-stage[data-stage=returning]{background:#dcfce7;color:#166534}
+html body .zp .zp-stage[data-stage=closed]{background:#eceff3;color:#4a5568}
+html body .zp .zp-person{display:flex;flex-direction:column;gap:12px;padding:4px 15px 16px}
+html body .zp .zp-person .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body .zp .zp-person label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
+html body .zp .zp-person :is(input,select,textarea){width:100%;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--zp-line);background:var(--zp-card);color:var(--zp-ink);font:inherit;font-size:16px}
+html body .zp .zp-foot{padding:0 6px}
+html body .zp .zp-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(195px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
+html body .zp .zp-board section{--tone:#2563eb;display:flex;flex-direction:column;gap:8px;min-height:160px;padding:0 9px 10px;border-radius:14px;background:var(--zp-card);border:1px solid var(--zp-line);border-top:4px solid var(--tone)}
+html body .zp .zp-board section[data-stage=followup]{--tone:#d97706}
+html body .zp .zp-board section[data-stage=returning]{--tone:#16a34a}
+html body .zp .zp-board section[data-stage=closed]{--tone:#9ca3af}
+html body .zp .zp-board header{display:flex;justify-content:space-between;align-items:center;padding:11px 4px 3px;font-size:14px}
+html body .zp .zp-board em{font-style:normal;font-size:13px;font-weight:800;color:var(--zp-soft)}
+html body .zp .zp-board p{margin:0;padding:4px;font-size:13px;color:var(--zp-soft)}
+html body .zp .zp-board a{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:11px;border-radius:11px;background:var(--zp-tile);border:1px solid var(--zp-line);color:var(--zp-ink);text-decoration:none}
+html body .zp .zp-board a b{font-size:14px;overflow-wrap:anywhere}
+html body .zp .zp-board a small{font-size:13px;color:var(--zp-soft)}
+@media(max-width:640px){
+  html body .zp .zp-people summary{grid-template-columns:auto minmax(0,1fr) auto;padding:12px}
+  html body .zp .zp-people .zp-next{grid-column:2;grid-row:2}
+  html body .zp .zp-people .zp-next:empty{display:none}
+  html body .zp .zp-stage{grid-column:3;grid-row:1}
+}
+
+/* Mensajes */
+html body .zp .list>.zp-conv{flex-direction:row;align-items:center;gap:12px}
+html body .zp .zp-conv-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+html body .zp .zp-conv-last{font-size:14px;color:var(--zp-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .zp .zp-conv-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right;max-width:40%}
+html body .zp .zp-conv[data-unread] .zp-conv-last{color:var(--zp-ink);font-weight:700}
+
+/* Páginas de Descubre dentro del panel (calendario, alertas, reclamaciones, viajes) */
+html body .zp .discovery{display:flex;flex-direction:column;gap:14px;max-width:none;margin:0;padding:0;color:var(--zp-ink)}
+html body .zp .discovery-section{margin:0;padding:18px;border-radius:16px;background:var(--zp-card);border:1px solid var(--zp-line);box-shadow:0 1px 2px #1118270a}
+html body .zp .discovery-item{background:var(--zp-tile);border-color:var(--zp-line)}
+html body .zp .discovery-kpis{margin:0;gap:12px}
+html body .zp .discovery-kpis>div{padding:16px 14px;border-radius:14px;background:var(--zp-card);border-color:var(--zp-line);border-top:4px solid #f52235}
+html body .zp .discovery-primary{background:#f52235;color:#fff}
+html body .zp .discovery input:not([type=hidden],[type=checkbox]),html body .zp .discovery :is(select,textarea){font-size:16px}
+html body .zp .discovery>.kpis .kpi{background:var(--zp-card)}
+
+/* Informes y páginas que traen su propio encabezado: el del marco ya dice lo mismo */
+html body .zp [data-own-head]{display:none}
+html body .zp>:is(main,div)[class*="_main"],html body .zp>[class*="_shell"],html body .zp>[class*="_root"],html body .zp>[class*="_page"],html body .zp>section[class*="_panel"]{max-width:none;margin:0;padding:0;background:none}
+html body .zp .info{border-radius:11px}
+html body .zp>.section:has(>.info:only-child){padding:0;background:none;border:0;box-shadow:none}
+@media(max-width:520px){html body .zp .discovery-section{padding:14px}}
+
+/* Campos: nunca más anchos que su tarjeta */
+html body .zp .row>.field{min-width:0}
+html body .zp .field :is(input:not([type=checkbox],[type=radio]),select,textarea){max-width:100%;min-width:0;width:100%}
+@media(max-width:420px){html body .zp .form .row:has(>.field){flex-wrap:wrap}html body .zp .form .row>.field{flex:1 1 130px!important;width:auto!important}}
+
+/* Borrar, quitar y anular: visibles, pero sin competir con la acción principal */
+html body .btn-s.danger{background:transparent;color:#b91c1c;border:1px solid #f3c1c5;box-shadow:none}
+html body .btn-s.danger:hover{background:#fde2e4}
+html.dark body .btn-s.danger{color:#fda4af;border-color:#5b2329}
+html.dark body .btn-s.danger:hover{background:#3b1220}
+@media(max-width:640px){html body .zp .dlist>.drow:not(.ab-camp)>div:first-of-type{flex-grow:1!important;flex-shrink:0!important;flex-basis:calc(100% - 60px)!important}}
+@media(min-width:641px){html body .zp .dlist>.drow:not(.ab-camp)>div:first-child:not(.row){flex:1;min-width:0}}
+html body .zp .ops-reward-hero .btn-s{background:#fff;color:#111}
+
+html body .zp-head .zp-mods{flex:1 1 100%}
+html body .zp>form:not(.panel){display:flex;flex-direction:column;gap:14px}
+html body .zp [data-pichea-light-mobile] .section{max-width:none}
+/* Verde legible en modo oscuro */
+html.dark body .zp .btn-s.green{background:#16733c;color:#fff}
+html.dark body .zp .kpi b:is([style*="1E6B3E"],[style*="30, 107, 62"]){color:#4ade80!important}

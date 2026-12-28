@@ -1,3 +1,4 @@
+import SubShell from '@/components/panel/SubShell';
 import { notFound } from 'next/navigation';
 import { db, requireSession } from '@/lib/auth';
 import { connectEnabled } from '@/lib/connect-server';
@@ -14,7 +15,7 @@ export default async function MemberCard({searchParams}:{searchParams:Promise<{e
   const s=await requireSession('/panel/connect/mi-tarjeta'), c=db(), sp=await searchParams;
   const r=s.user.email&&s.user.email_confirmed_at&&c?await c.rpc('connect_gratis_member_cards',{p_email:s.user.email}):null;
   const cards=(r?.data??[]) as Card[];
-  return <main id="tarjetas"><Sec title="Mi tarjeta de equipo">
+  return <SubShell base="/panel" tab="connect" title="Mi tarjeta de equipo" subtitle="Tus datos en la tarjeta digital de tu negocio"><div id="tarjetas"><Sec>
     {typeof sp.ok==='string'&&<p role="status">{sp.ok.slice(0,150)}</p>}
     {typeof sp.error==='string'&&<p role="alert">{sp.error.slice(0,150)}</p>}
     {r?.error?<p role="alert">No pudimos cargar tu tarjeta. Vuelve a intentar.</p>:!cards.length&&<p>No tienes una tarjeta asignada con esta cuenta. Entra con el correo que usó el dueño del negocio.</p>}
@@ -28,5 +29,5 @@ export default async function MemberCard({searchParams}:{searchParams:Promise<{e
       <button type="submit" className="cta">Guardar mi tarjeta</button>
       {card.is_public?<a href={makeShareLinks(card.card_id,card.business_slug,card.slug).profile}>Abrir y compartir mi tarjeta</a>:<p>El dueño del negocio publica tu tarjeta cuando esté lista.</p>}
     </form>)}
-  </Sec></main>;
+  </Sec></div></SubShell>;
 }

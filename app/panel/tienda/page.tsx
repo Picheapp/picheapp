@@ -1,3 +1,5 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
 import Link from 'next/link';
 import { ActBtn, Chip, DTabs, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, requireSession } from '@/lib/auth';
@@ -47,6 +49,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
             { label: 'Productos', value: products.filter((p) => p.active).length },
             { label: 'Pedidos abiertos', value: open.length, color: open.length ? '#F52235' : undefined },
             { label: 'Ventas', value: money(sales) },
+            { label: 'Agotados', value: products.filter((p) => p.active && p.stock === 0).length },
           ]}
         />
       </Sec>
@@ -61,7 +64,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
       />
       {sub === 'productos' ? (
         <>
-          <Sec title="Añadir producto">
+          <Fold label="Añadir producto" hint="Nombre, precio, inventario y foto" open={!products.length || Boolean(sp.error)}>
             <form action={saveProduct} className="form panel">
               <ListingSelect listings={allowedListings} />
               <div className="field">
@@ -90,31 +93,31 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
                 Guardar producto
               </button>
             </form>
-          </Sec>
+          </Fold>
           <Sec title="Tus productos" last>
             {products.length === 0 ? (
               <Empty>Aún no tienes productos. Aparecen en tu perfil con botón de pedir.</Empty>
             ) : (
-              <div className="dlist">
+              <SmartList className="dlist">
                 {products.map((p) => (
                   <div key={p.id} className="drow">
                     {p.photo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.photo_url} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: 'cover' }} />
                     ) : (
-                      <span style={{ fontSize: 28 }}>🛍️</span>
+                      <span className="zp-avatar" aria-hidden="true">{p.name.slice(0, 1).toUpperCase()}</span>
                     )}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <b>{p.name}</b>
+                      <b>{p.name}</b> <Chip status={!p.active ? 'cancelled' : p.stock === 0 ? 'rejected' : 'active'} label={!p.active ? 'Oculto' : p.stock === 0 ? 'Agotado' : 'A la venta'} />
                       <div className="sub">
                         {money(p.price)} · {p.stock === null ? 'sin límite' : `${p.stock} en inventario`} · {name(p.listing_id)}
                       </div>
                     </div>
                     <ActBtn action={productAction} fields={{ id: p.id, action: 'toggle' }} label={p.active ? 'Ocultar' : 'Mostrar'} kind="ghost" />
-                    <ActBtn action={productAction} fields={{ id: p.id, action: 'delete' }} label="Borrar" kind="red" />
+                    <ActBtn action={productAction} fields={{ id: p.id, action: 'delete' }} label="Borrar" kind="danger" />
                   </div>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         </>
@@ -129,7 +132,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
           {orders.length === 0 ? (
             <Empty>No hay pedidos todavía.</Empty>
           ) : (
-            <div className="dlist">
+            <SmartList className="dlist">
               {orders.map((o) => (
                 <div key={o.id} className="drow">
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -149,7 +152,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<{
                   </Link>
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}

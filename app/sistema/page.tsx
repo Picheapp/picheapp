@@ -1,3 +1,6 @@
+import { systemTabs } from '@/components/panel/panel-tabs';
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
 import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Kpis, Notice, Sec } from '@/components/Dash';
@@ -54,19 +57,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
     ['Región', true, process.env.VERCEL_REGION || 'iad1'],
   ] as const;
 
-  const dashboardTabs = [
-    { key: 'resumen', label: 'Estado' },
-    { key: 'conexiones', label: 'Llaves' },
-    ...(process.env.PICHEA_CONNECT_ENABLED === '1' ? [{ key:'connect', label:'PICHEA Connect', href:'/sistema/connect' }, { key:'connect-cards', label:'Tarjetas digitales', href:'/sistema/connect/tarjetas' }] : []),
-    { key: 'dinero', label: 'Dinero' },
-    { key: 'moderacion', label: 'Moderación' },
-    { key: 'usuarios', label: 'Usuarios' },
-    { key: 'marca', label: 'Inicio y marca' },
-    { key: 'respaldo', label: 'Respaldo' },
-    { key: 'roles', label: 'Roles' },
-    { key: 'ajustes', label: 'Ajustes' },
-    { key: 'auditoria', label: 'Auditoría' },
-  ];
+  const dashboardTabs = systemTabs();
 
   return (
     <>
@@ -121,7 +112,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
 
       {tab === 'roles' && (
         <>
-          <Sec title="Cambiar rol de un usuario">
+          <Fold label="Cambiar rol de un usuario" hint="Por email de la cuenta" open={sp.error === 'noexiste'}>
             <form action={setRole} className="form panel">
               <div className="field">
                 <label htmlFor="email">Email de la cuenta</label>
@@ -145,9 +136,9 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
               <b>Usuario</b>: reserva, reseña, chatea, compra. <b>Dueño de negocio</b>: panel de negocio. <b>Vendedor</b>: panel de clasificados.{' '}
               <b>Administrador</b>: modera negocios, reclamos, anuncios, eventos, reseñas, usuarios y pagos. <b>Admin del sistema</b>: todo lo anterior + roles, ajustes y auditoría. Los emails en ADMIN_EMAILS siempre son admin del sistema.
             </div>
-          </Sec>
+          </Fold>
           <Sec title="Equipo con acceso" last>
-            <div className="list">
+            <SmartList>
               {admins.map((a) => (
                 <div key={a.email} className="drow">
                   <div className="top">
@@ -158,7 +149,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
                   </div>
                 </div>
               ))}
-            </div>
+            </SmartList>
           </Sec>
         </>
       )}
@@ -221,7 +212,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
               <p>Todavía no hay acciones registradas.</p>
             </div>
           ) : (
-            <div className="list">
+            <SmartList>
               {audit.map((a) => (
                 <div key={a.id} className="drow">
                   <div className="top">
@@ -234,7 +225,7 @@ export default async function Sistema({ searchParams }: { searchParams: Promise<
                   </span>
                 </div>
               ))}
-            </div>
+            </SmartList>
           )}
         </Sec>
       )}

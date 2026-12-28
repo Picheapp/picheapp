@@ -270,7 +270,7 @@ export function ActBtn({
   action: (f: FormData) => Promise<void>;
   fields: Record<string, string>;
   label: string;
-  kind?: '' | 'red' | 'ghost' | 'green';
+  kind?: '' | 'red' | 'ghost' | 'green' | 'danger';
 }) {
   return (
     <form action={action}>

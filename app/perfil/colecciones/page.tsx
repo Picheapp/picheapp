@@ -1,6 +1,7 @@
+import SmartList from '@/components/panel/SmartList';
 import Link from 'next/link';
-import TopBar from '@/components/TopBar';
-import { Empty, Notice, Sec } from '@/components/Dash';
+import SubShell from '@/components/panel/SubShell';
+import { Empty, Kpis, Notice, Sec } from '@/components/Dash';
 import { ListingRow } from '@/components/ListingCard';
 import { db, requireSession, fdate } from '@/lib/auth';
 import { fromRow, LISTING_COLUMNS } from '@/lib/db';
@@ -23,14 +24,14 @@ export default async function Colecciones({searchParams}:{searchParams:Promise<{
   const rows = ((listings?.data as unknown as Parameters<typeof fromRow>[0][])||[]).map(fromRow);
   const byId = new Map(rows.map(l=>[l.id,l]));
   const unavailable = !c || collections?.error || visits?.error || turns?.error || items?.error || listings?.error;
-  return <>
-    <TopBar title="Mis lugares" back="/perfil"/>
+  return <SubShell base="/perfil" tab="colecciones" subtitle="Tus colecciones privadas, tus visitas y tus turnos">
     {comunidad && <Notice kind={comunidad==='actualizado'?'ok':'err'}>{comunidad==='actualizado'?'Cambios guardados.':'No pudimos completar la acción. Intenta nuevamente.'}</Notice>}
+    {!unavailable && <Sec><Kpis items={[{label:'Colecciones',value:ids.length},{label:'Lugares guardados',value:items?.data?.length||0},{label:'Visitas',value:visits?.data?.length||0},{label:'Turnos activos',value:turns?.data?.length||0}]}/></Sec>}
     {unavailable ? <Sec last><Empty>Mis lugares no está disponible por el momento.</Empty></Sec> : <>
       <Sec title="Colecciones">
         <p className="sub">Tus colecciones son privadas. Guarda un negocio desde su perfil para crear una nueva o añadirlo a una existente.</p>
         {!ids.length && <Empty cta={{href:'/explorar',label:'Explorar negocios'}}>Todavía no tienes colecciones.</Empty>}
-        <div className="list">
+        <SmartList className="zp-cards" per={10}>
           {(collections?.data||[]).map(col=><section className="panel" key={col.id}>
             <div className="row between"><h3>{col.name}</h3><form action={deleteCollection}><input type="hidden" name="collection_id" value={col.id}/><button className="btn-s ghost" type="submit">Eliminar colección</button></form></div>
             {(items?.data||[]).filter(x=>x.collection_id===col.id).length===0 && <p>No has guardado lugares aquí.</p>}
@@ -39,20 +40,20 @@ export default async function Colecciones({searchParams}:{searchParams:Promise<{
               <form action={removeCollectionItem}><input type="hidden" name="collection_id" value={col.id}/><input type="hidden" name="listing_id" value={item.listing_id}/><button className="btn-s ghost" type="submit">Quitar</button></form>
             </div>)}
           </section>)}
-        </div>
+        </SmartList>
       </Sec>
       <div id="visitas"><Sec title="Historial de visitas">
         <p className="sub">Solo tú puedes ver esta lista. Las visitas son registros personales, no verificaciones.</p>
         {!visits?.data?.length && <Empty>No has registrado visitas todavía.</Empty>}
-        {(visits?.data||[]).map(v=><div key={v.listing_id+v.visit_date} className="drow">
+        <SmartList className="dlist">{(visits?.data||[]).map(v=><div key={v.listing_id+v.visit_date} className="drow">
           <div><Link href={'/negocio/'+encodeURIComponent(v.listing_id)}><b>{byId.get(v.listing_id)?.name||'Lugar no disponible'}</b></Link><p className="sub">{fdate(v.visit_date)}</p></div>
           <form action={deleteVisit}><input type="hidden" name="listing_id" value={v.listing_id}/><input type="hidden" name="visit_date" value={v.visit_date}/><button className="btn-s ghost" type="submit">Eliminar</button></form>
-        </div>)}
+        </div>)}</SmartList>
       </Sec></div>
       <Sec title="Mis turnos" last>
         {!turns?.data?.length && <Empty>No tienes turnos activos.</Empty>}
         {(turns?.data||[]).map(q=><Link className="drow" key={q.id} href={'/negocio/'+encodeURIComponent(q.listing_id)+'#espera'}><b>{byId.get(q.listing_id)?.name||'Negocio'}</b><span className="sub">{q.state==='ready'?'Tu turno está listo':'En espera'} · {q.guests} personas</span></Link>)}
       </Sec>
     </>}
-  </>;
+  </SubShell>;
 }

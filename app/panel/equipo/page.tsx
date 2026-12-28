@@ -1,4 +1,6 @@
-import { ActBtn, Empty, Sec } from '@/components/Dash';
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import { ActBtn, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
 import { myListings } from '@/lib/panel';
 import { addTeamMember, removeTeamMember } from '@/app/actions/pro';
@@ -22,7 +24,8 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
   const name = (id: string) => listings.find((l) => l.id === id)?.name || '';
   return (
     <PanelShell se={se} tab="equipo" subtitle="Personas que te ayudan a manejar tus negocios" ok={sp.ok ? 'Miembro añadido.' : null} error={sp.error ? 'Email no válido.' : null} empty={!listings.length}>
-      <Sec title="Añadir al equipo">
+      <Sec><Kpis items={[{ label: 'Personas', value: new Set(team.map((t) => t.email)).size }, { label: 'Con cuenta', value: team.filter((t) => t.user_id).length }, { label: 'Invitaciones pendientes', value: team.filter((t) => !t.user_id).length }]} /></Sec>
+      <Fold label="Añadir al equipo" hint="Dale acceso a alguien con su email" open={!team.length || Boolean(sp.error)}>
         <p className="sub" style={{ marginTop: 0 }}>
           Pueden editar el perfil, confirmar reservas, manejar la tienda, cupones, recursos y anuncios. Si la persona aún no tiene cuenta, entra con ese email y ya tiene acceso.
         </p>
@@ -36,24 +39,24 @@ export default async function Equipo({ searchParams }: { searchParams: Promise<{
             Añadir
           </button>
         </form>
-      </Sec>
+      </Fold>
       <Sec title="Equipo" last>
         {team.length === 0 ? (
           <Empty>Solo tú manejas tus negocios.</Empty>
         ) : (
-          <div className="dlist">
+          <SmartList className="dlist">
             {team.map((t) => (
               <div key={t.listing_id + t.email} className="drow">
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <b>{t.email}</b>
+                  <b>{t.email}</b> <Chip status={t.user_id ? 'active' : 'pending'} label={t.user_id ? 'Con cuenta' : 'Invitado'} />
                   <div className="sub">
-                    {name(t.listing_id)} · {t.user_id ? 'con cuenta' : 'invitado (sin cuenta aún)'}
+                    {name(t.listing_id)}
                   </div>
                 </div>
-                <ActBtn action={removeTeamMember} fields={{ listing_id: t.listing_id, email: t.email }} label="Quitar" kind="red" />
+                <ActBtn action={removeTeamMember} fields={{ listing_id: t.listing_id, email: t.email }} label="Quitar" kind="danger" />
               </div>
             ))}
-          </div>
+          </SmartList>
         )}
       </Sec>
     </PanelShell>

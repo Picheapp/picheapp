@@ -1,3 +1,4 @@
+import Fold from '@/components/panel/Fold';
 import Link from 'next/link';
 import { ActBtn, Empty, Sec } from '@/components/Dash';
 import { db, requireSession } from '@/lib/auth';
@@ -43,7 +44,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       )}
       {l && current && (
         <>
-          <Sec title="Historias (24 horas)">
+          <Fold label="Historias (24 horas)" hint="Fotos o videos cortos en tu perfil y en el inicio" open={Boolean(sp.error) || stories.length > 0}>
             <p className="sub" style={{ marginTop: 0 }}>Fotos o videos cortos que salen en tu perfil y en el inicio de Pichea por 24 horas. Ideal para especiales del día.</p>
             <form action={addStory} className="form panel">
               <input type="hidden" name="listing_id" value={current.id} />
@@ -69,12 +70,12 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={st.url} alt="" style={{ width: 110, height: 160, objectFit: 'cover', borderRadius: 14 }} />
                     )}
-                    <ActBtn action={deleteStory} fields={{ id: st.id }} label="Borrar" kind="red" />
+                    <ActBtn action={deleteStory} fields={{ id: st.id }} label="Borrar" kind="danger" />
                   </div>
                 ))}
               </div>
             )}
-          </Sec>
+          </Fold>
 
           <form action={savePageContent}>
             <input type="hidden" name="listing_id" value={current.id} />

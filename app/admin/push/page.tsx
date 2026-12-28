@@ -1,3 +1,5 @@
+import SmartList from '@/components/panel/SmartList';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import { DashHero, DTabs, Notice, Sec } from '@/components/Dash';
 import PushToggle from '@/components/PushToggle';
@@ -30,8 +32,9 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <DashHero title="Notificaciones push" subtitle="Avisos que llegan al teléfono aunque Pichea esté cerrada" s={s} active="/admin" back="/admin" />
+      <DashHero title="Administración" subtitle="Avisos que llegan al teléfono aunque Pichea esté cerrada" s={s} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="push" tabs={ADMIN_V3_TABS} desktopOnly />
+      <ZohoFrame base="/admin" tab="push" tabs={ADMIN_V3_TABS} subtitle="Avisos que llegan al teléfono aunque Pichea esté cerrada">
       {sp.ok !== undefined && <Notice>Enviada a {sp.ok} aparatos.</Notice>}
       {sp.error && <Notice kind="err">Escribe el título y el mensaje.</Notice>}
 
@@ -43,9 +46,9 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
           <div className="kpi"><b>{ios}</b><span>App iPhone</span></div>
         </div>
         <div className="list" style={{ marginTop: 12 }}>
-          <div className="drow"><span className="t">Web (Chrome, Android, iPhone instalada)</span><span className="m">{cfg.web ? '✅ Lista' : '⚠️ Faltan las llaves VAPID en Vercel'}</span></div>
-          <div className="drow"><span className="t">App de Android (Firebase)</span><span className="m">{cfg.android ? '✅ Lista' : '⏳ Falta FIREBASE_SERVICE_ACCOUNT'}</span></div>
-          <div className="drow"><span className="t">App de iPhone (Apple)</span><span className="m">{cfg.ios ? '✅ Lista' : '⏳ Falta la llave APNs de Apple'}</span></div>
+          <div className="drow"><span className="t">Web (Chrome, Android, iPhone instalada)</span><span className="m">{cfg.web ? 'Lista' : 'Faltan las llaves VAPID en Vercel'}</span></div>
+          <div className="drow"><span className="t">App de Android (Firebase)</span><span className="m">{cfg.android ? 'Lista' : 'Falta FIREBASE_SERVICE_ACCOUNT'}</span></div>
+          <div className="drow"><span className="t">App de iPhone (Apple)</span><span className="m">{cfg.ios ? 'Lista' : 'Falta la llave APNs de Apple'}</span></div>
         </div>
       </Sec>
 
@@ -57,7 +60,7 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
         <form action={sendBroadcast} className="form panel">
           <div className="field">
             <label htmlFor="title">Título (máx. 60)</label>
-            <input id="title" name="title" maxLength={60} required placeholder="🎉 Este fin de semana en Pichea" />
+            <input id="title" name="title" maxLength={60} required placeholder="Este fin de semana en Pichea" />
           </div>
           <div className="field">
             <label htmlFor="body">Mensaje (máx. 180)</label>
@@ -83,7 +86,7 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
         {hist.length === 0 ? (
           <p className="sub">Todavía no has enviado ninguna.</p>
         ) : (
-          <div className="list">
+          <SmartList>
             {hist.map((b) => (
               <div key={b.id} className="drow">
                 <div className="top"><span className="t">{b.title}</span><span className="m">{fdate(b.created_at)}</span></div>
@@ -91,9 +94,10 @@ export default async function PushAdmin({ searchParams }: { searchParams: Promis
                 <span className="m">{b.audience === 'business' ? 'Negocios' : 'Todos'} · {b.sent} recibidas{b.failed ? ` · ${b.failed} fallaron` : ''}</span>
               </div>
             ))}
-          </div>
+          </SmartList>
         )}
       </Sec>
+      </ZohoFrame>
       <PanelShortcuts base="/admin" tab="push" tabs={ADMIN_V3_TABS} />
     </>
   );

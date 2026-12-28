@@ -1,3 +1,5 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
 import Link from 'next/link';
 import { ActBtn, Chip, Empty, Notice, Sec } from '@/components/Dash';
 import { BigStats } from '@/components/Charts';
@@ -55,7 +57,7 @@ export default async function PanelOfertas({ searchParams }: { searchParams: Pro
             />
           </Sec>
 
-          <Sec title="Crear oferta">
+          <Fold label="Crear oferta" hint="El cliente paga en Pichea y la usa con un QR" open={!deals.length || Boolean(sp.error)}>
             <form action={createDeal} className="form panel" encType="multipart/form-data">
               <ListingSelect listings={listings} />
               <div className="field">
@@ -109,11 +111,11 @@ export default async function PanelOfertas({ searchParams }: { searchParams: Pro
               </button>
               <p className="st-note">Pichea cobra al cliente con tarjeta y se queda con el {pct}% de cada venta. El cliente recibe un QR y tú lo escaneas en Check-in.</p>
             </form>
-          </Sec>
+          </Fold>
 
           <Sec title="Mis ofertas" right={<Link href="/panel/checkin">Check-in</Link>} last>
             {deals.length === 0 && <p className="st-empty">Todavía no has creado ofertas.</p>}
-            <div className="list">
+            <SmartList>
               {deals.map((d) => {
                 const m = dealMoney(vouchers.filter((v) => v.deal_id === d.id), pct);
                 const expired = new Date(d.ends_at).getTime() < Date.now();
@@ -144,7 +146,7 @@ export default async function PanelOfertas({ searchParams }: { searchParams: Pro
                   </div>
                 );
               })}
-            </div>
+            </SmartList>
           </Sec>
         </>
       )}

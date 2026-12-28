@@ -1,3 +1,5 @@
+import { PROFILE_TABS } from '@/components/panel/panel-tabs';
+import SmartList from '@/components/panel/SmartList';
 import ZohoFrame from '@/components/panel/ZohoFrame';
 import { NextStep } from '@/components/NextStep';
 import Link from 'next/link';
@@ -128,26 +130,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
   const nextVisit = upcoming.filter(b=>b.date>today||!b.time||b.time.slice(0,5)>=nowPR)
     .sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0];
   const unread = notifs.filter((n) => !n.read).length;
-  const profileTabs = [
-    { key: 'resumen', label: 'Resumen' },
-    { key: 'calendario', label: 'Mi calendario', href: '/perfil/calendario' },
-    { key: 'trip', label: 'Pichea Trip', href: '/trip' },
-    { key: 'alertas', label: 'Alertas inteligentes', href: '/perfil/alertas' },
-    { key: 'reclamaciones', label: 'Reclamaciones', href: '/perfil/reclamaciones' },
-    { key: 'notificaciones', label: 'Avisos', badge: unread },
-    { key: 'reservas', label: 'Reservas', badge: upcoming.length },
-    { key: 'favoritos', label: 'Favoritos' },
-    { key: 'colecciones', label: 'Mis lugares', href: '/perfil/colecciones' },
-    { key: 'comunidad', label: 'Mi comunidad', href: '/perfil/comunidad' },
-    { key: 'recompensas', label: 'Recompensas', href: '/recompensas' },
-    { key: 'contacto', label: 'Preferencias de contacto', href: '/perfil/contacto' },
-    { key: 'boletos', label: 'Boletos' },
-    { key: 'tareas', label: 'Servicios' },
-    { key: 'resenas', label: 'Reseñas' },
-    { key: 'busquedas', label: 'Búsquedas' },
-    { key: 'pagos', label: 'Pagos' },
-    { key: 'ajustes', label: 'Ajustes' },
-  ];
+  const profileTabs = PROFILE_TABS.map((t) => (t.key === 'notificaciones' ? { ...t, badge: unread } : t.key === 'reservas' ? { ...t, badge: upcoming.length } : t));
 
   const lvl = levelOf(se.profile.points);
   const lvlPct = lvl.next ? Math.max(4, Math.min(100, Math.round(((se.profile.points - lvl.min) / (lvl.next.min - lvl.min)) * 100))) : 100;
@@ -262,24 +245,25 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             {notifs.length === 0 ? (
               <Empty>No tienes avisos todavía.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {notifs.map((n) => (
                   <Link key={n.id} href={n.href || '/perfil'} className="drow" style={n.read ? undefined : { borderColor: '#F52235' }}>
                     <span className="t" style={{ fontSize: 14, fontWeight: n.read ? 600 : 800 }}>{n.text}</span>
                     <span className="m">{ftime(n.created_at)}</span>
                   </Link>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
 
+        {tab === 'reservas' && bookings.length > 0 && <Sec><Kpis items={[{ label: 'Próximas', value: upcoming.length }, { label: 'Por confirmar', value: upcoming.filter((b) => b.status === 'pending').length }, { label: 'Pasadas', value: bookings.filter((b) => b.date < today && b.status !== 'cancelled').length }]} /></Sec>}
         {tab === 'reservas' && (
           <Sec title="Mis reservas" last>
             {bookings.length === 0 ? (
               <Empty cta={{ href: '/explorar', label: 'Buscar negocios' }}>Todavía no tienes reservas.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {bookings.map((b) => (
                   <div key={b.id} className="drow">
                     <div className="top">
@@ -304,7 +288,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                     )}
                   </div>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
@@ -314,21 +298,22 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             {favs.length === 0 ? (
               <Empty cta={{ href: '/explorar', label: 'Explorar' }}>Toca el corazón en un negocio para guardarlo aquí.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {favs.map((l) => (
                   <ListingRow key={l.id} l={l} />
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
 
+        {tab === 'boletos' && tickets.length > 0 && <Sec><Kpis items={[{ label: 'Listos para usar', value: tickets.filter((t) => t.status === 'paid').length }, { label: 'Usados', value: tickets.filter((t) => t.status === 'used').length }, { label: 'En total', value: tickets.length }]} /></Sec>}
         {tab === 'boletos' && (
           <Sec title="Mis boletos" last>
             {tickets.length === 0 ? (
               <Empty cta={{ href: '/eventos', label: 'Ver eventos' }}>No tienes boletos todavía.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {tickets.map((t) => (
                   <Link key={t.id} href={`/boleto/${t.code}`} className="drow">
                     <div className="top">
@@ -340,7 +325,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                     </span>
                   </Link>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
@@ -374,7 +359,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
               {tasks.length === 0 ? (
                 <Empty cta={{ href: '/tareas/nueva', label: 'Pedir un servicio' }}>Todavía no has pedido servicios. Escoge uno arriba y en minutos empiezas a recibir cotizaciones.</Empty>
               ) : (
-                <div className="list">
+                <SmartList>
                   {tasks.map((t) => (
                     <Link key={t.id} href={`/tareas/${t.id}`} className="drow">
                       <div className="top">
@@ -389,18 +374,19 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                       </span>
                     </Link>
                   ))}
-                </div>
+                </SmartList>
               )}
             </Sec>
           </>
         )}
 
+        {tab === 'resenas' && reviews.length > 0 && <Sec><Kpis items={[{ label: 'Reseñas', value: reviews.length }, { label: 'Con respuesta', value: reviews.filter((r) => r.reply).length }, { label: 'Tu promedio', value: (reviews.reduce((n, r) => n + r.rating, 0) / reviews.length).toFixed(1) }]} /></Sec>}
         {tab === 'resenas' && (
           <Sec title="Mis reseñas" last>
             {reviews.length === 0 ? (
               <Empty>Cuando reseñes un negocio, aparecerá aquí.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {reviews.map((r) => (
                   <Link key={r.id} href={`/negocio/${r.listing_id}#resenas`} className="drow">
                     <div className="top">
@@ -411,7 +397,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                     {r.reply && <span className="m">↳ Respuesta: {r.reply}</span>}
                   </Link>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
@@ -421,28 +407,29 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
             {searches.length === 0 ? (
               <Empty cta={{ href: '/buscar', label: 'Buscar' }}>Guarda una búsqueda para volver a ella con un toque.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {searches.map((x) => (
                   <div key={x.id} className="drow">
                     <div className="top">
                       <Link href={`/buscar?q=${encodeURIComponent(x.query)}`} className="t">
-                        🔎 {x.query}
+                        {x.query}
                       </Link>
                       <ActBtn action={deleteSearch} fields={{ id: x.id }} label="Quitar" kind="ghost" />
                     </div>
                   </div>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}
 
+        {tab === 'pagos' && pays.length > 0 && <Sec><Kpis items={[{ label: 'Pagado', value: money(pays.filter((p) => p.status === 'paid').reduce((n, p) => n + Number(p.amount || 0), 0)), color: '#1E6B3E' }, { label: 'Pendiente', value: money(pays.filter((p) => p.status === 'pending').reduce((n, p) => n + Number(p.amount || 0), 0)) }, { label: 'Pagos', value: pays.length }]} /></Sec>}
         {tab === 'pagos' && (
           <Sec title="Pagos" last>
             {pays.length === 0 ? (
               <Empty>No tienes pagos.</Empty>
             ) : (
-              <div className="list">
+              <SmartList>
                 {pays.map((p) => (
                   <div key={p.id} className="drow">
                     <div className="top">
@@ -457,7 +444,7 @@ export default async function Perfil({ searchParams }: { searchParams: Promise<{
                     </div>
                   </div>
                 ))}
-              </div>
+              </SmartList>
             )}
           </Sec>
         )}

@@ -1,3 +1,4 @@
+import SmartList from '@/components/panel/SmartList';
 import Link from 'next/link';
 import { ActBtn, Bars, Chip, Empty, Kpis, Sec } from '@/components/Dash';
 import { db, fdate, money, ROLE_LABEL, type Profile } from '@/lib/auth';
@@ -196,7 +197,7 @@ export async function Usuarios({ c, q }: { c: C; q?: string }) {
       {users.length === 0 ? (
         <Empty>No hay usuarios con esa búsqueda.</Empty>
       ) : (
-        <div className="list">
+        <SmartList>
           {users.map((u) => {
             const biz = [...ownL.filter((l) => l.owner_id === u.id).map((l) => ({ id: l.id, name: l.name, role: 'dueño' })), ...teamL.filter((t) => t.email === (u.email || '').toLowerCase()).map((t) => ({ id: t.listing_id, name: t.listings?.name || t.listing_id, role: 'equipo' }))];
             return (
@@ -223,7 +224,7 @@ export async function Usuarios({ c, q }: { c: C; q?: string }) {
               </div>
             );
           })}
-        </div>
+        </SmartList>
       )}
     </Sec>
   );

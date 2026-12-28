@@ -1,3 +1,6 @@
+import SmartList from '@/components/panel/SmartList';
+import Fold from '@/components/panel/Fold';
+import ZohoFrame from '@/components/panel/ZohoFrame';
 import PanelShortcuts from '@/components/PanelShortcuts';
 import Link from 'next/link';
 import { ActBtn, DashHero, DTabs, Notice, Sec } from '@/components/Dash';
@@ -21,8 +24,9 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <DashHero title="Pichea TV" subtitle="Entrevistas en el inicio y en el perfil de cada negocio" s={se} active="/admin" back="/admin" />
+      <DashHero title="Administración" subtitle="Entrevistas en el inicio y en el perfil de cada negocio" s={se} active="/admin" back="/admin" />
       <DTabs base="/admin" tab="tv" tabs={ADMIN_V3_TABS} desktopOnly />
+      <ZohoFrame base="/admin" tab="tv" tabs={ADMIN_V3_TABS} subtitle="Entrevistas en el inicio y en el perfil de cada negocio">
       {sp.ok === 'activado' ? <Notice>Listo: Pichea TV activado con tus 3 episodios.</Notice> : sp.ok ? <Notice>Cambios guardados.</Notice> : null}
       {sp.error && <Notice kind="err">{ERR[sp.error] || sp.error}</Notice>}
 
@@ -40,7 +44,7 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
           </div>
         </Sec>
       ) : (
-        <Sec title="Añadir video">
+        <Fold label="Añadir video" hint="Enlace de YouTube, programa y negocio" open={!videos.length || Boolean(sp.error)}>
           <form action={addTvVideo} className="form panel">
             <div className="field">
               <label htmlFor="url">Enlace de YouTube</label>
@@ -70,11 +74,11 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
               Añadir a Pichea TV
             </button>
           </form>
-        </Sec>
+        </Fold>
       )}
 
       <Sec title={`Videos (${videos.length})`} right={<Link href="/tv">Ver Pichea TV</Link>} last>
-        <div className="list">
+        <SmartList>
           {videos.map((v) => (
             <div key={v.id} className="drow">
               <div className="row gap-12" style={{ alignItems: 'flex-start' }}>
@@ -82,22 +86,22 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
                 <img src={ytThumb(v.youtube_id)} alt="" width={120} height={68} style={{ borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
                 <div style={{ minWidth: 0 }}>
                   <div className="t">{v.title}</div>
+                  <span className="ops-pill">{v.featured ? 'En el inicio' : 'Solo en Pichea TV'}</span>
                   <div className="m">
                     {v.show ? `${v.show} · ` : ''}
-                    {v.featured ? 'En el inicio' : 'Solo en Pichea TV'}
                     {v.listing ? (
                       <>
-                        {' · '}
                         <Link href={`/negocio/${v.listing.id}`}>{v.listing.name}</Link>
                       </>
                     ) : (
-                      ' · Sin negocio'
+                      'Sin negocio'
                     )}
                   </div>
                 </div>
               </div>
               {fromDb && (
                 <>
+<details className="zp-more"><summary>Editar negocio y programa</summary>
                   <form action={tvAction} className="inline-form">
                     <input type="hidden" name="id" value={v.id} />
                     <input type="hidden" name="action" value="listing" />
@@ -114,6 +118,7 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
                       Guardar
                     </button>
                   </form>
+</details>
                   <div className="acts">
                     <ActBtn action={tvAction} fields={{ id: v.id, action: 'up' }} label="↑ Subir" kind="ghost" />
                     <ActBtn action={tvAction} fields={{ id: v.id, action: 'down' }} label="↓ Bajar" kind="ghost" />
@@ -124,8 +129,9 @@ export default async function AdminTv({ searchParams }: { searchParams: Promise<
               )}
             </div>
           ))}
-        </div>
+        </SmartList>
       </Sec>
+      </ZohoFrame>
       <PanelShortcuts base="/admin" tab="tv" tabs={ADMIN_V3_TABS} />
     </>
   );

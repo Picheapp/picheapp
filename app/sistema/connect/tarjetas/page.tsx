@@ -1,7 +1,9 @@
+import SmartList from '@/components/panel/SmartList';
+import SubShell from '@/components/panel/SubShell';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import ConnectLookup from '@/components/connect/ConnectLookup';
-import { DashHero, Notice, Sec } from '@/components/Dash';
+import { Notice, Sec } from '@/components/Dash';
 import { db, fdate, requireSys } from '@/lib/auth';
 import { connectEnabled, validCardId } from '@/lib/connect-server';
 import { activePlan } from '@/lib/plans';
@@ -53,8 +55,7 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
   const editing=!!(validAccess && (card || (!id && sp.nueva==='1')));
   const plan=listing ? activePlan(listing.plan,listing.plan_until) : 'free';
   const paging={q,estado,listing:rawListing};
-  return <>
-    <DashHero title="Tarjetas digitales" subtitle="PICHEA Connect · Super Admin" s={s} active="/sistema" back="/sistema/connect"/>
+  return <SubShell base="/sistema" tab="connect-cards" subtitle="Busca, crea y edita las tarjetas de cada negocio" back="/sistema/connect">
     {sp.ok&&<Notice>{text(sp.ok)}</Notice>}{sp.error&&<Notice kind="err">{text(sp.error)}</Notice>}
     <Sec title="Buscar negocio"><ConnectLookup view="cards"/></Sec>
     {listing&&<Sec title={listing.name}>
@@ -97,16 +98,16 @@ export default async function AdminConnectCards({searchParams}:{searchParams:Pro
       </form>
       {cardRes.error?<p role="alert">No se pudo cargar el listado de tarjetas.</p>:<>
         <p className="sub">{cardRes.count??0} tarjetas · Página {page}</p>
-        {(cardRes.data??[]).map(x=><article className="panel" key={x.id}>
-          <strong>{x.name}</strong>
-          <p className="sub">{[byTitle.get(x.listing_id)??x.listing_id,x.job_title,x.is_public?'Marcada pública':'Borrador'].filter(Boolean).join(' · ')}</p>
+        <SmartList className="ops-grid" per={24} placeholder="Buscar en esta página">{(cardRes.data??[]).map(x=><article className="panel" key={x.id}>
+          <div className="row between"><strong>{x.name}</strong><span className="ops-pill">{x.is_public?'Marcada pública':'Borrador'}</span></div>
+          <p className="sub">{[byTitle.get(x.listing_id)??x.listing_id,x.job_title].filter(Boolean).join(' · ')}</p>
           <Link className="btn-s ghost" href={url({listing:x.listing_id,editar:x.id})+'#editor'}>Abrir editor</Link>
-        </article>)}
+        </article>)}</SmartList>
         <nav aria-label="Páginas de tarjetas" className="acts">
           {page>1&&<Link href={url({...paging,p:page-1})}>Anterior</Link>}
           {(cardRes.count??0)>first+pageSize&&<Link href={url({...paging,p:page+1})}>Siguiente</Link>}
         </nav>
       </>}
     </Sec>
-  </>;
+  </SubShell>;
 }
