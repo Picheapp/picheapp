@@ -48,11 +48,11 @@ function NewsVideo({ video, title }: { video: string; title: string }) {
   return (
     <video
       controls playsInline preload="metadata" aria-label={title}
-      src={video + '.mp4'} poster={video + '.poster.jpg'}
+      src={video + '.mp4?v=2'} poster={video + '.poster.jpg'}
       style={{ display: 'block', margin: '0 auto', width: 'min(100%, 40.5svh, 440px)', aspectRatio: '9 / 16', background: '#000', borderRadius: 16 }}
     >
       <track kind="captions" srcLang="es" label="Español" src={video + '.vtt'} />
-      <a href={video + '.mp4'}>Ver video</a>
+      <a href={video + '.mp4?v=2'}>Ver video</a>
     </video>
   );
 }
@@ -90,6 +90,7 @@ export default async function Nota({ params }: { params: Promise<{ slug: string 
           {video ? (
             <NewsVideo video={video} title={p.title} />
           ) : <NewsCover p={p} big />}
+          {related && <p className="sub">Dos videos sin verificar · Pichea Noticias añadió música de fondo a ambas grabaciones.</p>}
           {p.image_url && p.image_credit && <span className="sub">{video ? 'Video' : 'Foto'}: {p.image_credit}</span>}
           <span className="nw-meta">
             {topicOf(p.topic).label} · {fdate(p.published_at, { day: 'numeric', month: 'long', year: 'numeric' })}
