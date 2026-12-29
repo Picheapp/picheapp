@@ -1,3 +1,4 @@
+import { publicUrl, siteSections } from '@/lib/public-sections';
 import {T,Tx,LanguageToggle,LocalDate} from '@/components/I18n';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
@@ -11,7 +12,7 @@ import { guidePaths } from '@/lib/editorial-guides';
 import { featureOn, db, ftime, money } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Eventos en Puerto Rico — Pichea', description: 'Conciertos, fiestas, ferias y actividades en Puerto Rico. Descubre qué viene y encuentra el enlace oficial de cada evento.' };
+export const metadata = { title: 'Eventos en Puerto Rico — Pichea', description: siteSections.find(s => s.path === '/eventos')?.description, alternates: { canonical: publicUrl('/eventos') } };
 
 type E = { id: string; title: string; venue: string; town: string; starts_at: string; price: number; photo_url: string | null };
 

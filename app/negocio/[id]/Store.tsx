@@ -9,7 +9,7 @@ type P = { id: string; name: string; price: number; stock: number | null; photo_
 
 const fmt = (n: number) => `$${n.toFixed(2).replace(/\.00$/, '')}`;
 
-export default function Store({ listingId, products }: { listingId: string; products: P[] }) {
+export default function Store({ listingId, products, menu = false }: { listingId: string; products: P[]; menu?: boolean }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [delivery, setDelivery] = useState('pickup');
   const total = products.reduce((n, p) => n + (qty[p.id] || 0) * Number(p.price), 0);
@@ -21,7 +21,7 @@ export default function Store({ listingId, products }: { listingId: string; prod
     <section id="tienda" className={`${styles.block} ${styles.products}`} aria-labelledby="listing-products">
       <div className={styles.blockHead}>
         <span className={styles.blockIcon}><Icon name="bag" size={22} /></span>
-        <div><h2 id="listing-products">Productos</h2><p>Catálogo de este negocio</p></div>
+        <div><h2 id="listing-products">{menu ? 'Menú' : 'Productos'}</h2><p>{menu ? 'Platos y precios' : 'Catálogo de este negocio'}</p></div>
       </div>
       <form action={placeOrder} className="store">
         <input type="hidden" name="listing_id" value={listingId} />

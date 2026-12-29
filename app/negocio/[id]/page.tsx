@@ -1,3 +1,4 @@
+import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
@@ -19,6 +20,7 @@ import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
 import { feat } from '@/lib/features';
 import BusinessTabs from './BusinessTabs';
+import ServiceCatalog from './ServiceCatalog';
 import FavButton from './FavButton';
 import Store from './Store';
 import AiSummary from './AiSummary';
@@ -79,6 +81,7 @@ type Review = { id: string; user_id: string; user_name: string | null; rating: n
 const ERR: Record<string, string> = {
   fecha: 'Escoge una fecha válida.',
   reserva: 'No pudimos enviar la reserva. Intenta otra vez.',
+  'reservas-no-disponibles': 'Este negocio no está aceptando reservas por Pichea ahora mismo.',
   sinchat: 'Este negocio todavía no tiene dueño en Pichea. Escríbele por WhatsApp o llámalo.',
   propio: 'No puedes reseñar tu propio negocio.',
   rating: 'Escoge de 1 a 5 estrellas.',
@@ -103,6 +106,7 @@ export default async function BusinessPage({
   const { error, resena, reportado, comunidad } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
+  const acceptsBookings = acceptsPublicBookings(l);
 
   const db = createAdminClient();
   let reviews: Review[] = [];
@@ -125,7 +129,7 @@ export default async function BusinessPage({
     const today = new Date().toISOString().slice(0, 10);
     const [r, b] = await Promise.all([
       db.from('reviews').select('id,user_id,user_name,rating,body,reply,created_at,r_service,r_quality,r_price').eq('listing_id', id).eq('status', 'approved').order('created_at', { ascending: false }).limit(30),
-      l.bookable
+      acceptsBookings
         ? db.from('bookings').select('date,end_date,time,status').eq('listing_id', id).neq('status', 'cancelled').or(`date.gte.${today},end_date.gt.${today}`)
         : Promise.resolve({ data: [] as { date: string; end_date: string | null; time: string | null; status: string }[] }),
     ]);
@@ -143,7 +147,7 @@ export default async function BusinessPage({
         else busy.push(x.date);
       }
     }
-    if (l.bookable && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
+    if (acceptsBookings && l.ical_import) busy.push(...(await importedBusyDays(l.ical_import)));
     busy = [...new Set(busy)];
   }
   const [community, signals, authors] = await Promise.all([getCommunity(id), reviewSignals(id, reviews), publicAuthors(reviews.map(r=>r.user_id))]);
@@ -235,9 +239,9 @@ export default async function BusinessPage({
           {week ? <OpenBadge week={week} /> : null}
         </div>
 
-        {(whatsapp || phone || l.owner_id || web || map || l.bookable) && (
+        {(whatsapp || phone || l.owner_id || web || map || acceptsBookings) && (
           <div id="contacto" className={profile.actions} aria-label="Contactar al negocio">
-            {l.bookable && <a className={profile.reserve} data-track="booking" href="#informacion">Reservar ahora</a>}
+            {acceptsBookings && <a className={profile.reserve} data-track="booking" href="#informacion">Reservar ahora</a>}
             {whatsapp && (
               <a className={profile.whatsapp} href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <WhatsAppMark /> WhatsApp
@@ -289,8 +293,8 @@ export default async function BusinessPage({
             <span>{l.owner_id ? 'en la app' : whatsapp ? 'contacto directo' : 'en Pichea'}</span>
           </div>
           <div className="stat" style={{ background: '#FFF4D6' }}>
-            <b style={{ color: '#8A5A00' }}>{l.bookable ? 'Reservas' : `${reviews.length} reseñas`}</b>
-            <span>{l.bookable ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
+            <b style={{ color: '#8A5A00' }}>{acceptsBookings ? 'Reservas' : `${reviews.length} reseñas`}</b>
+            <span>{acceptsBookings ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
           </div>
         </div>
 
@@ -332,13 +336,13 @@ export default async function BusinessPage({
         )}
 
         <div id="informacion" style={{scrollMarginTop:90}}>
-        <BusinessTabs
+        {acceptsBookings ? <BusinessTabs
           listing={{
             id: l.id,
             about: l.about,
             address: l.address,
             bg: l.bg,
-            bookable: Boolean(l.bookable),
+            bookable: Boolean(acceptsBookings),
             website: l.website,
             mode: (l.booking_mode as BookingMode) || 'day',
             slotMinutes: l.slot_minutes,
@@ -356,10 +360,10 @@ export default async function BusinessPage({
           showDetails={false}
           busy={busy}
           taken={taken}
-        />
+        /> : <div className="info">{l.about || 'Este negocio todavía no ha añadido su descripción.'}</div>}
         </div>
 
-        {products.length > 0 && <Store listingId={l.id} products={products} />}
+        {products.length > 0 && <Store listingId={l.id} products={products} menu={l.category === 'restaurantes'} />}
 
         {(offers.length > 0 || deals.length > 0) && (
           <section id="ofertas" className={`${profile.block} ${profile.offers}`} aria-labelledby="listing-offers">
@@ -394,22 +398,7 @@ export default async function BusinessPage({
           </div>
         )}
 
-        {(l.services ?? []).length > 0 && (
-          <div id="servicios" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 800 }}>Servicios y precios</span>
-            <div className="panel" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
-              {(l.services ?? []).map((sv, i) => (
-                <div key={i} className="svc">
-                  <div style={{ minWidth: 0 }}>
-                    <b>{sv.name}</b>
-                    {(sv.duration || sv.description) && <div className="sub">{[sv.duration, sv.description].filter(Boolean).join(' · ')}</div>}
-                  </div>
-                  <b className="price" style={{ whiteSpace: 'nowrap' }}>{sv.price === null ? 'Consultar' : money(sv.price)}</b>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ServiceCatalog services={l.services || []} menu={l.category === 'restaurantes' && products.length === 0} bookable={Boolean(acceptsBookings)} />
 
         {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
@@ -636,7 +625,7 @@ export default async function BusinessPage({
         )}
       </div>
 
-      {(l.bookable || whatsapp || phone || l.owner_id || map) && <div className="action-bar">
+      {(acceptsBookings || whatsapp || phone || l.owner_id || map) && <div className="action-bar">
         {l.owner_id ? (
           <form action={startConversation} style={{ display: 'contents' }}>
             <input type="hidden" name="kind" value="listing" />
@@ -651,9 +640,9 @@ export default async function BusinessPage({
           </a>
         ) : null}
         {phone && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
-        {l.bookable || whatsapp || phone || l.owner_id ? (
-          <a className="cta" data-track={l.bookable ? 'booking' : undefined} href={l.bookable ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
-            {l.bookable ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+        {acceptsBookings || whatsapp || phone || l.owner_id ? (
+          <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
+            {acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
           </a>
         ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
       </div>}

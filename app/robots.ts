@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { siteUrl } from '@/lib/stripe';
+import { publicUrl } from '@/lib/public-sections';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/sistema', '/panel', '/vender', '/perfil', '/mensajes', '/boleto', '/pago'] },
-    sitemap: `${siteUrl()}/sitemap.xml`,
+    sitemap: publicUrl('/sitemap.xml'),
   };
 }

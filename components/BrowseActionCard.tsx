@@ -2,9 +2,10 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import styles from './BrowseActionCard.module.css';
 
-export type BrowseCardKind = 'business' | 'service' | 'event' | 'offer' | 'classified';
+export type BrowseCardKind = 'business' | 'service' | 'event' | 'offer' | 'classified' | 'rental';
 const kinds: Record<BrowseCardKind, [string, string]> = {
   business: ['Negocio', 'Ver negocio'], service: ['Servicio', 'Ver servicio'], event: ['Evento', 'Ver evento'],
+  rental: ['Alquiler', 'Ver alquiler'],
   offer: ['Oferta', 'Ver oferta'], classified: ['Clasificado', 'Ver anuncio'],
 };
 type Props = {
@@ -32,9 +33,10 @@ export default function BrowseActionCard({ kind, href, title, town, photo, statu
           // eslint-disable-next-line @next/next/no-img-element
           <img src={safePhoto} alt="" loading="lazy" decoding="async" />
         ) : <span aria-hidden="true">{label}</span>}
+        {badge && kind === 'rental' && <span className={styles.photoBadge}>{badge}</span>}
       </div>
       <div className={styles.body}>
-        <div className={styles.topline}><span>{label}</span>{badge && <span className={styles.badge}>{badge}</span>}</div>
+        <div className={styles.topline}><span>{label}</span>{badge && kind !== 'rental' && <span className={styles.badge}>{badge}</span>}</div>
         <strong className={styles.title}>{title}</strong>
         {town && <span className={styles.place}>{town}</span>}
         {description && <span className={styles.place}>{description}</span>}
@@ -46,5 +48,5 @@ export default function BrowseActionCard({ kind, href, title, town, photo, statu
       </div>
     </>
   );
-  return safeHref ? <Link href={safeHref} className={styles.card}>{content}</Link> : <div className={styles.card}>{content}</div>;
+  return safeHref ? <Link href={safeHref} className={styles.card} data-kind={kind}>{content}</Link> : <div className={styles.card} data-kind={kind}>{content}</div>;
 }

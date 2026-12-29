@@ -212,6 +212,9 @@ async function Negocios({ c, q, status }: { c: C; q?: string; status?: string })
             { key: 'rejected', label: 'Rechazados' },
           ].map((filter) => <Link key={filter.key} href={`/admin?tab=negocios${filter.key === 'all' ? '' : `&status=${filter.key}`}${q ? `&q=${encodeURIComponent(q)}` : ''}`} className={(status || 'all') === filter.key ? 'on' : ''}>{filter.label}</Link>)}
         </nav>
+        <div style={{ marginTop: 10 }}>
+          <Link className="btn-s ghost" href="/admin/revisar-fichas">Revisar fichas y fotos</Link>
+        </div>
         <p className="admin-business-results">{error ? 'No se pudieron cargar los negocios. Verifica la conexión de datos e inténtalo de nuevo.' : `${all.length}${all.length >= (q ? 100 : 120) ? '+' : ''} negocio(s) en esta vista`}</p>
       </Sec>
       <Sec title={status === 'pending' ? 'Negocios por aprobar' : status === 'approved' ? 'Negocios publicados' : status === 'unverified' ? 'Negocios sin verificar' : status === 'featured' ? 'Negocios destacados' : status === 'rejected' ? 'Negocios rechazados' : q ? 'Resultados' : 'Negocios'} right={<span className="sub">{all.length}{all.length >= (q ? 100 : 120) ? '+' : ''}</span>} last>

@@ -37,3 +37,9 @@
 :global(html.dark) .card { background:#161c28; color:#f6f8fc; border-color:#364257; }
 :global(html.dark) .topline, :global(html.dark) .place, :global(html.dark) .status { color:#c4cede; }
 :global(html.dark) .action { color:#ff9baa; }
+.card[data-kind="rental"] { grid-template-columns: minmax(0,1fr); align-content:start; }
+.card[data-kind="rental"] .media { min-height:0; aspect-ratio:16/10; background:#e6edf7; font-size:.86rem; }
+.card[data-kind="rental"] .body { padding:12px; gap:6px; }
+.card[data-kind="rental"] .status:empty { display:none; }
+.card[data-kind="rental"] .bottom { border-top:1px solid var(--line); padding-top:8px; margin-top:4px; }
+.photoBadge { position:absolute; top:9px; left:9px; background:#fff; border-radius:10px; padding:5px 8px; color:#145433; font-size:.72rem; font-weight:850; }

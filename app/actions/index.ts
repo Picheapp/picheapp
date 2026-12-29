@@ -1,5 +1,7 @@
 'use server';
 
+import { acceptsPublicBookings } from '@/lib/public-booking';
+
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createAdminClient, createClient, getUser, isAdmin } from '@/lib/supabase/server';
@@ -122,10 +124,11 @@ export async function createBooking(formData: FormData) {
 
   const { data: l } = await admin
     .from('listings')
-    .select('owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours,services')
+    .select('status,bookable,owner_id,name,booking_mode,slot_minutes,open_hour,close_hour,price_day,price_weekend,price_from,extras,ical_import,week_hours,hours,limit_to_hours,services')
     .eq('id', listingId)
     .maybeSingle();
   if (!l) redirect('/');
+  if (!acceptsPublicBookings(l)) redirect(`/negocio/${encodeURIComponent(listingId)}?error=reservas-no-disponibles`);
   const mode = (l.booking_mode as BookingMode) || 'day';
 
   let time: string | null = null;
