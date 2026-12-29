@@ -1,84 +1,89 @@
 'use client';
 
 import Link from 'next/link';
-import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import './news.css';
 
-/** Slider de noticias del inicio: una nota a la vez, flechas, puntos y pasa sola cada 6 segundos. */
+function Chevron({ back = false }: { back?: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={back ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
+  );
+}
+
+/** Una portada completa por vez. Al navegar manualmente se detiene la rotación. */
 export default function NewsSlider({ children, title = 'Noticias de Puerto Rico', more = '/noticias' }: { children: ReactNode; title?: string; more?: string | null }) {
   const slides = Children.toArray(children);
+  const count = slides.length;
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [hover, setHover] = useState(false);
 
-  const go = useCallback((i: number) => {
-    const el = track.current;
-    if (!el || !slides.length) return;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-    // Si ya se ve la última noticia y va hacia adelante, vuelve al principio.
-    const n = i > idx && atEnd ? 0 : (i + slides.length) % slides.length;
-    const slide = el.children[n] as HTMLElement | undefined;
-    if (slide) el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: 'smooth' });
-    setIdx(n);
-  }, [slides.length, idx]);
-
-  // Pasa sola, salvo que la persona la esté tocando o tenga el mouse encima.
   useEffect(() => {
-    if (paused || slides.length < 2) return;
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) return;
-    const t = window.setInterval(() => go(idx + 1), 6000);
-    return () => window.clearInterval(t);
-  }, [idx, paused, go, slides.length]);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setPlaying(!motion.matches);
+    sync();
+    motion.addEventListener('change', sync);
+    return () => motion.removeEventListener('change', sync);
+  }, []);
 
-  // Si la persona desliza con el dedo, los puntos siguen la nota que se ve.
-  const onScroll = () => {
+  useEffect(() => {
+    if (!playing || hover || count < 2) return;
+    const timer = window.setTimeout(() => {
+      const el = track.current;
+      if (el) el.scrollTo({ left: ((idx + 1) % count) * el.clientWidth });
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [playing, hover, idx, count]);
+
+  function choose(i: number) {
+    setPlaying(false);
     const el = track.current;
-    if (!el) return;
-    const kids = Array.from(el.children) as HTMLElement[];
-    let best = 0;
-    let dist = Infinity;
-    kids.forEach((k, i) => {
-      const d = Math.abs(k.offsetLeft - el.offsetLeft - el.scrollLeft);
-      if (d < dist) { dist = d; best = i; }
-    });
-    if (best !== idx) setIdx(best);
-  };
+    if (el) el.scrollTo({ left: ((i + count) % count) * el.clientWidth });
+  }
 
-  if (!slides.length) return null;
+  if (!count) return null;
 
   return (
-    <div
-      className="nws-wrap"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => window.setTimeout(() => setPaused(false), 4000)}
-    >
-      <div className="section-title">
-        <h2><span className="nws-badge">📰</span> {title}</h2>
-        <div className="row gap-8">
-          {slides.length > 1 && (
-            <>
-              <button type="button" className="nws-arrow" onClick={() => go(idx - 1)} aria-label="Noticia anterior">‹</button>
-              <button type="button" className="nws-arrow" onClick={() => go(idx + 1)} aria-label="Próxima noticia">›</button>
-            </>
-          )}
-          {more && <Link href={more}>Ver todas</Link>}
-        </div>
+    <div className="nws-wrap" role="region" aria-roledescription="carrusel" aria-label={title}>
+      <div className="nws-heading">
+        <h2>{title}</h2>
+        {more && <Link href={more}>Ver todas <Chevron /></Link>}
       </div>
-      <div className="nws-track" ref={track} onScroll={onScroll} aria-roledescription="carrusel" aria-label={title}>
-        {slides.map((s, i) => (
-          <div className="nws-slide" key={i} aria-roledescription="noticia" aria-label={`${i + 1} de ${slides.length}`}>
-            {s}
+      <div
+        className="nws-track"
+        ref={track}
+        onScroll={({ currentTarget: el }) => {
+          if (el.clientWidth) setIdx(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth))));
+        }}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onPointerDown={() => setPlaying(false)}
+        onFocus={() => setPlaying(false)}
+        aria-live={playing ? 'off' : 'polite'}
+      >
+        {slides.map((slide, i) => (
+          <div className="nws-slide" key={i} role="group" aria-roledescription="noticia" aria-label={`${i + 1} de ${count}`} inert={i !== idx}>
+            {slide}
           </div>
         ))}
       </div>
-      {slides.length > 1 && (
-        <div className="nws-dots" role="tablist" aria-label="Escoge una noticia">
-          {slides.map((_, i) => (
-            <button key={i} type="button" role="tab" aria-selected={i === idx} aria-label={`Noticia ${i + 1}`} className={i === idx ? 'on' : ''} onClick={() => go(i)} />
-          ))}
+      {count > 1 && (
+        <div className="nws-controls">
+          <div className="nws-steps" role="group" aria-label="Escoge una noticia">
+            {slides.map((_, i) => (
+              <button key={i} type="button" aria-current={i === idx ? 'true' : undefined} aria-label={`Noticia ${i + 1}`} onClick={() => choose(i)} />
+            ))}
+          </div>
+          <button type="button" aria-label={playing ? 'Pausar noticias' : 'Reproducir noticias'} onClick={() => setPlaying(!playing)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d={playing ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M4 1l11 7-11 7z'} />
+            </svg>
+          </button>
+          <button type="button" className="nws-arrow" onClick={() => choose(idx - 1)} aria-label="Noticia anterior"><Chevron back /></button>
+          <button type="button" className="nws-arrow" onClick={() => choose(idx + 1)} aria-label="Próxima noticia"><Chevron /></button>
         </div>
       )}
     </div>
