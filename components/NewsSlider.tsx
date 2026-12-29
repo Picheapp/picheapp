@@ -17,9 +17,14 @@ export default function NewsSlider({ children, title = 'Noticias de Puerto Rico'
   const slides = Children.toArray(children);
   const count = slides.length;
   const track = useRef<HTMLDivElement>(null);
-  const [idx, setIdx] = useState(0);
+  const [position, setPosition] = useState(0);
+  const idx = Math.min(position, Math.max(0, count - 1));
   const [playing, setPlaying] = useState(false);
   const [hover, setHover] = useState(false);
+
+  useEffect(() => {
+    if (position !== idx) setPosition(idx);
+  }, [position, idx]);
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,7 +38,10 @@ export default function NewsSlider({ children, title = 'Noticias de Puerto Rico'
     if (!playing || hover || count < 2) return;
     const timer = window.setTimeout(() => {
       const el = track.current;
-      if (el) el.scrollTo({ left: ((idx + 1) % count) * el.clientWidth });
+      if (el) {
+        const next = (idx + 1) % count;
+        el.scrollTo({ left: next * el.clientWidth, behavior: next === 0 ? 'instant' : 'auto' });
+      }
     }, 6000);
     return () => window.clearTimeout(timer);
   }, [playing, hover, idx, count]);
@@ -41,7 +49,10 @@ export default function NewsSlider({ children, title = 'Noticias de Puerto Rico'
   function choose(i: number) {
     setPlaying(false);
     const el = track.current;
-    if (el) el.scrollTo({ left: ((i + count) % count) * el.clientWidth });
+    if (el) {
+      const next = (i + count) % count;
+      el.scrollTo({ left: next * el.clientWidth, behavior: Math.abs(idx - next) > 1 ? 'instant' : 'auto' });
+    }
   }
 
   if (!count) return null;
@@ -56,7 +67,7 @@ export default function NewsSlider({ children, title = 'Noticias de Puerto Rico'
         className="nws-track"
         ref={track}
         onScroll={({ currentTarget: el }) => {
-          if (el.clientWidth) setIdx(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth))));
+          if (el.clientWidth) setPosition(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / el.clientWidth))));
         }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
