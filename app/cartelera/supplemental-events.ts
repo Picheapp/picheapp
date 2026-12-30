@@ -1,8 +1,9 @@
 import type { EditorialEvent } from './events';
 
-// Supplemental manually verified entries. No copied images or vendor descriptions.
+// Supplemental manually verified entries. Source artwork is credited on the event page.
 export const supplementalEvents: EditorialEvent[] = [
   {
+    point: [18.01173,-66.61402],
     "slug": "fieston-navideno-ponceno-2026",
     "startsAt": "2026-12-18T00:00:00-04:00",
     "title": "Fiestón Navideño Ponceño",
@@ -17,6 +18,8 @@ export const supplementalEvents: EditorialEvent[] = [
     "summary": "La plaza celebra la Navidad con presentaciones musicales, quioscos, artesanos y atracciones para niños. Consulta la programación de cada día."
   },
   {
+    poster: "/cartelera-photos/navitown-caguas-2026.webp",
+    point: [18.2395442,-66.0622302],
     "slug": "navitown-caguas-2026",
     "startsAt": "2026-12-17T00:00:00-04:00",
     "title": "NaviTown",
@@ -27,10 +30,12 @@ export const supplementalEvents: EditorialEvent[] = [
     "venue": "Jardín Botánico y Cultural de Caguas",
     "town": "Caguas",
     "source": "Ticketera",
-    "url": "https://www.ticketera.com/events/detail/navitown",
+    "url": "https://www.ticketera.com/events/navitown",
     "summary": "Un recorrido navideño en el jardín botánico con actividades para niños, personajes de la temporada y experiencias en familia. Los horarios cambian por fecha."
   },
   {
+    poster: "/cartelera-photos/caribbean-tenors-navidad-mayaguez-2027.webp",
+    point: [18.201219,-67.140208],
     "slug": "caribbean-tenors-navidad-mayaguez-2027",
     "startsAt": "2027-01-10T16:00:00-04:00",
     "title": "Caribbean Tenors: Navidad de Gira",
@@ -42,10 +47,12 @@ export const supplementalEvents: EditorialEvent[] = [
     "venue": "Teatro Yagüez",
     "town": "Mayagüez",
     "source": "Ticketera",
-    "url": "https://www.ticketera.com/events/detail/caribbean-tenors-navidad-de-gira",
+    "url": "https://www.ticketera.com/events/caribbean-tenors-navidad-de-gira",
     "summary": "Los Caribbean Tenors llevan su concierto navideño al Teatro Yagüez en una función de tarde."
   },
   {
+    poster: "/cartelera-photos/moana-jr-caguas-2027.webp",
+    point: [18.23593,-66.0368],
     "slug": "moana-jr-caguas-2027",
     "startsAt": "2027-01-22T20:00:00-04:00",
     "title": "Moana Jr.",
@@ -57,10 +64,11 @@ export const supplementalEvents: EditorialEvent[] = [
     "venue": "Centro de Bellas Artes de Caguas",
     "town": "Caguas",
     "source": "Ticketera",
-    "url": "https://www.ticketera.com/events/detail/moana-jr",
+    "url": "https://www.ticketera.com/events/moana-jr",
     "summary": "El elenco juvenil de Taller Artístico Caguas presenta en inglés la adaptación musical de la aventura de Moana y Maui."
   },
   {
+    point: [18.01173,-66.61402],
     "slug": "carnaval-de-ponce-2027",
     "startsAt": "2027-02-04T00:00:00-04:00",
     "title": "Carnaval de Ponce",
@@ -75,6 +83,8 @@ export const supplementalEvents: EditorialEvent[] = [
     "summary": "El carnaval recorre comunidades ponceñas y cierra con música y artesanías en Plaza Las Delicias."
   },
   {
+    poster: "/cartelera-photos/puerto-rico-open-2027.webp",
+    point: [18.404939,-65.8005528],
     "slug": "puerto-rico-open-2027",
     "startsAt": "2027-02-18T07:00:00-04:00",
     "title": "Puerto Rico Open 2027",
@@ -86,10 +96,12 @@ export const supplementalEvents: EditorialEvent[] = [
     "venue": "Grand Reserve Golf Club",
     "town": "Río Grande",
     "source": "Ticketera",
-    "url": "https://www.ticketera.com/events/detail/puerto-rico-open-2027",
+    "url": "https://www.ticketera.com/events/puerto-rico-open-2027",
     "summary": "Cuatro jornadas de golf profesional en Río Grande, con comida, música y actividades para el público."
   },
   {
+    poster: "/cartelera-photos/puerto-rico-pizza-beer-fest-2027.webp",
+    point: [18.41043,-66.159614],
     "slug": "puerto-rico-pizza-beer-fest-2027",
     "startsAt": "2027-03-13T17:00:00-04:00",
     "title": "Puerto Rico Pizza & Beer Fest",
@@ -105,6 +117,8 @@ export const supplementalEvents: EditorialEvent[] = [
     "summary": "El festival de pizza y cerveza celebra su novena edición en el Parque de las Ciencias. La entrada general comienza a las 5:00 p. m."
   },
   {
+    poster: "/cartelera-photos/gomba-jahbari-30-aniversario-2027.webp",
+    point: [18.2403289,-66.0106444],
     "slug": "gomba-jahbari-30-aniversario-2027",
     "startsAt": "2027-04-17T19:00:00-04:00",
     "title": "Gomba Jahbari: 30 aniversario",
@@ -120,6 +134,8 @@ export const supplementalEvents: EditorialEvent[] = [
     "summary": "Gomba Jahbari celebra tres décadas de trayectoria con un concierto en Caguas y un repaso de su repertorio."
   },
   {
+    poster: "/cartelera-photos/convencion-holistica-puerto-rico-2027.webp",
+    point: [17.971051,-66.602355],
     "slug": "convencion-holistica-puerto-rico-2027",
     "startsAt": "2027-04-24T10:00:00-04:00",
     "title": "Convención Holística de Puerto Rico",

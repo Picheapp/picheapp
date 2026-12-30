@@ -29,3 +29,13 @@ test('business hours filter preserves events but still filters closed businesses
  assert.equal(matchesFilter(business,'',true,()=>false),false);
  assert.equal(matchesFilter(business,'',true,()=>true),true);
 });
+
+test('editorial pins keep the poster and venue, with a town fallback for invalid points',()=>{
+  const poster='/cartelera-photos/concierto.webp';
+  const [pin, fallback]=eventPins([],[
+    {...editorial,point:[18.22,-66.01],poster},
+    {...editorial,slug:'otro',point:[0,0],poster}
+  ],coords,now);
+  assert.deepEqual([pin.lat,pin.lng,pin.approximate,pin.photo],[18.22,-66.01,false,poster]);
+  assert.deepEqual([fallback.lat,fallback.lng,fallback.approximate,fallback.photo],[18.235,-66.035,true,poster]);
+});

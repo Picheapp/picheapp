@@ -5,6 +5,13 @@ import { editorialPhotos } from './editorial-photos';
 import './cartelera.css';
 
 export function EditorialArtwork({ event }: { event: EditorialEvent }) {
+  if (event.poster) return (
+    <figure className="ce-photo ce-poster">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={event.poster} alt={`Cartel de ${event.title}`} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+      <figcaption>Arte promocional de <a href={event.url} target="_blank" rel="noopener noreferrer">{event.source}</a></figcaption>
+    </figure>
+  );
   const photo = editorialPhotos[event.slug];
   if (photo) return (
     <figure className="ce-photo">
@@ -29,9 +36,12 @@ export function SourceButton({ event }: { event: EditorialEvent }) {
 
 export default function EventCard({ event }: { event: EditorialEvent }) {
   return <article className="ce-card">
-    <EditorialArtwork event={event} />
+    {event.poster ? <Link className="ce-poster-link" href={`/cartelera/${event.slug}`} aria-label={`Ver ${event.title}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={event.poster} alt={event.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+    </Link> : <EditorialArtwork event={event} />}
     <div className="ce-card-body">
-      <p className="ce-kicker">Evento externo <span>·</span> {event.category} <span>·</span> {event.town}</p>
+      <p className="ce-kicker">Evento externo <span>·</span> {event.category} <span>·</span> {event.town}{event.poster && ` · ${event.source}`}</p>
       <h2><Link href={`/cartelera/${event.slug}`}>{event.title}</Link></h2>
       <p className="ce-date">{event.date}{event.time ? ` · ${event.time}` : ''}</p>
       <p className="ce-venue">{event.venue}</p>
