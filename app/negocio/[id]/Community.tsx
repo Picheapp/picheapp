@@ -37,8 +37,8 @@ export function ReportContent({listingId,refId,kind}:{listingId:string;refId:str
     <button type="submit" className={styles.secondary}>Enviar reporte</button>
   </form></details>;
 }
-export function CheckInBanner({id,data,code}:{id:string;data:CommunityData;code?:string}) {
-  if (!data.ready) return null;
+export function CheckInBanner({id,data,code,show=true}:{id:string;data:CommunityData;code?:string;show?:boolean}) {
+  if (!data.ready || !show) return null;
   const login = '/entrar?next='+encodeURIComponent('/negocio/'+id+'#check-in');
   return <section id="check-in" className={styles.checkIn} aria-labelledby="listing-check-in-title">
     <div className={styles.checkInHead}>

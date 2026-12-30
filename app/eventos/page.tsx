@@ -51,7 +51,7 @@ export default async function Eventos({searchParams}:{searchParams:Promise<{dia?
         <p style={{ margin: 0, color: '#c9d4e3', fontSize: 14 }}><T es="Conciertos, fiestas y actividades. Los eventos externos enlazan a la página oficial del vendedor." en="Concerts, parties and activities. External events link to the official seller’s website."/></p>
       </header>
       <Sec last>
-        <p><Link href={guidePaths.weekend}><T es="Ver la agenda de este fin de semana" en="See this weekend’s event guide" /></Link></p>
+        <p className="row" style={{flexWrap:'wrap',gap:12}}><Link className="btn-s" href="/mapa?categoria=eventos-agenda"><T es="Ver eventos en el mapa" en="Map events" /></Link><Link href={guidePaths.weekend}><T es="Ver la agenda de este fin de semana" en="See this weekend’s event guide" /></Link></p>
         <form action="/eventos" className="row" style={{gap:10,flexWrap:'wrap',alignItems:'end',marginBlock:16}}>
           <label className="field">Pueblo<select name="pueblo" defaultValue={town}><option value="">Todo Puerto Rico</option>{towns.map(t=><option key={t}>{t}</option>)}</select></label>
           <label className="field">Fecha<input type="date" name="dia" min={today} defaultValue={day}/></label>

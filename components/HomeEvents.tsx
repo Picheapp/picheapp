@@ -32,11 +32,12 @@ export default function HomeEvents({ events }: { events:Native[] }) {
             </Link>;
           }
           const e = row.event;
-          const photo = editorialPhotos[e.slug];
+          const photo = e.poster ? undefined : editorialPhotos[e.slug];
+          const cover = e.poster || photo?.path;
           return <article key={'editorial-'+e.slug} className="ev-card">
             <Link href={'/cartelera/'+encodeURIComponent(e.slug)}>
-              <div className={photo ? "ev-ph" : "ev-ph ev-ph-missing"} style={!photo ? {display:'grid',placeItems:'center',color:'white'} : undefined}>
-                {photo ? <img src={photo.path} alt={photo.caption} loading="lazy" style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}} /> :
+              <div className={cover ? "ev-ph" : "ev-ph ev-ph-missing"} style={!cover ? {display:'grid',placeItems:'center',color:'white'} : undefined}>
+                {cover ? <img src={cover} alt={photo?.caption || e.title} loading="lazy" referrerPolicy="no-referrer" style={{display:'block',width:'100%',height:'100%',objectFit:e.poster?'contain':'cover',background:'#101422'}} /> :
                   <span aria-hidden="true">{e.category}</span>}
               </div>
               <div className="ev-body"><span>Evento externo · {e.source}</span><b>{e.title}</b>

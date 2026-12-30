@@ -14,7 +14,10 @@ export function sortUpcomingEvents<N extends Native, E extends Editorial>(native
 export function sourceAction(event: { source: string; url: string }) {
   const url = new URL(event.url);
   if (url.protocol !== 'https:') throw new Error('Las fuentes requieren HTTPS');
-  const isTicketera = event.source === 'Ticketera' && url.hostname === 'www.ticketera.com' && url.pathname.startsWith('/events/detail/');
+  const isTicketera = event.source === 'Ticketera' && url.hostname === 'www.ticketera.com' && url.pathname.startsWith('/events/');
   const isPrticket = event.source === 'PRticket' && url.hostname === 'boletos.prticket.com' && url.pathname.startsWith('/events/');
-  return { href: event.url, label: isTicketera || isPrticket ? `Comprar en ${event.source}` : 'Ver información oficial' };
+  const isBoletera = event.source === 'Boletera' && url.hostname === 'boletos.boletera.net' && url.pathname.startsWith('/e/');
+  if (event.source === 'Eventivate' && url.hostname === 'eventivate.com') return { href: event.url, label: 'Ver inscripción en Eventivate' };
+  if (event.source === 'Platea PR' && url.hostname === 'www.plateapr.com') return { href: event.url, label: 'Ver detalles en Platea PR' };
+  return { href: event.url, label: isTicketera || isPrticket || isBoletera ? `Comprar en ${event.source}` : 'Ver información oficial' };
 }

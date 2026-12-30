@@ -21,7 +21,9 @@ export default function NewsCard({ p, row = false }: { p: Post; row?: boolean })
       <NewsCover p={p} />
       <div className="nw-body">
         <span className="nw-meta">
-          {topicOf(p.topic).label} · {fdate(p.published_at || p.created_at)}
+          <span className="nw-category">{topicOf(p.topic).label}</span>
+          <span className="nw-separator"> · </span>
+          <time dateTime={p.published_at || p.created_at}>{fdate(p.published_at || p.created_at)}</time>
         </span>
         <b>{p.title}</b>
         {p.summary && <span className="nw-sum">{p.summary}</span>}

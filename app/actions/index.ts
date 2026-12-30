@@ -4,6 +4,7 @@ import { getRentalType } from '@/lib/rental-types';
 import { cleanAreas } from '@/lib/business-areas';
 import { ensureAreasColumn } from '@/lib/areas-db';
 
+import { businessTopic, topicAmount } from '@/lib/ai-business-booking';
 import { bookingErrorPath, bookingReturnPath } from '@/lib/branded-booking';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 
@@ -128,11 +129,13 @@ export async function createListing(formData: FormData) {
 export async function createBooking(formData: FormData) {
   const listingId = str(formData, 'listing_id', 80);
   const date = str(formData, 'date', 10);
-  const returnPath = bookingReturnPath(listingId, formData.get('vista_reserva'));
+  const topic = businessTopic(listingId, formData.get('ai_topic'));
+  const profile = bookingReturnPath(listingId, formData.get('vista_reserva'));
+  const returnPath = topic ? profile + (profile.includes('?') ? '&' : '?') + 'ai=' + topic.id : profile;
   const supabase = await createClient();
   const user = await getUser();
   const admin = createAdminClient();
-  if (!supabase || !user || !admin) redirect(`/entrar?next=${encodeURIComponent(returnPath)}`);
+  if (!supabase || !user || !admin) redirect(`/entrar?next=${encodeURIComponent(topic ? returnPath + "#informacion" : returnPath)}`);
   if (!isDate(date) || date < new Date(Date.now() - 864e5).toISOString().slice(0, 10)) redirect(bookingErrorPath(returnPath, 'fecha'));
 
   const { data: l } = await admin
@@ -220,6 +223,9 @@ export async function createBooking(formData: FormData) {
   const svcList = (Array.isArray(l.services) ? l.services : []) as { name: string; price: number | null }[];
   const svc = svcName ? svcList.find((x) => x && x.name === svcName) : undefined;
   if (svc && mode !== 'range' && svc.price != null && Number.isFinite(Number(svc.price))) amount = Number(svc.price);
+  // Pichea Marketing: la llamada es gratis y el Super Pack tiene su propio precio.
+  const fixed = topic && !svc ? topicAmount(topic.id) : undefined;
+  if (fixed !== undefined) amount = fixed;
 
   // Extras (limpieza, equipo, decoración…)
   const offered = (Array.isArray(l.extras) ? l.extras : []) as { name: string; price: number }[];
@@ -256,7 +262,8 @@ export async function createBooking(formData: FormData) {
   } else coupon = null;
 
   const code = `R${genCode(7)}`;
-  const noteIn = str(formData, 'note', 500);
+  const userNote = str(formData, 'note', 500);
+  const noteIn = topic ? ['AI Business · ' + topic.name, userNote].filter(Boolean).join(' — ') : userNote;
   const { data: bk, error } = await supabase.from('bookings').insert({
     resource_id,
     resource_name,

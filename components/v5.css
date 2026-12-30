@@ -289,3 +289,10 @@ html.dark .up-main, html.dark .up-add { background: #1c1c1c; border-color: #3a3a
   html:not(.app-mode) .dtabs.side a.dt-preview { height: auto; min-height: 0; flex-shrink: 0; justify-content: flex-start; align-items: stretch; gap: 8px; padding: 12px; margin-bottom: 6px; font-weight: 600; }
   html:not(.app-mode) .dtabs.side a.dt-preview.on { background: linear-gradient(135deg, #3a1016, #161616); }
 }
+
+/* La barra de abajo se quita mientras la reserva está en pantalla: un solo botón principal. */
+@media (max-width: 899px) {
+  .action-bar { transition: translate 0.2s ease, visibility 0.2s; }
+  html[data-booking-open] .action-bar { translate: 0 110%; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .action-bar { transition: none; } }

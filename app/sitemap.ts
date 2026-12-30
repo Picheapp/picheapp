@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/tv',
     '/planes',
     '/tarjeta-digital',
+    '/ai-business',
     '/publicar',
     '/ofertas',
     '/noticias',
