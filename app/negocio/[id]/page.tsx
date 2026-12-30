@@ -2,6 +2,7 @@ import { listingPhotoCredit } from '@/lib/listing-photo-credit';
 import { businessTrialEnabled } from '@/lib/business-trial';
 import { businessBadges } from '@/lib/business-badges';
 import { businessTopic } from '@/lib/ai-business-booking';
+import { listingKind } from '@/lib/listing-kind';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
@@ -175,9 +176,11 @@ export default async function BusinessPage({
     busy = [...new Set(busy)];
   }
   const settings = acceptsBookings ? await getSettings() : null;
+  const kind = listingKind(l.category, (l.booking_mode as BookingMode) || 'day');
   const topic = businessTopic(l.id, ai);
   const bookingDetails = {
     id: l.id,
+    category: l.category,
     about: l.about,
     address: l.address,
     bg: l.bg,
@@ -297,7 +300,7 @@ export default async function BusinessPage({
 
         {(whatsapp || phone || l.owner_id || web || map || acceptsBookings) && (
           <div id="contacto" className={profile.actions} aria-label="Contactar al negocio">
-            {acceptsBookings && <a className={profile.reserve} data-track="booking" href={pro ? proHref : "#informacion"}>Reservar ahora</a>}
+            {acceptsBookings && <a className={profile.reserve} data-track="booking" href={pro ? proHref : "#informacion"}>{kind.cta}</a>}
             {whatsapp && (
               <a className={profile.whatsapp} href={whatsapp} target="_blank" rel="noopener noreferrer">
                 <WhatsAppMark /> WhatsApp
@@ -329,32 +332,7 @@ export default async function BusinessPage({
           {community.ready && <a href="#preguntas">Preguntas</a>}
         </nav>
         <ProfileEssentials name={l.name} town={l.town} address={l.address} week={week} hours={l.hours?.trim() || null} map={map} />
-        <CheckInBanner id={l.id} data={community} code={comunidad}/>
-
-        <div className="stats">
-          {l.verified ? (
-            <div className="stat stat-verified">
-              <b>
-                <VBadge /> Verificado
-              </b>
-              <span>por Pichea</span>
-            </div>
-          ) : (
-            <div className="stat" style={{ background: '#F4F4F5' }}>
-              <b style={{ color: '#141414', textTransform: 'capitalize' }}>{l.town}</b>
-              <span>Puerto Rico</span>
-            </div>
-          )}
-          <div className="stat" style={{ background: '#EEF3F9' }}>
-            <b style={{ color: '#2b2b2b' }}>{l.owner_id ? 'Chat' : whatsapp ? 'WhatsApp' : 'Contacto'}</b>
-            <span>{l.owner_id ? 'en la app' : whatsapp ? 'contacto directo' : 'en Pichea'}</span>
-          </div>
-          <div className="stat" style={{ background: '#FFF4D6' }}>
-            <b style={{ color: '#8A5A00' }}>{acceptsBookings ? 'Reservas' : `${reviews.length} reseñas`}</b>
-            <span>{acceptsBookings ? 'en la app' : avg ? `${avg.toFixed(1)} ★` : 'sé el primero'}</span>
-          </div>
-        </div>
-
+        <CheckInBanner id={l.id} data={community} code={comunidad} show={kind.checkIn}/>
 
         {error && ERR[error] && (
           <div className="info" style={{ background: '#FDE2E4', color: '#9B1C1C', fontWeight: 600 }}>
@@ -438,7 +416,8 @@ export default async function BusinessPage({
           </div>
         )}
 
-        <ServiceCatalog services={l.services || []} menu={l.category === 'restaurantes' && products.length === 0} bookable={Boolean(acceptsBookings)} />
+        {/* Al reservar por Pichea, los servicios ya se escogen en la reserva. */}
+        {(!acceptsBookings || pro || kind.servicesAreMenu) && <ServiceCatalog services={l.services || []} menu={l.category === 'restaurantes' && products.length === 0} bookable={Boolean(acceptsBookings)} />}
 
         {tv.length > 0 && <TvSlider items={tv.map((v) => ({ id: v.id, youtube_id: v.youtube_id, title: v.title }))} title={tv.length > 1 ? 'Entrevistas en Pichea TV' : 'Entrevista en Pichea TV'} more={null} />}
 
@@ -507,7 +486,7 @@ export default async function BusinessPage({
           </div>
         ))}
 
-        {taskCategory && <div id="cotizar" className={styles.quoteCallout}>
+        {taskCategory && !acceptsBookings && <div id="cotizar" className={styles.quoteCallout}>
           <div><h3>¿Necesitas presupuestos?</h3><p>Describe tu trabajo y recibe cotizaciones de profesionales en Pichea.</p></div>
           <Link className={styles.primary} href={`/tareas/nueva?category=${encodeURIComponent(taskCategory.slug)}&town=${encodeURIComponent(l.town)}`}>Pedir cotizaciones</Link>
         </div>}
@@ -683,7 +662,7 @@ export default async function BusinessPage({
         {phone && (acceptsBookings || whatsapp) && <a className="sq" href={`tel:+${phone}`} aria-label="Llamar"><Icon name="phone" size={22} /></a>}
         {acceptsBookings || whatsapp || phone || l.owner_id ? (
           <a className="cta" data-track={acceptsBookings ? 'booking' : undefined} href={pro ? proHref : acceptsBookings ? '#informacion' : whatsapp ?? (phone ? `tel:+${phone}` : '#contacto')}>
-            {pro ? 'Ver horarios y reservar' : acceptsBookings ? 'Reservar ahora' : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
+            {pro ? 'Ver horarios y reservar' : acceptsBookings ? kind.cta : whatsapp ? 'Escribir por WhatsApp' : phone ? 'Llamar' : 'Contactar'}
           </a>
         ) : map ? <a className="cta" href="#ubicacion">Ver ubicación</a> : null}
       </div>}
