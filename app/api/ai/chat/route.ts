@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
   // Contexto: negocios que casan con lo que pregunta (por palabras y categoría), más próximos eventos.
   const words = norm(last).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 3).slice(0, 6);
-  const all = await getListings();
+  const all = await getListings({ mergeDuplicates: true });
   const cat = categories.find((c) => words.some((w) => norm(c.label).startsWith(w.slice(0, 5)) || c.slug.startsWith(w.slice(0, 5))));
   const scored = all
     .map((l) => {

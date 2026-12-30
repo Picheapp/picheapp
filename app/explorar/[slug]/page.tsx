@@ -35,7 +35,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
 
   const allServices = cat.slug === 'servicios';
   const isRentals = cat.slug === 'alquileres';
-  const found = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug) } : isRentals ? { categories: [cat.slug, ...RENTAL_CROSS_CATEGORIES] } : { category: cat.slug });
+  const found = await getListings({ ...(allServices ? { categories: serviceCategories.map(c => c.slug) } : isRentals ? { categories: [cat.slug, ...RENTAL_CROSS_CATEGORIES] } : { category: cat.slug }), mergeDuplicates: true });
   const items = isRentals ? found.filter(isRentalListing) : found;
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, typeof sp[k] === 'string' ? sp[k] : undefined]));
   const base = `/explorar/${cat.slug}`;

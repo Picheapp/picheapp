@@ -15,7 +15,7 @@ function yt(url: string | null | undefined) {
 }
 
 export default async function TV() {
-  const vids = (await getListings()).map((l) => ({ l, id: yt(l.video_url) })).filter((x) => x.id);
+  const vids = (await getListings({ mergeDuplicates: true })).map((l) => ({ l, id: yt(l.video_url) })).filter((x) => x.id);
   const tv = (await getTvVideos()).videos;
   return (
     <>

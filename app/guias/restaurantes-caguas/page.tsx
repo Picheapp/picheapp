@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const caguasRestaurants = '/buscar?categoria=restaurantes&municipio=caguas';
 
 export default async function CaguasRestaurantsGuide() {
-  const listings = hasSupabase ? await getListings({ category: 'restaurantes', town: 'Caguas' }) : [];
+  const listings = hasSupabase ? await getListings({ category: 'restaurantes', town: 'Caguas', mergeDuplicates: true }) : [];
   const rows = caguasGuideItems(listings, SUPABASE_URL);
 
   return (

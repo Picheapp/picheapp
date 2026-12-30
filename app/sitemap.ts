@@ -16,7 +16,7 @@ const stamp = (value?: string | null) => {
 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const listings = await getListings();
+  const listings = await getListings({ mergeDuplicates: true });
   const statics = [
     '/',
     '/explorar',

@@ -7,7 +7,7 @@ export const revalidate = 3600;
 /** Resumen en Markdown para asistentes de IA (ChatGPT, Claude, Perplexity). */
 export async function GET() {
   const base = siteUrl();
-  const listings = await getListings();
+  const listings = await getListings({ mergeDuplicates: true });
   const lines = [
     '# Pichea',
     '',

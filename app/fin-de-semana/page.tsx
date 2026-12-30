@@ -27,7 +27,7 @@ export default async function FinDeSemana() {
     c ? c.from('events').select('id,title,starts_at,venue,town,price,photo_url').eq('status', 'approved').gte('starts_at', w.start).lt('starts_at', w.end).order('starts_at').limit(30) : Promise.resolve({ data: [] }),
     getTvVideos({ onlyFeatured: true }),
     getPosts({ status: 'approved', limit: 8 }),
-    getListings(),
+    getListings({ mergeDuplicates: true }),
   ]);
   const events = (evs.data as Ev[]) || [];
   const pick = (cats: string[]) => listings.filter((l) => hasPhoto(l) && cats.includes(l.category)).slice(0, 12);
@@ -60,7 +60,7 @@ export default async function FinDeSemana() {
         <Sec key={r.title} title={r.title} right={<Link href={r.href}>Ver todos</Link>} last={i === rows.length - 1}>
           <div className="hscroll">
             {r.items.map((l) => (
-              <ListingCard key={l.id} l={l} />
+              <ListingCard key={l.id} l={l} imageAlt={l.name} />
             ))}
           </div>
         </Sec>

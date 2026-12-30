@@ -24,7 +24,7 @@ export default async function Pueblo({ params }: { params: Promise<{ town: strin
   const { town } = await params;
   const n = nameFromSlug(town);
   if (!n) notFound();
-  const items = await getListings({ town: n });
+  const items = await getListings({ town: n, mergeDuplicates: true });
   return (
     <>
       <TopBar title={n} back="/explorar" />

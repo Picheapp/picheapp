@@ -105,11 +105,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   const literal = (input: string | undefined) => catalogQuery(input) || undefined;
   const effective = literal(smart?.keywords || (!smart?.town && !smart?.category ? q : ''));
   let found = q && !chosenTown && !chosenCategory && !smart?.town && !sp.categoria && !sp.municipio
-    ? await getListings({ q }) : [];
-  if (!found.length && searchable) found = await getListings({ category, town, q: effective });
+    ? await getListings({ q, mergeDuplicates: true }) : [];
+  if (!found.length && searchable) found = await getListings({ category, town, q: effective, mergeDuplicates: true });
   let expanded = false;
   if (searchable && found.length === 0 && (town || category) && smart?.keywords) {
-    found = await getListings({ category, town });
+    found = await getListings({ category, town, mergeDuplicates: true });
     expanded = found.length > 0;
   }
   const catalogPromise = searchable ? otherCatalogHits(smart?.catalogWords ?? q, town, 60) : Promise.resolve({ events: [], offers: [], market: [] });
@@ -129,7 +129,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
     const t = titles.find(x => searchText(x) === searchText(literal(r?.town) || ''));
     const k = literal(r?.keywords);
     if (c || t || k) {
-      found = await getListings({ category: c?.slug, town: t, q: k });
+      found = await getListings({ category: c?.slug, town: t, q: k, mergeDuplicates: true });
       if (found.length) aiNote = [c?.label, t, k].filter(Boolean).join(' · ');
     }
   }

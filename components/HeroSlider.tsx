@@ -101,7 +101,7 @@ export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[];
       {all.map((s, n) => (
         <div key={s.id || s.href} className={`slide${n === i ? ' on' : ''}`} aria-hidden={n !== i}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.img} alt={s.title} className="cover" loading={n === 0 ? 'eager' : 'lazy'} />
+          <img src={s.img} alt="" className="cover" loading={n === 0 ? 'eager' : 'lazy'} />
           <div className="slide-shade" />
           <div className="slide-text">
             <span className="kicker">{s.ad ? `PATROCINADO · ${s.kicker}` : s.kicker}</span>

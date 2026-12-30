@@ -13,7 +13,7 @@ import { VisitHit } from '@/components/Hit';
 import PageBannerAds from '@/components/PageBannerAds';
 import { SiteAdBar, SiteAdFull } from '@/components/SiteAds';
 import SiteLegalFooter from '@/components/SiteLegalFooter';
-import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, SITE_NAME, SITE_ORIGIN } from '@/lib/seo';
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_ORIGIN } from '@/lib/seo';
 import '@/components/dash.css';
 import './globals.css';
 import '@/components/v3.css';
@@ -45,20 +45,6 @@ export const metadata: Metadata = {
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: '/logo.png',
-  },
-  openGraph: {
-    type: 'website',
-    locale: 'es_PR',
-    siteName: SITE_NAME,
-    title: 'Pichea — Encuentra todo en la isla',
-    description: DEFAULT_DESCRIPTION,
-    images: [{ url: DEFAULT_OG_IMAGE, alt: 'Pichea' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Pichea — Encuentra todo en la isla',
-    description: DEFAULT_DESCRIPTION,
-    images: [DEFAULT_OG_IMAGE],
   },
 };
 

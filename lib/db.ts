@@ -238,7 +238,7 @@ async function listingCategoryCounts(): Promise<Record<string, number>> {
   }
 }
 
-type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string };
+type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string; mergeDuplicates?: boolean };
 
 async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
   if (!hasSupabase) {
@@ -252,7 +252,8 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
       const s = opts.q.toLowerCase();
       out = out.filter((l) => [l.name, l.type, l.category, l.town, l.address].some((f) => f.toLowerCase().includes(s)));
     }
-    return collapseDuplicateListings(out).map((l) => ({ ...l, about: spanishListingAbout(l.id, l.about, l.category) }));
+    const rows = opts.mergeDuplicates ? collapseDuplicateListings(out) : out;
+    return rows.map((l) => ({ ...l, about: opts.mergeDuplicates ? spanishListingAbout(l.id, l.about, l.category) : l.about }));
   }
 
   let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
@@ -271,13 +272,15 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     throw new Error('getListings: ' + (error?.message || 'sin datos'));
   }
   const rep = await repeatedPhotos();
-  return collapseDuplicateListings((data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep))).map((l) => ({
+  const rows = (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
+  if (!opts.mergeDuplicates) return rows;
+  return collapseDuplicateListings(rows).map((l) => ({
     ...l,
     about: spanishListingAbout(l.id, l.about, l.category),
   }));
 }
 
-const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v2'], { revalidate: LIST_TTL, tags: ['listings'] });
+const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v3'], { revalidate: LIST_TTL, tags: ['listings'] });
 
 export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]> {
   if (!hasSupabase) return fetchListings(opts);
@@ -288,6 +291,7 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
     featured: opts.featured || undefined,
     q: opts.q?.trim().toLowerCase().slice(0, 80) || undefined,
     town: opts.town?.trim().slice(0, 60) || undefined,
+    mergeDuplicates: opts.mergeDuplicates || undefined,
   };
   const memoKey = JSON.stringify(key);
   const hit = listingMemo.get(memoKey);

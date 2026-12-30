@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-/** Enlaces legales visibles en teléfono y en la versión de computadora. */
+/** Enlaces legales visibles en teléfono. En el inicio se ocultan para conservar el aspecto de producción. */
 export default function SiteLegalFooter() {
   return (
     <nav className="site-legal" aria-label="Información legal">

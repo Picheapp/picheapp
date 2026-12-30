@@ -4,8 +4,6 @@ import HomeWeather from '@/components/HomeWeather';
 import HomeEvents from '@/components/HomeEvents';
 import Link from 'next/link';
 import { publicUrl } from '@/lib/public-sections';
-import { pageMeta } from '@/lib/seo';
-import JsonLd from '@/components/JsonLd';
 import PublicSectionLinks from '@/components/PublicSectionLinks';
 import HomeShortcuts from '@/components/HomeShortcuts';
 import NearYou from '@/components/NearYou';
@@ -38,13 +36,11 @@ import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend'
 import PushPrompt from '@/components/PushPrompt';
 
 export const revalidate = 60;
-export const metadata = pageMeta({
+export const metadata = {
   title: 'Pichea: negocios, restaurantes y eventos en Puerto Rico',
   description: 'Descubre dónde comer, qué hacer y qué negocios hay cerca de ti en Puerto Rico. Explora alquileres, servicios, ofertas y eventos con Pichea.',
-  path: '/',
-  image: '/og-default.png',
-  imageAlt: 'Pichea, directorio de Puerto Rico',
-});
+  alternates: { canonical: publicUrl('/') },
+};
 
 const ROWS = [
   { title: 'Dónde comer', cats: ['restaurantes'] },
@@ -131,32 +127,7 @@ export default async function Home() {
 
   return (
     <>
-      <JsonLd
-        data={[
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Organization',
-            name: 'Pichea',
-            url: publicUrl('/'),
-            logo: publicUrl('/icon-512.png'),
-            email: 'picheapp@gmail.com',
-          },
-          {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Pichea',
-            url: publicUrl('/'),
-            inLanguage: 'es-PR',
-            potentialAction: {
-              '@type': 'SearchAction',
-              target: `${publicUrl('/buscar')}?q={search_term_string}`,
-              'query-input': 'required name=search_term_string',
-            },
-          },
-        ]}
-      />
       <header className="home-top">
-        <h1 className="home-lead">Pichea: negocios, restaurantes y eventos en Puerto Rico</h1>
         <HomeSearch placeholder={st.home_search} />
         <div className="home-banner">
           <HeroSlider

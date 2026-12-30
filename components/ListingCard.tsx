@@ -23,14 +23,14 @@ export function listingImage(l: Listing) {
   return l.photo_url || null;
 }
 
-function Media({ l, className }: { l: Listing; className: string }) {
+function Media({ l, className, alt = '' }: { l: Listing; className: string; alt?: string }) {
   const img = listingImage(l);
   const cat = categories.find((c) => c.slug === l.category);
   return (
     <div className={className} style={{ background: cat?.bg || l.bg }}>
       {img ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt={l.name} loading="lazy" className="cover" />
+        <img src={img} alt={alt} loading="lazy" className="cover" />
       ) : (
         <span style={{ color: cat?.fg || '#2b2b2b', display: 'flex' }}>
           <CatIcon name={cat?.icon || 'grid'} size={className === 'thumb' ? 30 : 44} />
@@ -70,11 +70,11 @@ function FeatureIcons({ l }: { l: Listing }) {
   );
 }
 
-export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) {
+export function ListingCard({ l, wide = true, imageAlt = '' }: { l: Listing; wide?: boolean; imageAlt?: string }) {
   return (
     <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
       <div style={{ position: 'relative' }}>
-        <Media l={l} className="ph" />
+        <Media l={l} className="ph" alt={imageAlt} />
       </div>
       <div className="body">
         <span className="kind">{l.type}</span>
@@ -106,7 +106,7 @@ export function ListingRow({ l, rating, km }: { l: Listing; rating?: Rating; km?
   const week = weekOf(l);
   return (
     <Link href={`/negocio/${l.id}`} className="lrow">
-      <Media l={l} className="thumb" />
+      <Media l={l} className="thumb" alt={l.name} />
       <div className="body">
         <span className="name">
           {l.name}
