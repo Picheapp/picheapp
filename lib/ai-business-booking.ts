@@ -2,6 +2,8 @@ export const marketingProfile = 'pichea-marketing-riwu';
 
 const topics = {
   general: 'Pichea AI Business',
+  llamada: 'Llamada gratis',
+  superpack: 'Super Pack Marketing',
   mercadeo: 'AI Marketing',
   ads: 'Ads · Google y Meta',
   office: 'Virtual Office',
@@ -24,3 +26,18 @@ export function businessTopic(listingId: string, value: unknown) {
 export function businessBookingPath(topic: BusinessTopic) {
   return `/negocio/${marketingProfile}?ai=${topic}#informacion`;
 }
+
+/** Lo que se puede escoger al reservar con Pichea Marketing. */
+export const topicCards: { id: BusinessTopic; note: string; price?: string; image?: string }[] = [
+  { id: 'llamada', note: 'Cuéntanos de tu negocio y te orientamos', price: 'Gratis' },
+  { id: 'superpack', note: 'Página web, contenido, video, Google y anuncios', price: '$499', image: 'portada' },
+  { id: 'mercadeo', note: 'Contenido, videos y publicaciones', image: 'mercadeo' },
+  { id: 'ads', note: 'Anuncios en Google, Instagram y Facebook', image: 'ads' },
+  { id: 'office', note: 'Asistentes que atienden mensajes y citas', image: 'office' },
+  { id: 'commerce', note: 'Digital Cards, páginas web y tiendas', image: 'commerce' },
+  { id: 'administracion', note: 'Conecta formularios, cotizaciones y tareas', image: 'administracion' },
+  { id: 'comando', note: 'Ventas, campañas y tareas en un panel', image: 'comando' },
+  { id: 'vision', note: 'Cámaras que miden la ocupación de tus mesas', image: 'vision' },
+  { id: 'academy', note: 'Clases y talleres para tu equipo', image: 'academy' },
+];
+export const topicName = (id: BusinessTopic) => topics[id];
