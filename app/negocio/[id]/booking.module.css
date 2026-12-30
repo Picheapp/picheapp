@@ -31,7 +31,7 @@
 
 .topics { display:grid; gap:8px; }
 .topic { display:flex; align-items:center; gap:12px; min-height:72px; padding:0 14px 0 0; border-radius:14px; overflow:hidden; text-align:left; }
-.topic img { flex:none; width:88px; height:76px; align-self:stretch; object-fit:cover; }
+.topic img { flex:none; width:88px; height:auto; min-height:76px; align-self:stretch; object-fit:cover; }
 .topicText { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; padding:10px 0; }
 .topic[data-lead] { padding-left:14px; }
 .topic[data-lead] .topicText b { font-size:17px; }
