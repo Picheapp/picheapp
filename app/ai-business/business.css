@@ -47,8 +47,11 @@ body:has(#pab dialog[open]) {overflow:hidden!important}
 #pab h2 {font-size:clamp(32px,3.4vw,48px); line-height:1.1}
 #pab #soluciones {padding:64px 0}
 #pab .pab-grid {display:grid; grid-template-columns:repeat(4,1fr); gap:24px 20px; margin-top:34px}
-#pab .pab-card {height:100%; width:100%; display:flex; flex-direction:column; border-radius:20px; overflow:hidden; background:white; box-shadow:0 5px 22px #152c5310,0 0 0 1px #e4e9f1; padding-bottom:23px; transition:transform .25s, box-shadow .25s}
-#pab .pab-card:hover {transform:translateY(-4px); box-shadow:0 15px 32px #152c5320,0 0 0 1px #c9d7ef}
+#pab .pab-grid article {display:flex; flex-direction:column; border-radius:20px; background:white; box-shadow:0 5px 22px #152c5310,0 0 0 1px #e4e9f1; transition:transform .25s, box-shadow .25s}
+#pab .pab-grid article:hover {transform:translateY(-4px); box-shadow:0 15px 32px #152c5320,0 0 0 1px #c9d7ef}
+#pab .pab-card {width:100%; flex:1; display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; padding-bottom:18px}
+#pab .pab-grid .pab-book {margin:0 20px 20px; min-height:44px; padding:0 10px}
+#pab .pab-info .pab-help {display:flex; justify-content:center; align-items:center; gap:7px; min-height:44px; margin-top:6px; font-size:14px; font-weight:650; color:#1254ac}
 #pab .pab-img {width:100%; aspect-ratio:1.68; overflow:hidden}
 #pab .pab-img img,#pab .pab-room img {width:100%; height:100%; object-fit:cover; display:block; transition:transform .45s}
 #pab .pab-card:hover img {transform:scale(1.045)}
@@ -117,7 +120,9 @@ body:has(#pab dialog[open]) {overflow:hidden!important}
 @media(max-width:590px){
   #pab #soluciones {width:92%}
   #pab .pab-grid {grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px}
-  #pab .pab-card {position:relative; border-radius:16px; padding-bottom:15px}
+  #pab .pab-grid article {border-radius:16px}
+  #pab .pab-card {position:relative; padding-bottom:14px}
+  #pab .pab-grid .pab-book {margin:0 11px 12px; font-size:14px; gap:6px; padding:0 4px}
   #pab .pab-img {aspect-ratio:1.48}
   #pab .pab-badge {width:34px; height:34px; border-radius:11px; margin:-18px 12px 10px; box-shadow:0 0 0 3px white}
   #pab .pab-badge svg {width:19px; height:19px}
