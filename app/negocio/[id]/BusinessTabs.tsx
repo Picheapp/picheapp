@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import type { businessTopic } from '@/lib/ai-business-booking';
 import { createBooking } from '@/app/actions';
 import { fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
 import { resourceAvailable } from '@/lib/resource-schedule';
@@ -35,6 +36,7 @@ type Props = {
     /** Pichea cobra la reserva con tarjeta (ajuste del admin). */
     onlinePay?: boolean;
   };
+  topic?: ReturnType<typeof businessTopic>;
   showDetails?: boolean;
   branded?: boolean;
   /** días ocupados (confirmados) */
@@ -71,7 +73,7 @@ function Submit({ label }: { label: string }) {
 
 const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 });
 
-export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, showDetails = true, branded = false }: Props) {
+export default function BusinessTabs({ listing, topic, busy: busyIn = [], taken = {}, showDetails = true, branded = false }: Props) {
   const mode: BookingMode = listing.mode || 'day';
   const tabs = listing.bookable ? ['Reservar', 'Info'] : ['Info'];
   const [tab, setTab] = useState(tabs[0]);
@@ -173,6 +175,10 @@ export default function BusinessTabs({ listing, busy: busyIn = [], taken = {}, s
 
       {tab === 'Reservar' && (
         <form id="reservar" action={createBooking} className="bk">
+          {topic && <>
+            <input type="hidden" name="ai_topic" value={topic.id} />
+            <div className="bk-title">Pichea Marketing · {topic.name}</div>
+          </>}
           <input type="hidden" name="listing_id" value={listing.id} />
           {branded && <input type="hidden" name="vista_reserva" value="marca" />}
           <input type="hidden" name="date" value={iso} />

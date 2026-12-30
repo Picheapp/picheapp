@@ -1,6 +1,7 @@
 import { listingPhotoCredit } from '@/lib/listing-photo-credit';
 import { businessTrialEnabled } from '@/lib/business-trial';
 import { businessBadges } from '@/lib/business-badges';
+import { businessTopic } from '@/lib/ai-business-booking';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
@@ -108,10 +109,10 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string; vista?: string }>;
+  searchParams: Promise<{ error?: string; resena?: string; reportado?: string; comunidad?: string; vista?: string; ai?: string }>;
 }) {
   const { id } = await params;
-  const { error, resena, reportado, comunidad, vista } = await searchParams;
+  const { error, resena, reportado, comunidad, vista, ai } = await searchParams;
   const l = await getListing(id);
   if (!l) notFound();
   const acceptsBookings = acceptsPublicBookings(l);
@@ -174,6 +175,7 @@ export default async function BusinessPage({
     busy = [...new Set(busy)];
   }
   const settings = acceptsBookings ? await getSettings() : null;
+  const topic = businessTopic(l.id, ai);
   const bookingDetails = {
     id: l.id,
     about: l.about,
@@ -392,6 +394,8 @@ export default async function BusinessPage({
 
         <div id="informacion" style={{scrollMarginTop:90}}>
         {pro ? <a className="cta" href={proHref}>Ver horarios y reservar</a> : acceptsBookings ? <BusinessTabs
+          key={topic?.id}
+          topic={topic}
           listing={bookingDetails}
           showDetails={false}
           busy={busy}

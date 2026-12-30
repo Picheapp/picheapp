@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { businessBookingPath, type BusinessTopic } from '@/lib/ai-business-booking';
 
 const areas = [
   {
@@ -59,20 +60,26 @@ const areas = [
     example: 'Trae una tarea que repites todas las semanas. En el taller practicamos cómo convertirla en un proceso que tu equipo pueda reutilizar.',
     features: ['Clases para empresarios y profesionales', 'Creación de contenido, videos y anuncios con IA', 'Talleres corporativos de asistentes y automatización'],
   },
-];
+] as const;
 
 const path = '/ai-business-media/';
 const intro = 'Hola, me interesa Pichea AI Business. ¿Podemos coordinar una consulta para mi negocio?';
 function Icon({ d, size = 22 }: { d: string; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg>;
 }
-const arrow = 'M4 12h16m-6-6 6 6-6 6';
 const whatsapp = 'M3 21l1.4-5A9.3 9.3 0 1 1 8 19.8zM8.3 7.4l1.3 2.8-1 1.1a9 9 0 0 0 4.2 4.1l1.2-1.2 2.7 1.3q-.4 2-2.5 1.8c-3.7-.5-7.3-4.3-7.6-7.6q-.1-1.8 1.7-2.3';
 const brand = <a className="pab-logo" href="/" aria-label="Inicio de Pichea"><img width="40" height="40" src="/logo-192.png" alt=""/>PICHEA<span>AI Business</span></a>;
 
+function BookNow({ topic, service }: { topic: BusinessTopic; service: string }) {
+  return <a className="pab-cta pab-book" href={businessBookingPath(topic)}
+    aria-label={'Book Now · '+service+' en Pichea Marketing'}>
+    <Icon size={18} d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4m-7 8 2 2 4-4"/>Book Now
+  </a>;
+}
+
 export default function Catalog({ phone }: { phone: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [item, setItem] = useState(areas[0]);
+  const [item, setItem] = useState<(typeof areas)[number]>(areas[0]);
   function show(area: typeof item) {
     setItem(area);
     dialog.current?.showModal();
@@ -97,7 +104,7 @@ export default function Catalog({ phone }: { phone: string }) {
           <h1>Inteligencia artificial<br/><span>para tu negocio.</span></h1>
           <p>Automatiza la atención al cliente, organiza tu operación y lleva tus campañas de mercadeo a más personas en Puerto Rico.</p>
           <div className="pab-actions">
-            <a href={contact()} className="pab-cta">Solicitar una demo <Icon d={arrow} size={19}/></a>
+            <BookNow topic="general" service="AI Business"/>
             <a href="#soluciones">Ver soluciones <Icon d="M12 4v16m-6-6 6 6 6-6" size={17}/></a>
           </div>
         </div>
@@ -114,6 +121,7 @@ export default function Catalog({ phone }: { phone: string }) {
             <span className="pab-title">{area.name}<Icon d="M5 19 19 5M6 5h13v13" size={18}/></span>
             <span className="pab-summary">{area.summary}</span>
           </button>
+          <BookNow topic={area.id} service={area.name}/>
         </article>)}
       </div>
     </section>
@@ -127,7 +135,7 @@ export default function Catalog({ phone }: { phone: string }) {
         <div className="pab-eyebrow">AI Vision para restaurantes</div>
         <h2>Mesa Vision</h2>
         <p>¿Cuánto tiempo lleva ocupada cada mesa? Mesa Vision usa cámaras para mostrarle a tu equipo la ocupación del salón y ayudarle a manejar la lista de espera.</p>
-        <a className="pab-cta" href={contact('Hola, quiero ver una demo de Mesa Vision para mi restaurante.')}>Pedir demo por WhatsApp <Icon d={whatsapp}/></a>
+        <BookNow topic="vision" service="Mesa Vision"/>
       </div>
     </section>
     <div className="pab-wrap pab-end">
@@ -146,7 +154,8 @@ export default function Catalog({ phone }: { phone: string }) {
           <p>{item.example}</p>
           <ul>{item.features.map(f=><li key={f}><Icon d="M4 12l5 5L20 6" size={18}/>{f}</li>)}</ul>
           {item.id==='commerce' && <a className="pab-more" href="/tarjeta-digital">Ver la tarjeta digital →</a>}
-          <a className="pab-cta" href={contact('Hola, me interesa '+item.name+' ('+item.label+') de Pichea AI Business. ¿Me envían información y precios?')}><Icon d={whatsapp}/>{item.id==='academy'?'Consultar fechas y cupos':'Cotizar por WhatsApp'}</a>
+          <BookNow topic={item.id} service={item.name}/>
+          <a className="pab-help" href={contact('Hola, me interesa '+item.name+' ('+item.label+') de Pichea AI Business. ¿Me envían información y precios?')}><Icon d={whatsapp} size={19}/>{item.id==='academy'?'Consultar fechas y cupos':'Cotizar por WhatsApp'}</a>
         </div>
       </div>
     </dialog>
