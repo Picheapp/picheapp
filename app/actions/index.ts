@@ -4,7 +4,7 @@ import { getRentalType } from '@/lib/rental-types';
 import { cleanAreas } from '@/lib/business-areas';
 import { ensureAreasColumn } from '@/lib/areas-db';
 
-import { businessTopic } from '@/lib/ai-business-booking';
+import { businessTopic, topicAmount } from '@/lib/ai-business-booking';
 import { bookingErrorPath, bookingReturnPath } from '@/lib/branded-booking';
 import { acceptsPublicBookings } from '@/lib/public-booking';
 
@@ -223,6 +223,9 @@ export async function createBooking(formData: FormData) {
   const svcList = (Array.isArray(l.services) ? l.services : []) as { name: string; price: number | null }[];
   const svc = svcName ? svcList.find((x) => x && x.name === svcName) : undefined;
   if (svc && mode !== 'range' && svc.price != null && Number.isFinite(Number(svc.price))) amount = Number(svc.price);
+  // Pichea Marketing: la llamada es gratis y el Super Pack tiene su propio precio.
+  const fixed = topic && !svc ? topicAmount(topic.id) : undefined;
+  if (fixed !== undefined) amount = fixed;
 
   // Extras (limpieza, equipo, decoración…)
   const offered = (Array.isArray(l.extras) ? l.extras : []) as { name: string; price: number }[];

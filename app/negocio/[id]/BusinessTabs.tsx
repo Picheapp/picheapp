@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { marketingProfile, topicCards, topicName, type BusinessTopic, type businessTopic } from '@/lib/ai-business-booking';
+import { marketingProfile, topicAmount, topicCards, topicName, type BusinessTopic, type businessTopic } from '@/lib/ai-business-booking';
 import { bookingSteps, listingKind } from '@/lib/listing-kind';
 import { createBooking } from '@/app/actions';
 import { addDays, fmtSlot, makeSlots, rangePrice, slotInHours, type BookingMode } from '@/lib/booking';
@@ -185,8 +185,9 @@ export default function BusinessTabs({ listing, topic, busy: busyIn = [], taken 
   }
 
   const svcPrice = svc >= 0 && services[svc]?.price != null ? Number(services[svc].price) : null;
+  const fixed = agency && svc < 0 ? topicAmount(area) : undefined;
   const base =
-    range ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : svcPrice ?? listing.priceFrom ?? null;
+    fixed !== undefined ? fixed : range ? (iso ? rangePrice(iso, nights, listing.priceDay ?? null, listing.priceWeekend ?? null) : null) : svcPrice ?? listing.priceFrom ?? null;
   const estimate = base || extrasTotal ? (base || 0) + extrasTotal : null;
   const canPayCard = Boolean(listing.onlinePay && estimate);
 
@@ -382,7 +383,7 @@ export default function BusinessTabs({ listing, topic, busy: busyIn = [], taken 
               {kind.guests && <div><dt>Van</dt><dd>{count(guests, kind.guestUnit)}</dd></div>}
               {resId && <div><dt>Con</dt><dd>{resources.find((r) => r.id === resId)?.name}</dd></div>}
               {picked.length > 0 && <div><dt>Extras</dt><dd>{picked.map((i) => extras[i]?.name).join(', ')}</dd></div>}
-              {estimate && !(agency && svc < 0) ? <div className={ui.total}><dt>{range || svcPrice != null ? 'Total' : 'Desde'}</dt><dd>{money(estimate)}</dd></div> : null}
+              {estimate ? <div className={ui.total}><dt>{range || svcPrice != null || fixed ? 'Total' : 'Desde'}</dt><dd>{money(estimate)}</dd></div> : null}
             </dl>
             <div className="field">
               <label htmlFor="bk_note">{kind.noteLabel}</label>
