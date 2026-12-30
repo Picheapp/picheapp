@@ -41,3 +41,8 @@ export const topicCards: { id: BusinessTopic; note: string; price?: string; imag
   { id: 'academy', note: 'Clases y talleres para tu equipo', image: 'academy' },
 ];
 export const topicName = (id: BusinessTopic) => topics[id];
+
+/** Precio de lo escogido. undefined = usa el precio normal de la ficha. */
+export function topicAmount(id: BusinessTopic | '' | undefined): number | null | undefined {
+  return id === 'llamada' ? null : id === 'superpack' ? 499 : undefined;
+}

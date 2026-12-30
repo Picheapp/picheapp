@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { topicAmount } from '../lib/ai-business-booking.ts';
 import { bookingSteps, listingKind } from '../lib/listing-kind.ts';
 test('cada tipo de negocio pregunta lo suyo', () => {
   assert.equal(listingKind('restaurantes', 'day').kind, 'mesa');
@@ -24,4 +25,9 @@ test('todas las categorías principales y de servicios tienen perfil', () => {
   const slugs = [...data.matchAll(/slug: '([^']+)'.*section: 'servicios'/g)].map((m) => m[1]);
   assert.ok(slugs.length > 20);
   for (const s of slugs) assert.notEqual(listingKind(s, 'day').kind, 'general', s);
+});
+test('la llamada gratis no hereda el precio de la ficha', () => {
+  assert.equal(topicAmount('llamada'), null);
+  assert.equal(topicAmount('superpack'), 499);
+  assert.equal(topicAmount('ads'), undefined);
 });
