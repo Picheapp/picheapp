@@ -128,11 +128,11 @@
   z-index: 1;
   background: repeating-linear-gradient(118deg, #7755ff, #30e2ff 9%, #d5ffff 14%, #ffb8ed 22%, #7755ff 30%) var(--foil) center / 270% 140%;
   mix-blend-mode: screen;
-  opacity: .47;
+  opacity: .39;
 }
 .holo .cover::after {
   z-index: 2;
-  background: radial-gradient(ellipse at center, #fffe, #dffaff4d 20%, transparent 47%) var(--hx) var(--hy) / 185% 180%,
+  background: radial-gradient(ellipse at center, #ffffff9e, #dffaff38 20%, transparent 47%) var(--hx) var(--hy) / 185% 180%,
     repeating-linear-gradient(118deg, transparent 0 3px, #ffffff26 3px 4px);
   mix-blend-mode: screen;
 }
@@ -163,7 +163,8 @@
   font-size: 13px;
   font-weight: 650;
 }
-.frame span.motion { pointer-events: none }
+.frame span.motion { pointer-events: none; animation: hint 4s both }
+@keyframes hint { 0%, 80% { opacity: 1 } 100% { opacity: 0; visibility: hidden } }
 @media (prefers-reduced-motion: reduce) {
   .card .motion { display: none }
   .holo { transform: none }

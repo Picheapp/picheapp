@@ -14,7 +14,7 @@ export default function Hologram({ children, background }: { children: ReactNode
     const el = frame.current;
     if (!el) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sensor = window.DeviceOrientationEvent as Orientation | undefined;
+    const sensor = navigator.maxTouchPoints > 0 ? window.DeviceOrientationEvent as Orientation | undefined : undefined;
     const ask = !!sensor?.requestPermission && permission === 'auto';
     if (ask) setPermission('ask');
     let stop: (() => void) | undefined;
