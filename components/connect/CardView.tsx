@@ -7,6 +7,7 @@ import { network, youtubeId, type ProfileData, type Schedule } from '@/lib/conne
 import ActionIcon from './ActionIcon';
 import BookingSheet from './BookingSheet';
 import css from './card.module.css';
+import Hologram from './Hologram';
 import CardContactForm from './CardContactForm';
 
 export type CardData = {
@@ -52,7 +53,8 @@ export default function CardView({ card, demo = false, start = false }: { card: 
   const quick = (key: 'phone' | 'chat' | 'mail', href: string, es: string, en: string): ReactNode => <a key={key} href={href} onClick={e => { stop(e); track(key); }}><ActionIcon name={key} /><T es={es} en={en} /></a>;
   // El reflejo sigue el dedo o el mouse; sin tocar, pasa solo cada varios segundos.
   const light = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--x', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); };
-  return <article className={css.card} data-shape={p.shape} data-shine={p.shine || undefined} onPointerMove={p.shine ? light : undefined} style={{ background: page, color: ink, '--line': dark ? '#ffffff33' : '#d5d9e0', '--soft': dark ? '#ffffff1f' : '#f1f3f6', '--muted': dark ? '#e3e5ea' : '#4a5363' } as React.CSSProperties} aria-label={card.name}>
+  const shine = p.shine && !p.hologram;
+  const identity = <>
     <div className={css.cover} data-art={card.cover ? undefined : ''} style={{ background: `linear-gradient(115deg, ${look.bg}, ${look.end})` }}>{card.cover ? <img src={card.cover} alt="" />
       // Sin portada: ondas suaves alrededor de la foto, para que la franja no quede vacía.
       : <><i className={css.waves} aria-hidden="true" />{card.logo && card.avatar && <img className={css.mark} src={card.logo} alt="" />}</>}</div>
@@ -62,6 +64,9 @@ export default function CardView({ card, demo = false, start = false }: { card: 
       <p className={css.role}>{card.role && card.role !== card.company ? <>{card.role}<br /></> : null}<b>{card.company !== card.name ? card.company : ''}</b></p>
       {p.bio && <p className={css.bio}>{p.bio}</p>}
     </div>
+  </>;
+  return <article className={css.card} data-shape={p.shape} data-shine={shine || undefined} onPointerMove={shine ? light : undefined} style={{ background: page, color: ink, '--line': dark ? '#ffffff33' : '#d5d9e0', '--soft': dark ? '#ffffff1f' : '#f1f3f6', '--muted': dark ? '#e3e5ea' : '#4a5363' } as React.CSSProperties} aria-label={card.name}>
+    {p.hologram ? <Hologram background={page}>{identity}</Hologram> : identity}
     {(card.booking || card.contact) && <div className={css.primary}>
       {card.booking && (card.booking.schedule
         ? <button type="button" className={css.main} style={main} onClick={() => { track('booking'); setOpen(true); }}><Icon d={paths.calendar} /><T es={card.booking.es} en={card.booking.en} /></button>

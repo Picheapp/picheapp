@@ -149,7 +149,7 @@ export default async function ConnectPanel({searchParams}:{searchParams:Promise<
      address={'picheapp.com/connect/'+account.public_slug+'/'} photoUrl={edit?.photo_url??null}
      fields={{name:edit?.name??'',slug:edit?.slug??'',job_title:edit?.job_title??'',department:edit?.department??'',work_email:edit?.work_email??'',work_phone:edit?.work_phone??'',work_whatsapp:edit?.work_whatsapp??''}}
      card={{id:null,name:'',role:null,company:list.name,logo:mark?brandUrl(mark.logo_path):null,avatar:template?null:profileImage(profile?.avatar_path??null)??edit?.photo_url??null,cover:template?null:profileImage(profile?.cover_path??null),color,phone:null,whatsapp:null,email:null,
-      profile:template&&profile?{...emptyProfile,background:profile.data.background,shape:profile.data.shape,shine:profile.data.shine,buttonColor:profile.data.buttonColor,links:profile.data.links}:profile?.data??emptyProfile,gallery:template?undefined:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
+      profile:template&&profile?{...emptyProfile,background:profile.data.background,shape:profile.data.shape,shine:profile.data.shine,hologram:profile.data.hologram,buttonColor:profile.data.buttonColor,links:profile.data.links}:profile?.data??emptyProfile,gallery:template?undefined:profile?.galleryUrls,booking:button,qr:null,contact:'#',wallet:wallet?'#':null,google:google?'#':null,share:null,business:null}}/>
     
    </Sec>:
    <Sec title={'Tus tarjetas · '+live+' de '+account.max_active_cards+' activas'}>

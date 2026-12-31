@@ -8,6 +8,7 @@ import { shrink } from '@/lib/shrink-image';
 import { presets } from '@/lib/card-presets';
 import CardView, { type CardData } from './CardView';
 import css from './editor.module.css';
+import CardFinish from './CardFinish';
 
 // Partes del editor, en el orden en que se llenan. Se ve una a la vez.
 const parts = [['editar-datos', 'Perfil', 'violet'], ['editar-contacto', 'Contacto', 'blue'], ['marca-fotos', 'Fotos', 'ink'], ['editar-enlaces', 'Enlaces', 'teal'], ['editar-galeria', 'Galería', 'amber'], ['editar-formulario', 'Formulario', 'rose'], ['editar-estilo', 'Estilo', 'iris'], ['editar-wallet', 'Wallet', 'navy']] as const;
@@ -165,7 +166,13 @@ export default function CardEditor({ action, listingId, id, live, canPublish, ad
           <input type="color" style={{width: '100%', height: 48, padding: 3, cursor: 'pointer'}} value={p.buttonColor || card.color} onChange={e => put({ buttonColor: e.target.value })} />
         </label>
         <button type="button" className={css.plain} onClick={() => put({ buttonColor: undefined })}>Usar el color de la marca</button>
-        {pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}<label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label></section>
+        <div><strong>Acabado de la tarjeta</strong>
+          <CardFinish hologram={p.hologram} onChange={hologram => put({ hologram })} />
+          {p.hologram
+            ? <small>Inclina el celular o desliza el dedo sobre la portada para ver cómo cambia el reflejo. Pruébalo en «Ver tarjeta».</small>
+            : <label className={css.check}><input type="checkbox" checked={p.shine} onChange={e => put({ shine: e.target.checked })} />Efecto de brillo</label>}
+        </div>
+        {pick('shape', 'Botones', [['round', 'Suaves'], ['pill', 'Redondos'], ['square', 'Rectos']])}{pick('background', 'Fondo', [['light', 'Blanco'], ['dark', 'Oscuro'], ['color', 'Color de tu marca']])}</section>
       <section id="editar-wallet" hidden={part !== 'editar-wallet'} tabIndex={-1} data-tone="navy" aria-labelledby="editar-wallet-titulo"><h3 id="editar-wallet-titulo">En Apple Wallet</h3><div className={css.pass} style={{ background: look.bg, color: look.fg }} aria-hidden="true"><div>{p.wallet.logo && card.logo && <img src={card.logo} alt="" />}<b>{card.company}</b></div><p><span>{preview.name}<small>{preview.role}</small></span>{p.wallet.face && pics.avatar ? <img src={pics.avatar} alt="" /> : p.wallet.logo && card.logo && <img className={css.big} src={card.logo} alt="" />}</p></div>
         <label className={css.check}><input type="checkbox" checked={p.wallet.face} onChange={e => put({ wallet: { ...p.wallet, face: e.target.checked } })} />Mostrar mi foto</label>
         {card.logo && <label className={css.check}><input type="checkbox" checked={p.wallet.logo} onChange={e => put({ wallet: { ...p.wallet, logo: e.target.checked } })} />Mostrar el logo</label>}
