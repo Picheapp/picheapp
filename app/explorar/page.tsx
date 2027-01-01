@@ -3,7 +3,8 @@ import ExploreTabs from './ExploreTabs';
 import { categories } from '@/lib/data';
 import { getListingCategoryCounts } from '@/lib/db';
 
-export const metadata = { title: 'Explorar negocios y servicios en Puerto Rico — Pichea', description: 'Encuentra negocios y servicios en Puerto Rico, organizados por categoría.', alternates: { canonical: publicUrl('/explorar') } };
+import { pageMeta } from '@/lib/seo';
+export const metadata = pageMeta({ title: 'Explorar negocios y servicios en Puerto Rico — Pichea', description: 'Encuentra negocios y servicios en Puerto Rico, organizados por categoría.', path: '/explorar' });
 
 export const revalidate = 120;
 

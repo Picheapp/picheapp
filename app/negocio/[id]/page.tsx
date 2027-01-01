@@ -8,7 +8,10 @@ import Link from 'next/link';
 import { weekOf, type Week } from '@/lib/hours';
 import OpenBadge from '@/components/OpenBadge';
 
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
+import { canonicalListingId, isListingAlias } from '@/lib/listing-aliases';
+import { listingSchemaType, pageMeta } from '@/lib/seo';
+import JsonLd from '@/components/JsonLd';
 import Icon from '@/components/Icon';
 import { initials, listingImage, VBadge } from '@/components/ListingCard';
 import CatIcon from '@/components/CatIcon';
@@ -19,7 +22,6 @@ import { getListing } from '@/lib/db';
 import { createAdminClient } from '@/lib/supabase/server';
 import { addReview, startConversation } from '@/app/actions/more';
 import { addDays, type BookingMode } from '@/lib/booking';
-import { siteUrl } from '@/lib/stripe';
 import { importedBusyDays } from '@/lib/icalImport';
 import { reportListing } from '@/app/actions/more';
 import CompareButton from '@/components/CompareButton';
@@ -59,12 +61,17 @@ export const revalidate = 60;
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{vista?:string}> }) {
   const { id } = await params;
-  const l = await getListing(id);
-  if ((await searchParams).vista === 'reservas') return { title: l ? `Reservas · ${l.name}` : 'Reservas', robots: { index:false, follow:false }, alternates: { canonical: publicUrl(`/negocio/${encodeURIComponent(id)}`) } };
-  return {
-    title: l ? `${l.name} — ${l.type} en ${l.town} | Pichea` : 'Pichea',
-    description: l?.about?.slice(0, 155),
-  };
+  const keeper = canonicalListingId(id);
+  const l = await getListing(keeper);
+  if ((await searchParams).vista === 'reservas') return { title: l ? `Reservas · ${l.name}` : 'Reservas', robots: { index:false, follow:false }, alternates: { canonical: publicUrl(`/negocio/${encodeURIComponent(keeper)}`) } };
+  if (!l) return { title: 'Pichea' };
+  return pageMeta({
+    title: `${l.name} — ${l.type} en ${l.town} | Pichea`,
+    description: l.about?.slice(0, 155),
+    path: `/negocio/${encodeURIComponent(keeper)}`,
+    image: l.photo_url,
+    imageAlt: l.name,
+  });
 }
 
 const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -114,6 +121,7 @@ export default async function BusinessPage({
 }) {
   const { id } = await params;
   const { error, resena, reportado, comunidad, vista, ai } = await searchParams;
+  if (isListingAlias(id)) permanentRedirect(`/negocio/${encodeURIComponent(canonicalListingId(id))}`);
   const l = await getListing(id);
   if (!l) notFound();
   const acceptsBookings = acceptsPublicBookings(l);
@@ -238,22 +246,19 @@ export default async function BusinessPage({
   return (
     <div>
       <Hit id={l.id} town={l.town} web={web} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'LocalBusiness',
-            name: l.name,
-            description: l.about,
-            url: `${siteUrl()}/negocio/${l.id}`,
-            image: img || undefined,
-            telephone: l.phone || undefined,
-            address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
-            geo: map?.exact ? { '@type': 'GeoCoordinates', latitude: map.exact[0], longitude: map.exact[1] } : undefined,
-            openingHoursSpecification: week ? openingSpec(week) : undefined,
-            aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
-          }).replace(/</g, '\\u003c'),
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': listingSchemaType(l.category, l.type),
+          name: l.name,
+          description: l.about,
+          url: publicUrl(`/negocio/${encodeURIComponent(l.id)}`),
+          image: img || undefined,
+          telephone: l.phone || undefined,
+          address: { '@type': 'PostalAddress', streetAddress: l.address, addressLocality: l.town, addressRegion: 'PR', addressCountry: 'US' },
+          geo: map?.exact ? { '@type': 'GeoCoordinates', latitude: map.exact[0], longitude: map.exact[1] } : undefined,
+          openingHoursSpecification: week ? openingSpec(week) : undefined,
+          aggregateRating: reviews.length ? { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } : undefined,
         }}
       />
       <div className={`biz-hero ${styles.profileHero}`} style={{ background: cat?.bg || l.bg, overflow: 'hidden' }}>

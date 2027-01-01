@@ -16,7 +16,7 @@ export const metadata = { title: 'Mapa â€” Pichea', description: 'Negocios y prÃ
 
 export default async function Mapa({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
   const params = await searchParams;
-  const [listings, showEvents] = await Promise.all([getListings(), featureOn('feature_events')]);
+  const [listings, showEvents] = await Promise.all([getListings({ mergeDuplicates: true }), featureOn('feature_events')]);
   const now = Date.now();
   const pins: Pin[] = [];
   for (const l of listings) {

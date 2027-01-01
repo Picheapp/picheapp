@@ -3,10 +3,13 @@ import TopBar from '@/components/TopBar';
 import EventCard from './EventCard';
 import { events, isUpcoming } from './events';
 
-export const metadata: Metadata = {
+import { pageMeta } from '@/lib/seo';
+
+export const metadata: Metadata = pageMeta({
   title: 'Cartelera de Puerto Rico | PICHEA',
   description: 'Agenda editorial de PICHEA: conciertos, festivales y actividades en Puerto Rico con enlaces a las fuentes oficiales.',
-};
+  path: '/cartelera',
+});
 
 export const revalidate = 3600;
 

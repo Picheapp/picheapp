@@ -1,17 +1,20 @@
 import '@/components/pichea.css';
 import TopBar from '@/components/TopBar';
 
-export const metadata = {
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta({
   title: 'Política de privacidad — Pichea',
   description: 'Qué información recoge Pichea, para qué la usa y cómo puedes pedir que se borre.',
-};
+  path: '/privacidad',
+});
 
 const CONTACT = 'picheapp@gmail.com';
 
 export default function Privacidad() {
   return (
     <>
-      <TopBar title="Privacidad" back="/perfil" />
+      <TopBar title="Privacidad" back="/perfil" heading={false} />
       <section className="section" style={{ paddingBottom: 24 }}>
         <div className="panel" style={{ gap: 12, lineHeight: 1.55 }}>
           <h1 style={{ fontSize: 22, margin: 0 }}>Política de privacidad de Pichea</h1>

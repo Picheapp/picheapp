@@ -38,6 +38,9 @@ export default function DeskFooter() {
           <Link href="/negocios">Entrar como negocio</Link>
           <Link href="/panel">Mi panel</Link>
           <Link href="/creditos">Créditos de fotos</Link>
+          <Link href="/sobre-nosotros">Sobre nosotros</Link>
+          <Link href="/contacto">Contacto</Link>
+          <Link href="/terminos">Términos</Link>
           <Link href="/privacidad">Privacidad</Link>
           <Link href="/admin/entrar">Admin</Link>
         </div>

@@ -86,7 +86,7 @@ export async function otherCatalogHits(input: string, town?: string, limit = 24,
 
 export async function matchingListingNames(q: string): Promise<CatalogHit[]> {
   const c = db();
-  if (!c) return (await getListings({ q })).slice(0, 12).map(listingHit);
+  if (!c) return (await getListings({ q, mergeDuplicates: true })).slice(0, 12).map(listingHit);
   const words = q.split(' ').filter(Boolean);
   // Restrict field and query count for a request sent while the user types.
   const { data } = await c.from('listings').select('id,name,town,category').eq('status', 'approved')

@@ -1,0 +1,110 @@
+/* Contraste AA y zonas de toque fuera del inicio. El inicio conserva el aspecto de producción. */
+body:not(:has(.home-top)) {
+  --red: #c8102e;
+  --red-text: #c8102e;
+  --verified: #0b6fbf;
+}
+html.dark body:not(:has(.home-top)) {
+  --red: #c8102e;
+  --red-text: #ff7a86;
+  --verified: #6ec0f7;
+}
+
+body:not(:has(.home-top)) .section-title a,
+body:not(:has(.home-top)) .biz-kicker,
+body:not(:has(.home-top)) .link-btn,
+body:not(:has(.home-top)) .flink,
+body:not(:has(.home-top)) .bnav a.on,
+body:not(:has(.home-top)) .wknd-go,
+body:not(:has(.home-top)) .hs-town svg:first-child,
+body:not(:has(.home-top)) .loc-chip svg:first-child,
+body:not(:has(.home-top)) .map-cat.on small,
+body:not(:has(.home-top)) .dtabs a.on .dt-ic,
+body:not(:has(.home-top)) .wz-type .go,
+body:not(:has(.home-top)) .wz-link,
+body:not(:has(.home-top)) .offer-pct,
+body:not(:has(.home-top)) .deal-price,
+body:not(:has(.home-top)) .addbar .addbtn {
+  color: var(--red-text) !important;
+}
+
+body:not(:has(.home-top)) .vbadge,
+body:not(:has(.home-top)) .meta.verified {
+  color: var(--verified) !important;
+}
+
+body:not(:has(.home-top)) .addbar,
+body:not(:has(.home-top)) .cta,
+body:not(:has(.home-top)) .slide-text .btn,
+body:not(:has(.home-top)) .wz-chip.on,
+body:not(:has(.home-top)) .role-chips a.on,
+html.dark body:not(:has(.home-top)) .dtabs a.on,
+body:not(:has(.home-top)) .deal-off,
+body:not(:has(.home-top)) .tv-badge,
+body:not(:has(.home-top)) .tv-play {
+  background: var(--red) !important;
+  color: #fff !important;
+}
+body:not(:has(.home-top)) .addbar .addbtn {
+  background: #fff !important;
+  color: var(--red) !important;
+}
+
+body:not(:has(.home-top)) .language-toggle button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px 8px;
+}
+
+body:not(:has(.home-top)) .dots button,
+body:not(:has(.home-top)) .nws-dots button {
+  min-width: 24px;
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  position: relative;
+}
+body:not(:has(.home-top)) .dots button::after,
+body:not(:has(.home-top)) .nws-dots button::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.5);
+}
+body:not(:has(.home-top)) .dots button.on,
+body:not(:has(.home-top)) .nws-dots button.on {
+  width: 32px;
+}
+body:not(:has(.home-top)) .nws-dots button::after { background: #d4d4d4; }
+html.dark body:not(:has(.home-top)) .nws-dots button::after { background: #3a3a3a; }
+body:not(:has(.home-top)) .nws-dots button.on::after,
+body:not(:has(.home-top)) .dots button.on::after { background: #fff; inset-inline: 6px; }
+body:not(:has(.home-top)) .home-news .nws-dots button::after { background: rgba(255, 255, 255, 0.35); }
+body:not(:has(.home-top)) .home-news .nws-dots button.on::after { background: #fff; }
+
+.site-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: center;
+  padding: 12px 16px 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.site-legal a {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+}
+@media (min-width: 1024px) {
+  html:not(.app-mode) .site-legal { display: none; }
+}
+body:has(.home-top) .site-legal,
+body:has(.home-top) .dfoot-col a[href="/sobre-nosotros"],
+body:has(.home-top) .dfoot-col a[href="/contacto"],
+body:has(.home-top) .dfoot-col a[href="/terminos"] {
+  display: none !important;
+}

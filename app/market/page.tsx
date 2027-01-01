@@ -5,7 +5,8 @@ import CatIcon from '@/components/CatIcon';
 import { Sec } from '@/components/Dash';
 import { CLASSIFIED_CATS } from '@/lib/market';
 
-export const metadata = { title: 'Market — Pichea', description: 'Clasificados, servicios, eventos y más en Puerto Rico.' };
+import { pageMeta } from '@/lib/seo';
+export const metadata = pageMeta({ title: 'Market — Pichea', description: 'Clasificados, servicios, eventos y más en Puerto Rico.', path: '/market' });
 
 const HUB = [
   { href: '/clasificados', title: 'Clasificados', text: 'Autos, casas, artículos y empleos', ic: 'cart', bg: '#E0F4FA', fg: '#0F6E8C' },

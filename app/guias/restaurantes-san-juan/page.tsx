@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RestaurantsGuide() {
-  const rows = restaurantGuideItems(await getListings({ category: 'restaurantes' }));
+  const rows = restaurantGuideItems(await getListings({ category: 'restaurantes', mergeDuplicates: true }));
   return (
     <article className={styles.guide}>
       <nav aria-label="Ruta" className={styles.crumbs}><Link href="/pueblo/san-juan">San Juan</Link><span aria-current="page">Restaurantes</span></nav>
