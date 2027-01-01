@@ -4,7 +4,7 @@ import { DashHero, Sec, Notice } from '@/components/Dash';
 import { jobs, settings, instagramPostChoices, type InstagramPostChoice, type Job } from '@/lib/social-ai/service';
 import { socialAction } from '@/app/actions/social-ai';
 import { topicOf } from '@/lib/news';
-import { caption, canRecoverMedia } from '@/lib/social-ai/core';
+import { caption, canRecoverMedia, isReviewedDesign } from '@/lib/social-ai/core';
 
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -28,30 +28,32 @@ export default async function Page({searchParams}:{searchParams:Promise<{ok?:str
    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:12}}>
     {[['Borradores',list.filter(j=>j.state==='draft').length],['Por revisar',list.filter(j=>j.state==='ready').length],['En Pichea',list.filter(j=>['web_published','publishing','published','needs_review'].includes(j.state)).length],['En Instagram',list.filter(j=>j.state==='published').length]].map(([label,n])=><div key={label} style={{border:'1px solid var(--line,#cbd5e1)',padding:16,borderRadius:14}}><small>{label}</small><h2 style={{margin:'5px 0'}}>{n}</h2></div>)}
    </div>
-   <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Button action="scan" label="Buscar noticias con IA" disabled={!ready}/><Button action="verify" label="Verificar @pichea.pr" disabled={!cfg.instagram}/></div>
+   <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><Button action="verify" label="Verificar @pichea.pr" disabled={!cfg.instagram}/></div>
    <p className="sub">Imágenes: {cfg.images?'API configurada':'pendiente de conectar'} · Instagram: {cfg.instagram?'credenciales configuradas (verificar)':'pendiente de conectar'} · Automatización: {cfg.automation?'activa':'desactivada'} · Publicación automática: {cfg.autoPublish?'habilitada con revisión IA':'desactivada'}.</p>
-   <p className="sub">Fuentes: El Vocero, El Nuevo Día, Primera Hora, Metro, NYT, CNN, Fox News, Billboard, NASA y The Verge. Se muestran solo noticias recientes con fuente. Verifica las imágenes de IA y los hechos antes de publicar.</p>
+   <p className="sub">Editor único Pichea Noticias V2. El generador antiguo está desactivado. Solo se permite publicar artes con revisión visual del nuevo estilo.</p>
   </div>
  </Sec>
  <Sec title="Preparar una noticia ya publicada">
   {ready&&<form action={socialAction} className="panel" style={{display:'grid',gap:12}}>
    <input type="hidden" name="action" value="prepare-existing-instagram"/>
    <label className="field">Noticia en Pichea <select name="id" required defaultValue=""><option value="" disabled>Selecciona una noticia que ya esté en la web</option>{choices.filter(p=>!queued.has(p.slug)).map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-   <label className="field">Foto para Instagram (JPEG, hasta 700 KB) <input type="file" name="photo" accept="image/jpeg,.jpg,.jpeg" required/></label>
+   <label className="field">Portada para Instagram (JPEG 1080 × 1350, hasta 700 KB) <input type="file" name="photo" accept="image/jpeg,.jpg,.jpeg" required/></label>
    <label className="field">Texto de Instagram <textarea name="caption" maxLength={1800} rows={5} required/></label>
    <label className="field">Crédito de la foto <input type="text" name="photo_credit" maxLength={200} required/></label>
    <label><input type="checkbox" name="photo_approved" required/> Confirmo los derechos de uso de la foto y que esta noticia no está publicada en el feed.</label>
+   <label><input type="checkbox" name="design_reviewed" required/> Confirmo que revisé la portada V2: logo oficial arriba a la izquierda, categoría roja inclinada arriba a la derecha, titular blanco y turquesa centrado con márgenes, imágenes y rostros reales verificados cuando corresponda y solo fecha al pie.</label>
    <button className="btn" type="submit">Preparar para @pichea.pr</button>
    <small>Preparar guarda la imagen editorial. No publica en Instagram ni modifica la noticia en la web.</small>
   </form>}
  </Sec>
  <Sec title="Cola editorial" last>
- {ready&&!list.length&&<div className="panel">No hay borradores. Pulsa Buscar noticias con IA para preparar una nueva edición.</div>}
+ {ready&&!list.length&&<div className="panel">No hay borradores. Las noticias se preparan mediante la edición única V2.</div>}
  <div style={{display:'grid',gap:16}}>
  {list.map(j=><article className="panel" key={j.id} style={{display:'grid',gap:12}}>
   <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong style={{color:topicOf(j.draft.topic).color}}>{topicOf(j.draft.topic).label}</strong><small>{LABELS[j.state]||j.state}</small></div>
   <h3 style={{margin:0}}>{j.draft.title}</h3><p>{j.draft.summary}</p><details><summary>Ver artículo y fuentes ({j.draft.sources.length})</summary><p style={{whiteSpace:'pre-wrap'}}>{j.draft.body}</p><ul>{j.draft.sources.map(s=><li key={s.url}><a href={s.url} target="_blank" rel="noreferrer noopener">{s.name}: {s.title}</a> · {new Date(s.date).toLocaleDateString('es-PR')}</li>)}</ul></details>
   {j.draft.sensitive&&<small>Revisión editorial requerida: tema sensible o datos sin confirmar.</small>}
+  {['draft','failed','ready','web_published','needs_review'].includes(j.state)&&!isReviewedDesign(j.draft)&&<Notice kind="err">Formato anterior o sin revisión V2: publicación bloqueada.</Notice>}
   {(j.web_image||j.social_image)&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:14}}>
   {j.web_image&&<figure style={{margin:0}}><img src={j.web_image} alt="Portada ilustrativa web" style={{width:'100%',borderRadius:10,display:'block'}}/><figcaption>Portada de Pichea</figcaption></figure>}
   {j.social_image&&<figure style={{margin:0}}><img src={j.social_image} alt={j.draft.manualInstagram?'Foto editorial para Instagram':'Arte ilustrativo Instagram'} style={{width:'100%',maxWidth:420,borderRadius:10,display:'block'}}/><figcaption>Arte para Instagram · verifica el texto</figcaption></figure>}
@@ -61,10 +63,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{ok?:str
   {j.ig_post_id&&<small>Meta ID: {j.ig_post_id}</small>}
   {j.ig_container_id&&!j.ig_post_id&&<small>Contenedor: {j.ig_container_id}. No reintentar sin verificar en Meta.</small>}
   <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
-   {['draft','failed'].includes(j.state)&&<Button action="generate" id={j.id} label="Crear imágenes" disabled={!cfg.images}/>}
-   {j.state==='ready'&&<Button action="web" id={j.id} label="Aprobar y publicar en Pichea"/>}
-   {j.state==='web_published'&&<Button action="instagram" id={j.id} label="Publicar en Instagram" disabled={!cfg.instagram}/>}
-   {canRecoverMedia(j)&&<Button action="recover-instagram" id={j.id} label="Verificar y recuperar en Instagram" disabled={!cfg.instagram}/>}
+   {j.state==='ready'&&<Button action="web" id={j.id} label="Aprobar y publicar en Pichea" disabled={!isReviewedDesign(j.draft)}/>}
+   {j.state==='web_published'&&<Button action="instagram" id={j.id} label="Publicar en Instagram" disabled={!cfg.instagram||!isReviewedDesign(j.draft)}/>}
+   {canRecoverMedia(j)&&<Button action="recover-instagram" id={j.id} label="Verificar y recuperar en Instagram" disabled={!cfg.instagram||!isReviewedDesign(j.draft)}/>}
    {['draft','ready','failed'].includes(j.state)&&<Button action="reject" id={j.id} label="Descartar"/>}
   </div>
  </article>)}

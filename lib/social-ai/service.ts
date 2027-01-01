@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { createAdminClient } from '@/lib/supabase/server';
 import { aiChat, aiJson } from '@/lib/ai';
 import { readFeed, slugify } from '@/lib/news';
-import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, canRecoverMedia, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
+import { canonical, recent, similar, parseDraft, corroborated, caption, manualInstagram, canRecoverMedia, isReviewedDesign, EDITORIAL_DESIGN_VERSION, MetaClient, TOPIC_IDS, type Source, type Draft } from './core';
 
 const FEEDS: [string, string, 'PR' | 'World'][] = [
  ['El Nuevo Día','https://www.elnuevodia.com/arc/outboundfeeds/rss/?outputType=xml','PR'],
@@ -25,7 +25,7 @@ function check(error: {message:string} | null) { if (error) throw new Error('Ope
 function safeError(e: unknown) { return e instanceof Error ? e.message.replace(/https?:\/\/\S+/g,'[url]').slice(0,250) : 'Error desconocido.'; }
 function imageKey() { return process.env.PICHEA_IMAGE_API_KEY || process.env.OPENAI_API_KEY || ''; }
 export function settings() {
- return { images: Boolean(imageKey()), instagram: Boolean(process.env.PICHEA_IG_ACCESS_TOKEN && process.env.PICHEA_IG_ACCOUNT_ID), automation: process.env.PICHEA_SOCIAL_AUTOMATION === '1', autoPublish: process.env.PICHEA_SOCIAL_AUTO_PUBLISH === '1' };
+ return { images: Boolean(imageKey()), instagram: Boolean(process.env.PICHEA_IG_ACCESS_TOKEN && process.env.PICHEA_IG_ACCOUNT_ID), automation: false, autoPublish: false };
 }
 function meta() { return new MetaClient(process.env.PICHEA_IG_ACCESS_TOKEN || '',process.env.PICHEA_IG_ACCOUNT_ID || ''); }
 export async function verifyInstagram() { return meta().verify(); }
@@ -98,7 +98,8 @@ export async function instagramPostChoices():Promise<InstagramPostChoice[]>{
  const {data,error}=await database().from('posts').select('id,slug,title').eq('status','approved').eq('author','Pichea Noticias').order('published_at',{ascending:false}).limit(40);
  check(error);return (data||[]) as InstagramPostChoice[];
 }
-export async function prepareExistingInstagram(id:string,file:File,text:string,credit:string){
+export async function prepareExistingInstagram(id:string,file:File,text:string,credit:string,designReviewed=false){
+ if(!designReviewed)throw new Error('Confirma la revisión del diseño aprobado V2 antes de preparar la noticia.');
  if(!(file instanceof File)||file.size<4||file.size>700_000||(file.type&&file.type!=='image/jpeg'))throw new Error('Adjunta una foto JPEG de hasta 700 KB.');
  const publication=manualInstagram(text,credit),c=database();
  const {data:article,error}=await c.from('posts').select('id,slug,title,summary,body,topic,source_url,source_name,published_at').eq('id',id).eq('status','approved').eq('author','Pichea Noticias').maybeSingle();
@@ -114,14 +115,14 @@ export async function prepareExistingInstagram(id:string,file:File,text:string,c
   if((await input.metadata()).format!=='jpeg')throw new Error();
   const artifact=await input.rotate().resize({width:1440,withoutEnlargement:true}).jpeg({quality:89}).toBuffer({resolveWithObject:true});
   const {width,height}=artifact.info;
-  if(width<320||width/height<0.8||width/height>1.91)throw new Error();
+  if(width!==1080||height!==1350)throw new Error();
   jpeg=artifact.data;
- }catch{throw new Error('El JPEG no es válido. Usa una foto de al menos 320 px de ancho, entre 4:5 y 1.91:1.');}
+ }catch{throw new Error('El JPEG debe medir exactamente 1080 × 1350 px (4:5).');}
  const fileKey='noticia-'+randomUUID();
  const socialImage=await upload(article.id,fileKey,jpeg,false);
  const url=canonical(article.source_url||'');
  const source:Source={title:article.title,url:url||'https://picheapp.com/noticias/'+article.slug,name:article.source_name||'Pichea Noticias',description:'',date:article.published_at||new Date().toISOString(),region:'PR'};
- const draft:Draft={title:article.title,summary:article.summary||'',body:article.body||'',topic:article.topic||'puerto-rico',sources:[source],sensitive:true,manualInstagram:publication};
+ const draft:Draft={title:article.title,summary:article.summary||'',body:article.body||'',topic:article.topic||'puerto-rico',sources:[source],sensitive:true,manualInstagram:publication,designVersion:EDITORIAL_DESIGN_VERSION,designReviewed:true};
  const claim=await c.from('social_ai_jobs').insert({id:article.id,source_key:'manual-web:'+article.id,slug:article.slug,state:'web_published',draft,social_image:socialImage});
  if(claim.error?.code==='23505'){
   await c.storage.from(BUCKET).remove([article.id+'/'+fileKey+'.jpg']);
@@ -143,9 +144,13 @@ export async function generate(id:string) {
   await transition(id,'generating','ready',{web_image:web,social_image:social,last_error:null});
  } catch(e) { await transition(id,'generating','failed',{last_error:safeError(e)}); throw e; }
 }
+function requireReviewedDesign(draft:Draft) {
+ if(!isReviewedDesign(draft))throw new Error('Publicación bloqueada: requiere arte V2 y revisión visual confirmada. No publiques con el formato anterior.');
+}
 export async function publishWeb(id:string) {
  const c=database(), j=await job(id);
  if(j.state!=='ready'||!j.web_image||!j.social_image) throw new Error('Aprueba una nota con las dos imágenes completas.');
+ requireReviewedDesign(j.draft);
  const d=j.draft;
  const r=await c.from('posts').insert({id:j.id,slug:j.slug,kind:'noticia',title:d.title,summary:d.summary,body:d.body+'\n\nFuentes adicionales: '+d.sources.slice(1).map(s=>s.name+' — '+s.url).join('\n'),topic:d.topic,image_url:j.web_image,image_credit:'Ilustración editorial generada por Pichea AI',source_name:d.sources[0].name,source_url:d.sources[0].url,status:'approved',author:'Pichea Noticias',published_at:new Date().toISOString()});
  if(r.error) {
@@ -156,6 +161,7 @@ export async function publishWeb(id:string) {
 }
 export async function publishInstagram(id:string) {
  const j=await job(id); if(j.state!=='web_published'||!j.social_image) throw new Error('Primero publica la nota en la web.');
+ requireReviewedDesign(j.draft);
  const client=meta(); await client.verify();
  // State claim ensures double taps or concurrent cron runs cannot double-post.
  if(!await transition(id,'web_published','publishing',{last_error:null})) throw new Error('La publicación ya está en proceso.');
@@ -173,6 +179,7 @@ export async function publishInstagram(id:string) {
 export async function recoverInstagram(id:string) {
  const j=await job(id);
  if(!canRecoverMedia(j)||!j.ig_container_id) throw new Error('Esta publicación no es elegible para recuperar el contenedor.');
+ requireReviewedDesign(j.draft);
  const c=database();
  const {data,error}=await c.from('social_ai_jobs').update({state:'publishing',last_error:'Verificando el contenedor original.',updated_at:new Date().toISOString()}).eq('id',id).eq('state','needs_review').eq('ig_container_id',j.ig_container_id).eq('last_error',j.last_error!).is('ig_post_id',null).select('id').maybeSingle();
  check(error);

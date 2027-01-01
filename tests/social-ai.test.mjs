@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canonical, recent, similar, parseDraft, corroborated, MetaClient, caption, manualInstagram } from '../lib/social-ai/core.ts';
+import { canonical, recent, similar, parseDraft, corroborated, MetaClient, caption, manualInstagram, isReviewedDesign, EDITORIAL_DESIGN_VERSION } from '../lib/social-ai/core.ts';
 const sources=[{title:'Puerto Rico anuncia nuevas rutas de transporte público',url:'https://example.com/one',name:'Medio A',description:'Nueva ruta anunciada el día de hoy.',date:new Date().toISOString(),region:'PR'},{title:'Puerto Rico anuncia nuevas rutas para transporte público',url:'https://other.example/two',name:'Medio B',description:'El anuncio incluye rutas adicionales.',date:new Date().toISOString(),region:'PR'}];
 const draft={title:'La isla amplía sus opciones de transporte colectivo',summary:'Dos medios informan sobre nuevas rutas de transporte público anunciadas en Puerto Rico.',body:'El anuncio se refiere a la ampliación de opciones de transporte público en Puerto Rico. Las fuentes consultadas informaron sobre rutas adicionales.',topic:'puerto-rico',sources:[0,1],sensitive:false};
 test('canonicalización, actualidad y semejanza',()=>{assert.equal(canonical('https://example.com/a?utm_source=x#foo'),'https://example.com/a');assert.equal(canonical('http://example.com'),null);assert.equal(canonical('https://user:secret@example.com'),null);assert.equal(recent('invalid'),false);assert.equal(recent(new Date(Date.now()-3*86400000).toISOString()),false);assert.equal(recent(sources[0].date),true);assert.equal(similar(sources[0].title,sources[1].title),true)});
@@ -68,3 +68,5 @@ test('recuperación no envía el POST si Meta ya publicó o no confirma FINISHED
   assert.equal(posts,0);
  }
 });
+
+test('solo permite artes V2 con una revisión visual explícita',()=>{assert.equal(isReviewedDesign({}),false);assert.equal(isReviewedDesign(null),false);assert.equal(isReviewedDesign({designVersion:'pichea-noticias-v1',designReviewed:true}),false);assert.equal(isReviewedDesign({designVersion:EDITORIAL_DESIGN_VERSION,designReviewed:false}),false);assert.equal(isReviewedDesign({designVersion:EDITORIAL_DESIGN_VERSION,designReviewed:'true'}),false);assert.equal(isReviewedDesign({designVersion:EDITORIAL_DESIGN_VERSION,designReviewed:true}),true);});
