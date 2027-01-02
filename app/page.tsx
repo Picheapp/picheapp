@@ -180,7 +180,7 @@ export default async function Home() {
               {homeCategories.filter((c) => eventsEnabled || c.slug !== 'eventos').map((c) => (
                 <li key={c.slug}><Link href={c.href}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.photo.src} alt="" loading="lazy" />
+                  <img src={c.photo.src} alt="" decoding="async" />
                   <span><Tx text={c.label} /></span>
                 </Link></li>
               ))}
