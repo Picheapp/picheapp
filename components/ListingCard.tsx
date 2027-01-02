@@ -1,3 +1,4 @@
+import DirectoryCover from '@/components/DirectoryCover';
 import { feat } from '@/lib/features';
 import './pichea.css';
 import Link from 'next/link';
@@ -28,14 +29,7 @@ function Media({ l, className }: { l: Listing; className: string }) {
   const cat = categories.find((c) => c.slug === l.category);
   return (
     <div className={className} style={{ background: cat?.bg || l.bg }}>
-      {img ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={img} alt="" loading="lazy" className="cover" />
-      ) : (
-        <span style={{ color: cat?.fg || '#2b2b2b', display: 'flex' }}>
-          <CatIcon name={cat?.icon || 'grid'} size={className === 'thumb' ? 30 : 44} />
-        </span>
-      )}
+      <DirectoryCover name={l.name} category={l.category} type={l.type} photo={img} compact={className==='thumb'} />
       {cat && img && (
         <span className="cat-badge" style={{ color: cat.fg }}>
           <CatIcon name={cat.icon} size={14} />
