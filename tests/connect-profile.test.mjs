@@ -31,3 +31,12 @@ test('offers only free future times in Puerto Rico time', () => {
   assert.deepEqual(openSlots(s, [{ starts_at: '2026-12-23T13:30:00Z', minutes: 90 }], now, 2)['2026-12-23'], [660]);
 });
 test('writes the clock like people read it', () => { assert.deepEqual([0, 540, 720, 810].map(clock), ['12:00 a. m.', '9:00 a. m.', '12:00 p. m.', '1:30 p. m.']); });
+
+test('hologram is per card, opt-in, and independent of the original shine setting', () => {
+  for (const hologram of [undefined, false, 'true', 1, {}, null]) {
+    assert.equal(Boolean(cleanProfile({ hologram }).hologram), false);
+  }
+  const stored = cleanProfile(JSON.parse(JSON.stringify(cleanProfile({ hologram: true, shine: false }))));
+  assert.equal(stored.hologram, true);
+  assert.equal(cleanProfile({ ...stored, hologram: false }).shine, false);
+});
