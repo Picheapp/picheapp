@@ -52,7 +52,37 @@ function km(a: [number, number], b: [number, number]) {
   return 6371 * 2 * Math.asin(Math.sqrt(sin));
 }
 
-export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pin[]; initialCategory?: string; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
+export default function MapView({ pins: initialPins, nextCursor = null, cats, initialCategory = '' }: { pins: Pin[]; nextCursor?: string|null; initialCategory?: string; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
+  const [loadedPins, setLoadedPins] = useState<Pin[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading'|'done'|'failed'>(nextCursor === null ? 'done' : 'loading');
+  const cursorRef = useRef<string|null>(nextCursor);
+  const [retryCatalog, setRetryCatalog] = useState(0);
+  const pins = useMemo(() => [...new Map([...initialPins, ...loadedPins].map(p => [p.id,p])).values()], [initialPins, loadedPins]);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadCatalog() {
+      if (cursorRef.current === null) return;
+      setCatalogStatus('loading');
+      try {
+        let cursor: string|null = cursorRef.current;
+        while (cursor !== null && !controller.signal.aborted) {
+          const response = await fetch('/api/mapa/catalogo?after='+encodeURIComponent(cursor), { signal: controller.signal });
+          if (!response.ok) throw new Error('map catalog page unavailable');
+          const data = await response.json() as { pins: Pin[]; next: string|null };
+          if (!Array.isArray(data.pins) || (data.next !== null && typeof data.next !== 'string') || data.next === cursor) throw new Error('invalid catalog cursor');
+          if (controller.signal.aborted) return;
+          setLoadedPins(previous => [...previous, ...data.pins]);
+          cursor = data.next;
+          cursorRef.current = cursor;
+        }
+        if (!controller.signal.aborted) setCatalogStatus('done');
+      } catch {
+        if (!controller.signal.aborted) setCatalogStatus('failed');
+      }
+    }
+    void loadCatalog();
+    return () => controller.abort();
+  }, [retryCatalog]);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const layers = useRef<LeafletLayer[]>([]);
@@ -74,7 +104,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   const [locating, setLocating] = useState(false);
   const locatingRef = useRef(false);
   const [locateMessage, setLocateMessage] = useState('');
-  const [showMore, setShowMore] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(40);
   const [openNow, setOpenNow] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -91,7 +121,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   }, [pins, cat, openNow, tick, me, radius, area, err]);
   const eventCount = results.filter(({ p }) => p.kind === 'event').length;
   const businessCount = results.length - eventCount;
-  const shown = showMore ? results : results.slice(0, 40);
+  const shown = results.slice(0, visibleLimit);
   const hasEvents = pins.some(p => p.kind === 'event');
   const cards = selected.flatMap(id => {
     const hit = results.find(x => x.p.id === id);
@@ -119,7 +149,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
     setMe(null);
     setArea(readArea(current));
     setSelected([]);
-    setShowMore(false);
+    setVisibleLimit(40);
     setLocateMessage('');
   }
 
@@ -206,7 +236,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   function centerNearby(point: [number, number]) {
     setMe(point);
     setSelected([]);
-    setShowMore(false);
+    setVisibleLimit(40);
     setLocateMessage('');
     const current = map.current;
     if (current) current.setView(point, Math.max(current.getZoom(), 12));
@@ -242,14 +272,14 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
   return (
     <>
       <div className="map-cats" role="group" aria-label="Categorías en el mapa">
-        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => { setCat(''); setSelected([]); setShowMore(false); }} aria-pressed={!cat}>
+        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => { setCat(''); setSelected([]); setVisibleLimit(40); }} aria-pressed={!cat}>
           <span style={{ background: '#000', color: '#fff' }}>
             <CatIcon name="grid" size={24} />
           </span>
           <small>Todo</small>
         </button>
         {cats.map((c) => (
-          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => { setCat(cat === c.slug ? '' : c.slug); setSelected([]); setShowMore(false); }} aria-pressed={cat === c.slug}>
+          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => { setCat(cat === c.slug ? '' : c.slug); setSelected([]); setVisibleLimit(40); }} aria-pressed={cat === c.slug}>
             <span style={{ background: c.bg, color: c.fg }}>
               <CatIcon name={c.icon} size={24} />
             </span>
@@ -283,9 +313,11 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <ul>{cards.map(p => <li key={p.id}><PreviewCard pin={p} /></li>)}</ul>
+          <ul>{cards.slice(0, 80).map(p => <li key={p.id}><PreviewCard pin={p} /></li>)}</ul>{cards.length > 80 && <p className="sub">Acércate al mapa para explorar más lugares del grupo.</p>}
         </aside>}
       </div>
+      {catalogStatus === 'loading' && <p className="sub" role="status">Cargando más lugares del directorio… {pins.filter(p => p.kind === 'business').length.toLocaleString('es-PR')} disponibles.</p>}
+      {catalogStatus === 'failed' && <p className="sub" role="status">Se cargó una parte del directorio. <button type="button" className="pill-btn" onClick={() => setRetryCatalog(n => n + 1)}>Reintentar</button></p>}
       {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
       <div className="row gap-8">
         <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate} disabled={locating || !ready}>
@@ -311,7 +343,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
         <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : err ? 'Resultados disponibles' : 'En esta zona del mapa'}</h2>
         <span className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''}</span>
       </div>
-      {ready && results.length === 0 && (
+      {ready && catalogStatus !== 'loading' && results.length === 0 && (
         <p className="sub" role="status">
           {openNow && !hasEvents
             ? 'No hay negocios con horario abierto en esta zona. Desactiva «Abierto ahora» para ver todos.'
@@ -342,7 +374,7 @@ export default function MapView({ pins, cats, initialCategory = '' }: { pins: Pi
           </article>;
         })}
       </div>
-      {!showMore && results.length > shown.length && <button type="button" className="pill-btn" onClick={() => setShowMore(true)}>Ver los {results.length} resultados</button>}
+      {results.length > shown.length && <button type="button" className="pill-btn" onClick={() => setVisibleLimit(n => n + 40)}>Ver más · {shown.length} de {results.length}</button>}
     </>
   );
 }

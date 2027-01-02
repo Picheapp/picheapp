@@ -28,6 +28,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 const STOP = new Set(['en', 'de', 'la', 'el', 'los', 'las', 'un', 'una', 'para', 'cerca', 'donde', 'quiero', 'busco', 'necesito', 'por', 'con', 'y', 'a', 'mi', 'me', 'hay', 'que', 'algo', 'lugar', 'sitio', 'bueno', 'buena', 'buenos', 'mejor', 'mejores']);
 const SYN: Record<string, string> = {
   comer: 'restaurantes', comida: 'restaurantes', cenar: 'restaurantes', almorzar: 'restaurantes', pizza: 'restaurantes', mofongo: 'restaurantes', cafe: 'restaurantes',
+  gobierno: 'gobierno', alcaldia: 'gobierno', cesco: 'gobierno', hacienda: 'gobierno', hospital: 'hospitales', tribunal: 'gobierno', bomberos: 'gobierno', funeraria: 'funerarias', cementerio: 'funerarias',
   playa: 'playas', bote: 'botes', lancha: 'botes', yate: 'botes', barco: 'botes',
   carro: 'alquileres', auto: 'alquileres', jeep: 'alquileres',
   fiesta: 'vida-nocturna', bar: 'vida-nocturna', discoteca: 'vida-nocturna', janguear: 'vida-nocturna',
@@ -105,11 +106,11 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
   const literal = (input: string | undefined) => catalogQuery(input) || undefined;
   const effective = literal(smart?.keywords || (!smart?.town && !smart?.category ? q : ''));
   let found = q && !chosenTown && !chosenCategory && !smart?.town && !sp.categoria && !sp.municipio
-    ? await getListings({ q }) : [];
-  if (!found.length && searchable) found = await getListings({ category, town, q: effective });
+    ? await getListings({ q, complete: true }) : [];
+  if (!found.length && searchable) found = await getListings({ category, town, q: effective, complete: Boolean(category || town || effective) });
   let expanded = false;
   if (searchable && found.length === 0 && (town || category) && smart?.keywords) {
-    found = await getListings({ category, town });
+    found = await getListings({ category, town, complete: true });
     expanded = found.length > 0;
   }
   const catalogPromise = searchable ? otherCatalogHits(smart?.catalogWords ?? q, town, 60) : Promise.resolve({ events: [], offers: [], market: [] });
@@ -129,7 +130,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<S
     const t = titles.find(x => searchText(x) === searchText(literal(r?.town) || ''));
     const k = literal(r?.keywords);
     if (c || t || k) {
-      found = await getListings({ category: c?.slug, town: t, q: k });
+      found = await getListings({ category: c?.slug, town: t, q: k, complete: true });
       if (found.length) aiNote = [c?.label, t, k].filter(Boolean).join(' · ');
     }
   }

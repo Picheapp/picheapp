@@ -236,7 +236,29 @@ async function listingCategoryCounts(): Promise<Record<string, number>> {
   }
 }
 
-type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string };
+type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string; complete?: boolean };
+
+async function queryListingPage(opts: ListingQuery, withPhoto: boolean, offset: number, limit: number): Promise<Row[]> {
+    let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
+    query = withPhoto ? query.not('photo_url', 'is', null).neq('photo_url', '') : query.or('photo_url.is.null,photo_url.eq.""');
+    if (opts.category) query = query.eq('category', opts.category);
+    if (opts.categories?.length) query = query.in('category', opts.categories);
+    if (opts.featured) query = query.eq('featured', true);
+    if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
+    if (opts.q) {
+      const s = opts.q.replace(/[%,()]/g, ' ').trim();
+      if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
+    }
+    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + limit - 1);
+    if (error || !data) {
+      console.error('getListings', error);
+      // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
+      throw new Error('getListings: ' + (error?.message || 'sin datos'));
+    }
+    return data as unknown as Row[];
+}
+
+const cachedListingPage = unstable_cache(queryListingPage, ['pichea-listing-page-v2'], { revalidate: LIST_TTL, tags: ['listings'] });
 
 async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
   if (!hasSupabase) {
@@ -253,30 +275,26 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     return out;
   }
 
-  // La base devuelve hasta 1,000 fichas por consulta. Primero van las que tienen foto y después las demás,
-  // para que una carga grande de negocios sin foto no saque del inicio a los que sí tienen.
+  // Mantener la consulta acotada para la portada; el directorio completo y la búsqueda
+  // recorren todas las páginas sin depender del máximo de PostgREST.
   const MAX = 1000;
-  const page = async (withPhoto: boolean, limit: number): Promise<Row[]> => {
-    let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-    query = withPhoto ? query.not('photo_url', 'is', null).neq('photo_url', '') : query.or('photo_url.is.null,photo_url.eq.""');
-    if (opts.category) query = query.eq('category', opts.category);
-    if (opts.categories?.length) query = query.in('category', opts.categories);
-    if (opts.featured) query = query.eq('featured', true);
-    if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-    if (opts.q) {
-      const s = opts.q.replace(/[%,()]/g, ' ').trim();
-      if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
-    }
-    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(limit);
-    if (error || !data) {
-      console.error('getListings', error);
-      // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
-      throw new Error('getListings: ' + (error?.message || 'sin datos'));
-    }
-    return data as unknown as Row[];
-  };
-  const withPhoto = await page(true, MAX);
-  const rows = withPhoto.length < MAX ? [...withPhoto, ...(await page(false, MAX - withPhoto.length))] : withPhoto;
+  let rows: Row[];
+  if (opts.complete) {
+    const all = async (withPhoto: boolean) => {
+      const out: Row[] = [];
+      const size = 500;
+      for (let offset = 0; ; offset += size) {
+        const batch = await cachedListingPage(opts, withPhoto, offset, size);
+        out.push(...batch);
+        if (batch.length < size) return out;
+      }
+    };
+    const [photos, other] = await Promise.all([all(true), all(false)]);
+    rows = [...new Map([...photos, ...other].map(r => [r.id, r])).values()];
+  } else {
+    const withPhoto = await queryListingPage(opts, true, 0, MAX);
+    rows = withPhoto.length < MAX ? [...withPhoto, ...(await queryListingPage(opts, false, 0, MAX - withPhoto.length))] : withPhoto;
+  }
   // Los planes pagos conservan su prioridad aunque no tengan foto.
   const paid = (r: Row) => Number(r.plan !== 'free');
   const data = [...rows].sort((a, b) => paid(b) - paid(a));
@@ -295,14 +313,18 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
     featured: opts.featured || undefined,
     q: opts.q?.trim().toLowerCase().slice(0, 80) || undefined,
     town: opts.town?.trim().slice(0, 60) || undefined,
+    complete: opts.complete || undefined,
   };
   const memoKey = JSON.stringify(key);
   const hit = listingMemo.get(memoKey);
   if (hit && Date.now() - hit.at < 60_000) return hit.rows;
   try {
-    const rows = await cachedListings(key);
+    // El catálogo completo puede superar el límite de tamaño de la caché de Next.
+    // Las páginas individuales ya se cachean; no almacenar un objeto enorme en esa caché.
+    const rows = key.complete ? await fetchListings(key) : await cachedListings(key);
     if (listingMemo.size > 200) listingMemo.clear();
-    listingMemo.set(memoKey, { at: Date.now(), rows });
+    // Los resultados grandes se conservan solo por páginas en la caché compartida.
+    if (rows.length <= 1000) listingMemo.set(memoKey, { at: Date.now(), rows });
     return rows;
   } catch (e) {
     console.error('getListings', e);
@@ -312,6 +334,27 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
 }
 // Copia en memoria por instancia (la caché de Next no guarda objetos de más de 2 MB).
 const listingMemo = new Map<string, { at: number; rows: DbListing[] }>();
+
+
+type MapListing = Pick<DbListing, 'id'|'name'|'type'|'category'|'town'|'address'|'lat'|'lng'|'photo_url'|'gallery'|'week_hours'|'hours'>;
+const MAP_PAGE = 1000;
+
+// Cursor de ID estable: solamente campos públicos, nunca envía el perfil completo.
+const cachedMapPage = unstable_cache(async (after: string): Promise<MapListing[]> => {
+  let query = publicClient().from('listings')
+    .select('id,name,type,category,town,address,lat,lng,photo_url,gallery,week_hours,hours')
+    .eq('status', 'approved');
+  if (after) query = query.gt('id', after);
+  const { data, error } = await query.order('id', { ascending: true }).limit(MAP_PAGE);
+  if (error || !data) throw new Error('mapPage: ' + (error?.message || 'sin datos'));
+  return data as MapListing[];
+}, ['pichea-map-page-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+
+export async function getMapListingPage(after: string): Promise<{ rows: MapListing[]; next: string|null }> {
+  const raw = hasSupabase ? await cachedMapPage(after) : sampleAsDb.filter(r => !after || r.id > after).slice().sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).slice(0, MAP_PAGE);
+  const repeated = hasSupabase ? await repeatedPhotos() : new Set<string>();
+  return { rows: raw.map(r => sinRepetidas(r, repeated)), next: raw.length === MAP_PAGE ? raw[raw.length-1].id : null };
+}
 
 const cachedListing = unstable_cache(async (id: string): Promise<DbListing | null> => {
   const { data, error } = await publicClient()
