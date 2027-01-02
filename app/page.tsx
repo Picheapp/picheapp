@@ -49,12 +49,12 @@ const ROWS = [
   { title: 'Servicios', cats: SERVICE_CATS, href: '/explorar' },
   { title: 'Belleza', cats: ['belleza', 'barberias'] },
   { title: 'Playas', cats: ['playas'] },
-  { title: 'Atracciones y aventura', cats: ['atracciones'] },
+  { title: 'Atracciones', cats: ['atracciones'] },
   { title: 'Botes y tours', cats: ['botes'] },
-  { title: 'Salir de noche', cats: ['vida-nocturna'] },
+  { title: 'Vida nocturna', cats: ['vida-nocturna'] },
   { title: 'Museos', cats: ['museos'] },
   { title: 'Compras', cats: ['compras'] },
-  { title: 'Para la familia', cats: ['familia'] },
+  { title: 'Familia', cats: ['familia'] },
   { title: 'Supermercados y farmacias', cats: ['supermercados', 'farmacias'] },
 ] as { title: string; cats: string[]; href?: string }[];
 
