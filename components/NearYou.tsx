@@ -5,7 +5,7 @@ import { T,Tx } from './I18n';
 
 import { useState } from 'react';
 import type { DbListing } from '@/lib/db';
-import { ListingCard } from './ListingCard';
+import HomeListingSlider from './HomeListingSlider';
 
 /** "Recomendados" del home: primero los que pagan; con un toque, ordena por lo que está cerca de verdad. */
 export default function NearYou({ picks }: { picks: DbListing[] }) {
@@ -45,14 +45,7 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
       </div>
       {message && <span className="sub" role="status">{message}</span>}
       {near?.length === 0 && <span className="sub" role="status">No encontramos negocios con foto cerca de tu ubicación.</span>}
-      <div className="hscroll home-desktop-tiles home-recommended-tiles">
-        {list.map((l) => (
-          <div key={l.id} style={{ position: 'relative', flexShrink: 0 }}>
-            <ListingCard l={l} />
-            {'d' in l && <span className="km-badge">{(l as { d: number }).d < 1 ? `${Math.round((l as { d: number }).d * 1000)} m` : `${(l as { d: number }).d.toFixed(1)} km`}</span>}
-          </div>
-        ))}
-      </div>
+      <HomeListingSlider key={near ? 'near' : 'recommended'} items={list} className="hscroll home-desktop-tiles home-recommended-tiles" mode={near ? 'distance' : 'recommended'} />
     </>
   );
 }
