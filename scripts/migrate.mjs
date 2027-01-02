@@ -2,8 +2,6 @@
 // Si no hay base de datos conectada, no hace nada (la app usa datos de ejemplo).
 import postgres from 'postgres';
 import { readFileSync } from 'node:fs';
-import { cargarContenido } from './contenido-2027-01.mjs';
-import { contarFichas } from './conteo-fichas.mjs';
 
 const url =
   process.env.POSTGRES_URL_NON_POOLING ||
@@ -681,11 +679,6 @@ try {
     puestos += r.count || 0;
   }
   console.log(`[migrate] GPS real: ${puestos} negocios ubicados (${Object.keys(gps).length} en la lista).`);
-
-  await contarFichas(sql, 'antes');
-  // Lugares turísticos, negocios y servicios de enero 2027 (una sola vez). Si falla, el sitio se publica igual.
-  try { await cargarContenido(sql); } catch (e) { console.error('[migrate] contenido-2027-01 no se cargó:', e); }
-  await contarFichas(sql, 'después');
 
   await sql.unsafe(readFileSync(new URL('./community.sql', import.meta.url), 'utf8'));
   console.log('[migrate] Comunidad, colecciones y lista de espera listas.');
