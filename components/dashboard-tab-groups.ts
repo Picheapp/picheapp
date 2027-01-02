@@ -13,7 +13,7 @@ const menus: Record<string, readonly Definition[]> = {
     ['Vista general', ['resumen', 'estadisticas']],
     ['Importación y noticias', ['importer', 'noticias', 'social-ai']],
     ['Contenido y comunidad', ['tv', 'ofertas', 'clasificados', 'eventos', 'comunidad', 'push']],
-    ['Directorio y moderación', ['negocios', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
+    ['Directorio y moderación', ['negocios', 'duplicados', 'reclamos', 'reclamaciones', 'resenas', 'reportes', 'usuarios', 'importar']],
     ['Operaciones y ventas', ['connect', 'reservas', 'pagos', 'anuncios', 'pedidos']],
     ['Configuración', ['ajustes']],
   ],

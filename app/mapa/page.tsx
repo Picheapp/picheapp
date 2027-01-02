@@ -4,7 +4,7 @@ import { events as editorialEvents } from '@/app/cartelera/events';
 import { editorialPhotos } from '@/app/cartelera/editorial-photos';
 import { agendaCategory, eventPins } from './event-pins';
 import TopBar from '@/components/TopBar';
-import { getListings } from '@/lib/db';
+import { getListings, getListingCategoryCounts } from '@/lib/db';
 import { categories } from '@/lib/data';
 import { townCoords, validPoint } from '@/lib/towns';
 import { mapListingPhoto } from './map-catalog';
@@ -16,7 +16,7 @@ export const metadata = { title: 'Mapa â€” Pichea', description: 'Negocios y prÃ
 
 export default async function Mapa({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
   const params = await searchParams;
-  const [listings, showEvents] = await Promise.all([getListings(), featureOn('feature_events')]);
+  const [listings, showEvents, counts] = await Promise.all([getListings(), featureOn('feature_events'), getListingCategoryCounts()]);
   const now = Date.now();
   const pins: Pin[] = [];
   for (const l of listings) {
@@ -46,7 +46,7 @@ export default async function Mapa({ searchParams }: { searchParams: Promise<{ c
     pins.push(...eventPins(native, agenda, townCoords, now));
   }
   const eventCount = pins.length - businessCount;
-  const cats = categories.filter((c) => pins.some((p) => p.cat === c.slug)).map((c) => ({ slug: c.slug, label: c.slug === 'eventos' && eventCount ? 'Lugares de eventos' : c.label, icon: c.icon, bg: c.bg, fg: c.fg }));
+  const cats = categories.filter((c) => counts[c.slug] || pins.some((p) => p.cat === c.slug)).map((c) => ({ slug: c.slug, label: c.slug === 'eventos' && eventCount ? 'Lugares de eventos' : c.label, icon: c.icon, bg: c.bg, fg: c.fg }));
   if (eventCount) {
     const catalog = categories.find((c) => c.slug === 'eventos');
     cats.unshift({ slug: agendaCategory, label: 'Eventos', icon: catalog?.icon || 'grid', bg: '#EDE9FE', fg: '#5B21B6' });

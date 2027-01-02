@@ -253,38 +253,50 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     return out;
   }
 
-  // La base devuelve hasta 1,000 fichas por consulta. Primero van las que tienen foto y después las demás,
-  // para que una carga grande de negocios sin foto no saque del inicio a los que sí tienen.
-  const MAX = 1000;
-  const page = async (withPhoto: boolean, limit: number): Promise<Row[]> => {
-    let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-    query = withPhoto ? query.not('photo_url', 'is', null).neq('photo_url', '') : query.or('photo_url.is.null,photo_url.eq.""');
-    if (opts.category) query = query.eq('category', opts.category);
-    if (opts.categories?.length) query = query.in('category', opts.categories);
-    if (opts.featured) query = query.eq('featured', true);
-    if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-    if (opts.q) {
-      const s = opts.q.replace(/[%,()]/g, ' ').trim();
-      if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
-    }
-    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(limit);
-    if (error || !data) {
-      console.error('getListings', error);
-      // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
-      throw new Error('getListings: ' + (error?.message || 'sin datos'));
-    }
-    return data as unknown as Row[];
-  };
-  const withPhoto = await page(true, MAX);
-  const rows = withPhoto.length < MAX ? [...withPhoto, ...(await page(false, MAX - withPhoto.length))] : withPhoto;
-  // Los planes pagos conservan su prioridad aunque no tengan foto.
-  const paid = (r: Row) => Number(r.plan !== 'free');
-  const data = [...rows].sort((a, b) => paid(b) - paid(a));
-  const rep = await repeatedPhotos();
-  return data.map((r) => sinRepetidas(fromRow(r), rep));
+  return fetchChunk(opts, false, 0);
 }
 
-const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+/** La base devuelve hasta 1,000 fichas por consulta y la caché de Next guarda hasta 2 MB: se lee y se guarda por tandas. */
+const CHUNK = 1000;
+async function fetchChunk(opts: ListingQuery, withPhoto: boolean, offset: number): Promise<DbListing[]> {
+  let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
+  query = withPhoto ? query.not('photo_url', 'is', null).neq('photo_url', '') : query.or('photo_url.is.null,photo_url.eq.""');
+  if (opts.category) query = query.eq('category', opts.category);
+  if (opts.categories?.length) query = query.in('category', opts.categories);
+  if (opts.featured) query = query.eq('featured', true);
+  if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
+  if (opts.q) {
+    const s = opts.q.replace(/[%,()]/g, ' ').trim();
+    if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
+  }
+  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false })
+    .order('created_at', { ascending: false }).order('id').range(offset, offset + CHUNK - 1);
+  if (error || !data) {
+    console.error('getListings', error);
+    // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
+    throw new Error('getListings: ' + (error?.message || 'sin datos'));
+  }
+  const rep = await repeatedPhotos();
+  return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
+}
+const cachedChunk = unstable_cache(fetchChunk, ['pichea-listings-chunk-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
+
+/** Primero las fichas con foto y después las demás, para que una carga grande sin fotos no tape a las que sí tienen.
+ *  Por categoría o pueblo salen todas; sin filtro (inicio, sitemap) se mantienen las primeras 1,000. */
+async function readListings(key: ListingQuery): Promise<DbListing[]> {
+  const max = key.category || key.categories?.length || key.town ? 10 * CHUNK : CHUNK;
+  const out: DbListing[] = [];
+  for (const withPhoto of [true, false]) {
+    for (let offset = 0; out.length < max; offset += CHUNK) {
+      const rows = await cachedChunk(key, withPhoto, offset);
+      out.push(...rows);
+      if (rows.length < CHUNK) break;
+    }
+  }
+  // Los planes pagos conservan su prioridad aunque no tengan foto.
+  const paid = (l: DbListing) => Number(Boolean(l.plan && l.plan !== 'free'));
+  return out.slice(0, max).sort((a, b) => paid(b) - paid(a));
+}
 
 export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]> {
   if (!hasSupabase) return fetchListings(opts);
@@ -300,8 +312,8 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
   const hit = listingMemo.get(memoKey);
   if (hit && Date.now() - hit.at < 60_000) return hit.rows;
   try {
-    const rows = await cachedListings(key);
-    if (listingMemo.size > 200) listingMemo.clear();
+    const rows = await readListings(key);
+    if (listingMemo.size > 60) listingMemo.clear();
     listingMemo.set(memoKey, { at: Date.now(), rows });
     return rows;
   } catch (e) {
@@ -353,7 +365,9 @@ export type Rating = { avg: number; count: number };
 /** Promedio de estrellas de las reseñas aprobadas de cada negocio. */
 const cachedRatings = unstable_cache(async (ids: string[]): Promise<Record<string, Rating>> => {
   const out: Record<string, Rating> = {};
-  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids).eq('status', 'approved').limit(5000);
+  let query = publicClient().from('reviews').select('listing_id,rating').eq('status', 'approved');
+  if (ids.length) query = query.in('listing_id', ids);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(1000);
   if (error) throw new Error('getRatings: ' + error.message);
   const acc: Record<string, { sum: number; n: number }> = {};
   for (const r of (data || []) as { listing_id: string; rating: number }[]) {
@@ -368,7 +382,11 @@ const cachedRatings = unstable_cache(async (ids: string[]): Promise<Record<strin
 export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
   if (!hasSupabase || ids.length === 0) return {};
   try {
-    return await cachedRatings([...new Set(ids.slice(0, 500))].sort());
+    const unique = [...new Set(ids)].sort();
+    // Con muchas fichas sale mejor leer todas las reseñas aprobadas que mandar miles de ids.
+    if (unique.length <= 300) return await cachedRatings(unique);
+    const all = await cachedRatings([]);
+    return Object.fromEntries(unique.filter((id) => all[id]).map((id) => [id, all[id]]));
   } catch (e) {
     console.error('getRatings', e);
     return {};
