@@ -60,7 +60,7 @@ export default function Duplicados() {
           <button type="button" className={`btn-s${tipo === 'segura' ? '' : ' ghost'}`} aria-pressed={tipo === 'segura'} onClick={() => { setTipo('segura'); setPage(1); }}>Repetidas seguras ({n('segura')})</button>
           <button type="button" className={`btn-s${tipo === 'posible' ? '' : ' ghost'}`} aria-pressed={tipo === 'posible'} onClick={() => { setTipo('posible'); setPage(1); }}>Por comparar ({n('posible')})</button>
         </div>
-        <p className="sub">{tipo === 'segura' ? 'Mismo nombre y pueblo, con el mismo teléfono o la misma dirección.' : 'Mismo nombre y pueblo, pero falta un dato para confirmarlo. Pueden ser sucursales distintas.'}</p>
+        <p className="sub">{tipo === 'segura' ? 'Mismo nombre y pueblo, con el mismo teléfono o la misma dirección.' : 'Nombre parecido con el mismo teléfono, o mismo nombre y pueblo sin otro dato para confirmarlo. Pueden ser sucursales distintas.'}</p>
         {tipo === 'segura' && lista.length > 0 && <button type="button" className="btn-s" disabled={busy} onClick={() => act('retirar', lista.map((p) => p.repetida.id))}>Retirar las {lista.length} repetidas</button>}
         {undo.length > 0 && <button type="button" className="btn-s ghost" disabled={busy} onClick={() => act('restaurar', undo)}>Deshacer ({undo.length})</button>}
         <p role="status">{msg}</p>

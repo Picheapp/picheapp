@@ -22,3 +22,13 @@ test('pasa a la ficha conservada solo lo que le falta', () => {
   assert.deepEqual(datosQueFaltan(f('a', { phone: '1' }), f('b', { phone: '2', website: 'w', lat: 18, lng: -66 })), { website: 'w', lat: 18, lng: -66 });
   assert.deepEqual(datosQueFaltan(f('a', { owner_id: 'u' }), f('b', { website: 'w' })), {});
 });
+test('el mismo google_place_id no une negocios con nombres distintos', () => {
+  const g = { google_place_id: 'pueblo' };
+  assert.equal(comparar(f('a', { ...g, name: 'French Bulldog Macho', phone: '7875627847' }), f('b', { ...g, name: 'TOYOTA COROLLA 2005', phone: '7879327674' })), null);
+  assert.equal(buscarDuplicados([f('a', { ...g, name: 'Yummy Mojitos' }), f('b', { ...g, name: 'Best Killer Exterminating' })]).length, 0);
+});
+test('mismo teléfono con nombre parecido se compara a mano, nunca es segura', () => {
+  const t = { phone: '7879093913' };
+  assert.equal(comparar(f('a', { ...t, name: 'Oravits Boat Care' }), f('b', { ...t, name: 'Oravitz Boat Care', town: 'Puerto Rico' })), 'posible');
+  assert.equal(comparar(f('a', { ...t, name: 'Oravits Boat Care' }), f('b', { ...t, name: 'Energy Plus Home' })), null);
+});
