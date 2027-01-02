@@ -236,7 +236,7 @@ async function listingCategoryCounts(): Promise<Record<string, number>> {
   }
 }
 
-type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string; complete?: boolean };
+type ListingQuery = { category?: string; categories?: readonly string[]; featured?: boolean; q?: string; town?: string; complete?: boolean; photoOnly?: boolean };
 
 async function queryListingPage(opts: ListingQuery, withPhoto: boolean, offset: number, limit: number): Promise<Row[]> {
     let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
@@ -267,6 +267,7 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     const allowed = opts.categories;
     if (allowed?.length) out = out.filter((l) => allowed.includes(l.category));
     if (opts.featured) out = out.filter((l) => l.featured);
+    if (opts.photoOnly) out = out.filter(hasPhoto);
     if (opts.town) out = out.filter((l) => l.town.toLowerCase().includes(opts.town!.toLowerCase()));
     if (opts.q) {
       const s = opts.q.toLowerCase();
@@ -289,11 +290,11 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
         if (batch.length < size) return out;
       }
     };
-    const [photos, other] = await Promise.all([all(true), all(false)]);
+    const [photos, other] = await Promise.all([all(true), opts.photoOnly ? Promise.resolve([]) : all(false)]);
     rows = [...new Map([...photos, ...other].map(r => [r.id, r])).values()];
   } else {
     const withPhoto = await queryListingPage(opts, true, 0, MAX);
-    rows = withPhoto.length < MAX ? [...withPhoto, ...(await queryListingPage(opts, false, 0, MAX - withPhoto.length))] : withPhoto;
+    rows = !opts.photoOnly && withPhoto.length < MAX ? [...withPhoto, ...(await queryListingPage(opts, false, 0, MAX - withPhoto.length))] : withPhoto;
   }
   // Los planes pagos conservan su prioridad aunque no tengan foto.
   const paid = (r: Row) => Number(r.plan !== 'free');
@@ -314,6 +315,7 @@ export async function getListings(opts: ListingQuery = {}): Promise<DbListing[]>
     q: opts.q?.trim().toLowerCase().slice(0, 80) || undefined,
     town: opts.town?.trim().slice(0, 60) || undefined,
     complete: opts.complete || undefined,
+    photoOnly: opts.photoOnly || undefined,
   };
   const memoKey = JSON.stringify(key);
   const hit = listingMemo.get(memoKey);

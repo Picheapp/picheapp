@@ -11,9 +11,10 @@ import Icon from '@/components/Icon';
 import CategoryChip from '@/components/CategoryChip';
 import HeroSlider from '@/components/HeroSlider';
 import HomeSearch from '@/components/HomeSearch';
-import { ListingCard, ListingRow } from '@/components/ListingCard';
+import HomeListingSlider from '@/components/HomeListingSlider';
+import { homePhotoListings, rotateHomeListings, homeRecommendationPriority, homeCardData } from '@/lib/home-listing-rotation';
 import { categories } from '@/lib/data';
-import { getListings, hasPhoto } from '@/lib/db';
+import { getListings } from '@/lib/db';
 import { getSettings } from '@/lib/auth';
 import AdBanners from '@/components/AdBanners';
 import { activeAds, adHref } from '@/lib/ads';
@@ -57,11 +58,9 @@ const ROWS = [
 
 
 export default async function Home() {
-  const [all, ads, heroAds, st, tv, news, deals] = await Promise.all([getListings(), activeAds('home'), activeAds('hero', undefined, 2), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 36 })]);
-  // En el inicio solo salen negocios con foto propia, y una sola vez cada uno aunque esté repetido en el directorio.
-  const keyOf = (l: { name: string; town?: string | null }) => `${l.name}|${l.town || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|[^a-z0-9|]/g, '');
-  const seenKey = new Set<string>();
-  const listings = all.filter(hasPhoto).filter((l) => (seenKey.has(keyOf(l)) ? false : (seenKey.add(keyOf(l)), true)));
+  const [all, ads, heroAds, st, tv, news, deals] = await Promise.all([getListings({complete:true,photoOnly:true}), activeAds('home'), activeAds('hero', undefined, 2), getSettings(), getTvVideos({ onlyFeatured: true }), getPosts({ status: 'approved', limit: 6 }), liveDeals({ limit: 36 })]);
+  // Elegimos de todo el catálogo con fotos antes de limitar o rotar cada carrusel.
+  const listings = rotateHomeListings(homePhotoListings(all), all.length);
   type HomeEv = { id: string; title: string; starts_at: string; venue: string | null; town: string | null; price: number; photo_url: string | null };
   let events: HomeEv[] = [];
   let stories: StoryItem[] = [];
@@ -82,16 +81,10 @@ export default async function Home() {
       .filter((x) => (seen.has(x.listing_id) ? false : (seen.add(x.listing_id), true)));
   }
   const main = categories.filter((c) => c.section === 'principal');
-  const promoted = listings.filter((l) => l.plan && l.plan !== 'free');
-  // Premium: hasta 3 negocios con foto en el banner del inicio, en orden distinto cada hora.
-  const hourSeed = Math.floor(Date.now() / 36e5);
-  const premiumHero = listings
-    .filter((l) => l.plan === 'premium' && l.photo_url)
-    .sort((a, b) => ((a.id.length * 31 + hourSeed) % 7) - ((b.id.length * 31 + hourSeed) % 7))
-    .slice(0, 3)
+  // La rotación conserva los espacios de pago. Un segundo sorteo por visita ocurre en el cliente.
+  const premiumHero = rotateHomeListings(listings.filter(l => l.plan === 'premium'), 9)
     .map((l) => ({ id: l.id, kicker: l.name.toUpperCase(), title: l.about ? l.about.slice(0, 70) : `${l.type} en ${l.town}`, cta: 'Ver negocio', href: `/negocio/${encodeURIComponent(l.id)}`, img: l.photo_url as string }));
-  const seenPick = new Set(promoted.map((l) => l.id));
-  const picks = [...promoted, ...listings.filter((l) => l.featured && !seenPick.has(l.id))].slice(0, 12);
+  const picks = rotateHomeListings(listings, 36, Math.random, homeRecommendationPriority).map(homeCardData);
 
   const plans: HomePlan[] = [];
   const proposed = new Set<string>();
@@ -111,7 +104,7 @@ export default async function Home() {
   plans.unshift(...externalToday.map(e=>({id:'editorial-'+e.slug,name:e.title,town:e.town,kind:'out' as const,href:'/cartelera/'+encodeURIComponent(e.slug),day,note:'Consulta horarios'})));
   plans.push(...todayEvents.filter(e => e.price === 0).map(e => ({ id:e.id, name:e.title, town:e.town || '', kind:'free' as const, href:`/eventos/${encodeURIComponent(e.id)}`, day })));
   const renderListingRow = (r: typeof ROWS[number]) => {
-    const items = listings.filter(l => r.cats.includes(l.category)).slice(0, 12);
+    const items = rotateHomeListings(listings.filter(l => r.cats.includes(l.category)), 36).map(homeCardData);
     if (!items.length) return null;
     return (
       <section className="section" key={r.title}>
@@ -119,9 +112,7 @@ export default async function Home() {
           <h2><Tx text={r.title}/></h2>
           <Link href={`/explorar/${r.cats[0]}`}><Tx text="Ver todos"/></Link>
         </div>
-        <div className="hscroll">
-          {items.map(l => <ListingCard key={l.id} l={l} />)}
-        </div>
+        <HomeListingSlider items={items} />
       </section>
     );
   };

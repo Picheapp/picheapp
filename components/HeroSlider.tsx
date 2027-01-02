@@ -44,15 +44,24 @@ const SLIDES = [
 export type HeroAd = { id: string; kicker: string; title: string; cta: string; href: string; img: string };
 
 /** Slider grande del inicio. Los anuncios pagados del formato "Slider grande" entran como segunda foto. */
-export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[]; premium?: HeroAd[] }) {
+const EMPTY_ADS: HeroAd[] = [];
+export default function HeroSlider({ ads = EMPTY_ADS, premium = EMPTY_ADS }: { ads?: HeroAd[]; premium?: HeroAd[] }) {
   // Negocios Premium salen después de los anuncios; no cuentan como vistas de anuncio.
-  const all = [SLIDES[0], ...ads.map((a) => ({ ...a, ad: true })), ...premium.map((p) => ({ ...p, id: undefined, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean; en?: string[] })[];
+  const [premiumOrder,setPremiumOrder]=useState(()=>premium.slice(0,3));
+  const [failed,setFailed]=useState<Set<string>>(()=>new Set());
+  useEffect(()=>{
+    const pool=[...premium];
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    setPremiumOrder(pool);
+  },[premium]);
+  const all = [SLIDES[0], ...ads.filter(a=>!failed.has(a.img)).map((a) => ({ ...a, ad: true })), ...premiumOrder.filter(p=>!failed.has(p.img)).slice(0,3).map((p) => ({ ...p, id: undefined, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean; en?: string[] })[];
   const [i, setI] = useState(0);
   const [pause, setPause] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
   const seen = useRef(new Set<string>());
   const n = all.length;
+  useEffect(()=>setI(k=>k%n),[n]);
 
   useEffect(() => {
     const t = setInterval(() => setI((k) => (k + 1) % n), 5000);
@@ -106,7 +115,7 @@ export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[];
       {all.map((s, n) => (
         <div key={s.id || s.href} className={`slide${n === i ? ' on' : ''}`} aria-hidden={n !== i}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.img} alt="" className="cover" loading={n === 0 ? 'eager' : 'lazy'} />
+          <img src={s.img} alt="" className="cover" loading={n === 0 ? 'eager' : 'lazy'} onError={()=>{if(s.ad)setFailed(prev=>new Set([...prev,s.img]));}} />
           <div className="slide-shade" />
           <div className="slide-text">
             <span className="kicker">{s.ad ? <><T es="PATROCINADO" en="SPONSORED" /> · {s.kicker}</> : <T es={s.kicker} en={s.en?.[0] || s.kicker} />}</span>

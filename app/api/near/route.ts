@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getListings } from '@/lib/db';
+import { homePhotoListings, homeCardData } from '@/lib/home-listing-rotation';
 import { isPuertoRicoPoint } from '@/lib/nearby-location';
 
 const km = (a: [number, number], b: [number, number]) => {
@@ -15,14 +16,13 @@ export async function GET(req: Request) {
   const lat = Number(u.searchParams.get('lat'));
   const lng = Number(u.searchParams.get('lng'));
   if (!isPuertoRicoPoint(lat, lng)) return NextResponse.json([]);
-  const all = await getListings();
   const conFoto = u.searchParams.get('foto') === '1';
-  const out = all
-    .filter((l) => !conFoto || Boolean(l.photo_url))
+  const all = await getListings(conFoto ? {complete:true,photoOnly:true} : {});
+  const out = (conFoto ? homePhotoListings(all) : all)
     .filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number')
     .map((l) => ({ ...l, d: km([lat, lng], [l.lat as number, l.lng as number]) }))
     .filter(l => l.d <= 25)
     .sort((a, b) => a.d - b.d)
     .slice(0, 12);
-  return NextResponse.json(out, { headers: { 'cache-control': 'no-store' } });
+  return NextResponse.json(conFoto ? out.map(l=>({...homeCardData(l),d:l.d})) : out, { headers: { 'cache-control': 'no-store' } });
 }
