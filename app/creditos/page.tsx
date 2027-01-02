@@ -1,9 +1,11 @@
 import '@/components/pichea.css';
 import TopBar from '@/components/TopBar';
 import realData from '@/lib/real-listings.json';
+import contenido from '@/lib/contenido-2027-01.json';
 import { commonsPage } from '@/lib/data';
+import { listingPhotoCredit } from '@/lib/listing-photo-credit';
 
-export const metadata = { title: 'Créditos de fotos — Pichea' };
+export const metadata = { title: 'Créditos de fotos y datos — Pichea' };
 
 const EXTRA = [
   'The_Colors_of_Old_San_Juan_(28488284470).jpg',
@@ -23,6 +25,10 @@ export default function Creditos() {
   const files = Array.from(
     new Set([...EXTRA, ...(realData as { photo: string | null }[]).map((r) => r.photo).filter((p): p is string => Boolean(p))]),
   );
+  const lugares = contenido.lugares.flatMap((l) => {
+    const c = l.photo ? listingPhotoCredit(l.credit) : null;
+    return c?.href ? [{ id: l.id, name: l.name, ...c }] : [];
+  });
   return (
     <>
       <TopBar title="Créditos de fotos" back="/perfil" />
@@ -39,6 +45,20 @@ export default function Creditos() {
               {f.replace(/_/g, ' ')}
             </a>
           ))}
+          {lugares.map((c) => (
+            <span key={c.id} className="credit" style={{ wordBreak: 'break-word' }}>
+              <a href={c.href!} target="_blank" rel="noopener">{c.name}</a> · {c.label}
+              {c.license && c.licenseUrl && <> · <a href={c.licenseUrl} target="_blank" rel="noopener">{c.license}</a></>}
+            </span>
+          ))}
+        </div>
+        <div className="panel">
+          <p>
+            Parte de los datos de lugares y negocios (nombre, ubicación y contacto) viene de{' '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a>, con licencia{' '}
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>, y de{' '}
+            <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>. ¿Ves algo incorrecto? Reclama tu negocio o escríbenos.
+          </p>
         </div>
       </section>
     </>

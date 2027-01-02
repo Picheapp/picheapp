@@ -253,23 +253,35 @@ async function fetchListings(opts: ListingQuery): Promise<DbListing[]> {
     return out;
   }
 
-  let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
-  if (opts.category) query = query.eq('category', opts.category);
-  if (opts.categories?.length) query = query.in('category', opts.categories);
-  if (opts.featured) query = query.eq('featured', true);
-  if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
-  if (opts.q) {
-    const s = opts.q.replace(/[%,()]/g, ' ').trim();
-    if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
-  }
-  const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000);
-  if (error || !data) {
-    console.error('getListings', error);
-    // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
-    throw new Error('getListings: ' + (error?.message || 'sin datos'));
-  }
+  // La base devuelve hasta 1,000 fichas por consulta. Primero van las que tienen foto y después las demás,
+  // para que una carga grande de negocios sin foto no saque del inicio a los que sí tienen.
+  const MAX = 1000;
+  const page = async (withPhoto: boolean, limit: number): Promise<Row[]> => {
+    let query = publicClient().from('listings').select(LISTING_COLUMNS).eq('status', 'approved');
+    query = withPhoto ? query.not('photo_url', 'is', null).neq('photo_url', '') : query.or('photo_url.is.null,photo_url.eq.""');
+    if (opts.category) query = query.eq('category', opts.category);
+    if (opts.categories?.length) query = query.in('category', opts.categories);
+    if (opts.featured) query = query.eq('featured', true);
+    if (opts.town) query = query.ilike('town', `%${opts.town.replace(/[%,()]/g, ' ')}%`);
+    if (opts.q) {
+      const s = opts.q.replace(/[%,()]/g, ' ').trim();
+      if (s) query = query.or(`name.ilike.%${s}%,type.ilike.%${s}%,town.ilike.%${s}%,address.ilike.%${s}%,category.ilike.%${s}%`);
+    }
+    const { data, error } = await query.order('plan', { ascending: false }).order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(limit);
+    if (error || !data) {
+      console.error('getListings', error);
+      // Lanzar evita guardar una lista vacía en la caché cuando la base falla.
+      throw new Error('getListings: ' + (error?.message || 'sin datos'));
+    }
+    return data as unknown as Row[];
+  };
+  const withPhoto = await page(true, MAX);
+  const rows = withPhoto.length < MAX ? [...withPhoto, ...(await page(false, MAX - withPhoto.length))] : withPhoto;
+  // Los planes pagos conservan su prioridad aunque no tengan foto.
+  const paid = (r: Row) => Number(r.plan !== 'free');
+  const data = [...rows].sort((a, b) => paid(b) - paid(a));
   const rep = await repeatedPhotos();
-  return (data as unknown as Row[]).map((r) => sinRepetidas(fromRow(r), rep));
+  return data.map((r) => sinRepetidas(fromRow(r), rep));
 }
 
 const cachedListings = unstable_cache(fetchListings, ['pichea-listings-v1'], { revalidate: LIST_TTL, tags: ['listings'] });
