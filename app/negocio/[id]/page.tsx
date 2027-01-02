@@ -10,8 +10,9 @@ import OpenBadge from '@/components/OpenBadge';
 
 import { notFound, redirect } from 'next/navigation';
 import Icon from '@/components/Icon';
-import { initials, listingImage, VBadge } from '@/components/ListingCard';
-import CatIcon from '@/components/CatIcon';
+import { listingImage, VBadge } from '@/components/ListingCard';
+import DirectoryCover from '@/components/DirectoryCover';
+
 import Hit from '@/components/Hit';
 import { Stars } from '@/components/Dash';
 import { categories } from '@/lib/data';
@@ -257,12 +258,7 @@ export default async function BusinessPage({
         }}
       />
       <div className={`biz-hero ${styles.profileHero}`} style={{ background: cat?.bg || l.bg, overflow: 'hidden' }}>
-        {img ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt={l.name} className="cover" />
-        ) : (
-          <span style={{ color: cat?.fg, display: 'flex' }}>{cat ? <CatIcon name={cat.icon} size={72} /> : initials(l.name)}</span>
-        )}
+        <DirectoryCover name={l.name} category={l.category} type={l.type} photo={img} hero />
         <div className="top">
           <Link href={`/explorar/${l.category}`} className="icon-btn light" aria-label="Volver">
             <Icon name="back" size={20} stroke={2.2} />
