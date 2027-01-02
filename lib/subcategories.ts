@@ -6,6 +6,43 @@ type Rule = { slug: string; label: string; icon: string; types: RegExp; name?: R
 export type Subcategory = { slug: string; label: string; icon: string; count: number };
 
 const rules: Record<string, Rule[]> = {
+  gobierno: [
+    { slug:'alcaldias', label:'Alcaldías', icon:'🏛️', types:/alcaldia/ },
+    { slug:'oficinas', label:'Oficinas de gobierno', icon:'🏢', types:/oficina de gobierno|oficina de servicio al ciudadano/ },
+    { slug:'cesco', label:'CESCO', icon:'🪪', types:/cesco/ },
+    { slug:'registro-demografico', label:'Registro Demográfico', icon:'📄', types:/registro demografico/ },
+    { slug:'hacienda', label:'Hacienda y colecturías', icon:'🧾', types:/hacienda|colecturia/ },
+    { slug:'crim', label:'CRIM', icon:'📑', types:/\bcrim\b/ },
+    { slug:'tribunales', label:'Tribunales', icon:'⚖️', types:/tribunal/ },
+    { slug:'policia', label:'Policía', icon:'🛡️', types:/policia/ },
+    { slug:'bomberos', label:'Bomberos', icon:'🚒', types:/bomberos/ },
+    { slug:'correos', label:'Correos', icon:'✉️', types:/postal/ },
+    { slug:'legislatura', label:'Sedes legislativas', icon:'🏛️', types:/legislativa/ },
+    { slug:'emergencias', label:'Manejo de emergencias', icon:'🚨', types:/manejo de emergencias/ },
+    { slug:'bibliotecas', label:'Bibliotecas', icon:'📚', types:/biblioteca/ },
+  ],
+  'lugares-publicos': [
+    { slug:'parques', label:'Parques', icon:'🌳', types:/parque/ },
+    { slug:'plazas', label:'Plazas públicas', icon:'🏛️', types:/plaza|fuente/ },
+    { slug:'centros-comunitarios', label:'Centros comunitarios', icon:'🤝', types:/comunitari/ },
+    { slug:'monumentos', label:'Monumentos', icon:'🏛️', types:/monumento/ },
+  ],
+  'transporte-publico': [
+    { slug:'aeropuertos', label:'Aeropuertos y terminales aéreas', icon:'✈️', types:/aeropuerto|terminal aerea/ },
+    { slug:'tren', label:'Tren', icon:'🚆', types:/tren/ },
+    { slug:'guaguas', label:'Guaguas', icon:'🚌', types:/guagua/ },
+    { slug:'ferry', label:'Transporte marítimo', icon:'⛴️', types:/maritimo/ },
+    { slug:'estacionamientos', label:'Estacionamientos', icon:'🅿️', types:/estacionamiento/ },
+  ],
+  funerarias: [
+    { slug:'funerarias', label:'Funerarias', icon:'🌷', types:/funeraria/ },
+    { slug:'cementerios', label:'Cementerios', icon:'🌿', types:/cementerio/ },
+  ],
+  hospitales: [
+    { slug:'hospitales', label:'Hospitales', icon:'🏥', types:/hospital/ },
+    { slug:'urgencias', label:'Salas de emergencias', icon:'🚑', types:/emergencia|urgencia/ },
+    { slug:'veteranos', label:'Hospitales de veteranos', icon:'🩺', types:/veterano/ },
+  ],
   restaurantes: [
     { slug:'criolla', label:'Comida criolla', icon:'🍛', types:/crioll|puertorriquen|lechonera/, name:/\b(mofongo|lechonera)\b/ },
     { slug:'cafe', label:'Cafés', icon:'☕', types:/\b(cafe|cafeteria|coffee shop|cafe bar)\b/ },
