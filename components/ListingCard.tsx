@@ -24,12 +24,12 @@ export function listingImage(l: Listing) {
   return l.photo_url || null;
 }
 
-function Media({ l, className }: { l: Listing; className: string }) {
+function Media({ l, className, onPhotoError }: { l: Listing; className: string; onPhotoError?:()=>void }) {
   const img = listingImage(l);
   const cat = categories.find((c) => c.slug === l.category);
   return (
     <div className={className} style={{ background: cat?.bg || l.bg }}>
-      <DirectoryCover name={l.name} category={l.category} type={l.type} photo={img} compact={className==='thumb'} />
+      <DirectoryCover name={l.name} category={l.category} type={l.type} photo={img} compact={className==='thumb'} onPhotoError={onPhotoError}/>
       {cat && img && (
         <span className="cat-badge" style={{ color: cat.fg }}>
           <CatIcon name={cat.icon} size={14} />
@@ -64,11 +64,11 @@ function FeatureIcons({ l }: { l: Listing }) {
   );
 }
 
-export function ListingCard({ l, wide = true }: { l: Listing; wide?: boolean }) {
+export function ListingCard({ l, wide = true, onPhotoError }: { l: Listing; wide?: boolean; onPhotoError?:()=>void }) {
   return (
     <Link href={`/negocio/${l.id}`} className={`card${wide ? ' w' : ''}`}>
       <div style={{ position: 'relative' }}>
-        <Media l={l} className="ph" />
+        <Media l={l} className="ph" onPhotoError={onPhotoError}/>
       </div>
       <div className="body">
         <span className="kind">{l.type}</span>

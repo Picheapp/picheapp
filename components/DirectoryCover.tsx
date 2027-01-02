@@ -4,9 +4,10 @@ import CatIcon from './CatIcon';
 import { categories } from '@/lib/data';
 
 const tones = [['#082451','#2864cf'],['#221956','#7950cf'],['#092f4b','#047da0'],['#381744','#bc346b'],['#12254f','#4951bd']];
-export default function DirectoryCover({name,category,type,photo,compact=false,hero=false}:{name:string;category:string;type:string;photo?:string|null;compact?:boolean;hero?:boolean}) {
+export default function DirectoryCover({name,category,type,photo,compact=false,hero=false,onPhotoError}:{name:string;category:string;type:string;photo?:string|null;compact?:boolean;hero?:boolean;onPhotoError?:()=>void}) {
   const [failed,setFailed]=useState('');
-  if(photo && photo!==failed) return <img src={photo} className="cover" alt={hero?name:''} loading={hero?'eager':'lazy'} onError={()=>setFailed(photo)} />;
+  if(photo && photo!==failed) return <img src={photo} className="cover" alt={hero?name:''} loading={hero?'eager':'lazy'} onError={()=>{setFailed(photo);onPhotoError?.();}} />;
+  if(onPhotoError) return null;
   const cat=categories.find(c=>c.slug===category);
   const seed=Array.from(name+category).reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0);
   const [a,b]=tones[seed%tones.length];
