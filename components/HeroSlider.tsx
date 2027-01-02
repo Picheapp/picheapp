@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { commons } from '@/lib/data';
+import { T } from './I18n';
 import './pichea.css';
 
 const SLIDES = [
@@ -10,29 +11,33 @@ const SLIDES = [
     kicker: 'DESCUBRE',
     title: 'Encuentra todo en la isla',
     cta: 'Explorar',
+    en: ['DISCOVER', 'Find everything on the island', 'Explore'],
     href: '/explorar',
-    img: commons('The_Colors_of_Old_San_Juan_(28488284470).jpg', 1200),
+    img: commons('The_Colors_of_Old_San_Juan_(28488284470).jpg', 1280),
   },
   {
     kicker: 'PLAYAS',
     title: 'Las mejores playas de Puerto Rico',
     cta: 'Ver playas',
+    en: ['BEACHES', 'Puerto Rico’s best beaches', 'See beaches'],
     href: '/explorar/playas',
-    img: commons('Flamenco_Beach,_Culebra_Island,_Puerto_Rico.jpg', 1200),
+    img: commons('Flamenco_Beach,_Culebra_Island,_Puerto_Rico.jpg', 1280),
   },
   {
     kicker: 'COMER',
     title: 'Mofongo, lechón y más sabor boricua',
     cta: 'Ver restaurantes',
+    en: ['EAT', 'Mofongo, lechón and more local flavor', 'See restaurants'],
     href: '/explorar/restaurantes',
-    img: commons('Mofongo_puertoriqueño.jpg', 1200),
+    img: commons('Mofongo_puertoriqueño.jpg', 1280),
   },
   {
     kicker: 'AVENTURA',
     title: 'Cuevas, bosques y cascadas',
     cta: 'Ver atracciones',
+    en: ['ADVENTURE', 'Caves, forests and waterfalls', 'See attractions'],
     href: '/explorar/atracciones',
-    img: commons('Cueva_Ventana_y_Río_Grande_de_Arecibo_en_Puerto_Rico.jpg', 1200),
+    img: commons('Cueva_Ventana_y_Río_Grande_de_Arecibo_en_Puerto_Rico.jpg', 1280),
   },
 ];
 
@@ -41,7 +46,7 @@ export type HeroAd = { id: string; kicker: string; title: string; cta: string; h
 /** Slider grande del inicio. Los anuncios pagados del formato "Slider grande" entran como segunda foto. */
 export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[]; premium?: HeroAd[] }) {
   // Negocios Premium salen después de los anuncios; no cuentan como vistas de anuncio.
-  const all = [SLIDES[0], ...ads.map((a) => ({ ...a, ad: true })), ...premium.map((p) => ({ ...p, id: undefined, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean })[];
+  const all = [SLIDES[0], ...ads.map((a) => ({ ...a, ad: true })), ...premium.map((p) => ({ ...p, id: undefined, ad: true })), ...SLIDES.slice(1)] as ((typeof SLIDES)[number] & { id?: string; ad?: boolean; en?: string[] })[];
   const [i, setI] = useState(0);
   const [pause, setPause] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -104,15 +109,15 @@ export default function HeroSlider({ ads = [], premium = [] }: { ads?: HeroAd[];
           <img src={s.img} alt="" className="cover" loading={n === 0 ? 'eager' : 'lazy'} />
           <div className="slide-shade" />
           <div className="slide-text">
-            <span className="kicker">{s.ad ? `PATROCINADO · ${s.kicker}` : s.kicker}</span>
-            <span className="big">{s.title}</span>
+            <span className="kicker">{s.ad ? <><T es="PATROCINADO" en="SPONSORED" /> · {s.kicker}</> : <T es={s.kicker} en={s.en?.[0] || s.kicker} />}</span>
+            <span className="big"><T es={s.title} en={s.en?.[1] || s.title} /></span>
             {s.ad ? (
               <a href={s.href} className="btn" tabIndex={n === i ? 0 : -1}>
                 {s.cta}
               </a>
             ) : (
               <Link href={s.href} className="btn" tabIndex={n === i ? 0 : -1}>
-                {s.cta}
+                <T es={s.cta} en={s.en?.[2] || s.cta} />
               </Link>
             )}
           </div>
