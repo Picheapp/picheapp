@@ -26,7 +26,7 @@ export default async function Pueblo({ params, searchParams }: { params: Promise
   const { p } = await searchParams;
   const n = nameFromSlug(town);
   if (!n) notFound();
-  const items = await getListings({ town: n });
+  const items = await getListings({ town: n, complete: true });
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(p)) || 1));
   return (

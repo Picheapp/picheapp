@@ -17,6 +17,6 @@ test('the list and pin preview share the lazy photo and category-icon fallback',
   assert.match(view, /shown\.map[\s\S]*?<MapCardMedia pin=\{p\} variant="result"/);
   assert.match(view, /function PreviewCard[\s\S]*?<MapCardMedia pin=\{p\} variant="preview"/);
   assert.match(view, /function MapCardMedia[\s\S]*?loading="lazy"[\s\S]*?onError=[\s\S]*?<CatIcon/);
-  assert.match(source('page.tsx'), /mapListingPhoto\(l\.photo_url, l\.gallery\)/);
+  assert.match(source('map-data.ts'), /mapListingPhoto\(l\.photo_url,\s*l\.gallery\)/);
   assert.match(source('map-catalog.module.css'), /\.resultMedia[\s\S]*?object-fit:\s*cover/);
 });

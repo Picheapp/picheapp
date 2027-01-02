@@ -6,7 +6,6 @@ import CatIcon from '@/components/CatIcon';
 import Icon from '@/components/Icon';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CompactPin } from '@/lib/map-pins';
 import { agendaCategory, matchesFilter, type EventPin } from './event-pins';
 import { openState, type Week } from '@/lib/hours';
 
@@ -55,26 +54,37 @@ function km(a: [number, number], b: [number, number]) {
   return 6371 * 2 * Math.asin(Math.sqrt(sin));
 }
 
-export default function MapView({ pins: firstPins, cats, initialCategory = '' }: { pins: Pin[]; initialCategory?: string; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
-  // La página llega con las primeras fichas y el resto se carga después, para abrir rápido.
-  const [rest, setRest] = useState<CompactPin[] | null>(null);
-  const [restError, setRestError] = useState(false);
+export default function MapView({ pins: initialPins, nextCursor = null, cats, initialCategory = '' }: { pins: Pin[]; nextCursor?: string|null; initialCategory?: string; cats: { slug: string; label: string; icon: string; bg: string; fg: string }[] }) {
+  const [loadedPins, setLoadedPins] = useState<Pin[]>([]);
+  const [catalogStatus, setCatalogStatus] = useState<'loading'|'done'|'failed'>(nextCursor === null ? 'done' : 'loading');
+  const cursorRef = useRef<string|null>(nextCursor);
+  const [retryCatalog, setRetryCatalog] = useState(0);
+  const pins = useMemo(() => [...new Map([...initialPins, ...loadedPins].map(p => [p.id,p])).values()], [initialPins, loadedPins]);
   useEffect(() => {
-    let alive = true;
-    fetch('/api/mapa').then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((rows: CompactPin[]) => { if (alive) setRest(rows); })
-      .catch(() => { if (alive) setRestError(true); });
-    return () => { alive = false; };
-  }, []);
-  const pins = useMemo<Pin[]>(() => {
-    if (!rest) return firstPins;
-    const have = new Set(firstPins.map((p) => p.id));
-    const look = new Map(cats.map((c) => [c.slug, c]));
-    return [...firstPins, ...rest.flatMap(([id, name, type, town, slug, lat, lng, approx, week]): Pin[] => have.has(`business:${id}`) ? [] : [{
-      id: `business:${id}`, href: `/negocio/${encodeURIComponent(id)}`, kind: 'business', name, type, town, lat, lng, cat: slug,
-      color: look.get(slug)?.fg || '#2b2b2b', approximate: approx === 1, week, photo: null, icon: look.get(slug)?.icon,
-    }])];
-  }, [firstPins, rest, cats]);
+    const controller = new AbortController();
+    async function loadCatalog() {
+      if (cursorRef.current === null) return;
+      setCatalogStatus('loading');
+      try {
+        let cursor: string|null = cursorRef.current;
+        while (cursor !== null && !controller.signal.aborted) {
+          const response = await fetch('/api/mapa/catalogo?after='+encodeURIComponent(cursor), { signal: controller.signal });
+          if (!response.ok) throw new Error('map catalog page unavailable');
+          const data = await response.json() as { pins: Pin[]; next: string|null };
+          if (!Array.isArray(data.pins) || (data.next !== null && typeof data.next !== 'string') || data.next === cursor) throw new Error('invalid catalog cursor');
+          if (controller.signal.aborted) return;
+          setLoadedPins(previous => [...previous, ...data.pins]);
+          cursor = data.next;
+          cursorRef.current = cursor;
+        }
+        if (!controller.signal.aborted) setCatalogStatus('done');
+      } catch {
+        if (!controller.signal.aborted) setCatalogStatus('failed');
+      }
+    }
+    void loadCatalog();
+    return () => controller.abort();
+  }, [retryCatalog]);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const layers = useRef<LeafletLayer[]>([]);
@@ -110,19 +120,21 @@ export default function MapView({ pins: firstPins, cats, initialCategory = '' }:
     void tick;
     const visible = pins.filter(p => matchesFilter(p, cat, openNow, hit => Boolean(hit.kind === 'business' && hit.week && openState(hit.week, now)?.open)));
     if (me) return visible.map(p => ({ p, d: km(me, [p.lat, p.lng]) })).filter(x => x.d <= radius).sort((a,b) => a.d - b.d);
-    return visible.filter(p => !area || err || isPinInArea(p, area)).map(p => ({ p, d: -1 }));
+    // Primero los eventos y las fichas con foto; el resto conserva su orden.
+    const first = (p: Pin) => Number(p.kind === 'event' || Boolean(p.photo));
+    return visible.filter(p => !area || err || isPinInArea(p, area)).sort((a,b) => first(b) - first(a)).map(p => ({ p, d: -1 }));
   }, [pins, cat, openNow, tick, me, radius, area, err]);
   const eventCount = results.filter(({ p }) => p.kind === 'event').length;
   const businessCount = results.length - eventCount;
   const pages = Math.max(1, Math.ceil(results.length / PAGE));
-  const current = Math.min(pageNo, pages);
-  const shown = useMemo(() => results.slice((current - 1) * PAGE, current * PAGE), [results, current]);
+  const pageAt = Math.min(pageNo, pages);
+  const shown = useMemo(() => results.slice((pageAt - 1) * PAGE, pageAt * PAGE), [results, pageAt]);
   const goTo = (n: number) => { setPageNo(n); setSelected([]); listTop.current?.scrollIntoView({ block: 'start' }); };
   const pager = (label: string) => pages > 1 ? <nav className="pager" aria-label={label}>
-        {current > 1 ? <button type="button" className="pill-btn" onClick={() => goTo(current - 1)}>← Anterior</button> : <span />}
-        <span className="sub">{current} / {pages}</span>
-        {current < pages ? <button type="button" className="pill-btn" onClick={() => goTo(current + 1)}>Siguiente →</button> : <span />}
-      </nav> : null;
+    {pageAt > 1 ? <button type="button" className="pill-btn" onClick={() => goTo(pageAt - 1)}>← Anterior</button> : <span />}
+    <span className="sub">{pageAt} / {pages}</span>
+    {pageAt < pages ? <button type="button" className="pill-btn" onClick={() => goTo(pageAt + 1)}>Siguiente →</button> : <span />}
+  </nav> : null;
   const hasEvents = pins.some(p => p.kind === 'event');
   const cards = selected.flatMap(id => {
     const hit = shown.find(x => x.p.id === id);
@@ -314,9 +326,11 @@ export default function MapView({ pins: firstPins, cats, initialCategory = '' }:
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <ul>{cards.map(p => <li key={p.id}><PreviewCard pin={p} /></li>)}</ul>
+          <ul>{cards.slice(0, 80).map(p => <li key={p.id}><PreviewCard pin={p} /></li>)}</ul>{cards.length > 80 && <p className="sub">Acércate al mapa para explorar más lugares del grupo.</p>}
         </aside>}
       </div>
+      {catalogStatus === 'loading' && <p className="sub" role="status">Cargando más lugares del directorio… {pins.filter(p => p.kind === 'business').length.toLocaleString('es-PR')} disponibles.</p>}
+      {catalogStatus === 'failed' && <p className="sub" role="status">Se cargó una parte del directorio. <button type="button" className="pill-btn" onClick={() => setRetryCatalog(n => n + 1)}>Reintentar</button></p>}
       {err && <div className="info">No se pudo cargar el mapa. Revisa tu conexión.</div>}
       <div className="row gap-8">
         <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate} disabled={locating || !ready}>
@@ -343,10 +357,8 @@ export default function MapView({ pins: firstPins, cats, initialCategory = '' }:
         <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : err ? 'Resultados disponibles' : 'En esta zona del mapa'}</h2>
         <span className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''}</span>
       </div>
-      {pages > 1 && <p className="sub" role="status">Página {current} de {pages}: el mapa y la lista enseñan {shown.length} fichas a la vez.</p>}
-      {!rest && !restError && <p className="sub" role="status">Cargando más fichas…</p>}
-      {restError && <p className="sub" role="status">No se pudieron cargar todas las fichas. Recarga la página para intentarlo otra vez.</p>}
-      {ready && results.length === 0 && (
+      {pages > 1 && <p className="sub" role="status">Página {pageAt} de {pages}: el mapa y la lista enseñan {shown.length} fichas a la vez.</p>}
+      {ready && catalogStatus !== 'loading' && results.length === 0 && (
         <p className="sub" role="status">
           {openNow && !hasEvents
             ? 'No hay negocios con horario abierto en esta zona. Desactiva «Abierto ahora» para ver todos.'

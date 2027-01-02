@@ -35,7 +35,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
 
   const allServices = cat.slug === 'servicios';
   const isRentals = cat.slug === 'alquileres';
-  const found = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug) } : isRentals ? { categories: [cat.slug, ...RENTAL_CROSS_CATEGORIES] } : { category: cat.slug });
+  const found = await getListings(allServices ? { categories: serviceCategories.map(c => c.slug), complete: true } : isRentals ? { categories: [cat.slug, ...RENTAL_CROSS_CATEGORIES], complete: true } : { category: cat.slug, complete: true });
   const items = isRentals ? found.filter(isRentalListing) : found;
   const filters: FilterParams = Object.fromEntries(FILTER_KEYS.map((k) => [k, typeof sp[k] === 'string' ? sp[k] : undefined]));
   const base = `/explorar/${cat.slug}`;
@@ -65,7 +65,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           ]} />
         )}
         {subItems.length > 0 ? (
-          <Results hideCount resultLabel={selected?.label} rentals={isRentals} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
+          <Results resultLabel={selected?.label} rentals={isRentals} list={subItems} ratings={ratings} sp={filters} base={base} keep={{ sub: selected?.slug }} />
         ) : empty}
       </section>
       <div style={{ height: 24 }} />
