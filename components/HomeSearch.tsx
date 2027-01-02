@@ -106,6 +106,7 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
       <Link href="/buscar" className="search-filter" aria-label="Filtros">
         <Icon name="sliders" size={18} />
       </Link>
+      <button type="submit" className="hs-go"><Icon name="search" size={18} stroke={2.4} /><T es="Buscar" en="Search"/></button>
       {open && !q && (
         <div className="hs-pop" role="listbox" aria-label="Búsquedas populares">
           <b><T es="Lo más buscado" en="Popular searches"/></b>

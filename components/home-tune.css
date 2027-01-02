@@ -1,0 +1,24 @@
+/* Arreglos del inicio sobre el diseño de siempre: marco negro fino, buscador a todo el ancho y categorías parejas. */
+html .home-top .search .hs-go { display: none; }
+@media (min-width: 1024px) {
+  html:not(.app-mode) .home-top { margin-top: 20px; padding: 20px; gap: 14px; border-radius: 30px; }
+  html:not(.app-mode) .home-top .search { max-width: none; height: 64px; padding-right: 8px; }
+  html:not(.app-mode) .home-top .hs-town { height: 48px; padding: 0 14px; font-size: 15px; }
+  html:not(.app-mode) .home-top .hs-pop { right: auto; width: min(680px, 100%); }
+  html:not(.app-mode) .home-top .search .hs-go {
+    display: inline-flex; align-items: center; gap: 8px; flex: none; width: auto; height: 48px; padding: 0 22px;
+    border: 0; border-radius: 999px; background: var(--red); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  html:not(.app-mode) .home-top .search .hs-go:hover { background: #d9162a; }
+  html:not(.app-mode) .home-top .search .hs-go:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+  html:not(.app-mode) .home-top .hq-row > a { padding: 0 12px; }
+  html:not(.app-mode) .home-banner .slider { height: 340px; border-radius: 20px; }
+  html:not(.app-mode) .home-banner .slide-text .big { font-size: 42px; line-height: 1.05; text-wrap: balance; }
+
+  /* 16 categorías: dos filas completas de ocho, del mismo tamaño */
+  html:not(.app-mode) .home-cats .hscroll:has(> .cat-chip) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 14px; justify-items: stretch; }
+  html:not(.app-mode) .home-cats .cat-chip { width: auto; }
+  html:not(.app-mode) .home-cats .cat-icon { width: 100%; height: 92px; border-radius: 18px; }
+  html:not(.app-mode) .home-cats .cat-icon svg { width: 36px; height: 36px; }
+  html:not(.app-mode) .home-cats .cat-label { font-size: 15px; font-weight: 750; color: var(--ink); }
+}

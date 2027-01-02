@@ -33,6 +33,7 @@ import { prDay, type HomePlan } from '@/lib/home-today';
 import { liveDeals } from '@/lib/deals';
 import { events as editorialEvents } from '@/app/cartelera/events';
 import { homeTodayWindow,pickEditorialEventsInWindow } from '@/lib/home-weekend';
+import '@/components/home-tune.css';
 import PushPrompt from '@/components/PushPrompt';
 
 export const revalidate = 60;
