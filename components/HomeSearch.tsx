@@ -45,8 +45,13 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
     const close = (e: Event) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
+    const sync = () => { try { const g = localStorage.getItem(KEY); setTown(g && g !== 'Fuera de Puerto Rico' ? g : ''); } catch {} };
     document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
+    window.addEventListener('pichea:home-location-changed', sync);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      window.removeEventListener('pichea:home-location-changed', sync);
+    };
   }, []);
 
   const pickTown = async (v: string) => {
@@ -102,10 +107,11 @@ export default function HomeSearch({ placeholder }: { placeholder: string }) {
           ))}
         </select>
       </label>
-      <input name="q" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={locale==="en"?"Search businesses, services and more…":placeholder} aria-label="Buscar" autoComplete="off" enterKeyHint="search" />
+      <input name="q" value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} placeholder={locale==="en"?"What are you looking for?":placeholder} aria-label="Buscar" autoComplete="off" enterKeyHint="search" />
       <Link href="/buscar" className="search-filter" aria-label="Filtros">
         <Icon name="sliders" size={18} />
       </Link>
+      <button type="submit" className="hs-go"><Icon name="search" size={19} stroke={2.4} /><span><T es="Buscar" en="Search"/></span></button>
       {open && !q && (
         <div className="hs-pop" role="listbox" aria-label="Búsquedas populares">
           <b><T es="Lo más buscado" en="Popular searches"/></b>

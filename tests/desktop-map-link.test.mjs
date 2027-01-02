@@ -7,6 +7,7 @@ test('desktop Map is a single direct, bilingual top-menu link with current-page 
   assert.equal((jsx.match(/\/mapa/g)||[]).length,1);
   assert.match(jsx,/<Link\s+href=\{mapHref\}[\s\S]*?aria-current=\{mapIsCurrent \? 'page' : undefined\}[\s\S]*?<T es="Mapa" en="Map"/);
   assert.match(jsx,/const mapHref = '\/mapa'/);
-  assert.match(jsx,/section.id === 'discover' && <Link/);
+  assert.match(jsx,/section.id === 'marketplace' && <Link href=\{mapHref\}/);
+  assert.match(jsx,/section.id === 'discover' && <Link href="\/eventos"/);
 });
 test('mobile retains Map inside its existing menu',()=>assert.match(source('MobileHeader.tsx'),/href: '\/mapa', es: 'Mapa', en: 'Map'/));

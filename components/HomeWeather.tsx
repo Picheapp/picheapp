@@ -1,7 +1,7 @@
 'use client';
 import { T } from './I18n';
 import { useEffect, useState } from 'react';
-import { ISLAND_WEATHER_ID, weatherPreference, weatherTowns } from '@/lib/weather-towns';
+import { ISLAND_WEATHER_ID, weatherPreference, weatherTownForHome, weatherTowns } from '@/lib/weather-towns';
 import type { WeatherReading, WeatherSummary } from '@/lib/weather-observations';
 import './home-weather.css';
 
@@ -16,8 +16,14 @@ export default function HomeWeather() {
   const [attempt,setAttempt] = useState(0);
 
   useEffect(() => {
-    try { setSelection(weatherPreference(localStorage.getItem(key))); }
-    catch { /* The default is Puerto Rico. */ }
+    // Without a saved choice here, follow the town already picked in the search bar or menu.
+    const sync = () => {
+      try { setSelection(weatherPreference(localStorage.getItem(key) ?? weatherTownForHome(localStorage.getItem('pichea-ubicacion')))); }
+      catch { /* The default is Puerto Rico. */ }
+    };
+    sync();
+    window.addEventListener('pichea:home-location-changed', sync);
+    return () => window.removeEventListener('pichea:home-location-changed', sync);
   }, []);
 
   useEffect(() => {
@@ -41,8 +47,7 @@ export default function HomeWeather() {
     if(town===selection) return;
     setLoading(true); setReading(null); setSummary(null); setSelection(town);
     try {
-      if(town===ISLAND_WEATHER_ID) localStorage.removeItem(key);
-      else localStorage.setItem(key,town);
+      localStorage.setItem(key,town);
     } catch { /* The selector works even when storage is blocked. */ }
   }
 

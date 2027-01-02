@@ -127,7 +127,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   ad_price_day: '3',
   home_title: 'Descubre lo que hay cerca de ti',
   home_lead: 'Negocios, servicios, lugares y eventos de Puerto Rico, todo en un solo lugar.',
-  home_search: 'Busca negocios, servicios o lugares…',
+  home_search: '¿Qué estás buscando?',
   feature_marketplace: 'on',
   feature_tasks: 'on',
   feature_events: 'on',

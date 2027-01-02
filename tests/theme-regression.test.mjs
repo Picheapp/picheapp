@@ -19,7 +19,8 @@ test('the theme contract loads after cumulative styles and both modes share a bl
 test('quick access begins with AI and near me and uses the slider content edge', () => {
   const nav = home.slice(home.indexOf('<nav className="hq-row"'), home.indexOf('</nav>',home.indexOf('<nav className="hq-row"')));
   assert.ok(nav.indexOf('href="/asistente"') < nav.indexOf('href="/mapa?cerca=1"'));
-  assert.ok(nav.indexOf('href="/mapa?cerca=1"') < nav.indexOf('href="/radar"'));
+  assert.ok(nav.includes('href="/mapa?cerca=1"'));
+  assert.ok(home.indexOf('href="/mapa?cerca=1"') < home.indexOf('href="/radar"'));
   const rule = shine.match(/\.hq-row\s*\{[^}]+\}/)[0];
   for (const term of ['justify-content: flex-start','overflow-x: auto','margin: 0','scroll-padding-inline: 0']) assert.ok(rule.includes(term));
   assert.match(theme, /\.home-banner \+ \.hq-row\s*\{[^}]*margin-inline:\s*0;[^}]*padding-inline:\s*0;/);

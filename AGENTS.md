@@ -26,7 +26,8 @@ Antes de dar algo por terminado, `npx next build` tiene que pasar.
 ## Dónde está cada cosa
 | Qué | Dónde |
 |---|---|
-| Inicio | `app/page.tsx` (encabezado negro, ubicación con `components/LocationChip.tsx` y banner con `components/HeroSlider.tsx`) |
+| Inicio | `app/page.tsx` (banner con `components/HomeHero.tsx`, columna lateral con `components/HomeAside.tsx`, estilos en `components/home-portal.css`) |
+| Menú de computadora | `components/DeskHeader.tsx`, segunda línea del inicio en `components/HomeSubnav.tsx`, grupos de Explorar en `lib/explore-groups.ts`, estilos en `components/portal-header.css` |
 | Buscar y filtros | `app/buscar`, `lib/filters.ts` y `components/Results.tsx` |
 | Mapa | `app/mapa`, `components/ResultsMap.tsx` y `lib/towns.ts` (centros de pueblos) |
 | Perfil del negocio | `app/negocio/[id]` |
@@ -42,7 +43,7 @@ Antes de dar algo por terminado, `npx next build` tiene que pasar.
 | App iPhone y Android | `mobile/` (ver `mobile/LEEME-SUBIR-A-LAS-TIENDAS.md`) |
 
 ## Reglas del producto
-- **Fotos:** en el inicio solo salen negocios con foto propia. No uses fotos genéricas por categoría. Si la misma foto sale en negocios distintos, `lib/db.ts` la quita (`repeatedPhotos`). En la búsqueda salen todos los negocios, primero los que tienen foto.
+- **Fotos:** en el inicio solo salen negocios con foto propia. No uses fotos genéricas por categoría en las fichas; las 8 tarjetas de categorías usan fotos reales de Puerto Rico con crédito (`lib/home-photos.ts`). Si la misma foto sale en negocios distintos, `lib/db.ts` la quita (`repeatedPhotos`). En la búsqueda salen todos los negocios, primero los que tienen foto.
 - **Mapa:** usa `lat` y `lng` reales. El GPS real de los negocios viejos está en `lib/listing-coords.json` y `scripts/migrate.mjs` lo aplica en cada build: no borres ese paso. Si no hay, usa el centro del pueblo y márcalo como "aproximado". Nunca muevas puntos al azar.
 - **Marca:** rojo `#F52235`, negro `#000`, letra Inter. El encabezado del inicio y de los paneles es negro.
 - **Google Places:** solo dentro del tope gratis (`lib/importer/google.ts`). No guardes datos de Google fuera del `place_id`.

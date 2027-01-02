@@ -31,9 +31,10 @@ test('a dated outing wins over an undated nightlife listing, and unknown prices 
   const results=pickHomePlans([listing,actual],'Bayamón','2026-12-18');
   assert.deepEqual(results.map(x=>x.id),['external']);
 });
-test('home puts discovery after category rows, uses both event sources, and omits unavailable slots',()=>{
+test('home puts today and the weekend before the directory tabs, uses both event sources, and omits unavailable slots',()=>{
   const home=fs.readFileSync(new URL('../app/page.tsx',import.meta.url),'utf8');
-  assert.ok(home.indexOf('{ROWS.slice(1).map(renderListingRow)}')<home.indexOf('<HomeWeekend events={events} editorial={editorialEvents}/>'));
+  assert.ok(home.indexOf('<HomeToday plans={plans} day={day} />')<home.indexOf('<HomeWeekend events={events} editorial={editorialEvents}/>'));
+  assert.ok(home.indexOf('<HomeWeekend events={events} editorial={editorialEvents}/>')<home.indexOf('{tabs.map(renderListingRow)}'));
   assert.match(home,/pickEditorialEventsInWindow\(editorialEvents,homeTodayWindow\(now\)\)/);
   const today=fs.readFileSync(new URL('../components/HomeToday.tsx',import.meta.url),'utf8');
   assert.ok(!today.includes('No hay eventos gratis confirmados'));

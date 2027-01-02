@@ -1,7 +1,7 @@
 'use client';
 
 import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
-import { T,Tx } from './I18n';
+import { T } from './I18n';
 
 import { useState } from 'react';
 import type { DbListing } from '@/lib/db';
@@ -32,14 +32,14 @@ export default function NearYou({ picks }: { picks: DbListing[] }) {
   return (
     <>
       <div className="section-title">
-        <h2>{near ? <T es="📍 Cerca de ti" en="📍 Near you"/> : <Tx text="Recomendados"/>}</h2>
+        <h2>{near ? <T es="Negocios cerca de ti" en="Businesses near you"/> : <T es="Negocios recomendados" en="Recommended businesses"/>}</h2>
         {near ? (
           <button type="button" className="link-btn" onClick={() => setNear(null)}>
             Ver recomendados
           </button>
         ) : (
           <button type="button" className="link-btn" onClick={locate} disabled={busy}>
-            {busy ? 'Buscando…' : '📍 Cerca de mí'}
+            {busy ? <T es="Buscando…" en="Searching…"/> : <T es="📍 Más cercanos" en="📍 Nearest"/>}
           </button>
         )}
       </div>

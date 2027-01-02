@@ -25,7 +25,7 @@ export default function HomeToday({plans,day}:{plans:HomePlan[];day:string}) {
   const cards=pickHomePlans(plans,town,today);
   if(!cards.length) return null;
   return (
-    <section className="section" aria-labelledby="home-today-title">
+    <section className="section hp-today" aria-labelledby="home-today-title">
       <div className="section-title"><h2 id="home-today-title"><Tx text="¿Qué hacemos hoy?"/></h2><Link href="/radar?period=today"><T es="Ver planes" en="See plans"/></Link></div>
       <div className={styles.grid}>
         {cards.map(card=>{

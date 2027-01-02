@@ -6,11 +6,14 @@ import ThemeToggle from './ThemeToggle';
 import { usePathname } from 'next/navigation';
 import { LanguageToggle, T, Tx, useLocale } from './I18n';
 import Icon from './Icon';
+import HomeSubnav from './HomeSubnav';
+import { exploreGroups } from '@/lib/explore-groups';
 
 const sections = [
   { id: 'discover', es: 'Explorar', en: 'Explore', links: [
-    { href: '/explorar', es: 'Todas las categorías', en: 'All categories' },
-    { href: '/eventos', es: 'Eventos', en: 'Events' },
+    { href: '/explorar', es: 'Ver todas las categorías', en: 'See all categories' },
+    { href: '/radar', es: 'Pichea Radar', en: 'Pichea Radar' },
+    { href: '/trip', es: 'Pichea Trip', en: 'Pichea Trip' },
   ] },
   { id: 'marketplace', es: 'Marketplace', en: 'Marketplace', links: [
     { href: '/market', es: 'Ver marketplace', en: 'Browse marketplace' },
@@ -28,6 +31,7 @@ export default function DeskHeader() {
   const path = usePathname() || '/';
   const mapHref = '/mapa';
   const mapIsCurrent = matchesSection(path, mapHref);
+  const eventsCurrent = matchesSection(path, '/eventos') || matchesSection(path, '/cartelera');
   const [selection, setSelection] = useState<{ id: Section; path: string } | null>(null);
   const open = selection?.path === path ? selection.id : null;
   const navRef = useRef<HTMLElement>(null);
@@ -44,6 +48,7 @@ export default function DeskHeader() {
   }, [open]);
 
   return (
+    <>
     <header className="dhead">
       <div className="dhead-in">
         <Link href="/" className="logo" aria-label="Pichea, inicio">
@@ -75,7 +80,7 @@ export default function DeskHeader() {
             const panel = 'dhead-panel-' + section.id;
             return (
               <Fragment key={section.id}>
-              <div className="dhead-section">
+              <div className={'dhead-section' + (section.id === 'discover' ? ' dhead-has-mega' : '')}>
                 <button
                   type="button"
                   className={'dhead-section-toggle' + (active ? ' on' : '')}
@@ -86,7 +91,16 @@ export default function DeskHeader() {
                   <T es={section.es} en={section.en} />
                   <span aria-hidden="true"><Icon name="chevron" size={15} /></span>
                 </button>
-                <ul id={panel} className="dhead-section-panel" hidden={!isOpen}>
+                <div id={panel} className={'dhead-section-panel' + (section.id === 'discover' ? ' dhead-mega' : '')} hidden={!isOpen}>
+                {section.id === 'discover' && <div className="dhead-mega-grid">{exploreGroups.map((group) => (
+                  <section key={group.es}>
+                    <h3><T es={group.es} en={group.en} /></h3>
+                    <ul>{group.links.map(([slug, label]) => (
+                      <li key={slug}><Link href={'/explorar/' + slug} prefetch={false} onClick={() => setSelection(null)}><Tx text={label} /></Link></li>
+                    ))}</ul>
+                  </section>
+                ))}</div>}
+                <ul className={section.id === 'discover' ? 'dhead-mega-foot' : undefined}>
                   {section.links.map((link) => {
                     const current = matchesSection(path, link.href);
                     return (
@@ -103,13 +117,20 @@ export default function DeskHeader() {
                     );
                   })}
                 </ul>
+                </div>
               </div>
-              {section.id === 'discover' && <Link href={mapHref}
-                className={'dhead-direct-map' + (mapIsCurrent ? ' on' : '')}
+              {section.id === 'discover' && <Link href="/eventos"
+                className={'dhead-direct' + (eventsCurrent ? ' on' : '')}
+                aria-current={eventsCurrent ? 'page' : undefined}
+                onClick={() => setSelection(null)}
+              >
+                <T es="Eventos" en="Events" />
+              </Link>}
+              {section.id === 'marketplace' && <Link href={mapHref}
+                className={'dhead-direct' + (mapIsCurrent ? ' on' : '')}
                 aria-current={mapIsCurrent ? 'page' : undefined}
                 onClick={() => setSelection(null)}
               >
-                <span aria-hidden="true"><Icon name="pin" size={17} /></span>
                 <T es="Mapa" en="Map" />
               </Link>}
               </Fragment>
@@ -128,14 +149,16 @@ export default function DeskHeader() {
           <Link href="/perfil" className="dhead-ic" aria-label="Mi perfil" title="Mi perfil">
             <Icon name="user" size={20} />
           </Link>
-          <Link href="/negocios" className="dhead-ic" aria-label="Para negocios" title="Para negocios" style={{ width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 700 }}>
+          {path !== '/' && <Link href="/negocios" className="dhead-ic" aria-label="Para negocios" title="Para negocios" style={{ width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 700 }}>
             <Tx text="Negocios"/>
-          </Link>
+          </Link>}
           <Link href="/publicar" className="dhead-cta">
             <Icon name="plus" size={18} stroke={2.4} /> <Tx text="Publicar"/>
           </Link>
         </div>
       </div>
     </header>
+    {path === '/' && <HomeSubnav />}
+    </>
   );
 }
