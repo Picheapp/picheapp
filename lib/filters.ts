@@ -21,7 +21,7 @@ export type FilterParams = {
 };
 
 export const FILTER_KEYS: (keyof FilterParams)[] = ['ab', 'v', 'r', 'f', 'e', 'amen', 'pmin', 'pmax', 'lat', 'lng', 'km', 'o', 'p'];
-export const PAGE_SIZE = 24;
+export const PAGE_SIZE = 100;
 
 export type Hit = { l: DbListing; rating?: Rating; km: number | null; coords: [number, number] | null };
 

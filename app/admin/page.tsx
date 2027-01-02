@@ -70,6 +70,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       ? [{ key:'connect', label:'Connect · Tarjetas digitales', href:'/sistema/connect' }] : []),
     { key: 'ofertas', label: 'Ofertas', href: '/admin/ofertas' },
     { key: 'negocios', label: 'Negocios', badge: pendL ?? undefined },
+    { key: 'duplicados', label: 'Fichas repetidas', href: '/admin/duplicados' },
     { key: 'reclamos', label: 'Reclamos', badge: pendClaims ?? undefined },
     { key: 'reclamaciones', label: 'Reclamaciones', href: '/admin/reclamaciones' },
     { key: 'clasificados', label: 'Clasificados', badge: pendCls ?? undefined },

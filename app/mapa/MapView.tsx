@@ -14,6 +14,8 @@ import styles from './map-catalog.module.css';
 
 type BusinessPin = { id: string; name: string; type: string; town: string; lat: number; lng: number; cat: string; color: string; approximate?: boolean; week?: Week | null; kind: 'business'; href: string; photo?: string | null; icon?: string };
 export type Pin = BusinessPin | EventPin;
+/** Fichas por página: la lista y el mapa enseñan las mismas. */
+const PAGE = 100;
 
 type LeafletLayer = { getElement?: () => Element | undefined; remove: () => void; addTo: (m: unknown) => LeafletLayer; on: (event: string, fn: () => void) => LeafletLayer; bindTooltip: (label: string, options: Record<string, unknown>) => LeafletLayer };
 type Bounds = { getWest: () => number; getSouth: () => number; getEast: () => number; getNorth: () => number };
@@ -104,7 +106,8 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
   const [locating, setLocating] = useState(false);
   const locatingRef = useRef(false);
   const [locateMessage, setLocateMessage] = useState('');
-  const [visibleLimit, setVisibleLimit] = useState(40);
+  const [pageNo, setPageNo] = useState(1);
+  const listTop = useRef<HTMLDivElement>(null);
   const [openNow, setOpenNow] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -117,14 +120,24 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
     void tick;
     const visible = pins.filter(p => matchesFilter(p, cat, openNow, hit => Boolean(hit.kind === 'business' && hit.week && openState(hit.week, now)?.open)));
     if (me) return visible.map(p => ({ p, d: km(me, [p.lat, p.lng]) })).filter(x => x.d <= radius).sort((a,b) => a.d - b.d);
-    return visible.filter(p => !area || err || isPinInArea(p, area)).map(p => ({ p, d: -1 }));
+    // Primero los eventos y las fichas con foto; el resto conserva su orden.
+    const first = (p: Pin) => Number(p.kind === 'event' || Boolean(p.photo));
+    return visible.filter(p => !area || err || isPinInArea(p, area)).sort((a,b) => first(b) - first(a)).map(p => ({ p, d: -1 }));
   }, [pins, cat, openNow, tick, me, radius, area, err]);
   const eventCount = results.filter(({ p }) => p.kind === 'event').length;
   const businessCount = results.length - eventCount;
-  const shown = results.slice(0, visibleLimit);
+  const pages = Math.max(1, Math.ceil(results.length / PAGE));
+  const pageAt = Math.min(pageNo, pages);
+  const shown = useMemo(() => results.slice((pageAt - 1) * PAGE, pageAt * PAGE), [results, pageAt]);
+  const goTo = (n: number) => { setPageNo(n); setSelected([]); listTop.current?.scrollIntoView({ block: 'start' }); };
+  const pager = (label: string) => pages > 1 ? <nav className="pager" aria-label={label}>
+    {pageAt > 1 ? <button type="button" className="pill-btn" onClick={() => goTo(pageAt - 1)}>← Anterior</button> : <span />}
+    <span className="sub">{pageAt} / {pages}</span>
+    {pageAt < pages ? <button type="button" className="pill-btn" onClick={() => goTo(pageAt + 1)}>Siguiente →</button> : <span />}
+  </nav> : null;
   const hasEvents = pins.some(p => p.kind === 'event');
   const cards = selected.flatMap(id => {
-    const hit = results.find(x => x.p.id === id);
+    const hit = shown.find(x => x.p.id === id);
     return hit ? [hit.p] : [];
   });
   useEffect(() => {
@@ -149,7 +162,7 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
     setMe(null);
     setArea(readArea(current));
     setSelected([]);
-    setVisibleLimit(40);
+    setPageNo(1);
     setLocateMessage('');
   }
 
@@ -184,7 +197,7 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
     const current = map.current;
     if (!ready || !L || !current) return;
     layers.current.forEach(l => l.remove());
-    layers.current = clusterPins(results.map(({ p }) => p), zoom).map(group => {
+    layers.current = clusterPins(shown.map(({ p }) => p), zoom).map(group => {
       const first = group[0];
       const many = group.length > 1;
       const point: [number, number] = many
@@ -208,7 +221,7 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
       });
       return many ? layer.bindTooltip(String(group.length), { permanent: true, direction: 'center', className: styles.clusterLabel, opacity: 1 }) : layer;
     });
-  }, [ready, results, zoom]);
+  }, [ready, shown, zoom]);
 
   useEffect(() => {
     // In the all-island view, selecting Events should bring even the outer towns into view.
@@ -236,7 +249,7 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
   function centerNearby(point: [number, number]) {
     setMe(point);
     setSelected([]);
-    setVisibleLimit(40);
+    setPageNo(1);
     setLocateMessage('');
     const current = map.current;
     if (current) current.setView(point, Math.max(current.getZoom(), 12));
@@ -272,14 +285,14 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
   return (
     <>
       <div className="map-cats" role="group" aria-label="Categorías en el mapa">
-        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => { setCat(''); setSelected([]); setVisibleLimit(40); }} aria-pressed={!cat}>
+        <button type="button" className={`map-cat${!cat ? ' on' : ''}`} onClick={() => { setCat(''); setSelected([]); setPageNo(1); }} aria-pressed={!cat}>
           <span style={{ background: '#000', color: '#fff' }}>
             <CatIcon name="grid" size={24} />
           </span>
           <small>Todo</small>
         </button>
         {cats.map((c) => (
-          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => { setCat(cat === c.slug ? '' : c.slug); setSelected([]); setVisibleLimit(40); }} aria-pressed={cat === c.slug}>
+          <button key={c.slug} type="button" className={`map-cat${cat === c.slug ? ' on' : ''}`} onClick={() => { setCat(cat === c.slug ? '' : c.slug); setSelected([]); setPageNo(1); }} aria-pressed={cat === c.slug}>
             <span style={{ background: c.bg, color: c.fg }}>
               <CatIcon name={c.icon} size={24} />
             </span>
@@ -323,11 +336,11 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
         <button className="cta navy" style={{ height: 46, fontSize: 14 }} onClick={locate} disabled={locating || !ready}>
           {locating ? 'Buscando ubicación…' : '📍 Cerca de mí'}
         </button>
-        <button type="button" className={openNow ? 'cta' : 'cta navy'} style={{ height: 46, fontSize: 14, background: openNow ? '#1E6B3E' : undefined }} onClick={() => setOpenNow(!openNow)} aria-pressed={openNow} title={hasEvents ? 'Solo filtra los negocios. Los eventos siguen visibles.' : undefined}>
+        <button type="button" className={openNow ? 'cta' : 'cta navy'} style={{ height: 46, fontSize: 14, background: openNow ? '#1E6B3E' : undefined }} onClick={() => { setOpenNow(!openNow); setPageNo(1); setSelected([]); }} aria-pressed={openNow} title={hasEvents ? 'Solo filtra los negocios. Los eventos siguen visibles.' : undefined}>
           {openNow ? '🟢 Abierto ahora' : '🕒 Abierto ahora'}
         </button>
         {me && (
-          <select className="pill-btn" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radio" style={{ height: 46 }}>
+          <select className="pill-btn" value={radius} onChange={(e) => { setRadius(Number(e.target.value)); setPageNo(1); setSelected([]); }} aria-label="Radio" style={{ height: 46 }}>
             {[2, 5, 10, 25, 50].map((r) => (
               <option key={r} value={r}>
                 {r} km
@@ -339,10 +352,12 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
       {locateMessage && <p className="sub" role="status">{locateMessage}</p>}
       {me && results.some(({ p }) => p.approximate) && <p className="sub">Los puntos aproximados se incluyen por centro del pueblo, sin distancia exacta.</p>}
       {openNow && hasEvents && <p className="sub">«Abierto ahora» solo filtra negocios. Los eventos siguen visibles.</p>}
-      <div className="section-title">
+      {pager('Páginas del mapa, arriba')}
+      <div className="section-title" ref={listTop} style={{ scrollMarginTop: 84 }}>
         <h2 style={{ fontSize: 16 }}>{me ? `A ${radius} km de ti` : err ? 'Resultados disponibles' : 'En esta zona del mapa'}</h2>
         <span className="sub">{businessCount} {businessCount === 1 ? 'negocio' : 'negocios'}{eventCount ? ` · ${eventCount} ${eventCount === 1 ? 'evento' : 'eventos'}` : ''}</span>
       </div>
+      {pages > 1 && <p className="sub" role="status">Página {pageAt} de {pages}: el mapa y la lista enseñan {shown.length} fichas a la vez.</p>}
       {ready && catalogStatus !== 'loading' && results.length === 0 && (
         <p className="sub" role="status">
           {openNow && !hasEvents
@@ -374,7 +389,7 @@ export default function MapView({ pins: initialPins, nextCursor = null, cats, in
           </article>;
         })}
       </div>
-      {results.length > shown.length && <button type="button" className="pill-btn" onClick={() => setVisibleLimit(n => n + 40)}>Ver más · {shown.length} de {results.length}</button>}
+      {pager('Páginas del mapa')}
     </>
   );
 }

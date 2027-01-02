@@ -396,7 +396,9 @@ export type Rating = { avg: number; count: number };
 /** Promedio de estrellas de las reseñas aprobadas de cada negocio. */
 const cachedRatings = unstable_cache(async (ids: string[]): Promise<Record<string, Rating>> => {
   const out: Record<string, Rating> = {};
-  const { data, error } = await publicClient().from('reviews').select('listing_id,rating').in('listing_id', ids).eq('status', 'approved').limit(5000);
+  let query = publicClient().from('reviews').select('listing_id,rating').eq('status', 'approved');
+  if (ids.length) query = query.in('listing_id', ids);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(5000);
   if (error) throw new Error('getRatings: ' + error.message);
   const acc: Record<string, { sum: number; n: number }> = {};
   for (const r of (data || []) as { listing_id: string; rating: number }[]) {
@@ -411,7 +413,11 @@ const cachedRatings = unstable_cache(async (ids: string[]): Promise<Record<strin
 export async function getRatings(ids: string[]): Promise<Record<string, Rating>> {
   if (!hasSupabase || ids.length === 0) return {};
   try {
-    return await cachedRatings([...new Set(ids.slice(0, 500))].sort());
+    const unique = [...new Set(ids)].sort();
+    // Con muchas fichas sale mejor leer las reseñas aprobadas que mandar miles de ids.
+    if (unique.length <= 300) return await cachedRatings(unique);
+    const all = await cachedRatings([]);
+    return Object.fromEntries(unique.filter((id) => all[id]).map((id) => [id, all[id]]));
   } catch (e) {
     console.error('getRatings', e);
     return {};
