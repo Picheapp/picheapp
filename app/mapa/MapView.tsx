@@ -2,6 +2,7 @@
 
 import { NEARBY_MESSAGES, requestNearbyPosition } from '@/lib/nearby-location';
 
+import DirectoryCover from '@/components/DirectoryCover';
 import CatIcon from '@/components/CatIcon';
 import Icon from '@/components/Icon';
 
@@ -413,6 +414,6 @@ function MapCardMedia({pin:p,variant}:{pin:Pin;variant:'result'|'preview'}) {
   const photo=cover && broken!==cover ? cover : null;
   return <span className={variant==='result' ? styles.resultMedia : styles.previewMedia} aria-hidden="true">
     {photo ? <img src={photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setBroken(photo)}/>
-      : <CatIcon name={p.kind==='event'?'ticket':p.icon||'grid'} size={variant==='result'?32:28}/>}
+      : p.kind==='event' ? <CatIcon name="ticket" size={variant==='result'?32:28}/> : <DirectoryCover name={p.name} type={p.type} category={p.cat} compact />}
   </span>;
 }
