@@ -160,3 +160,6 @@ html.app-mode .app-content:has(> .page-banner) > .page-banner { order: 1; }
     font-weight: 750;
   }
 }
+
+/* Inicio no lleva el anuncio de sección antes de sus iconos; cubre transiciones de ruta. */
+.app-content:has(> .home-top) > .page-banner { display: none !important; }

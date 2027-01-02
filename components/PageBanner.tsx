@@ -26,7 +26,10 @@ export default function PageBanner({ ads: all = [] }: { ads?: BannerAd[] }) {
   const own = onlyOwn(path), ads = own ? NONE : all;
   const [i, setI] = useState(0);
   const promo = promoFor(path);
-  const total = ads.length + 1;
+  // No mostrar la promoción propia de publicar negocio encima de los iconos de Explorar.
+  // Los espacios de los anunciantes de pago siguen disponibles.
+  const showPromo = path !== '/explorar';
+  const total = ads.length + Number(showPromo);
   // Cuenta una vista solo cuando el anuncio se muestra de verdad (se cobra por vistas).
   const seen = useRef(new Set<string>());
 
@@ -47,7 +50,7 @@ export default function PageBanner({ ads: all = [] }: { ads?: BannerAd[] }) {
     return () => clearInterval(t);
   }, [total]);
 
-  if (hidden) return null;
+  if (hidden || total === 0) return null;
 
   return (
     <div className="page-banner no-print" role="region" aria-label="Destacado">
@@ -62,7 +65,7 @@ export default function PageBanner({ ads: all = [] }: { ads?: BannerAd[] }) {
           <span className="pb-btn">{a.cta === 'whatsapp' ? 'WhatsApp' : a.cta === 'lead' ? 'Pedir info' : 'Ver más'}</span>
         </a>
       ))}
-      <Link href={promo.href} className={`pb-slide${i === ads.length ? ' on' : ''}`} aria-hidden={i !== ads.length} tabIndex={i === ads.length ? 0 : -1}>
+      {showPromo && <Link href={promo.href} className={`pb-slide${i === ads.length ? ' on' : ''}`} aria-hidden={i !== ads.length} tabIndex={i === ads.length ? 0 : -1}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {promo.img && <img src={promo.img} alt="" loading="lazy" />}
         <span className="pb-text">
@@ -71,7 +74,7 @@ export default function PageBanner({ ads: all = [] }: { ads?: BannerAd[] }) {
           <span className="pb-sub">{promo.sub}</span>
         </span>
         <span className="pb-btn">{promo.cta}</span>
-      </Link>
+      </Link>}
       {total > 1 && (
         <div className="pb-dots" aria-hidden="true">
           {Array.from({ length: total }, (_, n) => (
